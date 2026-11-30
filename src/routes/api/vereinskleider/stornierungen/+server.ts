@@ -111,6 +111,49 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           throw new Stornierungsfehler('Bestellung kann nicht sicher korrigiert werden.', 409);
         }
         const b = basis[index], z = zuordnung[index];
+        if (b?.bruttoRappen === null && z?.bruttoRappen === null) {
+          if (b.regelRabattRappen !== 0 || b.manuellerRabattRappen !== 0 ||
+              z.regelRabattRappen !== 0 || z.manuellerRabattRappen !== 0 ||
+              b.ursprungsMenge !== p.menge + (p.storniertMenge ?? 0) ||
+              !Number.isSafeInteger(p.storniertMenge ?? 0) || (p.storniertMenge ?? 0) < 0 ||
+              (p.preisOffen ? p.einzelpreis !== null || p.positionsbetrag !== 0 :
+                !gueltigeRappen(p.einzelpreis) || !gueltigeRappen(p.positionsbetrag) ||
+                rappen(p.positionsbetrag) !== rappen(p.einzelpreis) * p.menge)) {
+            throw new Stornierungsfehler('Offene Preisposition ist inkonsistent.', 409);
+          }
+          const differenz = p.preisOffen ? 0 : rappen(p.einzelpreis) * menge;
+          if (!Number.isSafeInteger(differenz) || !gueltigeRappen(verkauf.endbetrag) ||
+              !gueltigeRappen(verkauf.zwischentotal) || differenz > rappen(verkauf.endbetrag) ||
+              differenz > rappen(verkauf.zwischentotal)) {
+            throw new Stornierungsfehler('Ungültiger Korrekturbetrag.', 409);
+          }
+          const reserve = Math.min(menge, p.reserviertMenge ?? 0);
+          const positionen = verkauf.positionen.map((alt, i) => i === index ? {
+            ...alt, menge: alt.menge - menge, positionsbetrag: (rappen(alt.positionsbetrag)-differenz)/100,
+            reserviertMenge: (alt.reserviertMenge ?? 0)-reserve,
+            storniertMenge: (alt.storniertMenge ?? 0)+menge
+          } : alt);
+          const offenePreispositionen = positionen.filter(pos => pos.menge > 0 && pos.preisOffen).length;
+          const endbetrag = (rappen(verkauf.endbetrag)-differenz)/100;
+          const status = positionen.every(pos => pos.menge === 0) ? 'storniert' :
+            positionen.some(pos => pos.verkaufsart === 'bestellung' && pos.menge > (pos.uebergebenMenge ?? 0)) ? 'offen' : 'abgeschlossen';
+          const jetzt = new Date();
+          const update = await sammlung.updateOne({ _id: verkaufId, vereinId, aktualisiertAm: verkauf.aktualisiertAm }, { $set: {
+            positionen, status, endbetrag, restbetragBekannt: endbetrag,
+            zwischentotal: (rappen(verkauf.zwischentotal)-differenz)/100,
+            offenePreispositionen, preisOffen: offenePreispositionen > 0,
+            zahlungsstatus: offenePreispositionen > 0 ? 'preis_offen' : endbetrag === 0 ? 'bezahlt' : 'offen',
+            bestellMenge: positionen.filter(pos => pos.verkaufsart === 'bestellung').reduce((s,pos) => s+pos.menge,0),
+            aktualisiertAm: jetzt, stornierungen: [...(verkauf.stornierungen ?? []), {
+              positionsIndex: index, menge, grund, storniertAm: jetzt, storniertVon: locals.benutzer!.id,
+              rabattKorrektur: 0
+            }]
+          } }, { session });
+          if (update.modifiedCount !== 1) throw new Stornierungsfehler('Verkauf wurde zwischenzeitlich geändert.',409);
+          return { verkaufId: eingabe.verkaufId, positionsIndex: index, storniert: menge,
+            freigegebeneReserve: reserve, gutschriftId: null, gutschriftBetrag: 0, rueckerstattungOffen: 0, status };
+        }
+
         if (!b || !z || b.bruttoRappen === null || p.preisOffen || !gueltigeRappen(p.einzelpreis) ||
             b.regelRabattRappen !== 0 || z.regelRabattRappen !== 0 ||
             b.einzelpreisRappen !== rappen(p.einzelpreis) ||
