@@ -638,3 +638,42 @@ describe('Issue #34 – verrechnete positionsbezogene Teilstornierung', () => {
     expect(collection('clubdesk_mitglieder').updateOne).not.toHaveBeenCalled();
   });
 });
+
+
+describe('Issue #159 – manuelle Rabatte bei offenen Preisen', () => {
+  const OFFEN = '111111111111111111111111';
+  beforeEach(() => {
+    collection('artikel').findOne.mockImplementation(async (filter: any) => ({
+      _id: filter._id, name: 'Testartikel', kategorieId: 'kat-1',
+      istVereinskleidung: true, hatGroessen: false, menge: 10
+    }));
+    collection('vereinskleider_preise').findOne.mockImplementation(async (filter: any) =>
+      filter.artikelId === OFFEN ? { preisOffen: true } : { preistyp: 'fix', verkaufspreis: 189 });
+  });
+  const warenkorb = () => ({ ...defaultInput(), positionen: [
+    { artikelId: ART, groesseId: null, menge: 1 },
+    { artikelId: OFFEN, groesseId: null, menge: 1 }
+  ] });
+  it.each([[136, 53], [189, 0]])('speichert CHF %s Rabatt mit CHF %s bekanntem Nettobetrag', async (rabatt, netto) => {
+    const r = await data(await post({ ...warenkorb(), zusaetzlicherRabatt: rabatt }));
+    expect(r.status).toBe(201);
+    const doc = collection('vereinskleider_verkaeufe').insertOne.mock.calls[0][0];
+    expect(doc).toMatchObject({ zwischentotal: 189, rabattTotal: rabatt, endbetrag: netto, offenePreispositionen: 1 });
+    expect(doc.positionen[1]).toMatchObject({ einzelpreis: null, preisOffen: true, verkaufsart: 'bestellung' });
+    expect(doc.positionsRabatte).toEqual([
+      expect.objectContaining({ bruttoRappen: 18900, regelRabattRappen: 0, manuellerRabattRappen: rabatt * 100 }),
+      expect.objectContaining({ bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 })
+    ]);
+    expect(doc.rabattUrsprungsbasis[0]).toMatchObject({ einzelpreisRappen: 18900, ursprungsMenge: 1 });
+    expect(doc.rabattUrsprungsbasis[1].einzelpreisRappen).toBeNull();
+    expect(collection('artikel').updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert Rabatt oberhalb des bekannten Warenkorbwerts', async () => {
+    expect((await post({ ...warenkorb(), zusaetzlicherRabatt: 189.01 })).status).toBe(400);
+    expect(collection('vereinskleider_verkaeufe').insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert positiven Rabatt bei ausschliesslich offenen Preisen', async () => {
+    expect((await post({ ...warenkorb(), positionen: warenkorb().positionen.slice(1), zusaetzlicherRabatt: 1 })).status).toBe(400);
+    expect(collection('vereinskleider_verkaeufe').insertOne).not.toHaveBeenCalled();
+  });
+});
