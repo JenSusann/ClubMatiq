@@ -30,17 +30,21 @@ export function verteileManuellenRabatt(
 }
 
 /** Unveränderliche Rabattbasis je Position zum Zeitpunkt des Verkaufs. */
+export type PositionsRegelRabatt = { rabattId: string; rabattRappen: number };
+
 export type PositionsRabatt = {
   bruttoRappen: number | null;
   regelRabattRappen: number;
   manuellerRabattRappen: number;
+  regelDetails?: PositionsRegelRabatt[];
 };
 
 /** Bereits zugeordnete Regelrabatte haben Vorrang vor manuellen Rabatten. */
 export function erstellePositionsRabatte(
   brutto: readonly (number | null)[],
   regelRabatte: readonly number[],
-  manuellerRabatt: number
+  manuellerRabatt: number,
+  regelDetails?: readonly (readonly PositionsRegelRabatt[])[]
 ): PositionsRabatt[] {
   if (brutto.length !== regelRabatte.length) throw new Error('Ungültige Rabattzuordnung.');
   const rest = brutto.map((betrag, i) => {
@@ -51,11 +55,28 @@ export function erstellePositionsRabatte(
     }
     return betrag === null ? null : betrag - regel;
   });
+  if (regelDetails !== undefined) {
+    if (regelDetails.length !== brutto.length) throw new Error('Ungültige Regelrabattdetails.');
+    for (const [i, details] of regelDetails.entries()) {
+      const ids = new Set<string>();
+      let summe = 0;
+      for (const detail of details) {
+        if (typeof detail.rabattId !== 'string' || !detail.rabattId.trim() ||
+            ids.has(detail.rabattId) || !Number.isSafeInteger(detail.rabattRappen) || detail.rabattRappen < 0) {
+          throw new Error('Ungültige Regelrabattdetails.');
+        }
+        ids.add(detail.rabattId);
+        summe += detail.rabattRappen;
+      }
+      if (!Number.isSafeInteger(summe) || summe !== regelRabatte[i]) throw new Error('Regelrabattdetails stimmen nicht mit der Positionssumme überein.');
+    }
+  }
   const manuell = verteileManuellenRabatt(rest, manuellerRabatt);
   return brutto.map((betrag, i) => ({
     bruttoRappen: betrag,
     regelRabattRappen: regelRabatte[i],
-    manuellerRabattRappen: manuell[i]
+    manuellerRabattRappen: manuell[i],
+    ...(regelDetails !== undefined ? { regelDetails: regelDetails[i].map(d => ({ ...d })) } : {})
   }));
 }
 
