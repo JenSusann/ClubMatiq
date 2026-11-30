@@ -16,6 +16,38 @@ async function sale(extra: Record<string, unknown> = {}, club = vereinId) { cons
 beforeAll(async () => { assertTestDb(db); await client.connect(); });
 afterAll(async () => { await db.collection('vereinskleider_rechnungen').deleteMany({ vereinId, verkaufId: { $in: ids.map(x => x.toString()) } }); await db.collection('vereinskleider_verkaeufe').deleteMany({ _id: { $in: ids } }); await db.collection<{ _id: string }>('vereinskleider_rechnungsnummern').deleteMany({ _id: { $regex: `^${vereinId}:` } });  });
 
+
+describe('Issue #159 – vollständige Verrechnung mit Rabattbasis', () => {
+  const basis = () => ({ rabattTotal: 10, zusaetzlicherRabatt: 10, endbetrag: 20,
+    positionsRabatte: [{ bruttoRappen: 3000, regelRabattRappen: 0, manuellerRabattRappen: 1000 }] });
+  it('übernimmt die Rabattbasis unverändert in den Beleg', async () => {
+    const b = basis(), id = await sale(b);
+    expect((await route0.POST(event({ verkaufId: id.toString() }))).status).toBe(201);
+    const r = await db.collection('vereinskleider_rechnungen').findOne({ vereinId, verkaufId: id.toString() });
+    expect(r).toMatchObject({ gesamtbetrag: 20, rabattTotal: 10, positionsRabatte: b.positionsRabatte });
+  });
+  it.each(['format','laenge','null','brutto','regel-bruch','regel-negativ','manuell-bruch','manuell-negativ','zu-hoch','summe','manuell','netto','zwischentotal'])('verweigert ungültige Rabattbasis: %s', async fall => {
+    const b: any = basis(), z = b.positionsRabatte[0];
+    if (fall === 'format') b.positionsRabatte = {};
+    if (fall === 'laenge') b.positionsRabatte = [];
+    if (fall === 'null') b.positionsRabatte[0] = null;
+    if (fall === 'brutto') z.bruttoRappen = 3001;
+    if (fall === 'regel-bruch') z.regelRabattRappen = 0.5;
+    if (fall === 'regel-negativ') z.regelRabattRappen = -1;
+    if (fall === 'manuell-bruch') z.manuellerRabattRappen = 0.5;
+    if (fall === 'manuell-negativ') z.manuellerRabattRappen = -1;
+    if (fall === 'zu-hoch') z.manuellerRabattRappen = 3001;
+    if (fall === 'summe') b.rabattTotal = 11;
+    if (fall === 'manuell') b.zusaetzlicherRabatt = 11;
+    if (fall === 'netto') b.endbetrag = 21;
+    if (fall === 'zwischentotal') b.zwischentotal = 31;
+    const id = await sale(b);
+    expect((await route0.POST(event({ verkaufId: id.toString() }))).status).toBe(409);
+    expect(await db.collection('vereinskleider_rechnungen').countDocuments({ vereinId, verkaufId: id.toString() })).toBe(0);
+    expect((await db.collection('vereinskleider_verkaeufe').findOne({ _id: id }))?.rechnungId).toBeUndefined();
+  });
+});
+
 // Ursprüngliche Datei: rechnung-erstellen.integration.test.ts
 describe('Paket 8 – Rechnung erstellen', () => {
  it('erstellt Rechnung und verknüpft Verkauf atomar', async () => { const id = await sale(); const res = await route0.POST(event({ verkaufId: id.toString() })); expect(res.status).toBe(201); const body = await res.json(); expect(body.rechnung.gesamtbetrag).toBe(30); const rechnung = await db.collection('vereinskleider_rechnungen').findOne({ _id: new ObjectId(body.rechnung._id), vereinId }); expect(rechnung?.status).toBe('offen'); expect((await db.collection('vereinskleider_verkaeufe').findOne({ _id: id }))?.rechnungId).toBe(body.rechnung._id); });
