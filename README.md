@@ -471,7 +471,7 @@ Die folgenden Erweiterungen dokumentieren zusätzliche Methoden, Artefakte und o
 
 - **Umsetzung:** Issues fachlich definieren, Änderungen referenzieren, Abnahme dokumentieren und erst danach abschliessen. Beispiel #34; PR #134 dokumentiert die Konsolidierung.
 
-- **Nachweise:** [Issue #34](https://github.com/JenSusann/ClubMatiq/issues/34) · [PR #134](https://github.com/JenSusann/ClubMatiq/pull/134) · [Commit-Historie](https://github.com/JenSusann/ClubMatiq/commits/main). 
+- **Nachweise:** [Issue #34](https://github.com/JenSusann/ClubMatiq/issues/34) · [PR #134](https://github.com/JenSusann/ClubMatiq/pull/134) · [Commit-Historie](https://github.com/JenSusann/ClubMatiq/commits/main).
 
   ![GitHub-Issue als Nachweis der Anforderungsorganisation](docs/images/github_issue.png)
 
@@ -562,7 +562,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Umsetzung:** Rollen und Berechtigungen aus der zentralen Definition ableiten und mit serverseitigen Prüfungen sowie negativen Tests abgleichen.
 
-- **Nachweise:** [Berechtigungskonzept (PDF)](docs/architektur/ClubMatiq_Benutzer_Berechtigungskonzept.pdf) · [Berechtigungslogik](src/lib/server/berechtigungen.ts) · [Session-Verwaltung](src/hooks.server.ts) · [Unit-Tests](tests/unit). 
+- **Nachweise:** [Berechtigungskonzept (PDF)](docs/architektur/ClubMatiq_Benutzer_Berechtigungskonzept.pdf) · [Berechtigungslogik](src/lib/server/berechtigungen.ts) · [Session-Verwaltung](src/hooks.server.ts) · [Unit-Tests](tests/unit).
 
   ![Rollenvorschau zur Kontrolle unterschiedlicher Benutzeransichten](docs/images/rollenvorschau.png)
 
@@ -578,7 +578,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Umsetzung:** 43 optionale Issues #72–114 wurden fünf Folgeversionen zugeordnet; Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 produktiv kurzabgenommen; stabiler Release ausstehend. Geplante Funktionen zählen nicht als umgesetzt.
 
-- **Nachweise:** [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Release-Management](docs/releases/Release-Management.md) · [Checkliste](docs/releases/Release-Checkliste.md) · [Release v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2). 
+- **Nachweise:** [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Release-Management](docs/releases/Release-Management.md) · [Checkliste](docs/releases/Release-Checkliste.md) · [Release v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2).
 
   ![GitHub-Meilensteine zur Release-Planung](docs/images/github_milestones.png)
 
@@ -594,7 +594,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Alle abschliessenden CI-Läufe wurden durch die Entwicklerin als erfolgreich bestätigt; konkrete Run-IDs dieser letzten Läufe noch ergänzen.
 
-- **Nachweise:** [Workflow](.github/workflows/check.yml) · [PR #137](https://github.com/JenSusann/ClubMatiq/pull/137) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136) · [Actions](https://github.com/JenSusann/ClubMatiq/actions). 
+- **Nachweise:** [Workflow](.github/workflows/check.yml) · [PR #137](https://github.com/JenSusann/ClubMatiq/pull/137) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136) · [Actions](https://github.com/JenSusann/ClubMatiq/actions).
 
   ![GitHub Actions als Übersicht der automatisierten Prüfungen](docs/images/github_actions.png)
 
@@ -614,7 +614,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Umsetzung:** PROD, DEV, TEST und DEMO trennen; Referenzschema initialisieren, Demo-Daten deterministisch erzeugen, externe Mail- und Upload-Funktionen in der Demo sperren. 16/16 lesende Datenbank-Zugriffsprüfungen sowie 10/10 lokale, 15/15 Online- und 7/7 finale Demo-Prüfungen dokumentiert; keine unabhängige Sicherheitsprüfung.
 
-- **Nachweise:** [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) · [Pilotbetrieb](docs/testing/Pilotbetrieb.md) · [Seed/Reset](scripts/seed-demo.mjs) · [Initialisierung](scripts/init-database.mjs) · [Demo-Schutz](src/hooks.server.ts). 
+- **Nachweise:** [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) · [Pilotbetrieb](docs/testing/Pilotbetrieb.md) · [Seed/Reset](scripts/seed-demo.mjs) · [Initialisierung](scripts/init-database.mjs) · [Demo-Schutz](src/hooks.server.ts).
 
 ![Kennzeichnung der separaten Demo-Umgebung](docs/images/demo_banner.png)
 
@@ -652,7 +652,7 @@ flowchart TD
 
 - **Umsetzung:** PR #134 konsolidiert zwölf auf zehn Markdown-Dateien und schafft ein zentrales Dokumentenverzeichnis. Sieben alte Branches wurden nach Prüfung entfernt; main und beide Versionsbranches synchronisiert. Die abschliessende CI wurde bestätigt.
 
-- **Nachweise:** [PR #134](https://github.com/JenSusann/ClubMatiq/pull/134) · [Dokumentenverzeichnis](#dokumentenverzeichnis) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136). 
+- **Nachweise:** [PR #134](https://github.com/JenSusann/ClubMatiq/pull/134) · [Dokumentenverzeichnis](#dokumentenverzeichnis) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136).
 
   ![Bereinigte Branch-Struktur auf GitHub](docs/images/github_branches.png)
 
