@@ -100,4 +100,3 @@ erstellt werden. Feature Branches bleiben ungeschützt.
 Am 27.11.2026 wurden beide Rulesets mittels GitHub API
 als aktiv bestätigt. Die effektiven Schutzregeln wurden
 für main, develop/v2.0.0 und develop/v3.0.0 nachgewiesen.
-
