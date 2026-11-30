@@ -83,7 +83,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       } catch (e) {
         throw new TrancheFehler(e instanceof Error ? e.message : 'Ungültige Bestellpositionen.');
       }
-      if (!tranche.positionen.length || tranche.gesamtbetrag <= 0) {
+      if (!tranche.positionen.length || (tranche.gesamtbetrag <= 0 && !tranche.positionen.some((p) => (p.rabattRappen ?? 0) > 0))) {
         throw new TrancheFehler('Es gibt keine weiteren verrechenbaren Positionen.');
       }
       const bisherVerrechnet = vorherige.reduce((sum, r) => sum + rappen(r.gesamtbetrag), 0);
