@@ -58,3 +58,28 @@ export function erstellePositionsRabatte(
     manuellerRabattRappen: manuell[i]
   }));
 }
+
+/** Verteilt einen bereits berechneten Regelrabatt nur auf berechtigte Restbeträge.
+ * Die bisherige Gesamtrabattberechnung bleibt unverändert; nicht eindeutig
+ * zuordenbare Kombinationen werden abgewiesen statt auf fremde Artikel verteilt.
+ */
+export function verteileRegelRabatt(
+  brutto: readonly (number | null)[],
+  bisher: readonly number[],
+  berechtigteBasis: readonly number[],
+  rabattRappen: number
+): number[] {
+  if (brutto.length !== bisher.length || brutto.length !== berechtigteBasis.length) {
+    throw new Error('Ungültige Regelrabattbasis.');
+  }
+  const rest = brutto.map((b, i) => {
+    const alt = bisher[i], basis = berechtigteBasis[i];
+    if (!Number.isSafeInteger(alt) || alt < 0 || !Number.isSafeInteger(basis) || basis < 0 ||
+        (b === null ? alt !== 0 || basis !== 0 : !Number.isSafeInteger(b) || b < alt || b < basis)) {
+      throw new Error('Ungültige Regelrabattbasis.');
+    }
+    return b === null ? null : Math.min(b - alt, basis);
+  });
+  const anteile = verteileManuellenRabatt(rest, rabattRappen);
+  return bisher.map((b, i) => b + anteile[i]);
+}
