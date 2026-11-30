@@ -1113,3 +1113,20 @@ Idempotenz und Dokumentanzahlen gemäss Sammelbestätigung der Anwenderin erfolg
 | ST-145-12aq | Gutschriften-PDF | Bestanden |
 
 12/12 Einzelbestätigungen. Kumuliert Testblöcke 1–4: 43/43. Sammelbestellungs- und Rollenabnahme sowie automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 5 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12ar | Sammelbestellungsübersicht | Bestanden |
+| ST-145-12as | Entwurf für Lagerreserve | Bestanden |
+| ST-145-12at | Offene Lieferantenbestellung | Bestanden |
+| ST-145-12au | Teilweise gelieferte Bestellung | Bestanden |
+| ST-145-12av | Vollständig gelieferte Bestellung | Bestanden |
+| ST-145-12aw | Teilweise Reservierung | Bestanden |
+| ST-145-12ax | Vollständige Reservierung | Bestanden |
+| ST-145-12ay | Anprobierreserve | Bestanden |
+| ST-145-12az | Wareneingang im Lagerjournal | Bestanden |
+| ST-145-12ba | Sammelbestellungs-PDF | Bestanden |
+
+10/10 Einzelbestätigungen. Kumuliert Testblöcke 1–5: 53/53. Rollenabnahme und automatisierte Fehlerfalltests noch offen.
