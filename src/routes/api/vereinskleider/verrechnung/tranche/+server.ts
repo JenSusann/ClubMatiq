@@ -38,10 +38,30 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const verkauf = await verkaeufe.findOne({ _id, vereinId }, { session });
       if (!verkauf) throw new TrancheFehler('Bestellung nicht gefunden.', 404);
       if (verkauf.rechnungId) throw new TrancheFehler('Für diese Bestellung existiert bereits ein vollständiger Beleg.');
-      if (!Array.isArray(verkauf.positionen) || !verkauf.positionen.length ||
-          rappen(verkauf.rabattTotal ?? 0) !== 0 ||
-          (verkauf.rabatte ?? []).length > 0 || rappen(verkauf.zusaetzlicherRabatt ?? 0) !== 0) {
-        throw new TrancheFehler('Rechnungstranchen sind nur für Bestellungen ohne Rabatte möglich.');
+      if (!Array.isArray(verkauf.positionen) || !verkauf.positionen.length) {
+        throw new TrancheFehler('Ungültige Bestellpositionen.');
+      }
+      const rabattTotal = rappen(verkauf.rabattTotal ?? 0);
+      const rabattRappen = verkauf.positionen.map(() => 0);
+      if (rabattTotal !== 0 || (verkauf.rabatte ?? []).length > 0 || rappen(verkauf.zusaetzlicherRabatt ?? 0) !== 0) {
+        const zuordnung = verkauf.positionsRabatte;
+        if (!Array.isArray(zuordnung) || zuordnung.length !== verkauf.positionen.length ||
+            (verkauf.rabatte ?? []).length > 0 || rappen(verkauf.zusaetzlicherRabatt ?? 0) !== rabattTotal) {
+          throw new TrancheFehler('Rechnungstranchen sind nur für Bestellungen ohne Rabatte oder mit eindeutiger manueller Rabattzuordnung möglich.');
+        }
+        for (const [i, p] of verkauf.positionen.entries()) {
+          const z = zuordnung[i];
+          if (!z || z.regelRabattRappen !== 0 || !Number.isSafeInteger(z.manuellerRabattRappen) ||
+              z.manuellerRabattRappen < 0 || z.manuellerRabattRappen > (z.bruttoRappen ?? 0) ||
+              (z.bruttoRappen !== null && (p.preisOffen || p.einzelpreis === null ||
+                z.bruttoRappen !== rappen(p.einzelpreis) * p.menge))) {
+            throw new TrancheFehler('Ungültige Rabattzuordnung.');
+          }
+          rabattRappen[i] = z.manuellerRabattRappen;
+        }
+        if (rabattRappen.reduce((s, n) => s + n, 0) !== rabattTotal) {
+          throw new TrancheFehler('Ungültiger Gesamtrabatt.');
+        }
       }
       const vorherige = await rechnungen.find({ vereinId, verkaufId, rechnungstranche: true }, { session }).toArray();
       if (vorherige.some((r) => !Array.isArray(r.positionen) || r.status === 'storniert')) {
@@ -56,7 +76,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       try {
         tranche = berechneNaechsteRechnungstranche(
           verkauf.positionen.map((p, positionsIndex) => ({
-            positionsIndex, menge: p.menge as number, einzelpreis: p.einzelpreis as number | null,
+            positionsIndex, rabattRappen: rabattRappen[positionsIndex], menge: p.menge as number, einzelpreis: p.einzelpreis as number | null,
             preisOffen: p.preisOffen === true, storniertMenge: p.storniertMenge as number | undefined
           })), abgerechnet
         );
@@ -120,14 +140,15 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         ...verkauf.positionen[p.positionsIndex], positionsIndex: p.positionsIndex,
         menge: p.menge, einzelpreis: p.einzelpreis, positionsbetrag: p.betrag, preisOffen: false
       }));
+      const trancheRabatt = tranche.positionen.reduce((sum, p) => sum + (p.rabattRappen ?? 0), 0) / 100;
       const status = neuBezahlt === gesamtRappen ? 'bezahlt' :
         neuBezahlt > 0 ? 'teilweise_bezahlt' : 'offen';
       const dokument = {
         _id: rechnungId, vereinId, verkaufId, rechnungstranche: true,
         rechnungsnummer, empfaenger: verkauf.kaeufer, riegen: verkauf.riegen ?? [],
         zahlungsart: verkauf.zahlungsart, bemerkung: verkauf.bemerkung ?? '',
-        positionen, rabatte: [], zusaetzlicherRabatt: 0,
-        zwischentotal: tranche.gesamtbetrag, rabattTotal: 0,
+        positionen, rabatte: [], zusaetzlicherRabatt: trancheRabatt,
+        zwischentotal: (gesamtRappen + rappen(trancheRabatt)) / 100, rabattTotal: trancheRabatt,
         gesamtbetrag: tranche.gesamtbetrag, bezahltBetrag: neuBezahlt / 100,
         // Bereits gebuchte Verkaufseingänge als Nachweis übernehmen, ohne
         // einen neuen Zahlungseingang zu erzeugen.
