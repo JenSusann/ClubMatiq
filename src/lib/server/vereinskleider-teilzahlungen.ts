@@ -41,7 +41,8 @@ export function berechneZahlungsstand(
     } else {
       if (p.einzelpreis === null) throw new Error('Ein fälliger Preis fehlt.');
       const brutto = rappen(p.einzelpreis) * p.menge;
-      if (!Number.isSafeInteger(brutto) || rabatt > brutto) throw new Error('Ungültiger Geldbetrag für Rabatt oder Preis.');
+      if (!Number.isSafeInteger(brutto)) throw new Error('Betrag ausserhalb des zulässigen Bereichs.');
+      if (rabatt > brutto) throw new Error('Ungültiger Geldbetrag für Rabatt oder Preis.');
       faelligRappen += brutto - rabatt;
     }
   }
