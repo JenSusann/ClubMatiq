@@ -962,3 +962,33 @@ Zusätzliche Integrationstests für Sammelbestellungen, Gesamt-PDF und Excel-Exp
 Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss Anwenderbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. PR-, Main- und Tag-CI erfolgreich; Main-CI nach Wiederholung des fehlgeschlagenen MongoDB-Containerstarts. Produktive Abnahme am 30.11.2026: ST-146-01 Inventurabschluss mit 172 Positionen bestanden; Status abgeschlossen im Screenshot ersichtlich. Bestandskorrekturen, Lagerjournal und PDF-Export zusammenfassend durch Anwenderin bestätigt. Doppelabschluss automatisiert geprüft, produktiv nicht separat bestätigt. Backup nach Hotfix zusammenfassend bestätigt, ohne separaten Archiv- oder Integritätsnachweis. Produktive Laufzeit nicht gemessen.
 
 Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf und Integritätsprüfung](nachweise/Backup-Hotfix-146.md).
+
+
+## Issue #149 – Erweiterte Bestellfilter
+
+Manuelle Abnahme am 30.11.2026, lokale DEV-Umgebung gemäss Rückmeldung der Testerin.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-149-01 | Standardansicht | Bestanden |
+| ST-149-02 | Artikelfilter | Bestanden |
+| ST-149-03 | Grössenfilter | Bestanden |
+| ST-149-04 | Artikel und Grösse | Bestanden |
+| ST-149-05 | Artikelwechsel | Bestanden |
+| ST-149-06 | Mitgliederfilter | Bestanden |
+| ST-149-07 | Riegenfilter | Bestanden |
+| ST-149-08 | Bestellstatus | Bestanden |
+| ST-149-09 | Zahlungsstatus | Bestanden |
+| ST-149-10 | Verfügbarkeit | Bestanden |
+| ST-149-11 | Bestelldatum | Bestanden |
+| ST-149-12 | Ungültiger Zeitraum | Bestanden |
+| ST-149-13 | Kombinierte Filter | Bestanden |
+| ST-149-14 | Freitextsuche | Bestanden |
+| ST-149-15 | Kennzahlen | Bestanden |
+| ST-149-16 | Leere Ergebnismenge | Bestanden |
+| ST-149-17 | Filter zurücksetzen | Bestanden |
+| ST-149-18 | Responsive Darstellung | Bestanden |
+| ST-149-19 | Bestellaktionen | Bestanden |
+| ST-149-20 | Mandantentrennung | Bestanden |
+
+**Ergebnis: 20/20 bestanden.** Svelte-Check und gezielte Unit-/Integrationstests gemäss Rückmeldung fehlerfrei; vollständige Regression, kombinierte Coverage und Build noch ausstehend. Gleichnamige Käufer werden anhand des gespeicherten Namens gemeinsam gefiltert; Performance grosser Ergebnismengen noch nicht gemessen.
