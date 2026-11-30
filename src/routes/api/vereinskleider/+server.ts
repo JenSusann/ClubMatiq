@@ -512,7 +512,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           rabattUrsprungsbasis: positionsRabatte.map((z, i) => ({
             ...z,
             ursprungsMenge: aufgeteiltePositionen[i].menge,
-            einzelpreisRappen: aufgeteiltePositionen[i].einzelpreis
+            einzelpreisRappen: aufgeteiltePositionen[i].einzelpreis === null ? null : geld(aufgeteiltePositionen[i].einzelpreis!)
           }))
         } : {}),
         ...(finaleRabattAbschnitte.length ? { rabattAbschnitte: finaleRabattAbschnitte } : {}),
