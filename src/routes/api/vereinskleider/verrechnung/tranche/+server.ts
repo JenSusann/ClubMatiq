@@ -46,20 +46,22 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       if (rabattTotal !== 0 || (verkauf.rabatte ?? []).length > 0 || rappen(verkauf.zusaetzlicherRabatt ?? 0) !== 0) {
         const zuordnung = verkauf.positionsRabatte;
         if (!Array.isArray(zuordnung) || zuordnung.length !== verkauf.positionen.length ||
-            (verkauf.rabatte ?? []).length > 0 || rappen(verkauf.zusaetzlicherRabatt ?? 0) !== rabattTotal) {
-          throw new TrancheFehler('Rechnungstranchen sind nur für Bestellungen ohne Rabatte oder mit eindeutiger manueller Rabattzuordnung möglich.');
+            !Array.isArray(verkauf.rabatte ?? [])) {
+          throw new TrancheFehler('Rechnungstranchen sind nur für Bestellungen ohne Rabatte oder mit eindeutiger Rabattzuordnung möglich.');
         }
         for (const [i, p] of verkauf.positionen.entries()) {
           const z = zuordnung[i];
-          if (!z || z.regelRabattRappen !== 0 || !Number.isSafeInteger(z.manuellerRabattRappen) ||
-              z.manuellerRabattRappen < 0 || z.manuellerRabattRappen > (z.bruttoRappen ?? 0) ||
+          if (!z || !Number.isSafeInteger(z.regelRabattRappen) || z.regelRabattRappen < 0 || !Number.isSafeInteger(z.manuellerRabattRappen) ||
+              z.manuellerRabattRappen < 0 || !Number.isSafeInteger(z.manuellerRabattRappen + z.regelRabattRappen) || z.manuellerRabattRappen + z.regelRabattRappen > (z.bruttoRappen ?? 0) ||
               (z.bruttoRappen !== null && (p.preisOffen || p.einzelpreis === null ||
                 z.bruttoRappen !== rappen(p.einzelpreis) * p.menge))) {
             throw new TrancheFehler('Ungültige Rabattzuordnung.');
           }
-          rabattRappen[i] = z.manuellerRabattRappen;
+          rabattRappen[i] = z.manuellerRabattRappen + z.regelRabattRappen;
         }
-        if (rabattRappen.reduce((s, n) => s + n, 0) !== rabattTotal) {
+        if (rabattRappen.reduce((s, n) => s + n, 0) !== rabattTotal ||
+            zuordnung.reduce((s, z) => s + z.manuellerRabattRappen, 0) !== rappen(verkauf.zusaetzlicherRabatt ?? 0) ||
+            zuordnung.reduce((s, z) => s + z.regelRabattRappen, 0) !== (verkauf.rabatte ?? []).reduce((s: number, z: { betrag: number }) => s + rappen(z.betrag), 0)) {
           throw new TrancheFehler('Ungültiger Gesamtrabatt.');
         }
       }
