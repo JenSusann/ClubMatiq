@@ -4,13 +4,13 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
-## [0.9.3] – Inventur-Hotfix (Freigabe ausstehend)
+## [0.9.3] – Inventur-Hotfix (produktive Abnahme 30.11.2026)
 
 - #146: Gebündelte Artikel- und Variantenabfragen, Bestandskorrekturen per BulkWrite und Lagerjournal per InsertMany innerhalb derselben Transaktion.
 - Verständliche Meldungen bei HTTP 504 und ungültigen Abschlussantworten; Statusprüfung vor erneutem Versuch.
 - Lokaler Nachweis vom 30.11.2026: Svelte-Check 0 Fehler/0 Warnungen, 30 Unit-Tests und 49 unterschiedliche Integrationstests bestanden (48 im vollständigen Dateilauf, fünf im anschliessenden gefilterten Lauf inklusive eines neuen Grössenlasttests).
 - Gemessene API-Laufzeiten ohne Grössenvarianten: 100 Positionen 2,483 s; 500 Positionen 5,204 s; 1000 Positionen 10,416 s. Ziel unter 10 s bei 1000 Positionen knapp verfehlt. Grössenlasttest mit 1000 Positionen und reaktivierten Nullbeständen: gesamter Testfall 20,397 s, reine API-Laufzeit noch nicht dokumentiert.
-- Rollback bei Protokollfehler, Doppelabschluss und 900 Grössenkorrekturen erfolgreich geprüft. Vollständige CI und produktive Abnahme ausstehend.
+- Rollback bei Protokollfehler, Doppelabschluss und 900 Grössenkorrekturen erfolgreich geprüft. PR-, Main- und Tag-CI erfolgreich (Main-CI nach Wiederholung wegen MongoDB-Containerstart). Produktiver Abschluss mit 172 Positionen und Nachprüfungen gemäss Anwenderbestätigung erfolgreich. Siehe [Pilotbetrieb](docs/testing/Pilotbetrieb.md).
 
 
 ## [0.9.2] – Pilot-Hotfix (produktive Abnahme 27.11.2026)
