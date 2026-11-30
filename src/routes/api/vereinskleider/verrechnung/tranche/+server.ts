@@ -181,6 +181,12 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         rechnungsnummer, empfaenger: verkauf.kaeufer, riegen: verkauf.riegen ?? [],
         zahlungsart: verkauf.zahlungsart, bemerkung: verkauf.bemerkung ?? '',
         positionen, rabatte: trancheRegeln, zusaetzlicherRabatt: manuellRappen / 100,
+        ...(trancheRabatt > 0 ? { positionsRabatte: tranche.positionen.map(p => ({
+          bruttoRappen: rappen(p.betrag),
+          regelRabattRappen: verkauf.positionsRabatte?.[p.positionsIndex]?.regelRabattRappen ?? 0,
+          manuellerRabattRappen: verkauf.positionsRabatte?.[p.positionsIndex]?.manuellerRabattRappen ?? 0,
+          regelDetails: verkauf.positionsRabatte?.[p.positionsIndex]?.regelDetails ?? []
+        })) } : {}),
         zwischentotal: (gesamtRappen + rappen(trancheRabatt)) / 100, rabattTotal: trancheRabatt,
         gesamtbetrag: tranche.gesamtbetrag, bezahltBetrag: neuBezahlt / 100,
         // Bereits gebuchte Verkaufseingänge als Nachweis übernehmen, ohne
