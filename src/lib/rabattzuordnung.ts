@@ -28,3 +28,33 @@ export function verteileManuellenRabatt(
     return Number(anteil);
   });
 }
+
+/** Unveränderliche Rabattbasis je Position zum Zeitpunkt des Verkaufs. */
+export type PositionsRabatt = {
+  bruttoRappen: number | null;
+  regelRabattRappen: number;
+  manuellerRabattRappen: number;
+};
+
+/** Bereits zugeordnete Regelrabatte haben Vorrang vor manuellen Rabatten. */
+export function erstellePositionsRabatte(
+  brutto: readonly (number | null)[],
+  regelRabatte: readonly number[],
+  manuellerRabatt: number
+): PositionsRabatt[] {
+  if (brutto.length !== regelRabatte.length) throw new Error('Ungültige Rabattzuordnung.');
+  const rest = brutto.map((betrag, i) => {
+    const regel = regelRabatte[i];
+    if (!Number.isSafeInteger(regel) || regel < 0 ||
+        (betrag === null ? regel !== 0 : !Number.isSafeInteger(betrag) || betrag < regel)) {
+      throw new Error('Ungültiger Regelrabatt.');
+    }
+    return betrag === null ? null : betrag - regel;
+  });
+  const manuell = verteileManuellenRabatt(rest, manuellerRabatt);
+  return brutto.map((betrag, i) => ({
+    bruttoRappen: betrag,
+    regelRabattRappen: regelRabatte[i],
+    manuellerRabattRappen: manuell[i]
+  }));
+}
