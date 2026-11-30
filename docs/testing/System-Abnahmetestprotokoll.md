@@ -1019,3 +1019,138 @@ Alle vier Kennzahlen überschreiten das unveränderte Quality Gate von 95 %. Wei
 Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss Anwenderbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. PR-, Main- und Tag-CI erfolgreich; Main-CI nach Wiederholung des fehlgeschlagenen MongoDB-Containerstarts. Produktive Abnahme am 30.11.2026: ST-146-01 Inventurabschluss mit 172 Positionen bestanden; Status abgeschlossen im Screenshot ersichtlich. Bestandskorrekturen, Lagerjournal und PDF-Export zusammenfassend durch Anwenderin bestätigt. Doppelabschluss automatisiert geprüft, produktiv nicht separat bestätigt. Backup nach Hotfix zusammenfassend bestätigt, ohne separaten Archiv- oder Integritätsnachweis. Produktive Laufzeit nicht gemessen.
 
 Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf und Integritätsprüfung](nachweise/Backup-Hotfix-146.md).
+
+## Issue #145 – Reproduzierbare DEV-Testdaten (30.11.2026)
+
+Feature-Branch `feature/145-dev-seed`. 18 automatisierte Sicherheitstestfälle nach Korrektur der Parametrisierung gemäss lokaler Anwenderbestätigung erfolgreich (Commit `05e9f88`). Keine separate Konsolenausgabe übermittelt. Transaktionale Konsistenzprüfung und MongoDB-Integrationstests implementiert; tatsächliche Erstbefüllung, Idempotenz, Rollback, Reset und manuelle UI-Abnahme noch offen. Die separate authentifizierte CI-Instanz ist noch nicht eingerichtet. Keine Erhöhung der bisherigen manuellen Abnahmequote. Details und ST-145-01 bis ST-145-12: [DEV-Testdaten](DEV-Seed.md).
+
+### Lokaler Coverage- und Dry-Run-Nachweis (30.11.2026)
+
+Version 0.9.3, Feature-Branch #145. Übermittelte kombinierte Coverage:
+
+| Kennzahl | Total | Abgedeckt | Coverage |
+|---|---:|---:|---:|
+| Statements | 6003 | 5923 | 98.66 % |
+| Branches | 5941 | 5751 | 96.80 % |
+| Functions | 733 | 709 | 96.72 % |
+| Lines | 5193 | 5162 | 99.40 % |
+
+Quality Gate bestanden. Dry-Run meldet Zieldatenbank clubmatiq_dev und keine Änderungen. Vorschau: zwei Vereine, acht Benutzer, 80 Artikel, 200 Varianten, 80 Mitglieder, acht Ausleihen, 22 Verkäufe, 18 Rechnungen, acht Gutschriften, acht Sammelbestellungen, acht Inventuren und 274 Lagerbewegungen. Dies sind Sollwerte, keine gemessenen Datenbankbestände. Separater authentifizierter Integrationstestlauf und unabhängiger Nachweis unveränderter Datenbankinhalte weiterhin offen. Svelte-Check und Build-Ausgabe nicht separat übermittelt.
+
+### DEV-Reset (30.11.2026)
+
+Verschlüsseltes DEV-Backup erstellt: `clubmatiq_dev_2026-11-30T11-37-14-102Z.archive.gz.enc`. Integrität und Wiederherstellung nicht separat geprüft. Reset-Vorschau für 28 Collections erfolgreich, keine unbekannten Collections gemeldet. Erster Apply-Versuch wegen fehlender oder ungültiger individueller DEV-Passwörter vor der Löschphase abgebrochen. Nach Korrektur der lokalen Konfiguration meldet das Script erfolgreiche Konsistenzprüfungen für beide Vereine und atomaren Abschluss des DEV-Resets. Keine Zugangsdaten dokumentiert. Unabhängige Bestandszählung, Wiederholung ohne Änderungen, UI-Abnahme und automatisierter Fehlerfall-Rollback bleiben offen. Die Konsistenzprüfung meldete einen Verein zweimal; Ursache noch nicht verifiziert.
+
+### Manuelle DEV-Abnahme – Testblock 1 (30.11.2026)
+
+Idempotenz und Dokumentanzahlen gemäss Sammelbestätigung der Anwenderin erfolgreich; kein unabhängiger Dokumentvergleich übermittelt.
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12a | Anmeldung Administrator Musterhausen | Bestanden |
+| ST-145-12b | Benutzerverwaltung | Bestanden |
+| ST-145-12c | Inventar | Bestanden |
+| ST-145-12d | Mitgliederverwaltung | Bestanden |
+| ST-145-12e | Stammdaten | Bestanden |
+| ST-145-12f | Vereinsprofil Musterhausen | Bestanden |
+| ST-145-12g | Anmeldung Administrator Beispieldorf | Bestanden |
+| ST-145-12h | Vereinsprofil Beispieldorf | Bestanden |
+
+8/8 Einzelbestätigungen. Weitere Geschäftsvorfälle und automatisierte Fehlerfalltests offen. UI-Prüfung ersetzt keine serverseitigen Mandantentrennungstests.
+
+### Manuelle DEV-Abnahme – Testblock 2 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12i | Ausleihen | Bestanden |
+| ST-145-12j | Teilrückgabe | Bestanden |
+| ST-145-12k | Überfällige Ausleihe | Bestanden |
+| ST-145-12l | Offene Inventur | Bestanden |
+| ST-145-12m | Abgeschlossene Inventur ohne Differenz | Bestanden |
+| ST-145-12n | Abgeschlossene Inventur mit Differenz | Bestanden |
+| ST-145-12o | Stornierte Inventur | Bestanden |
+| ST-145-12p | Inventur-PDF | Bestanden |
+| ST-145-12q | Lagerbewegungsjournal | Bestanden |
+| ST-145-12r | Inventarbewertung | Bestanden |
+| ST-145-12s | Schadensmeldungen | Bestanden |
+
+11/11 gemäss ausdrücklicher Sammelbestätigung. Zusammen mit Testblock 1: 19/19. Automatisierte Fehlerfalltests weiterhin offen.
+
+### Manuelle DEV-Abnahme – Testblock 3 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12t | Vereinskleiderübersicht | Bestanden |
+| ST-145-12u | Verkaufshistorie | Bestanden |
+| ST-145-12v | Erstbezugsrabatt | Bestanden |
+| ST-145-12w | Riegenrabatt | Bestanden |
+| ST-145-12x | Regulärer Verkauf | Bestanden |
+| ST-145-12y | TWINT-Verkauf | Bestanden |
+| ST-145-12z | Gemischter Verkauf | Bestanden |
+| ST-145-12aa | Bestellung ohne Lagerbestand | Bestanden |
+| ST-145-12ab | Offener Verkaufspreis | Bestanden |
+| ST-145-12ac | Vollständige Stornierung | Bestanden |
+| ST-145-12ad | Teilstornierung | Bestanden |
+| ST-145-12ae | Erstbezugsansprüche | Bestanden |
+
+12/12 Einzelbestätigungen. Kumuliert Testblöcke 1–3: 31/31. Finanz-, Sammelbestellungs- und Rollenabnahme sowie automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 4 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12af | Rechnungsübersicht | Bestanden |
+| ST-145-12ag | Rechnungsnummern | Bestanden |
+| ST-145-12ah | Bezahlte Rechnung | Bestanden |
+| ST-145-12ai | Teilweise bezahlte Rechnung | Bestanden |
+| ST-145-12aj | Offene Rechnung | Bestanden |
+| ST-145-12ak | Gutschriftenübersicht | Bestanden |
+| ST-145-12al | Vollständige Retoure | Bestanden |
+| ST-145-12am | Teilretoure | Bestanden |
+| ST-145-12an | Vollständige Bestellstornierung | Bestanden |
+| ST-145-12ao | Teilstornierung einer Bestellung | Bestanden |
+| ST-145-12ap | Rechnungs-PDF | Bestanden |
+| ST-145-12aq | Gutschriften-PDF | Bestanden |
+
+12/12 Einzelbestätigungen. Kumuliert Testblöcke 1–4: 43/43. Sammelbestellungs- und Rollenabnahme sowie automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 5 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12ar | Sammelbestellungsübersicht | Bestanden |
+| ST-145-12as | Entwurf für Lagerreserve | Bestanden |
+| ST-145-12at | Offene Lieferantenbestellung | Bestanden |
+| ST-145-12au | Teilweise gelieferte Bestellung | Bestanden |
+| ST-145-12av | Vollständig gelieferte Bestellung | Bestanden |
+| ST-145-12aw | Teilweise Reservierung | Bestanden |
+| ST-145-12ax | Vollständige Reservierung | Bestanden |
+| ST-145-12ay | Anprobierreserve | Bestanden |
+| ST-145-12az | Wareneingang im Lagerjournal | Bestanden |
+| ST-145-12ba | Sammelbestellungs-PDF | Bestanden |
+
+10/10 Einzelbestätigungen. Kumuliert Testblöcke 1–5: 53/53. Rollenabnahme und automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 6 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12bb | Materialverantwortliche Musterhausen | Bestanden |
+| ST-145-12bc | Leiter/in Musterhausen | Bestanden |
+| ST-145-12bd | Mitglied Musterhausen | Bestanden |
+| ST-145-12be | Materialverantwortliche Beispieldorf | Bestanden |
+| ST-145-12bf | Leiter/in Beispieldorf | Bestanden |
+| ST-145-12bg | Mitglied Beispieldorf | Bestanden |
+| ST-145-12bh | Administration und E-Mail-Einstellungen | Bestanden |
+| ST-145-12bi | Abmeldung und Benutzerwechsel | Bestanden |
+| ST-145-12bj | ClubDesk-Integration | Bestanden |
+
+9/9 gemäss ausgewählten Testergebnissen und anschliessender Fortsetzungsbestätigung. Insgesamt 62/62 manuelle UI-Prüfungen bestanden. Automatisierte authentifizierte Fehlerfalltests und CI-Einrichtung weiterhin offen; keine vollständige technische Freigabe.
+
+### Technische Abschlussprüfung – Issue #145 (30.11.2026)
+
+- Lokale kombinierte Coverage: Statements 98,66 %, Branches 96,80 %, Functions 96,72 %, Lines 99,40 %; Netlify-Build erfolgreich.
+- PR #154, Commit `4def8005ffb4b154dc01389caf08df588fe170ba`: Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage via GitHub-Checks erfolgreich verifiziert; Release-Job erwartungsgemäss übersprungen.
+- Authentifizierter DEV-Seed-Job auf isoliertem Runner; Rollback-Test verlangt explizit `Document failed validation` und unveränderten Datenbestand. Einzelne Testlogs nicht separat eingesehen.
+- Vorherige CI-Fehler: gestoppter MongoDB-Container (Wiederholung erfolgreich) und falsche Vitest-Konfiguration (korrigiert).
+- Manuelle UI-Abnahme: 62/62. Keine produktive Freigabe; Merge erst nach erfolgreichen Checks des abschliessenden Dokumentationscommits.

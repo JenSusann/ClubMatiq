@@ -30,6 +30,7 @@
 | Versionierung | [Changelog](CHANGELOG.md) | Änderungshistorie |
 | Release | [Release-Management](docs/releases/Release-Management.md) | Branches, Versionierung und Freigabe |
 | Release | [Release-Checkliste](docs/releases/Release-Checkliste.md) | Wiederverwendbare Freigabekriterien |
+| Entwicklung | [DEV-Testdaten](docs/testing/DEV-Seed.md) | Lokale Seed-Konfiguration, Sicherheitsprüfungen und offener Abnahmestatus (#145) |
 | Betrieb | [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) | Demo-Deployment, Daten und Reset |
 | Betrieb | [E-Mail-Konfiguration](docs/betrieb/E-Mail-Konfiguration.md) | Microsoft 365, SMTP und Resend |
 | Qualitätssicherung | [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) | Automatisierte und manuelle Nachweise |

@@ -125,9 +125,105 @@ jobs:
         if: always()
         run: docker rm -f clubmatiq-mongo || true
 
+  dev-seed:
+    name: DEV Seed Security Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CLUBMATIQ_SEED_CI: '1'
+      CI: 'true'
+      MONGODB_DB_NAME: clubmatiq_test
+      MONGODB_URI: mongodb://127.0.0.1:27018/clubmatiq_test
+
+    steps:
+      - name: Repository auschecken
+        uses: actions/checkout@v5
+
+      - name: Node.js einrichten
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Authentifizierte MongoDB vorbereiten
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          keyfile="$RUNNER_TEMP/dev-seed-keyfile"
+          openssl rand -base64 756 > "$keyfile"
+          sudo chown 999:999 "$keyfile"
+          sudo chmod 400 "$keyfile"
+
+          docker run -d \
+            --name clubmatiq-seed-mongo \
+            -p 127.0.0.1:27018:27018 \
+            -v "$keyfile:/etc/mongo-keyfile:ro" \
+            mongo:8.0 \
+            --port 27018 \
+            --replSet seedrs \
+            --keyFile /etc/mongo-keyfile \
+            --bind_ip_all
+
+          ready=false
+          for i in {1..60}; do
+            if docker exec clubmatiq-seed-mongo \
+              mongosh --port 27018 --quiet \
+              --eval 'db.adminCommand({ping:1}).ok' | grep -qx 1; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+
+          if [[ "$ready" != true ]]; then
+            docker logs clubmatiq-seed-mongo
+            exit 1
+          fi
+
+          docker exec clubmatiq-seed-mongo \
+            mongosh --port 27018 --quiet \
+            --eval 'rs.initiate({_id:"seedrs",members:[{_id:0,host:"127.0.0.1:27018"}]})'
+
+          ready=false
+          for i in {1..60}; do
+            if docker exec clubmatiq-seed-mongo \
+              mongosh --port 27018 --quiet \
+              --eval 'db.hello().isWritablePrimary' | grep -qx true; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+
+          if [[ "$ready" != true ]]; then
+            docker logs clubmatiq-seed-mongo
+            exit 1
+          fi
+
+          docker exec clubmatiq-seed-mongo \
+            mongosh --port 27018 --quiet admin \
+            --eval 'db.createUser({user:"seed_root",pwd:"synthetic_root_password",roles:[{role:"root",db:"admin"}]})'
+
+      - name: DEV-Seed-Sicherheitstests ausführen
+        run: |
+          npx vitest run --config vitest.integration.config.ts tests/integration/infrastruktur/dev-seed.integration.test.ts
+
+      - name: MongoDB-Fehlerdiagnose
+        if: failure()
+        run: docker logs clubmatiq-seed-mongo || true
+
+      - name: MongoDB stoppen
+        if: always()
+        run: docker rm -f clubmatiq-seed-mongo || true
+
   combined:
     name: Combined Coverage
-    needs: [check, integration]
+    needs: [check, integration, dev-seed]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
