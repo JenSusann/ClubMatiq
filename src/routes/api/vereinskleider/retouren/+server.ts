@@ -4,6 +4,7 @@ import { db, client } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeRetourenmenge } from '../../../../lib/server/vereinskleider-retouren';
+import { berechneRabattretoure } from '../../../../lib/server/vereinskleider-rabattretoure';
 import type { RequestHandler } from './$types';
 
 /** Retourenübersicht. Finanzielle Freigabe erfolgt erst im transaktionalen POST. */
@@ -101,13 +102,16 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const rechnungen = db.collection('vereinskleider_rechnungen');
       const verkauf = await verkaeufe.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Retourenfehler('Verkauf nicht gefunden.', 404);
+      const rabattiert = (verkauf.rabattTotal ?? 0) !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0;
+      const manuellZuordenbar = rabattiert && Array.isArray(verkauf.positionsRabatte) &&
+        !(verkauf.rabatte ?? []).length && !(verkauf.erstbezugsIds ?? []).length;
       let einzelpreisRappen: number;
       try {
         ({ einzelpreisRappen } = pruefeRetourenmenge({
           positionen: verkauf.positionen, uebergaben: verkauf.uebergaben,
           retouren: verkauf.retouren, rabatte: verkauf.rabatte,
-          rabattTotal: verkauf.rabattTotal,
-          zusaetzlicherRabatt: verkauf.zusaetzlicherRabatt
+          rabattTotal: manuellZuordenbar ? 0 : verkauf.rabattTotal,
+          zusaetzlicherRabatt: manuellZuordenbar ? 0 : verkauf.zusaetzlicherRabatt
         }, index, menge));
       } catch (e) {
         throw new Retourenfehler(e instanceof Error ? e.message : 'Retourenmenge ungültig.');
@@ -116,7 +120,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       if (!idGueltig(p.artikelId) || (p.groesseId !== null && !idGueltig(p.groesseId))) {
         throw new Retourenfehler('Artikel- oder Grössen-ID ungültig.');
       }
-      const betrag = einzelpreisRappen * menge;
+      let betrag = einzelpreisRappen * menge;
       if (betrag <= 0 || !Number.isSafeInteger(betrag)) {
         throw new Retourenfehler('Retourenbetrag muss positiv und eindeutig sein.');
       }
@@ -153,6 +157,22 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           typeof bp.einzelpreis !== 'number' || !Number.isFinite(bp.einzelpreis) ||
           rappen(bp.einzelpreis) !== einzelpreisRappen) {
         throw new Retourenfehler('Rechnungsmenge oder Preis stimmt nicht mit der Retoure überein.');
+      }
+      if (manuellZuordenbar || (rechnung.rabattTotal ?? 0) !== 0 ||
+          (rechnung.zusaetzlicherRabatt ?? 0) !== 0 || (rechnung.rabatte ?? []).length > 0) {
+        if (!manuellZuordenbar || (p.storniertMenge ?? 0) !== 0 ||
+            (rechnung.positionen ?? []).some((q: { storniertMenge?: number }) => (q.storniertMenge ?? 0) !== 0) ||
+            (verkauf.retouren ?? []).some((r: { positionsIndex?: number; rechnungId?: string }) =>
+              r.positionsIndex === index && r.rechnungId !== rechnung._id.toString())) {
+          throw new Retourenfehler('Rabattierte Retoure ist nicht eindeutig zuordenbar.');
+        }
+        try {
+          const korrektur = berechneRabattretoure(rechnung, rechnung.positionen.indexOf(bp), bisherRetourniert, menge);
+          betrag = korrektur.nettoKorrekturRappen;
+        } catch (e) {
+          throw new Retourenfehler(e instanceof Error ? e.message : 'Ungültige Rabattbasis.');
+        }
+        if (betrag <= 0) throw new Retourenfehler('Kostenlose Retouren benötigen eine separate Bestandskorrektur.');
       }
       const gesamt = rappen(rechnung.gesamtbetrag);
       const bezahlt = rappen(rechnung.bezahltBetrag ?? 0);
@@ -233,6 +253,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         gutschriftnummer: `GS-${gutschriftId.toString().slice(-12).toUpperCase()}`,
         positionsIndex: index, artikelId: p.artikelId, groesseId: p.groesseId,
         artikelname: p.artikelname ?? '', menge, einzelpreis: p.einzelpreis,
+        ...(manuellZuordenbar ? { rabattKorrektur: (einzelpreisRappen * menge - betrag) / 100 } : {}),
         betrag: betrag / 100, grund: `Retoure: ${grund}`,
         retourId: retourId.toString(), erstelltAm: jetzt, status: 'erstellt',
         pdfStatus: 'ausstehend', clubdeskExportStatus: 'nicht_exportiert'
