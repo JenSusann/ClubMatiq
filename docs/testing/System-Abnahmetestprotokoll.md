@@ -1146,3 +1146,11 @@ Idempotenz und Dokumentanzahlen gemäss Sammelbestätigung der Anwenderin erfolg
 | ST-145-12bj | ClubDesk-Integration | Bestanden |
 
 9/9 gemäss ausgewählten Testergebnissen und anschliessender Fortsetzungsbestätigung. Insgesamt 62/62 manuelle UI-Prüfungen bestanden. Automatisierte authentifizierte Fehlerfalltests und CI-Einrichtung weiterhin offen; keine vollständige technische Freigabe.
+
+### Technische Abschlussprüfung – Issue #145 (30.11.2026)
+
+- Lokale kombinierte Coverage: Statements 98,66 %, Branches 96,80 %, Functions 96,72 %, Lines 99,40 %; Netlify-Build erfolgreich.
+- PR #154, Commit `4def8005ffb4b154dc01389caf08df588fe170ba`: Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage via GitHub-Checks erfolgreich verifiziert; Release-Job erwartungsgemäss übersprungen.
+- Authentifizierter DEV-Seed-Job auf isoliertem Runner; Rollback-Test verlangt explizit `Document failed validation` und unveränderten Datenbestand. Einzelne Testlogs nicht separat eingesehen.
+- Vorherige CI-Fehler: gestoppter MongoDB-Container (Wiederholung erfolgreich) und falsche Vitest-Konfiguration (korrigiert).
+- Manuelle UI-Abnahme: 62/62. Keine produktive Freigabe; Merge erst nach erfolgreichen Checks des abschliessenden Dokumentationscommits.
