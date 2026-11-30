@@ -22,18 +22,18 @@ Semantic Versioning: MAJOR für inkompatible Änderungen, MINOR für kompatible 
 2. Abhängigkeiten prüfen und Feature Branch erstellen.
 3. Implementieren, Unit- und Integrationstests sowie CI ausführen.
 4. Manuelle Abnahme durchführen und im Abnahmetestprotokoll dokumentieren.
-5. Feature per Pull Request in den Zielversionsbranch übernehmen; Issue mit `Ready for Release` kennzeichnen.
+5. Feature per Pull Request in den Zielversionsbranch übernehmen; Nach bestätigter Abnahme und Dokumentation Issue schliessen und mit `Ready for Release` kennzeichnen.
 6. Vor Release frühere Versionen und Hotfixes integrieren, Konflikte lösen und Regressionstests ausführen.
-7. Zielversion nach erfolgreicher Abnahme in main übernehmen, Version taggen und GitHub Release erstellen. Zugehörige Issues abschliessen und als `Released` kennzeichnen.
+7. Zielversion nach erfolgreicher Abnahme in main übernehmen, Version taggen und GitHub Release erstellen. Tatsächlich veröffentlichte Issues von `Ready for Release` auf `Released` umkennzeichnen.
 
 ### Statuslabels
 
 - `In Development`: Umsetzung läuft.
 - `Ready for Testing`: bereit zur Abnahme.
-- `Ready for Release`: abgenommen, noch nicht veröffentlicht.
-- `Released`: veröffentlicht.
+- `Ready for Release`: geschlossen, abgenommen, dokumentiert und in den Zielbranch gemergt, noch nicht veröffentlicht.
+- `Released`: geschlossen und veröffentlicht.
 
-Je Issue nur einen dieser Status verwenden. Bestehende fachliche Labels bleiben erhalten. Vor dem Release keine automatisch schliessenden Issue-Referenzen in Pull Requests nach main verwenden.
+Je Issue nur einen dieser Status verwenden. Bestehende fachliche Labels bleiben erhalten. Issues erst nach bestätigter Abnahme und Merge schliessen; Zielmeilenstein beibehalten. Der Release-Status bleibt vom Issue-Abschluss getrennt.
 
 ### Produktionsschutz
 
