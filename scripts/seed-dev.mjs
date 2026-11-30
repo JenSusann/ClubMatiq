@@ -130,10 +130,11 @@ try {
   for (const collection of new Set(plan.map(p => p.collection))) {
     console.log(collection + ': ' + plan.filter(p => p.collection === collection).length + ' vorgesehene Datensätze');
   }
-  console.log('lagerbewegungen zusätzlich: '+clubs.reduce((n,c)=>n+c.loans.reduce((m,l)=>m+1+Number(l.returned>0),0)+c.sales.filter(s=>s.direct>0).length,0)+' aus Geschäftsvorfällen');
+  console.log('lagerbewegungen zusätzlich: '+clubs.reduce((n,c)=>n+c.loans.reduce((m,l)=>m+1+Number(l.returned>0),0)+c.sales.filter(s=>s.direct>0).length+2,0)+' aus Geschäftsvorfällen');
   console.log('ausleihen: ' + clubs.reduce((n,c)=>n+c.loans.length,0) + ' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_verkaeufe: '+clubs.reduce((n,c)=>n+c.sales.length,0)+' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_rechnungen: '+clubs.reduce((n,c)=>n+c.sales.filter(s=>s.price!==null).length,0)+' vorgesehene Rechnungen');
+  console.log('vereinskleider_gutschriften: '+clubs.length*2+' vorgesehene Retourengutschriften');
   console.log('inventuren: '+clubs.length+' vorgesehene Inventuren mit aktuellen Soll-Beständen');
   const resetCollections = ['clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','groessen'];
   if(reset) {
@@ -255,6 +256,48 @@ try {
           await invoices.insertOne({_id,vereinId,verkaufId,aussteller,rechnungsnummer:jahr+'-'+String(counter.nummer).padStart(5,'0'),empfaenger:v.kaeufer,riegen:v.riegen,zahlungsart:v.zahlungsart,bemerkung:v.bemerkung,positionen:v.positionen,rabatte:v.rabatte,zusaetzlicherRabatt:v.zusaetzlicherRabatt,zwischentotal:v.zwischentotal,rabattTotal:v.rabattTotal,gesamtbetrag:v.endbetrag,bezahltBetrag:v.bezahltBetrag,zahlungen:v.zahlungen,status,erstelltAm:now,aktualisiertAm:now,clubdeskExportStatus:'nicht_exportiert'},{session});
           const result=await verkaeufe.updateOne({_id:v._id,vereinId,rechnungId:{$exists:false},trancheRechnungIds:{$exists:false}},{$set:{rechnungId:_id.toHexString(),aktualisiertAm:now}},{session});
           if(result.modifiedCount!==1) throw new Error('DEV-Rechnung: Verkaufsreferenz konnte nicht gespeichert werden.');
+        }
+        // Fiktive Retouren gemäss Retouren-API: Originalverkauf und Zahlung
+        // bleiben erhalten; Gutschrift und Rückerstattung werden separat geführt.
+        for (const scenario of [
+          {key:'bar',menge:1,erstattet:false},
+          {key:'twint',menge:1,erstattet:true}
+        ]) {
+          const verkaufId=id('dev-sale:'+scenario.key);
+          const rechnungId=id('dev-invoice:'+scenario.key);
+          const retourId=id('dev-retoure:'+scenario.key);
+          const gutschriftId=id('dev-gutschrift:'+scenario.key);
+          const verkaeufe=db.collection('vereinskleider_verkaeufe');
+          const rechnungen=db.collection('vereinskleider_rechnungen');
+          const gutschriften=db.collection('vereinskleider_gutschriften');
+          const v=await verkaeufe.findOne({_id:verkaufId,vereinId},{session});
+          const r=await rechnungen.findOne({_id:rechnungId,vereinId,verkaufId:String(verkaufId)},{session});
+          const p=v?.positionen?.[0];
+          if(!p || !r || v.rechnungId!==String(rechnungId) || p.verkaufsart!=='direkt' ||
+             p.menge<scenario.menge || v.rabattTotal!==0 || v.rabatte?.length ||
+             v.retouren?.length || r.gutgeschriebenBetrag || r.bezahltBetrag!==r.gesamtbetrag ||
+             r.positionen?.length!==1 || r.positionen[0].artikelId!==p.artikelId ||
+             r.positionen[0].groesseId!==p.groesseId || r.positionen[0].einzelpreis!==p.einzelpreis ||
+             r.positionen[0].menge!==p.menge || !Number.isSafeInteger(Math.round(p.einzelpreis*100)) ||
+             !(p.einzelpreis>0)) throw new Error('DEV-Retoure: inkonsistenter Ausgangsbeleg.');
+          const betrag=Math.round(p.einzelpreis*100)*scenario.menge/100;
+          const netto=(Math.round(r.gesamtbetrag*100)-Math.round(betrag*100))/100;
+          if(netto<0) throw new Error('DEV-Retoure: Betrag zu hoch.');
+          const benutzerId=ref('benutzer','admin');
+          const retoure={_id:String(retourId),positionsIndex:0,artikelId:p.artikelId,groesseId:p.groesseId,menge:scenario.menge,betrag,grund:'falsche_groesse',wiederverkaufbar:true,bemerkung:'Fiktive DEV-Retoure',datum:now,erfasstAm:now,erfasstVon:benutzerId,rechnungId:String(rechnungId)};
+          for(const [collection,filter] of [
+            ['artikel',{_id:new ObjectId(p.artikelId),vereinId}],
+            ['artikelvarianten',{artikelId:p.artikelId,groesseId:p.groesseId,vereinId,aktiv:{$ne:false}}]
+          ]) {
+            const result=await db.collection(collection).updateOne(filter,{$inc:{menge:scenario.menge}},{session});
+            if(result.modifiedCount!==1) throw new Error('DEV-Retoure: Bestandskorrektur fehlgeschlagen.');
+          }
+          const vUpdate=await verkaeufe.updateOne({_id:verkaufId,vereinId,retouren:{$exists:false}},{$set:{retouren:[retoure],aktualisiertAm:now}},{session});
+          const rUpdate=await rechnungen.updateOne({_id:rechnungId,vereinId,gutgeschriebenBetrag:{$exists:false}},{$set:{gutgeschriebenBetrag:betrag,rueckerstattungOffen:scenario.erstattet?0:betrag,status:netto===0?'storniert':'bezahlt',aktualisiertAm:now}},{session});
+          if(vUpdate.modifiedCount!==1 || rUpdate.modifiedCount!==1) throw new Error('DEV-Retoure: Belegkorrektur fehlgeschlagen.');
+          await gutschriften.insertOne({_id:gutschriftId,vereinId,verkaufId:String(verkaufId),rechnungId:String(rechnungId),rechnungsnummer:r.rechnungsnummer,gutschriftnummer:'GS-'+String(gutschriftId).slice(-12).toUpperCase(),aussteller:r.aussteller,positionsIndex:0,artikelId:p.artikelId,groesseId:p.groesseId,artikelname:p.artikelname,menge:scenario.menge,einzelpreis:p.einzelpreis,betrag,grund:'Retoure: falsche_groesse',retourId:String(retourId),erstelltAm:now,status:'erstellt',pdfStatus:'ausstehend',clubdeskExportStatus:'nicht_exportiert',...(scenario.erstattet?{bearbeitungsstatus:'rueckerstattet',rueckerstattetBetrag:betrag,rueckerstattungen:[{betrag,datum:now,zahlungsart:'twint',bemerkung:'Fiktive DEV-Rückerstattung (keine Zahlung)',erfasstAm:now,erfasstVon:benutzerId}],abgeschlossenAm:now,abgeschlossenVon:benutzerId}:{})},{session});
+          const groesse=await db.collection('groessen').findOne({_id:new ObjectId(p.groesseId),vereinId},{session});
+          await db.collection('lagerbewegungen').insertOne({_id:id('dev-retourenbewegung:'+scenario.key),vereinId,artikelId:p.artikelId,groesseId:p.groesseId,art:'rueckgabe',mengeDelta:scenario.menge,zeitpunkt:now,artikelName:p.artikelname,groesseName:groesse?.bezeichnung,benutzerName:'DEV admin',benutzerId,referenzId:String(retourId),referenzTyp:'vereinskleider-retoure'},{session});
         }
         const inventurId=id('dev-inventur:geraeteraum');
         const inventuren=db.collection('inventuren');
