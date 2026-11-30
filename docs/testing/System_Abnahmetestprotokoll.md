@@ -876,3 +876,7 @@ Manuelle Einzelbestätigung auf dem Hotfix-Branch, Zielversion 0.9.2.
 | ST-130-13 | Gemischter Warenkorb mit Direktverkauf und Bestellung | Bestanden |
 
 Ergebnis: 13/13 bestanden. Vollständiger lokaler Svelte-Check sowie Unit- und Integrationstests laut Rückmeldung fehlerfrei; genaue Gesamtzahlen nicht übermittelt. Stornierungen bezahlter Verkäufe ohne Beleg, gemischte Rabatte bei Teilrechnungen und zusätzliche manuelle Rabatte bei Rabattstornierungen bleiben gesperrt. Die manuelle TWINT-Abnahme bestätigt den Verkauf, nicht die Aufhebung dieser Sperren. #127 und #128 wurden zuvor zusammenfassend positiv bestätigt, ohne Einzeltestnachweise.
+
+## Issue #146 – Inventurabschluss (30.11.2026)
+
+Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss Anwenderbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. GitHub CI, manuelle produktive Abnahme und Backup nach Hotfix ausstehend.
