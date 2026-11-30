@@ -39,14 +39,14 @@ describe('Issue #145 – DEV-Seed Sicherheit', () => {
     expect(run(['--apply'], 'clubmatiq_dev', '')).toContain('Ausschliesslich DEV-Datenbank');
   });
   it.each([
-    [['--reset', '--apply']],
+    ['--reset', '--apply'],
     ['--reset', '--apply', '--confirm=clubmatiq'],
     ['--confirm=clubmatiq_dev'],
     ['--apply', '--confirm=clubmatiq_dev'],
     ['--reset', '--confirm=clubmatiq_dev'],
     ['--apply', '--apply'],
     ['--unknown']
-  ])('verweigert ungültige Parameter %j', (...args) => {
+  ].map(args => ({ args })))('verweigert ungültige Parameter $args', ({ args }) => {
     expect(run(args)).toContain('Reset erfordert');
   });
   it('verweigert Dry-Run zusammen mit Apply', () => {
