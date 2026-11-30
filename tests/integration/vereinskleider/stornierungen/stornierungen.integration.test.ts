@@ -10,7 +10,7 @@ vi.mock('../../../../src/lib/server/mongodb', () => ({
     findOne: (...a: unknown[]) => mocks.findOne(name, ...a),
     updateOne: (...a: unknown[]) => mocks.updateOne(name, ...a),
     insertOne: (...a: unknown[]) => mocks.insertOne(name, ...a),
-    find: () => ({ sort: () => ({ limit: () => ({ project: () => ({ toArray: mocks.toArray }) }) }) })
+    find: () => ({ toArray: mocks.toArray, sort: () => ({ limit: () => ({ project: () => ({ toArray: mocks.toArray }) }) }) })
   })) },
   client: { startSession: () => ({
     withTransaction: (cb: () => Promise<unknown>) => mocks.withTransaction(cb),
@@ -31,7 +31,8 @@ const send = (body: unknown) => POST({ locals, request: new Request('http://loca
 const valid = () => ({ verkaufId: AID, positionsIndex: 0, menge: 1, grund: 'Nicht benötigt' });
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  mocks.toArray.mockResolvedValue([]);
   mocks.permission.mockReturnValue(null);
   mocks.withTransaction.mockImplementation((cb: () => Promise<unknown>) => cb());
   mocks.endSession.mockResolvedValue(undefined);
@@ -122,6 +123,24 @@ describe('Stornierungen – weitere Validierungen und Transaktionen', () => {
     expect((await res.json()).stornierung.gutschriftBetrag).toBe(20);
     expect(mocks.insertOne).toHaveBeenCalledOnce();
     expect(mocks.updateOne).toHaveBeenCalledTimes(2);
+  });
+  it('berücksichtigt bereits ausgezahlte Gutschriften bei weiterer Stornierung', async () => {
+    mocks.findOne.mockImplementation((name: string) => name === 'vereinskleider_verkaeufe'
+      ? { ...verkauf(), rechnungId: RID, endbetrag: 40, zwischentotal: 40,
+          positionen: [{ ...position(), menge: 2, positionsbetrag: 40, storniertMenge: 1 }] }
+      : { ...rechnung(), bezahltBetrag: 60, gutgeschriebenBetrag: 20 });
+    mocks.toArray.mockResolvedValue([{ betrag: 20, rueckerstattetBetrag: 20 }]);
+    const res = await send(valid());
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung.rueckerstattungOffen).toBe(20);
+    expect(mocks.updateOne).toHaveBeenCalledWith('vereinskleider_rechnungen', expect.anything(),
+      { $set: expect.objectContaining({ gutgeschriebenBetrag: 40, rueckerstattungOffen: 20 }) }, expect.anything());
+  });
+  it('verweigert inkonsistente bisherige Gutschriften', async () => {
+    mocks.findOne.mockImplementation((name: string) => name === 'vereinskleider_verkaeufe'
+      ? { ...verkauf(), rechnungId: RID } : { ...rechnung(), gutgeschriebenBetrag: 20 });
+    expect((await send(valid())).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
   });
   it('liefert bei unerwartetem Transaktionsfehler 500 und beendet die Session', async () => {
     mocks.withTransaction.mockRejectedValue(new Error('DB down'));
