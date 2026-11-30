@@ -220,7 +220,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const zwischentotalRappen = geprueft.reduce((summe, p) => summe + p.positionsbetrag, 0);
       let regelRabattRappen = 0;
       let regelRabatteJePosition = geprueft.map(() => 0);
-      const regelDetailsJePosition = geprueft.map(() => [] as { rabattId: string; rabattRappen: number }[]);
+      const regelDetailsJePosition = geprueft.map(() => [] as { rabattId: string; rabattRappen: number; berechtigteMenge: number }[]);
       const angewendeteRabatte: Array<{ rabattId: string; name: string; betrag: number; einmaligProMitglied?: boolean }> = [];
       const erstbezugsIds: string[] = [];
       const erstbezugsZuordnungen: { anspruch: string; rabattId: string; warenkorbIndex: number; rabattRappen: number }[] = [];
@@ -335,17 +335,19 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           rabatt = Math.min(rabatt, Math.max(0, zwischentotalRappen - regelRabattRappen));
           if (hatOffenePreise && !gemischt) {
             let rest = regel.maximaleMenge ?? Number.MAX_SAFE_INTEGER;
-            const basis = geprueft.map(p => {
+            const berechtigteMengen = geprueft.map(() => 0);
+            const basis = geprueft.map((p, i) => {
               if (!passend.includes(p)) return 0;
               const anzahl = Math.min(rest, p.menge);
               rest -= anzahl;
+              berechtigteMengen[i] = anzahl;
               return anzahl * (regel.rabattart === 'fixpreis' ? Math.max(0, geld(p.einzelpreis!) - geld(regel.wert)) : geld(p.einzelpreis!));
             });
             try {
               const bisher = regelRabatteJePosition;
               regelRabatteJePosition = verteileRegelRabatt(geprueft.map(p => p.einzelpreis === null ? null : p.positionsbetrag), regelRabatteJePosition, basis, rabatt);
               regelRabatteJePosition.forEach((betrag, i) => {
-                if (betrag > bisher[i]) regelDetailsJePosition[i].push({ rabattId: regel._id.toString(), rabattRappen: betrag - bisher[i] });
+                if (betrag > bisher[i]) regelDetailsJePosition[i].push({ rabattId: regel._id.toString(), rabattRappen: betrag - bisher[i], berechtigteMenge: berechtigteMengen[i] });
               });
             } catch (e) { throw new Verkaufsfehler(e instanceof Error ? e.message : 'Ungültige Rabattzuordnung.', 409); }
           }
@@ -439,9 +441,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
            });
          }
          const details = regelDetailsJePosition[warenkorbIndex];
-         const direktDetails = details.map(d => ({ ...d, rabattRappen: Number((2n * BigInt(d.rabattRappen) * BigInt(direkt) + BigInt(p.menge)) / (2n * BigInt(p.menge))) }));
+         const direktDetails = details.map(d => ({ rabattId: d.rabattId, rabattRappen: Number((2n * BigInt(d.rabattRappen) * BigInt(Math.min(direkt, d.berechtigteMenge)) + BigInt(d.berechtigteMenge)) / (2n * BigInt(d.berechtigteMenge))) }));
          if (direkt > 0) finaleRegelDetails.push(direktDetails.filter(d => d.rabattRappen > 0));
-         if (bestellt > 0) finaleRegelDetails.push(details.map((d, i) => ({ ...d, rabattRappen: d.rabattRappen - direktDetails[i].rabattRappen })).filter(d => d.rabattRappen > 0));
+         if (bestellt > 0) finaleRegelDetails.push(details.map((d, i) => ({ rabattId: d.rabattId, rabattRappen: d.rabattRappen - direktDetails[i].rabattRappen })).filter(d => d.rabattRappen > 0));
          const regelRabatt = regelRabatteJePosition[warenkorbIndex];
          const direktRegelRabatt = direktDetails.reduce((s, d) => s + d.rabattRappen, 0);
          if (direkt > 0) finaleRegelRabatte.push(direktRegelRabatt);
