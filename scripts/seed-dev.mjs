@@ -422,6 +422,63 @@ try {
           await db.collection('inventurpositionen').insertMany(positionen,{session});
           await db.collection('inventurprotokoll').insertOne({_id:id('dev-inventurprotokoll:'+fall.key),vereinId,inventurId:String(invId),aktion:fall.status,ausgefuehrtAm:now,ausgefuehrtVon:admin,versionVorher:0,versionNachher:1,...(abgeschlossen?{aussteller:ausstellerInventur,anzahlPositionen:positionen.length,anzahlKorrekturen:korrekturen.length,positionen:positionen.map(p=>({positionId:String(p._id),artikelId:p.artikelId,artikelName:p.artikelName,groesseId:null,sollBestand:p.sollBestand,istBestand:p.istBestand,differenz:p.istBestand-p.sollBestand}))}:{statusVorher:'offen',begruendung:grund,anzahlRueckbuchungen:0})},{session});
         }
+        // Konsistenzprüfung vor Commit: Fehler rollen den gesamten Seed zurück.
+        const daten={};
+        for(const collection of ['artikel','artikelvarianten','lagerbewegungen','benutzer','groessen','kategorien','lagerorte','lieferanten','ausleihen','vereinskleider_verkaeufe','vereinskleider_rechnungen','vereinskleider_gutschriften','vereinskleider_sammelbestellungen','inventuren','inventurpositionen','inventurprotokoll','clubdesk_mitglieder','rabattregeln']) {
+          daten[collection]=await db.collection(collection).find({vereinId},{session}).toArray();
+        }
+        const mapsDev=Object.fromEntries(Object.entries(daten).map(([k,rows])=>[k,new Map(rows.map(d=>[String(d._id),d]))]));
+        const pruefe=(ok,msg)=>{if(!ok) throw new Error('DEV-Konsistenz: '+msg);};
+        const verweist=(collection,key)=>pruefe(mapsDev[collection].has(String(key)),'fehlende Mandantenreferenz '+collection);
+        const cent=n=>Math.round(n*100);
+        const bestand=new Map(), reservierungen=new Map();
+        const schluessel=(a,g)=>JSON.stringify([String(a),g==null?null:String(g)]);
+        for(const m of daten.lagerbewegungen) {
+          verweist('artikel',m.artikelId); verweist('benutzer',m.benutzerId);
+          if(m.groesseId) verweist('groessen',m.groesseId);
+          pruefe(Number.isSafeInteger(m.mengeDelta),'ungültige Lagerbewegung');
+          const key=schluessel(m.artikelId,m.groesseId);
+          bestand.set(key,(bestand.get(key)??0)+m.mengeDelta);
+        }
+        for(const a of daten.artikel) {
+          verweist('kategorien',a.kategorieId); verweist('lagerorte',a.lagerortId); verweist('lieferanten',a.lieferantId);
+          const varianten=daten.artikelvarianten.filter(v=>v.artikelId===String(a._id));
+          pruefe(Number.isSafeInteger(a.menge)&&a.menge>=0,'Artikelbestand');
+          pruefe(a.hatGroessen?varianten.reduce((s,v)=>s+v.menge,0)===a.menge:(bestand.get(schluessel(a._id,null))??0)===a.menge,'Artikel-/Journalbestand');
+        }
+        for(const v of daten.artikelvarianten) {
+          verweist('artikel',v.artikelId); verweist('groessen',v.groesseId);
+          pruefe(Number.isSafeInteger(v.menge)&&v.menge>=0&&(bestand.get(schluessel(v.artikelId,v.groesseId))??0)===v.menge,'Varianten-/Journalbestand');
+        }
+        for(const v of daten.vereinskleider_verkaeufe) {
+          if(v.mitgliedId) verweist('clubdesk_mitglieder',v.mitgliedId);
+          if(v.rechnungId) verweist('vereinskleider_rechnungen',v.rechnungId);
+          for(const p of v.positionen) {
+            verweist('artikel',p.artikelId); verweist('groessen',p.groesseId);
+            const reserviert=p.reserviertMenge??0;
+            pruefe(Number.isSafeInteger(reserviert)&&reserviert>=0&&reserviert<=p.menge-(p.uebergebenMenge??0),'Positionsreservierung');
+            const key=schluessel(p.artikelId,p.groesseId);
+            reservierungen.set(key,(reservierungen.get(key)??0)+reserviert);
+          }
+        }
+        for(const v of daten.artikelvarianten) pruefe((reservierungen.get(schluessel(v.artikelId,v.groesseId))??0)<=Math.max(0,v.menge-1),'Anprobierreserve');
+        for(const r of daten.vereinskleider_rechnungen) {
+          verweist('vereinskleider_verkaeufe',r.verkaufId);
+          const gs=daten.vereinskleider_gutschriften.filter(g=>g.rechnungId===String(r._id));
+          pruefe(gs.reduce((s,g)=>s+cent(g.betrag),0)===cent(r.gutgeschriebenBetrag??0),'Gutschriftensumme');
+          pruefe((r.zahlungen??[]).reduce((s,z)=>s+cent(z.betrag),0)===cent(r.bezahltBetrag),'Zahlungssumme');
+        }
+        for(const g of daten.vereinskleider_gutschriften) {
+          verweist('vereinskleider_rechnungen',g.rechnungId); verweist('vereinskleider_verkaeufe',g.verkaufId);
+          pruefe(mapsDev.vereinskleider_rechnungen.get(g.rechnungId).verkaufId===g.verkaufId,'Gutschriftenzuordnung');
+        }
+        for(const p of daten.inventurpositionen) {verweist('inventuren',p.inventurId); verweist('artikel',p.artikelId);}
+        for(const i of daten.inventuren) {
+          const ps=daten.inventurpositionen.filter(p=>p.inventurId===String(i._id));
+          pruefe(ps.length===i.anzahlPositionen,'Inventurpositionen');
+          if(i.status!=='offen') pruefe(daten.inventurprotokoll.some(p=>p.inventurId===String(i._id)&&p.aktion===i.status),'Inventurprotokoll');
+        }
+        console.log('DEV-Konsistenzprüfung erfolgreich: '+vereinId);
         const aufnahmen=db.collection('inventarbewertung_aufnahmen');
         const bewertungId=id('dev-bewertung:historisch');
         const vorhandeneBewertung=await aufnahmen.findOne({_id:bewertungId},{session});
