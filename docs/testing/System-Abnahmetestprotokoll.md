@@ -992,3 +992,16 @@ Manuelle Abnahme am 30.11.2026, lokale DEV-Umgebung gemäss Rückmeldung der Tes
 | ST-149-20 | Mandantentrennung | Bestanden |
 
 **Ergebnis: 20/20 bestanden.** Svelte-Check und gezielte Unit-/Integrationstests gemäss Rückmeldung fehlerfrei; vollständige Regression, kombinierte Coverage und Build noch ausstehend. Gleichnamige Käufer werden anhand des gespeicherten Namens gemeinsam gefiltert; Performance grosser Ergebnismengen noch nicht gemessen.
+
+### Abschliessende Regression und Coverage (#149)
+
+30.11.2026: Bestehende Unit- und Integrationstests an die aufgehobene 1000er-Begrenzung angepasst (75bdb67, a24cee5). Anschliessender kombinierter Coverage-Bericht gemäss lokalem Konsolennachweis:
+
+| Kennzahl | Abgedeckt | Total | Coverage |
+|---|---:|---:|---:|
+| Statements | 5748 | 5866 | 97.98 % |
+| Branches | 5509 | 5795 | 95.06 % |
+| Functions | 690 | 722 | 95.56 % |
+| Lines | 5020 | 5075 | 98.91 % |
+
+Quality Gate bestanden (alle vier Kennzahlen mindestens 95 %). Separater abschliessender Build-Nachweis und PR-CI noch ausstehend.
