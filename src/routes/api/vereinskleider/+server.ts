@@ -407,6 +407,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
        const verbleibendDirekt = new Map(direkteMengen);
        const aufgeteiltePositionen: Array<PositionGeprueft & { verkaufsart: 'direkt' | 'bestellung' }> = [];
        const finaleRabattAbschnitte: RabattAbschnitt[] = [];
+       const finaleRegelRabatte: number[] = [];
        const erstbezugsPositionen: { anspruch: string; rabattId: string; positionsIndex: number; rabattBetrag: number }[] = [];
        for (const [warenkorbIndex, p] of geprueft.entries()) {
          for (const zuordnung of erstbezugsZuordnungen.filter(z => z.warenkorbIndex === warenkorbIndex)) {
@@ -431,6 +432,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
              menge: a.menge - direktAnteil, rabattRappen: a.rabattRappen - direktRabatt
            });
          }
+         const regelRabatt = regelRabatteJePosition[warenkorbIndex];
+         const direktRegelRabatt = Number((2n * BigInt(regelRabatt) * BigInt(direkt) + BigInt(p.menge)) / (2n * BigInt(p.menge)));
+         if (direkt > 0) finaleRegelRabatte.push(direktRegelRabatt);
+         if (bestellt > 0) finaleRegelRabatte.push(regelRabatt - direktRegelRabatt);
          if (direkt > 0) aufgeteiltePositionen.push({
            ...p, menge: direkt, positionsbetrag: p.einzelpreis === null ? 0 : geld(p.einzelpreis) * direkt, verkaufsart: 'direkt'
          });
@@ -456,10 +461,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
       // Positionsbezogene Basis für manuelle Rabatte ohne Regelrabatte.
       // Bestehende Regelrabatt-Verkäufe behalten vorerst ihr bisheriges Format.
-      const positionsRabatte = eingabe.rabattIds.length === 0 && zusatzRappen > 0
+      const positionsRabatte = (eingabe.rabattIds.length === 0 && zusatzRappen > 0) || (hatOffenePreise && regelRabattRappen > 0)
         ? erstellePositionsRabatte(
             aufgeteiltePositionen.map(p => p.einzelpreis === null ? null : p.positionsbetrag),
-            aufgeteiltePositionen.map(() => 0),
+            hatOffenePreise ? finaleRegelRabatte.map((betrag, i) => betrag + finaleRabattAbschnitte.filter(a => a.positionsIndex === i).reduce((s, a) => s + a.rabattRappen, 0)) : aufgeteiltePositionen.map(() => 0),
             zusatzRappen
           )
         : undefined;
