@@ -1130,3 +1130,19 @@ Idempotenz und Dokumentanzahlen gemäss Sammelbestätigung der Anwenderin erfolg
 | ST-145-12ba | Sammelbestellungs-PDF | Bestanden |
 
 10/10 Einzelbestätigungen. Kumuliert Testblöcke 1–5: 53/53. Rollenabnahme und automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 6 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12bb | Materialverantwortliche Musterhausen | Bestanden |
+| ST-145-12bc | Leiter/in Musterhausen | Bestanden |
+| ST-145-12bd | Mitglied Musterhausen | Bestanden |
+| ST-145-12be | Materialverantwortliche Beispieldorf | Bestanden |
+| ST-145-12bf | Leiter/in Beispieldorf | Bestanden |
+| ST-145-12bg | Mitglied Beispieldorf | Bestanden |
+| ST-145-12bh | Administration und E-Mail-Einstellungen | Bestanden |
+| ST-145-12bi | Abmeldung und Benutzerwechsel | Bestanden |
+| ST-145-12bj | ClubDesk-Integration | Bestanden |
+
+9/9 gemäss ausgewählten Testergebnissen und anschliessender Fortsetzungsbestätigung. Insgesamt 62/62 manuelle UI-Prüfungen bestanden. Automatisierte authentifizierte Fehlerfalltests und CI-Einrichtung weiterhin offen; keine vollständige technische Freigabe.
