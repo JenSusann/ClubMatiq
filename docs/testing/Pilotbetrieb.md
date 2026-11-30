@@ -2,6 +2,18 @@
 
 Termin: 28.11.2026. Status: Vorbereitung, keine Go-Live-Freigabe.
 
+## Inhaltsverzeichnis
+
+- [Umgebungen](#umgebungen)
+- [Freigabe – aktueller Stand 27.11.2026](#freigabe--aktueller-stand-27112026)
+- [Live-Test](#live-test)
+- [Abnahmenachweis Datenbankumgebungen – 27.11.2026](#abnahmenachweis-datenbankumgebungen--27112026)
+- [Produktive Abnahme – 27.11.2026](#produktive-abnahme--27112026)
+- [Backup-Abnahme – 27.11.2026](#backup-abnahme--27112026)
+- [Produktive Abnahme v0.9.2 – 27.11.2026](#produktive-abnahme-v092--27112026)
+- [PROD-Backup vor Pilotbetrieb – 27.11.2026](#prod-backup-vor-pilotbetrieb--27112026)
+- [Abschlussabnahme Issue #125 – 27.11.2026](#abschlussabnahme-issue-125--27112026)
+
 ## Umgebungen
 
 | Umgebung | Datenbank | Atlas-Benutzer |
@@ -13,13 +25,15 @@ Termin: 28.11.2026. Status: Vorbereitung, keine Go-Live-Freigabe.
 
 CI verwendet eine temporäre lokale MongoDB-Instanz. MONGODB_DB_NAME muss explizit gesetzt sein. MONGODB_TEST_URI bleibt für echte Integrationstests separat. Keine produktiven Geheimnisse in Preview-Deployments. Testdatenbereinigung ist für clubmatiq gesperrt. Produktive Journalindexänderungen erfordern --confirm-production.
 
-## Freigabe
+## Freigabe – aktueller Stand 27.11.2026
+
+Die nachfolgenden historischen Nachweise bleiben unverändert; frühere offene Punkte können durch spätere Nachweise erledigt sein.
 - [x] CI erfolgreich (Stand 3633ad09)
-- [ ] Backup und Wiederherstellung geprüft
-- [ ] Netlify Production und lokale Entwicklung getrennt konfiguriert
+- [x] Verschlüsselte DEV-Wiederherstellung und PROD-Archivprüfung bestanden (kein vollständiger PROD-Restore)
+- [x] Datenbanktrennung und produktiver Smoke-Test bestätigt
 - [x] Lesende Zugriffsprüfung je Datenbank inklusive verweigerter Fremdzugriffe
 - [ ] Alte Admin-Verbindung überall ersetzt und erst danach Benutzer entfernen
-- [ ] Vereinsdaten, Bestände, Preise und Erstbezüge geprüft
+- [ ] Vollständige Prüfung der Vereinsdaten, Bestände, Preise und Erstbezüge (produktive Kurzabnahme v0.9.2 vorhanden)
 - [ ] Generalprobe und Rückfalllösung verfügbar
 
 ## Live-Test
@@ -95,6 +109,33 @@ MongoDB Database Tools 100.20.1 installiert. DEV-Backup um 01:23:33 MEZ und PROD
 - ST-115-09 – Microsoft-365-Testversand: Bestanden. Screenshot bestätigt Eingang der Test-E-Mail «ClubMatiq – Microsoft-365-Testversand» beim Empfänger Kasse TVW.
 - Separate sichere Aufbewahrung der DEV- und PROD-Backup-Schlüssel inklusive geschützter PROD-Ersatzkopie durch Anwenderin bestätigt.
 - PR #123 erfolgreich in main gemergt (d09a234); finale PR-CI: 5 erfolgreich, 3 übersprungen, 0 fehlgeschlagen.
+
+
+## Produktive Abnahme v0.9.2 – 27.11.2026
+
+Release: [v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2), Merge-Commit `0fa4d3943d222d8bb489c448278b8b1fd5dac568`, PR #131. PR-CI 46014689417, Main-CI 46015038832 und Tag-CI 46015282887 erfolgreich.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Footer zeigt v0.9.2 | Bestanden |
+| Anmeldung beim Turnverein Weiningen | Bestanden |
+| Bestehende Mitglieder und Artikel vorhanden | Bestanden |
+| Kombinierbare Erstbezugsrabatte auswählbar | Bestanden |
+| Gwändli und Hosen mit korrektem Gesamtpreis | Bestanden |
+| Massenbearbeitung der Verkaufspreise verfügbar | Bestanden |
+| Navigation bei neuer Artikelanlage korrekt | Bestanden |
+
+Einzelbestätigung: 7/7 bestanden. Manuelle DEV-Abnahme #130: 13/13 bestanden. Produktive Kurzabnahme bestätigt die genannten Funktionen, nicht sämtliche Stornierungsvarianten. Bestehende Sperren für bezahlte Verkäufe ohne Beleg, rabattierte Teilrechnungen und zusätzliche manuelle Rabatte bei Stornierungen bleiben bestehen. Der eigentliche Pilotverkauf (#115) steht noch aus.
+
+
+## PROD-Backup vor Pilotbetrieb – 27.11.2026
+
+`clubmatiq_2026-11-27T14-36-43-377Z.archive.gz.enc`: Erstellung und AES-GCM-/GZIP-Verifizierung erfolgreich. Kein vollständiger PROD-Restore durchgeführt.
+
+
+## Abschlussabnahme Issue #125 – 27.11.2026
+
+ClubDesk-Gruppenimport korrigiert in PR #124, produktiv seit v0.9.1. ST-125-01 bis ST-125-08: Versionsanzeige, erneuter Import, keine Duplikate, Gruppenauswahl, Zuordnung, automatische Mitgliederzuordnung, Mehrfachmitgliedschaften und Funktionen bestanden. ST-125-09 Erstbezugsrabatt und ST-125-10 Riegenrabatte durch Anwenderin bestätigt. Gesamt: 10/10 bestanden. Hotfix in beide Entwicklungsbranches übernommen (PR #132 und #133).
 
 ## Inventur-Hotfix #146 – 30.11.2026
 
