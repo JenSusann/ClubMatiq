@@ -1094,3 +1094,22 @@ Idempotenz und Dokumentanzahlen gemäss Sammelbestätigung der Anwenderin erfolg
 | ST-145-12ae | Erstbezugsansprüche | Bestanden |
 
 12/12 Einzelbestätigungen. Kumuliert Testblöcke 1–3: 31/31. Finanz-, Sammelbestellungs- und Rollenabnahme sowie automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 4 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12af | Rechnungsübersicht | Bestanden |
+| ST-145-12ag | Rechnungsnummern | Bestanden |
+| ST-145-12ah | Bezahlte Rechnung | Bestanden |
+| ST-145-12ai | Teilweise bezahlte Rechnung | Bestanden |
+| ST-145-12aj | Offene Rechnung | Bestanden |
+| ST-145-12ak | Gutschriftenübersicht | Bestanden |
+| ST-145-12al | Vollständige Retoure | Bestanden |
+| ST-145-12am | Teilretoure | Bestanden |
+| ST-145-12an | Vollständige Bestellstornierung | Bestanden |
+| ST-145-12ao | Teilstornierung einer Bestellung | Bestanden |
+| ST-145-12ap | Rechnungs-PDF | Bestanden |
+| ST-145-12aq | Gutschriften-PDF | Bestanden |
+
+12/12 Einzelbestätigungen. Kumuliert Testblöcke 1–4: 43/43. Sammelbestellungs- und Rollenabnahme sowie automatisierte Fehlerfalltests noch offen.
