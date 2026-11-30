@@ -343,3 +343,50 @@ describe('Issue #159 – Retouren: Teilrechnungen und Infrastrukturfehler', () =
     expect(body.positionen[0].hinweis).not.toBe('');
   });
 });
+
+describe('Issue #159 – manuell rabattierte Retouren', () => {
+  const p = { artikelId: id, groesseId: null, menge: 3, einzelpreis: 20, positionsbetrag: 60, verkaufsart: 'direkt' };
+  const zuordnung = [{ bruttoRappen: 6000, regelRabattRappen: 0, manuellerRabattRappen: 1500 }];
+  const sale = { positionen: [p], retouren: [], rabattTotal: 15, zusaetzlicherRabatt: 15, positionsRabatte: zuordnung };
+  const invoice = { _id: id, positionen: [{ ...p, positionsIndex: 0 }], positionsRabatte: zuordnung,
+    rabattTotal: 15, zusaetzlicherRabatt: 15, gesamtbetrag: 45, bezahltBetrag: 45, gutgeschriebenBetrag: 0, rueckerstattungOffen: 0 };
+  beforeEach(() => {
+    mock.findOne.mockReset().mockResolvedValue(sale);
+    mock.updateOne.mockReset().mockResolvedValue({ modifiedCount: 1 });
+    mock.find.mockReset().mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [invoice]
+    }));
+  });
+  it.each([1, 2, 3])('erstellt Nettogutschrift für %s Stück', async menge => {
+    const res = await POST(request({ menge }));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ betrag: menge * 15 });
+    expect(mock.insertOne).toHaveBeenCalledWith(expect.objectContaining({
+      betrag: menge * 15, rabattKorrektur: menge * 5, menge
+    }), expect.anything());
+    expect(mock.updateOne.mock.calls[0][1].$set).toMatchObject({
+      gutgeschriebenBetrag: menge * 15, rueckerstattungOffen: menge * 15
+    });
+  });
+  it('verweigert fehlende Rabattbasis auf dem Beleg', async () => {
+    mock.find.mockReturnValue({ toArray: async () => [{ ...invoice, positionsRabatte: undefined }] });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert nicht eindeutig zugeordnete frühere Retoure', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, retouren: [{ positionsIndex: 0, menge: 1 }] });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it('berücksichtigt bereits gutgeschriebene Teilretoure', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, retouren: [{ positionsIndex: 0, menge: 1, rechnungId: id }] });
+    mock.find.mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [{ betrag: 15, rueckerstattetBetrag: 15 }] :
+        [{ ...invoice, gutgeschriebenBetrag: 15 }]
+    }));
+    expect((await POST(request({ menge: 2 }))).status).toBe(201);
+    expect(mock.updateOne.mock.calls[0][1].$set).toMatchObject({
+      gutgeschriebenBetrag: 45, rueckerstattungOffen: 30, status: 'storniert'
+    });
+  });
+});
