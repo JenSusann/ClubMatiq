@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   find: vi.fn(),
   updateOne: vi.fn(),
   insertOne: vi.fn(),
+  bulkWrite: vi.fn(),
+  insertMany: vi.fn(),
   withTransaction: vi.fn(),
   endSession: vi.fn()
 }));
@@ -17,7 +19,9 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
       findOne: (...args: unknown[]) => mocks.findOne(name, ...args),
       find: (...args: unknown[]) => mocks.find(name, ...args),
       updateOne: (...args: unknown[]) => mocks.updateOne(name, ...args),
-      insertOne: (...args: unknown[]) => mocks.insertOne(name, ...args)
+      insertOne: (...args: unknown[]) => mocks.insertOne(name, ...args),
+      bulkWrite: (...args: unknown[]) => mocks.bulkWrite(name, ...args),
+      insertMany: (...args: unknown[]) => mocks.insertMany(name, ...args)
     }))
   },
   client: {
@@ -125,9 +129,11 @@ beforeEach(() => {
     return null;
   });
 
-  mocks.find.mockImplementation(() => ({
-    toArray: vi.fn().mockImplementation(async () => positionen)
+  mocks.find.mockImplementation((name: string) => ({
+    toArray: async () => name === 'inventurpositionen' ? positionen : name === 'artikel' ? (artikelDaten ? [artikelDaten] : []) : name === 'artikelvarianten' ? (variantenDaten ? [variantenDaten] : []) : []
   }));
+  mocks.bulkWrite.mockImplementation(async (_name: string, ops: unknown[]) => ({ modifiedCount: ops.length }));
+  mocks.insertMany.mockImplementation(async (_name: string, docs: unknown[]) => ({ insertedCount: docs.length }));
 
   mocks.updateOne.mockResolvedValue({ modifiedCount: 1 });
   mocks.insertOne.mockResolvedValue({ insertedId: new ObjectId() });
@@ -164,15 +170,10 @@ describe('ClubMatiq Inventur abschliessen', () => {
   it('übernimmt Bestandsdifferenzen korrekt', async () => {
     await ausfuehren();
 
-    expect(mocks.updateOne).toHaveBeenCalledWith(
-      'artikel',
-      expect.objectContaining({
+    expect(mocks.bulkWrite).toHaveBeenCalledWith('artikel', [ { updateOne: { filter: expect.objectContaining({
         vereinId,
         menge: 10
-      }),
-      { $set: { menge: 8 } },
-      expect.anything()
-    );
+      }), update: { $set: { menge: 8 } } } } ], expect.anything());
   });
 
   it('protokolliert den Inventurabschluss', async () => {
@@ -201,12 +202,8 @@ describe('ClubMatiq Inventur abschliessen', () => {
     expect(response.status).toBe(200);
     expect(daten.anzahlKorrekturen).toBe(0);
 
-    expect(mocks.updateOne).not.toHaveBeenCalledWith(
-      'artikel',
-      expect.anything(),
-      expect.anything(),
-      expect.anything()
-    );
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
+    expect(mocks.insertMany).not.toHaveBeenCalled();
   });
 
   it('verhindert einen erneuten Abschluss', async () => {
@@ -275,23 +272,13 @@ describe('ClubMatiq Inventur abschliessen', () => {
 
     expect(response.status).toBe(200);
 
-    expect(mocks.updateOne).toHaveBeenCalledWith(
-      'artikelvarianten',
-      expect.objectContaining({
+    expect(mocks.bulkWrite).toHaveBeenCalledWith('artikelvarianten', [ { updateOne: { filter: expect.objectContaining({
         artikelId,
         groesseId,
         vereinId
-      }),
-      { $inc: { menge: 2 } },
-      expect.anything()
-    );
+      }), update: { $inc: { menge: 2 } } } } ], expect.anything());
 
-    expect(mocks.updateOne).toHaveBeenCalledWith(
-      'artikel',
-      expect.objectContaining({ hatGroessen: true }),
-      { $inc: { menge: 2 } },
-      expect.anything()
-    );
+    expect(mocks.bulkWrite).toHaveBeenCalledWith('artikel', [ { updateOne: { filter: expect.objectContaining({ hatGroessen: true }), update: { $inc: { menge: 2 } } } } ], expect.anything());
   });
 
   it('verhindert den Abschluss deaktivierter Grössen', async () => {
@@ -319,9 +306,7 @@ describe('ClubMatiq Inventur abschliessen', () => {
   });
 
   it('verhindert den Abschluss bei fehlgeschlagener Bestandskorrektur', async () => {
-    mocks.updateOne.mockImplementation(async (name: string) => ({
-      modifiedCount: name === 'artikel' ? 0 : 1
-    }));
+    mocks.bulkWrite.mockResolvedValue({ modifiedCount: 0 });
 
     await fehlerErwarten('Bestandskorrektur');
   });
@@ -334,8 +319,8 @@ describe('ClubMatiq Inventur abschliessen', () => {
     await fehlerErwarten('konnte nicht abgeschlossen werden');
     // Das Journal wird innerhalb der Transaktion geschrieben. Bei einem
     // Versionskonflikt rollt MongoDB sowohl Journal als auch Bestand zurück.
-    expect(mocks.insertOne).toHaveBeenCalledWith(
-      'lagerbewegungen', expect.objectContaining({ art: 'inventur' }),
+    expect(mocks.insertMany).toHaveBeenCalledWith(
+      'lagerbewegungen', [expect.objectContaining({ art: 'inventur' })],
       expect.objectContaining({ session: expect.anything() })
     );
   });
@@ -377,32 +362,16 @@ describe('ClubMatiq Inventur abschliessen', () => {
       })
     ];
 
-    mocks.updateOne.mockImplementation(async (name: string) => {
-      if (name === 'artikel') {
-        return { modifiedCount: 0 };
-      }
+    mocks.bulkWrite.mockImplementation(async (name: string) => ({ modifiedCount: name === 'artikel' ? 0 : 1 }));
 
-      return { modifiedCount: 1 };
-    });
+    await fehlerErwarten('Bestandskorrektur');
 
-    await fehlerErwarten('Gesamtbestand');
+    expect(mocks.bulkWrite).toHaveBeenCalledWith('artikelvarianten', [ { updateOne: { filter: expect.anything(), update: { $inc: { menge: 2 } } } } ], expect.anything());
 
-    expect(mocks.updateOne).toHaveBeenCalledWith(
-      'artikelvarianten',
-      expect.anything(),
-      { $inc: { menge: 2 } },
-      expect.anything()
-    );
-
-    expect(mocks.updateOne).toHaveBeenCalledWith(
-      'artikel',
-      expect.objectContaining({
+    expect(mocks.bulkWrite).toHaveBeenCalledWith('artikel', [ { updateOne: { filter: expect.objectContaining({
         vereinId,
         hatGroessen: true
-      }),
-      { $inc: { menge: 2 } },
-      expect.anything()
-    );
+      }), update: { $inc: { menge: 2 } } } } ], expect.anything());
 
     expect(mocks.insertOne).not.toHaveBeenCalled();
     expect(mocks.endSession).toHaveBeenCalledOnce();
@@ -464,4 +433,35 @@ describe('ClubMatiq Inventur abschliessen', () => {
   });
 
 
+
+  it.each([100, 500, 1000])('bündelt %i Positionen ohne Einzelabfragen', async (anzahl) => {
+    positionen = Array.from({ length: anzahl }, () => position({ artikelId: new ObjectId().toHexString() }));
+    mocks.find.mockImplementation((name: string) => ({
+      toArray: async () => name === 'inventurpositionen' ? positionen : name === 'artikel'
+        ? positionen.map(p => ({ ...artikelDaten, _id: new ObjectId(p.artikelId) })) : []
+    }));
+    const response = await ausfuehren();
+    expect(response.status).toBe(200);
+    expect((await response.json()).anzahlKorrekturen).toBe(anzahl);
+    expect(mocks.find).toHaveBeenCalledTimes(2);
+    expect(mocks.bulkWrite).toHaveBeenCalledOnce();
+    expect(mocks.insertMany).toHaveBeenCalledOnce();
+    expect(mocks.insertMany.mock.calls[0][1]).toHaveLength(anzahl);
+  });
+
+  it('verhindert doppelte Inventurpositionen vor Schreibzugriffen', async () => {
+    positionen = [position(), position()];
+    await fehlerErwarten('Doppelte Inventurposition');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
+  });
+
+  it('zählt Korrekturen bei Transaktionsretry nicht doppelt', async () => {
+    mocks.withTransaction.mockImplementation(async (callback: () => Promise<void>) => {
+      await callback();
+      await callback();
+    });
+    const response = await ausfuehren();
+    expect(response.status).toBe(200);
+    expect((await response.json()).anzahlKorrekturen).toBe(1);
+  });
 });
