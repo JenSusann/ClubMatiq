@@ -1023,3 +1023,16 @@ Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf u
 ## Issue #145 – Reproduzierbare DEV-Testdaten (30.11.2026)
 
 Feature-Branch `feature/145-dev-seed`. 18 automatisierte Sicherheitstestfälle nach Korrektur der Parametrisierung gemäss lokaler Anwenderbestätigung erfolgreich (Commit `05e9f88`). Keine separate Konsolenausgabe übermittelt. Transaktionale Konsistenzprüfung und MongoDB-Integrationstests implementiert; tatsächliche Erstbefüllung, Idempotenz, Rollback, Reset und manuelle UI-Abnahme noch offen. Die separate authentifizierte CI-Instanz ist noch nicht eingerichtet. Keine Erhöhung der bisherigen manuellen Abnahmequote. Details und ST-145-01 bis ST-145-12: [DEV-Testdaten](DEV-Seed.md).
+
+### Lokaler Coverage- und Dry-Run-Nachweis (30.11.2026)
+
+Version 0.9.3, Feature-Branch #145. Übermittelte kombinierte Coverage:
+
+| Kennzahl | Total | Abgedeckt | Coverage |
+|---|---:|---:|---:|
+| Statements | 6003 | 5923 | 98.66 % |
+| Branches | 5941 | 5751 | 96.80 % |
+| Functions | 733 | 709 | 96.72 % |
+| Lines | 5193 | 5162 | 99.40 % |
+
+Quality Gate bestanden. Dry-Run meldet Zieldatenbank clubmatiq_dev und keine Änderungen. Vorschau: zwei Vereine, acht Benutzer, 80 Artikel, 200 Varianten, 80 Mitglieder, acht Ausleihen, 22 Verkäufe, 18 Rechnungen, acht Gutschriften, acht Sammelbestellungen, acht Inventuren und 274 Lagerbewegungen. Dies sind Sollwerte, keine gemessenen Datenbankbestände. Separater authentifizierter Integrationstestlauf und unabhängiger Nachweis unveränderter Datenbankinhalte weiterhin offen. Svelte-Check und Build-Ausgabe nicht separat übermittelt.
