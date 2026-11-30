@@ -126,3 +126,67 @@ describe('Issue #68 – mehrere Teilrechnungen zur selben Bestellung', () => {
     expect(m.findOne).not.toHaveBeenCalled();
   });
 });
+
+
+describe('Issue #159 – rabattierte Rechnungstranchen', () => {
+  const regelId = 'aaaaaaaaaaaaaaaaaaaaaaaa';
+  const rabattieren = (manuell = 10, regel = 5) => {
+    Object.assign(bestellung, {
+      rabattTotal: manuell + regel, zusaetzlicherRabatt: manuell,
+      rabatte: regel ? [{ rabattId: regelId, name: 'Testregel', betrag: regel }] : [],
+      endbetrag: 55 - manuell - regel, bezahltBetrag: 55 - manuell - regel,
+      zahlungen: 55 - manuell - regel > 0 ? [{ betrag: 55 - manuell - regel, zahlungsart: 'twint', datum: new Date() }] : [],
+      positionsRabatte: [
+        { bruttoRappen: 2500, manuellerRabattRappen: Math.min(manuell, 25 - regel) * 100, regelRabattRappen: regel * 100,
+          regelDetails: regel ? [{ rabattId: regelId, rabattRappen: regel * 100 }] : [] },
+        { bruttoRappen: 3000, manuellerRabattRappen: Math.max(0, manuell - (25 - regel)) * 100, regelRabattRappen: 0 },
+        { bruttoRappen: null, manuellerRabattRappen: 0, regelRabattRappen: 0 }
+      ]
+    });
+  };
+  it('übernimmt Regelrabatt und manuellen Rabatt genau einmal', async () => {
+    rabattieren();
+    expect((await POST(event() as never)).status).toBe(201);
+    expect(rechnungen[0]).toMatchObject({ zwischentotal: 55, rabattTotal: 15, zusaetzlicherRabatt: 10, gesamtbetrag: 40, bezahltBetrag: 40,
+      rabatte: [{ rabattId: regelId, betrag: 5 }] });
+    bestellung.positionen[2].einzelpreis = 48;
+    bestellung.positionen[2].preisOffen = false;
+    bestellung.endbetrag = 88;
+    expect((await POST(event() as never)).status).toBe(201);
+    expect(rechnungen[1]).toMatchObject({ zwischentotal: 48, rabattTotal: 0, gesamtbetrag: 48, bezahltBetrag: 0, rabatte: [] });
+  });
+  it('erstellt einen vollständig rabattierten Beleg mit CHF 0', async () => {
+    rabattieren(55, 0);
+    expect((await POST(event() as never)).status).toBe(201);
+    expect(rechnungen[0]).toMatchObject({ zwischentotal: 55, rabattTotal: 55, gesamtbetrag: 0, status: 'bezahlt' });
+  });
+  it.each(['fehlend','laenge','regeln-format','null','regel-bruch','regel-negativ','manuell-bruch','manuell-negativ','zu-hoch','brutto','offen','summe','manuell-summe','regel-summe','details-fehlend','detail-id','detail-fremd','detail-negativ','detail-bruch','detail-doppelt','detail-summe'])('verweigert ungültige Rabattdaten: %s', async fall => {
+    rabattieren();
+    const b = bestellung as any;
+    const z = b.positionsRabatte;
+    if (fall === 'fehlend') delete b.positionsRabatte;
+    if (fall === 'laenge') z.pop();
+    if (fall === 'regeln-format') b.rabatte = {};
+    if (fall === 'null') z[0] = null;
+    if (fall === 'regel-bruch') z[0].regelRabattRappen = 0.5;
+    if (fall === 'regel-negativ') z[0].regelRabattRappen = -1;
+    if (fall === 'manuell-bruch') z[0].manuellerRabattRappen = 0.5;
+    if (fall === 'manuell-negativ') z[0].manuellerRabattRappen = -1;
+    if (fall === 'zu-hoch') z[0].manuellerRabattRappen = 2501;
+    if (fall === 'brutto') z[0].bruttoRappen = 2501;
+    if (fall === 'offen') z[2].bruttoRappen = 0;
+    if (fall === 'summe') b.rabattTotal = 16;
+    if (fall === 'manuell-summe') b.zusaetzlicherRabatt = 11;
+    if (fall === 'regel-summe') b.rabatte[0].betrag = 6;
+    if (fall === 'details-fehlend') delete z[0].regelDetails;
+    if (fall === 'detail-id') z[0].regelDetails[0].rabattId = 123;
+    if (fall === 'detail-fremd') z[0].regelDetails[0].rabattId = id;
+    if (fall === 'detail-negativ') z[0].regelDetails[0].rabattRappen = -1;
+    if (fall === 'detail-bruch') z[0].regelDetails[0].rabattRappen = 0.5;
+    if (fall === 'detail-doppelt') z[0].regelDetails.push({ ...z[0].regelDetails[0] });
+    if (fall === 'detail-summe') z[0].regelDetails[0].rabattRappen = 499;
+    expect((await POST(event() as never)).status).toBe(409);
+    expect(m.insertOne).not.toHaveBeenCalled();
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+});
