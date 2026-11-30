@@ -1,3 +1,4 @@
+import { berechneAnteiligStorno } from '../../../../lib/rabattkorrektur';
 import { korrigiereRabattAbschnitte } from '../../../../lib/rabattstornierung';
 import type { RabattAbschnitt } from '../../../../lib/rabattverteilung';
 import { json } from '@sveltejs/kit';
@@ -92,6 +93,77 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const verkauf = await sammlung.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Stornierungsfehler('Verkauf nicht gefunden.', 404);
       if (verkauf.status === 'storniert') throw new Stornierungsfehler('Der Verkauf ist bereits storniert.', 409);
+      // Unverrechnete gemischte Verkäufe mit ausschliesslich manuellem Rabatt.
+      if (verkauf.rabattUrsprungsbasis && !verkauf.rechnungId &&
+          !(verkauf.trancheRechnungIds ?? []).length &&
+          !(verkauf.rabatte ?? []).length && !(verkauf.erstbezugsIds ?? []).length) {
+        const basis = verkauf.rabattUrsprungsbasis;
+        const zuordnung = verkauf.positionsRabatte;
+        const p = verkauf.positionen[index];
+        if (!Array.isArray(basis) || !Array.isArray(zuordnung) ||
+            basis.length !== verkauf.positionen.length || zuordnung.length !== basis.length ||
+            !p || p.verkaufsart !== 'bestellung' || !Number.isSafeInteger(p.menge) ||
+            !Number.isSafeInteger(p.uebergebenMenge ?? 0) || (p.uebergebenMenge ?? 0) < 0 ||
+            !Number.isSafeInteger(p.reserviertMenge ?? 0) || (p.reserviertMenge ?? 0) < 0 ||
+            (p.reserviertMenge ?? 0) > p.menge - (p.uebergebenMenge ?? 0) ||
+            menge > p.menge - (p.uebergebenMenge ?? 0) ||
+            (verkauf.bezahltBetrag ?? 0) !== 0 || (verkauf.zahlungen ?? []).some(z => z.betrag !== 0)) {
+          throw new Stornierungsfehler('Bestellung kann nicht sicher korrigiert werden.', 409);
+        }
+        const b = basis[index], z = zuordnung[index];
+        if (!b || !z || b.bruttoRappen === null || p.preisOffen || !gueltigeRappen(p.einzelpreis) ||
+            b.regelRabattRappen !== 0 || z.regelRabattRappen !== 0 ||
+            b.einzelpreisRappen !== rappen(p.einzelpreis) ||
+            b.ursprungsMenge !== p.menge + (p.storniertMenge ?? 0)) {
+          throw new Stornierungsfehler('Rabattbasis kann nicht sicher korrigiert werden.', 409);
+        }
+        const vorher = p.storniertMenge ?? 0;
+        let korrektur;
+        try {
+          korrektur = berechneAnteiligStorno(b.einzelpreisRappen, b.ursprungsMenge, b.manuellerRabattRappen, vorher, menge);
+        } catch {
+          throw new Stornierungsfehler('Ungültige Rabattbasis.', 409);
+        }
+        if (z.manuellerRabattRappen !== korrektur.restRabattRappen + korrektur.rabattKorrekturRappen ||
+            z.bruttoRappen !== rappen(p.positionsbetrag) ||
+            z.bruttoRappen !== rappen(p.einzelpreis) * p.menge ||
+            ![verkauf.zwischentotal, verkauf.endbetrag, verkauf.rabattTotal, verkauf.zusaetzlicherRabatt].every(gueltigeRappen) ||
+            rappen(verkauf.zwischentotal) < korrektur.bruttoKorrekturRappen ||
+            rappen(verkauf.endbetrag) < korrektur.nettoKorrekturRappen ||
+            rappen(verkauf.rabattTotal) < korrektur.rabattKorrekturRappen ||
+            verkauf.rabattTotal !== verkauf.zusaetzlicherRabatt) {
+          throw new Stornierungsfehler('Rabattbeträge sind inkonsistent.', 409);
+        }
+        const reserve = Math.min(menge, p.reserviertMenge ?? 0);
+        const positionen = verkauf.positionen.map((alt, i) => i === index ? {
+          ...alt, menge: alt.menge - menge, positionsbetrag: (z.bruttoRappen - korrektur.bruttoKorrekturRappen)/100,
+          reserviertMenge: (alt.reserviertMenge ?? 0) - reserve, storniertMenge: vorher + menge
+        } : alt);
+        const positionsRabatte = zuordnung.map((alt, i) => i === index ? {
+          ...alt, bruttoRappen: z.bruttoRappen - korrektur.bruttoKorrekturRappen,
+          manuellerRabattRappen: korrektur.restRabattRappen
+        } : alt);
+        const endbetrag = (rappen(verkauf.endbetrag) - korrektur.nettoKorrekturRappen)/100;
+        const rabattTotal = (rappen(verkauf.rabattTotal) - korrektur.rabattKorrekturRappen)/100;
+        const offenePreispositionen = positionen.filter(pos => pos.menge > 0 && pos.preisOffen).length;
+        const status = positionen.every(pos => pos.menge === 0) ? 'storniert' :
+          positionen.some(pos => pos.verkaufsart === 'bestellung' && pos.menge > (pos.uebergebenMenge ?? 0)) ? 'offen' : 'abgeschlossen';
+        const jetzt = new Date();
+        const update = await sammlung.updateOne({ _id: verkaufId, vereinId, aktualisiertAm: verkauf.aktualisiertAm }, { $set: {
+          positionen, positionsRabatte, status, endbetrag, rabattTotal, zusaetzlicherRabatt: rabattTotal,
+          zwischentotal: (rappen(verkauf.zwischentotal) - korrektur.bruttoKorrekturRappen)/100,
+          restbetragBekannt: endbetrag, offenePreispositionen, preisOffen: offenePreispositionen > 0,
+          zahlungsstatus: offenePreispositionen > 0 ? 'preis_offen' : endbetrag === 0 ? 'bezahlt' : 'offen',
+          bestellMenge: positionen.filter(pos => pos.verkaufsart === 'bestellung').reduce((s,pos) => s+pos.menge,0),
+          aktualisiertAm: jetzt, stornierungen: [...(verkauf.stornierungen ?? []), {
+            positionsIndex: index, menge, grund, storniertAm: jetzt, storniertVon: locals.benutzer!.id,
+            rabattKorrektur: korrektur.rabattKorrekturRappen/100
+          }]
+        } }, { session });
+        if (update.modifiedCount !== 1) throw new Stornierungsfehler('Verkauf wurde zwischenzeitlich geändert.',409);
+        return { verkaufId: eingabe.verkaufId, positionsIndex: index, storniert: menge,
+          freigegebeneReserve: reserve, gutschriftId: null, gutschriftBetrag: 0, rueckerstattungOffen: 0, status };
+      }
       // Teilrechnungen: ausschliesslich eine eindeutig zuordenbare,
       // bereits abgerechnete Bestellposition darf gutgeschrieben werden.
       // Mehrere Teilrechnungen derselben Position werden bis zur expliziten
