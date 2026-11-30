@@ -77,7 +77,10 @@ describe.skipIf(!enabled)('Issue #145 – isolierter authentifizierter DEV-Seed'
     // Validator erzwingt einen Fehler beim Wiederaufbau nach den Löschungen.
     await db.command({collMod:'artikel',validator:{name:{$eq:'unmoeglicher-testname'}},validationLevel:'strict'});
     try {
-      await expect(run('--reset','--apply','--confirm=clubmatiq_dev')).rejects.toThrow();
+      await expect(run('--reset','--apply','--confirm=clubmatiq_dev')).rejects.toMatchObject({
+        stderr: expect.stringMatching(/Document failed validation/),
+        code: 1
+      });
       expect(await snapshot()).toEqual(vorher);
     } finally {
       await db.command({collMod:'artikel',validator:{}});
