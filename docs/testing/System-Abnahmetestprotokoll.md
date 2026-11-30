@@ -1040,3 +1040,20 @@ Quality Gate bestanden. Dry-Run meldet Zieldatenbank clubmatiq_dev und keine Än
 ### DEV-Reset (30.11.2026)
 
 Verschlüsseltes DEV-Backup erstellt: `clubmatiq_dev_2026-11-30T11-37-14-102Z.archive.gz.enc`. Integrität und Wiederherstellung nicht separat geprüft. Reset-Vorschau für 28 Collections erfolgreich, keine unbekannten Collections gemeldet. Erster Apply-Versuch wegen fehlender oder ungültiger individueller DEV-Passwörter vor der Löschphase abgebrochen. Nach Korrektur der lokalen Konfiguration meldet das Script erfolgreiche Konsistenzprüfungen für beide Vereine und atomaren Abschluss des DEV-Resets. Keine Zugangsdaten dokumentiert. Unabhängige Bestandszählung, Wiederholung ohne Änderungen, UI-Abnahme und automatisierter Fehlerfall-Rollback bleiben offen. Die Konsistenzprüfung meldete einen Verein zweimal; Ursache noch nicht verifiziert.
+
+### Manuelle DEV-Abnahme – Testblock 1 (30.11.2026)
+
+Idempotenz und Dokumentanzahlen gemäss Sammelbestätigung der Anwenderin erfolgreich; kein unabhängiger Dokumentvergleich übermittelt.
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12a | Anmeldung Administrator Musterhausen | Bestanden |
+| ST-145-12b | Benutzerverwaltung | Bestanden |
+| ST-145-12c | Inventar | Bestanden |
+| ST-145-12d | Mitgliederverwaltung | Bestanden |
+| ST-145-12e | Stammdaten | Bestanden |
+| ST-145-12f | Vereinsprofil Musterhausen | Bestanden |
+| ST-145-12g | Anmeldung Administrator Beispieldorf | Bestanden |
+| ST-145-12h | Vereinsprofil Beispieldorf | Bestanden |
+
+8/8 Einzelbestätigungen. Weitere Geschäftsvorfälle und automatisierte Fehlerfalltests offen. UI-Prüfung ersetzt keine serverseitigen Mandantentrennungstests.
