@@ -471,7 +471,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
       // Positionsbezogene Basis für manuelle Rabatte ohne Regelrabatte.
       // Bestehende Regelrabatt-Verkäufe behalten vorerst ihr bisheriges Format.
-      const positionsRabatte = (eingabe.rabattIds.length === 0 && zusatzRappen > 0) || (hatOffenePreise && regelRabattRappen > 0)
+      const positionsRabatte = hatOffenePreise && (zusatzRappen > 0 || regelRabattRappen > 0)
         ? erstellePositionsRabatte(
             aufgeteiltePositionen.map(p => p.einzelpreis === null ? null : p.positionsbetrag),
             hatOffenePreise ? finaleRegelRabatte.map((betrag, i) => betrag + finaleRabattAbschnitte.filter(a => a.positionsIndex === i).reduce((s, a) => s + a.rabattRappen, 0)) : aufgeteiltePositionen.map(() => 0),
@@ -507,7 +507,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         bemerkung: eingabe.bemerkung,
         positionen: aufgeteiltePositionen.map(({ kategorieId, positionsbetrag, ...p }) => ({ ...p, positionsbetrag: positionsbetrag / 100 })),
         rabatte: angewendeteRabatte,
-        ...(positionsRabatte ? { positionsRabatte } : {}),
+        ...(positionsRabatte ? {
+          positionsRabatte,
+          rabattUrsprungsbasis: positionsRabatte.map((z, i) => ({
+            ...z,
+            ursprungsMenge: aufgeteiltePositionen[i].menge,
+            einzelpreisRappen: aufgeteiltePositionen[i].einzelpreis
+          }))
+        } : {}),
         ...(finaleRabattAbschnitte.length ? { rabattAbschnitte: finaleRabattAbschnitte } : {}),
         ...(erstbezugsIds.length ? { erstbezugsIds, erstbezugsPositionen } : {}),
         zusaetzlicherRabatt: eingabe.zusaetzlicherRabatt,
