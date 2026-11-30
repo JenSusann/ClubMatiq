@@ -328,3 +328,30 @@ describe('Issue #159 – weitere Preisfestlegungs- und Zugriffsgrenzen', () => {
     } finally { log.mockRestore(); }
   });
 });
+
+
+describe('Issue #159 – Schutz der ursprünglichen Rabattbasis', () => {
+  it.each(['brutto','zuordnung','manuell','regel','aktuell-manuell','aktuell-regel','bruch','negativ'])(
+    'verweigert Teilstorno mit ungültiger Ursprungsbasis: %s', async fall => {
+      const b: any = bestellung();
+      b.positionen[2].storniertMenge = 1;
+      b.positionsRabatte = [
+        { bruttoRappen: 2500, regelRabattRappen: 0, manuellerRabattRappen: 0 },
+        { bruttoRappen: 3000, regelRabattRappen: 0, manuellerRabattRappen: 0 },
+        { bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 }
+      ];
+      b.rabattUrsprungsbasis = b.positionsRabatte.map((z: any) => ({ ...z, ursprungsMenge: 2 }));
+      const u = b.rabattUrsprungsbasis[2], z = b.positionsRabatte[2];
+      if (fall === 'brutto') u.bruttoRappen = 1;
+      if (fall === 'zuordnung') z.bruttoRappen = 1;
+      if (fall === 'manuell') u.manuellerRabattRappen = 1;
+      if (fall === 'regel') u.regelRabattRappen = 1;
+      if (fall === 'aktuell-manuell') z.manuellerRabattRappen = 1;
+      if (fall === 'aktuell-regel') z.regelRabattRappen = 1;
+      if (fall === 'bruch') b.positionen[2].storniertMenge = 0.5;
+      if (fall === 'negativ') b.positionen[2].storniertMenge = -1;
+      m.findOne.mockResolvedValue(b);
+      expect((await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never)).status).toBe(409);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    });
+});
