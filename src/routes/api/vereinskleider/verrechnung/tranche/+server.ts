@@ -143,13 +143,44 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         menge: p.menge, einzelpreis: p.einzelpreis, positionsbetrag: p.betrag, preisOffen: false
       }));
       const trancheRabatt = tranche.positionen.reduce((sum, p) => sum + (p.rabattRappen ?? 0), 0) / 100;
+      const regelSummen = new Map<string, number>();
+      let manuellRappen = 0;
+      for (const p of tranche.positionen) {
+        const z = verkauf.positionsRabatte?.[p.positionsIndex];
+        if (!(p.rabattRappen ?? 0)) continue;
+        if (!z || (z.regelRabattRappen > 0 && !Array.isArray(z.regelDetails))) {
+          throw new TrancheFehler('Einzelne Rabattregeln sind nicht eindeutig zugeordnet.');
+        }
+        let summe = 0;
+        const ids = new Set<string>();
+        for (const d of z.regelDetails ?? []) {
+          if (typeof d.rabattId !== 'string' || ids.has(d.rabattId) ||
+              !Number.isSafeInteger(d.rabattRappen) || d.rabattRappen < 0 ||
+              !(verkauf.rabatte ?? []).some((regel: { rabattId: string }) => regel.rabattId === d.rabattId)) {
+            throw new TrancheFehler('Ungültige Rabattregelzuordnung.');
+          }
+          ids.add(d.rabattId);
+          summe += d.rabattRappen;
+          regelSummen.set(d.rabattId, (regelSummen.get(d.rabattId) ?? 0) + d.rabattRappen);
+        }
+        if (summe !== z.regelRabattRappen || summe + z.manuellerRabattRappen !== p.rabattRappen) {
+          throw new TrancheFehler('Rabattdetails stimmen nicht mit der Positionssumme überein.');
+        }
+        manuellRappen += z.manuellerRabattRappen;
+      }
+      const trancheRegeln = (verkauf.rabatte ?? []).filter((r: { rabattId: string }) => regelSummen.has(r.rabattId))
+        .map((r: { rabattId: string; betrag: number }) => {
+          const betrag = regelSummen.get(r.rabattId)!;
+          if (betrag > rappen(r.betrag)) throw new TrancheFehler('Regelrabatt übersteigt ursprünglichen Rabatt.');
+          return { ...r, betrag: betrag / 100 };
+        });
       const status = neuBezahlt === gesamtRappen ? 'bezahlt' :
         neuBezahlt > 0 ? 'teilweise_bezahlt' : 'offen';
       const dokument = {
         _id: rechnungId, vereinId, verkaufId, rechnungstranche: true,
         rechnungsnummer, empfaenger: verkauf.kaeufer, riegen: verkauf.riegen ?? [],
         zahlungsart: verkauf.zahlungsart, bemerkung: verkauf.bemerkung ?? '',
-        positionen, rabatte: [], zusaetzlicherRabatt: trancheRabatt,
+        positionen, rabatte: trancheRegeln, zusaetzlicherRabatt: manuellRappen / 100,
         zwischentotal: (gesamtRappen + rappen(trancheRabatt)) / 100, rabattTotal: trancheRabatt,
         gesamtbetrag: tranche.gesamtbetrag, bezahltBetrag: neuBezahlt / 100,
         // Bereits gebuchte Verkaufseingänge als Nachweis übernehmen, ohne
