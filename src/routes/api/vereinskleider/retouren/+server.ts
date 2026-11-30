@@ -168,7 +168,14 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           throw new Retourenfehler('Rabattierte Retoure ist nicht eindeutig zuordenbar.');
         }
         try {
-          const korrektur = berechneRabattretoure(rechnung, rechnung.positionen.indexOf(bp), bisherRetourniert, menge);
+          const korrektur = berechneRabattretoure({
+            positionen: rechnung.positionen,
+            positionsRabatte: rechnung.positionsRabatte,
+            rabattTotal: rechnung.rabattTotal,
+            zusaetzlicherRabatt: rechnung.zusaetzlicherRabatt,
+            rabatte: rechnung.rabatte,
+            gesamtbetrag: rechnung.gesamtbetrag
+          }, rechnung.positionen.indexOf(bp), bisherRetourniert, menge);
           betrag = korrektur.nettoKorrekturRappen;
         } catch (e) {
           throw new Retourenfehler(e instanceof Error ? e.message : 'Ungültige Rabattbasis.');
