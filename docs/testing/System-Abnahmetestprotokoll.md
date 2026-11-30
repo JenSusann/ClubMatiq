@@ -956,3 +956,7 @@ Veröffentlichter Stand: d2c2d1e, Netlify, 16:45 Uhr. Automatische Builds gestop
 ## Historischer Übernahmehinweis – Coverage-Paket 7
 
 Zusätzliche Integrationstests für Sammelbestellungen, Gesamt-PDF und Excel-Export wurden auf den Quellcode vom 20.11.2026 abgestimmt. Bei Erstellung des Übernahmepakets war keine lokale Vitest-Ausführung möglich; dies ist kein aktueller Testnachweis. Der damalige Übernahmehinweis verwies auf `tests/integration/coverage-p7/` und `npm run test:integration`. Die Export-API erzeugt XLSX (ExcelJS), nicht CSV.
+
+## Issue #146 – Inventurabschluss (30.11.2026)
+
+Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss Anwenderbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. GitHub CI, manuelle produktive Abnahme und Backup nach Hotfix ausstehend.

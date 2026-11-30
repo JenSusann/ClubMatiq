@@ -1,9 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { ObjectId } from 'mongodb';
+import { ObjectId, type AnyBulkWriteOperation, type Document } from 'mongodb';
 import { db, client } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
-import { protokolliereLagerbewegung } from '../../../../../lib/server/lagerbewegungen';
+import { type Lagerbewegung } from '../../../../../lib/server/lagerbewegungen';
 
 export const POST: RequestHandler = async ({ params, locals }) => {
   const berechtigungsfehler = pruefeBerechtigung(
@@ -26,6 +26,7 @@ export const POST: RequestHandler = async ({ params, locals }) => {
     let anzahlKorrekturen = 0;
 
     await session.withTransaction(async () => {
+      anzahlKorrekturen = 0;
       const inventur = await db.collection('inventuren').findOne(
         { _id: new ObjectId(inventurId), vereinId },
         { session }
@@ -51,17 +52,38 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         throw new Error(`Es sind noch ${offenePositionen.length} Positionen nicht gezählt.`);
       }
 
-      // Vor dem Buchen alle Bestände mit dem Inventur-Snapshot vergleichen.
-      // Auch eine nach Inventurbeginn deaktivierte Grösse ist ein Konflikt.
+      // Artikel und Varianten gesammelt innerhalb derselben Transaktion laden.
       for (const position of positionen) {
         if (!ObjectId.isValid(position.artikelId)) {
           throw new Error(`Ungültige Artikel-ID bei "${position.artikelName}".`);
         }
+      }
+      const artikelIds = [...new Set<string>(positionen.map(p => p.artikelId))];
+      const artikelListe = await db.collection('artikel').find(
+        { _id: { $in: artikelIds.map(id => new ObjectId(id)) }, vereinId },
+        { session }
+      ).toArray();
+      const artikelMap = new Map(artikelListe.map(a => [a._id.toString(), a]));
+      const variantenArtikelIds = [...new Set<string>(
+        positionen.filter(p => p.groesseId).map(p => p.artikelId)
+      )];
+      const variantenListe = variantenArtikelIds.length
+        ? await db.collection('artikelvarianten').find(
+            { artikelId: { $in: variantenArtikelIds }, vereinId }, { session }
+          ).toArray()
+        : [];
+      const variantenMap = new Map<string, (typeof variantenListe)[number]>();
+      for (const variante of variantenListe) {
+        const key = JSON.stringify([variante.artikelId, variante.groesseId]);
+        if (variantenMap.has(key)) {
+          throw new Error('Mehrdeutige Artikelgrössenvariante. Bitte Inventur überprüfen.');
+        }
+        variantenMap.set(key, variante);
+      }
 
-        const artikel = await db.collection('artikel').findOne(
-          { _id: new ObjectId(position.artikelId), vereinId },
-          { session }
-        );
+      // Vor dem Buchen alle Bestände mit dem Inventur-Snapshot vergleichen.
+      for (const position of positionen) {
+        const artikel = artikelMap.get(new ObjectId(position.artikelId).toHexString());
         if (!artikel) {
           throw new Error(`Artikel "${position.artikelName}" existiert nicht mehr.`);
         }
@@ -73,13 +95,8 @@ export const POST: RequestHandler = async ({ params, locals }) => {
             );
           }
 
-          const variante = await db.collection('artikelvarianten').findOne(
-            {
-              artikelId: position.artikelId,
-              groesseId: position.groesseId,
-              vereinId
-            },
-            { session }
+          const variante = variantenMap.get(
+            JSON.stringify([position.artikelId, position.groesseId])
           );
           if (!variante) {
             throw new Error(`Eine Grösse von "${position.artikelName}" existiert nicht mehr.`);
@@ -109,54 +126,71 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         }
       }
 
-      // Nur Differenzen übernehmen. Die Bedingung aktiv != false wird
-      // zusätzlich beim Schreiben geprüft, nicht nur beim vorherigen Lesen.
+      const artikelWrites: AnyBulkWriteOperation<Document>[] = [];
+      const variantenWrites: AnyBulkWriteOperation<Document>[] = [];
+      const bewegungen: Omit<Lagerbewegung, 'zeitpunkt'>[] = [];
+      const gesehen = new Set<string>();
       for (const position of positionen) {
+        const key = JSON.stringify([new ObjectId(position.artikelId).toHexString(), position.groesseId ?? null]);
+        if (gesehen.has(key)) throw new Error('Doppelte Inventurposition. Bitte Inventur überprüfen.');
+        gesehen.add(key);
         const differenz = position.istBestand - position.sollBestand;
         if (differenz === 0) continue;
-
+        if (!Number.isSafeInteger(differenz)) throw new Error('Ungültige Bestandskorrektur.');
+        const artikelId = new ObjectId(position.artikelId);
         if (position.groesseId) {
-          const varianteAktualisierung = await db.collection('artikelvarianten').updateOne(
-            {
-              artikelId: position.artikelId,
-              groesseId: position.groesseId,
-              vereinId,
-              aktiv: { $ne: false },
-              menge: position.sollBestand
-            },
-            { $inc: { menge: differenz } },
-            { session }
-          );
-          if (varianteAktualisierung.modifiedCount !== 1) {
-            throw new Error(`Bestandskorrektur für "${position.artikelName}" fehlgeschlagen.`);
-          }
-
-          const artikelAktualisierung = await db.collection('artikel').updateOne(
-            { _id: new ObjectId(position.artikelId), vereinId, hatGroessen: true },
-            { $inc: { menge: differenz } },
-            { session }
-          );
-          if (artikelAktualisierung.modifiedCount !== 1) {
-            throw new Error(`Gesamtbestand von "${position.artikelName}" konnte nicht aktualisiert werden.`);
-          }
+          variantenWrites.push({ updateOne: {
+            filter: { artikelId: position.artikelId, groesseId: position.groesseId,
+              vereinId, aktiv: { $ne: false }, menge: position.sollBestand },
+            update: { $inc: { menge: differenz } }
+          } });
+          artikelWrites.push({ updateOne: {
+            filter: { _id: artikelId, vereinId, hatGroessen: true },
+            update: { $inc: { menge: differenz } }
+          } });
         } else {
-          const artikelAktualisierung = await db.collection('artikel').updateOne(
-            {
-              _id: new ObjectId(position.artikelId),
-              vereinId,
-              hatGroessen: { $ne: true },
-              menge: position.sollBestand
-            },
-            { $set: { menge: position.istBestand } },
-            { session }
-          );
-          if (artikelAktualisierung.modifiedCount !== 1) {
-            throw new Error(`Bestandskorrektur für "${position.artikelName}" fehlgeschlagen.`);
-          }
+          artikelWrites.push({ updateOne: {
+            filter: { _id: artikelId, vereinId, hatGroessen: { $ne: true }, menge: position.sollBestand },
+            update: { $set: { menge: position.istBestand } }
+          } });
         }
-        await protokolliereLagerbewegung({ vereinId, artikelId: position.artikelId, groesseId: position.groesseId ?? null, art: 'inventur', mengeDelta: differenz, benutzerId: locals.benutzer!.id, referenzId: inventurId, referenzTyp: 'inventur' }, session);
-        anzahlKorrekturen++;
+        bewegungen.push({ vereinId, artikelId: position.artikelId,
+          groesseId: position.groesseId ?? null, art: 'inventur', mengeDelta: differenz,
+          benutzerId: locals.benutzer!.id, referenzId: inventurId, referenzTyp: 'inventur' });
       }
+      if (variantenWrites.length) {
+        const result = await db.collection('artikelvarianten').bulkWrite(variantenWrites, { session, ordered: true });
+        if (result.modifiedCount !== variantenWrites.length) throw new Error('Bestandskorrektur der Grössenvarianten fehlgeschlagen.');
+      }
+      if (artikelWrites.length) {
+        const result = await db.collection('artikel').bulkWrite(artikelWrites, { session, ordered: true });
+        if (result.modifiedCount !== artikelWrites.length) throw new Error('Bestandskorrektur der Artikel fehlgeschlagen.');
+      }
+      if (bewegungen.length) {
+        const groesseIds = [...new Set(bewegungen.map(b => b.groesseId).filter((id): id is string => !!id && ObjectId.isValid(id)))];
+        const groessen = groesseIds.length ? await db.collection('groessen').find(
+          { vereinId, _id: { $in: groesseIds.map(id => new ObjectId(id)) } },
+          { session, projection: { bezeichnung: 1 } }
+        ).toArray() : [];
+        const groessenMap = new Map(groessen.map(g => [g._id.toString(), g.bezeichnung]));
+        const benutzerId = locals.benutzer!.id;
+        if (!vereinId || !benutzerId || !inventurId) throw new Error('Unvollständige Lagerbewegung.');
+        const benutzer = ObjectId.isValid(benutzerId) ? await db.collection('benutzer').findOne(
+          { vereinId, _id: new ObjectId(benutzerId) }, { session, projection: { vorname: 1, nachname: 1 } }
+        ) : null;
+        const name = [benutzer?.vorname, benutzer?.nachname].filter(Boolean).join(' ').trim();
+        const zeitpunkt = new Date();
+        await db.collection<Lagerbewegung>('lagerbewegungen').insertMany(bewegungen.map(b => {
+          const artikelName = artikelMap.get(new ObjectId(b.artikelId).toHexString())?.name;
+          const groesseName = b.groesseId && ObjectId.isValid(b.groesseId)
+            ? groessenMap.get(new ObjectId(b.groesseId).toHexString()) : undefined;
+          return { ...b, zeitpunkt,
+            ...(artikelName ? { artikelName: String(artikelName) } : {}),
+            ...(groesseName ? { groesseName: String(groesseName) } : {}),
+            ...(name ? { benutzerName: name } : {}) };
+        }), { session, ordered: true });
+      }
+      anzahlKorrekturen = bewegungen.length;
 
       const jetzt = new Date();
       const versionVorher = inventur.version ?? 0;

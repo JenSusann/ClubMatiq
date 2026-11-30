@@ -136,3 +136,7 @@ Einzelbestätigung: 7/7 bestanden. Manuelle DEV-Abnahme #130: 13/13 bestanden. P
 ## Abschlussabnahme Issue #125 – 27.11.2026
 
 ClubDesk-Gruppenimport korrigiert in PR #124, produktiv seit v0.9.1. ST-125-01 bis ST-125-08: Versionsanzeige, erneuter Import, keine Duplikate, Gruppenauswahl, Zuordnung, automatische Mitgliederzuordnung, Mehrfachmitgliedschaften und Funktionen bestanden. ST-125-09 Erstbezugsrabatt und ST-125-10 Riegenrabatte durch Anwenderin bestätigt. Gesamt: 10/10 bestanden. Hotfix in beide Entwicklungsbranches übernommen (PR #132 und #133).
+
+## Inventur-Hotfix #146 – 30.11.2026
+
+Produktiver Inventurabschluss meldete zunächst eine deaktivierte Grössenvariante, danach HTTP 504 nach rund 30 Sekunden. Verschlüsseltes PROD-Backup vor Hotfix: `clubmatiq_2026-11-30T08-25-07-397Z.archive.gz.enc`, 51’412 Bytes; AES-GCM-Authentifizierung und GZIP-Prüfung erfolgreich. Kein vollständiger PROD-Restore. Hotfix basiert auf dem veröffentlichten Commit `0fa4d39`. Produktive Freigabe und erneuter Abschluss stehen aus.
