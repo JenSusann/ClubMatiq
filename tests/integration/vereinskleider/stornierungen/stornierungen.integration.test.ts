@@ -249,3 +249,82 @@ describe('Issue #130 – gemischte Rabattabschnitte', () => {
     expect(mocks.updateOne).not.toHaveBeenCalled();
   });
 });
+
+
+describe('Issue #159 – unverrechnete rabattierte Bestellungen', () => {
+  const basis = () => {
+    const z = [{ bruttoRappen: 6000, regelRabattRappen: 0, manuellerRabattRappen: 1500 },
+      { bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 }];
+    return { ...verkauf(), endbetrag: 45, rabattTotal: 15, zusaetzlicherRabatt: 15,
+      positionen: [position(), { ...position(), menge: 2, einzelpreis: null, positionsbetrag: 0, preisOffen: true, reserviertMenge: 0 }],
+      positionsRabatte: z, rabattUrsprungsbasis: z.map((p,i) => ({ ...p, ursprungsMenge: i === 0 ? 3 : 2, einzelpreisRappen: i === 0 ? 2000 : null })) };
+  };
+  it('korrigiert Brutto, Rabatt und Netto bei Teilstorno', async () => {
+    mocks.findOne.mockResolvedValue(basis());
+    expect((await send(valid())).status).toBe(200);
+    expect(mocks.updateOne.mock.calls[0][2].$set).toMatchObject({ zwischentotal: 40, rabattTotal: 10, endbetrag: 30, restbetragBekannt: 30 });
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+  it('storniert offene Preisposition ohne finanzielle Korrektur', async () => {
+    mocks.findOne.mockResolvedValue(basis());
+    expect((await send({ ...valid(), positionsIndex: 1, menge: 2 })).status).toBe(200);
+    expect(mocks.updateOne.mock.calls[0][2].$set).toMatchObject({ endbetrag: 45, offenePreispositionen: 0, preisOffen: false });
+  });
+  it.each(['basis-format','zuordnung-format','basis-laenge','zuordnung-laenge','index','direkt','menge','uebergabe-bruch','uebergabe-negativ','reserve-bruch','reserve-negativ','reserve-hoch','menge-hoch','bezahlt','zahlung','basis-null','regel','regel-aktuell','einzelpreis','ursprungsmenge','rabatt-hoch','rabatt-aktuell','brutto','total','netto','rabatt-total','manuell'])('verweigert inkonsistente Stornobasis: %s', async fall => {
+    const b: any = basis();
+    const p = b.positionen[0], z = b.positionsRabatte[0], u = b.rabattUrsprungsbasis[0];
+    const input = valid();
+    switch(fall) {
+      case 'basis-format': b.rabattUrsprungsbasis = {}; break;
+      case 'zuordnung-format': b.positionsRabatte = {}; break;
+      case 'basis-laenge': b.rabattUrsprungsbasis.pop(); break;
+      case 'zuordnung-laenge': b.positionsRabatte.pop(); break;
+      case 'index': input.positionsIndex = 99; break;
+      case 'direkt': p.verkaufsart = 'direkt'; break;
+      case 'menge': p.menge = 1.5; break;
+      case 'uebergabe-bruch': p.uebergebenMenge = 0.5; break;
+      case 'uebergabe-negativ': p.uebergebenMenge = -1; break;
+      case 'reserve-bruch': p.reserviertMenge = 0.5; break;
+      case 'reserve-negativ': p.reserviertMenge = -1; break;
+      case 'reserve-hoch': p.reserviertMenge = 4; break;
+      case 'menge-hoch': input.menge = 4; break;
+      case 'bezahlt': b.bezahltBetrag = 1; break;
+      case 'zahlung': b.zahlungen = [{ betrag: 1 }]; break;
+      case 'basis-null': b.rabattUrsprungsbasis[0] = null; break;
+      case 'regel': u.regelRabattRappen = 1; break;
+      case 'regel-aktuell': z.regelRabattRappen = 1; break;
+      case 'einzelpreis': u.einzelpreisRappen = 20; break;
+      case 'ursprungsmenge': u.ursprungsMenge = 4; break;
+      case 'rabatt-hoch': u.manuellerRabattRappen = 6001; break;
+      case 'rabatt-aktuell': z.manuellerRabattRappen = 1499; break;
+      case 'brutto': z.bruttoRappen = 5999; break;
+      case 'total': b.zwischentotal = 1; break;
+      case 'netto': b.endbetrag = 1; break;
+      case 'rabatt-total': b.rabattTotal = 1; break;
+      case 'manuell': b.zusaetzlicherRabatt = 14; break;
+    }
+    mocks.findOne.mockResolvedValue(b);
+    expect((await send(input)).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+  it.each(['regel','manuell','regel-aktuell','manuell-aktuell','menge','preis','brutto','netto'])('verweigert inkonsistente offene Position: %s', async fall => {
+    const b: any = basis(), p = b.positionen[1], z = b.positionsRabatte[1], u = b.rabattUrsprungsbasis[1];
+    if (fall === 'regel') u.regelRabattRappen = 1;
+    if (fall === 'manuell') u.manuellerRabattRappen = 1;
+    if (fall === 'regel-aktuell') z.regelRabattRappen = 1;
+    if (fall === 'manuell-aktuell') z.manuellerRabattRappen = 1;
+    if (fall === 'menge') u.ursprungsMenge = 3;
+    if (fall === 'preis') p.einzelpreis = 1;
+    if (fall === 'brutto') p.positionsbetrag = 1;
+    if (fall === 'netto') b.endbetrag = -1;
+    mocks.findOne.mockResolvedValue(b);
+    expect((await send({ ...valid(), positionsIndex: 1 })).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([0,1])('erkennt konkurrierende Stornierung an Position %s', async positionsIndex => {
+    mocks.findOne.mockResolvedValue(basis());
+    mocks.updateOne.mockResolvedValue({ modifiedCount: 0 });
+    expect((await send({ ...valid(), positionsIndex })).status).toBe(409);
+  });
+});
