@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { verteileManuellenRabatt } from '../../../src/lib/rabattzuordnung';
+import { verteileManuellenRabatt, erstellePositionsRabatte } from '../../../src/lib/rabattzuordnung';
 
 describe('Issue #159 – manueller Rabatt', () => {
   it('verteilt CHF 136 ausschliesslich auf bekannte CHF 189', () => {
@@ -26,5 +26,30 @@ describe('Issue #159 – manueller Rabatt', () => {
   });
   it('weist nicht sicher darstellbare Summen ab', () => {
     expect(() => verteileManuellenRabatt([Number.MAX_SAFE_INTEGER, 1], 0)).toThrow();
+  });
+});
+
+describe('Positionsrabatte', () => {
+  it('verteilt manuell nur den Rest nach Regelrabatten', () => {
+    expect(erstellePositionsRabatte([2800, null, 5000], [2800, 0, 1000], 2000)).toEqual([
+      { bruttoRappen: 2800, regelRabattRappen: 2800, manuellerRabattRappen: 0 },
+      { bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 },
+      { bruttoRappen: 5000, regelRabattRappen: 1000, manuellerRabattRappen: 2000 }
+    ]);
+  });
+  it('weist Regelrabatte auf offenen Preisen ab', () => {
+    expect(() => erstellePositionsRabatte([null], [1], 0)).toThrow();
+  });
+  it('weist Regelrabatte über dem Positionswert ab', () => {
+    expect(() => erstellePositionsRabatte([100], [101], 0)).toThrow();
+  });
+  it('weist manuelle Rabatte über dem verbleibenden Wert ab', () => {
+    expect(() => erstellePositionsRabatte([100], [80], 21)).toThrow();
+  });
+  it('weist fehlende Regelzuordnungen ab', () => {
+    expect(() => erstellePositionsRabatte([100], [], 0)).toThrow();
+  });
+  it.each([-1, 0.5, NaN, Infinity])('weist ungültigen Regelrabatt %s ab', regel => {
+    expect(() => erstellePositionsRabatte([100], [regel], 0)).toThrow();
   });
 });
