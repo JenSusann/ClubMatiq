@@ -287,3 +287,59 @@ describe('Issue #159 – Retouren: Belegkonsistenz und Übersicht', () => {
     expect(await (await overview()).json()).toMatchObject({ positionen: [], retouren: [] });
   });
 });
+
+
+describe('Issue #159 – Retouren: Teilrechnungen und Infrastrukturfehler', () => {
+  const p = { artikelId: id, groesseId: null, menge: 2, einzelpreis: 28, verkaufsart: 'direkt' };
+  const sale = { positionen: [p], retouren: [], rabattTotal: 0 };
+  const invoice = { _id: id, positionen: [{ ...p, positionsIndex: 0 }], gesamtbetrag: 56, bezahltBetrag: 0 };
+  const overview = () => GET({ locals: { benutzer: { vereinId: 'verein-1' } },
+    url: new URL('http://localhost/api/vereinskleider/retouren?verkaufId=' + id) } as never);
+  beforeEach(() => {
+    mock.updateOne.mockReset().mockResolvedValue({ modifiedCount: 1 });
+    mock.findOne.mockReset().mockResolvedValue(sale);
+    mock.find.mockReset().mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [invoice]
+    }));
+  });
+  it.each([{ trancheRechnungIds: [id, 'aaaaaaaaaaaaaaaaaaaaaaaa'] },
+    { trancheRechnungIds: ['aaaaaaaaaaaaaaaaaaaaaaaa'] },
+    { trancheRechnungIds: [id], rechnungId: id }])('verweigert widersprüchliche Teilrechnungsreferenzen %j', async change => {
+    mock.findOne.mockResolvedValue({ ...sale, ...change });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it('ordnet eine Retoure eindeutig einer Teilrechnung zu', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, trancheRechnungIds: [id] });
+    expect((await POST(request({}))).status).toBe(201);
+    expect(mock.insertOne).toHaveBeenCalledWith(expect.objectContaining({ rechnungId: id, betrag: 28 }), expect.anything());
+  });
+  it('verweigert Teilrechnung ohne passenden Positionsindex', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, trancheRechnungIds: [id] });
+    mock.find.mockReturnValue({ toArray: async () => [{ ...invoice, positionen: [{ ...p, positionsIndex: 1 }] }] });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert GET ohne Berechtigung', async () => {
+    mock.permission.mockReturnValue(new Response('Forbidden', { status: 403 }) as never);
+    expect((await overview()).status).toBe(403);
+    expect(mock.findOne).not.toHaveBeenCalled();
+  });
+  it('meldet Datenbankfehler bei GET und POST', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      mock.findOne.mockRejectedValueOnce(new Error('DB unavailable'));
+      expect((await overview()).status).toBe(500);
+      mock.findOne.mockRejectedValueOnce(new Error('DB unavailable'));
+      expect((await POST(request({}))).status).toBe(500);
+      expect(mock.endSession).toHaveBeenCalledTimes(1);
+      expect(mock.updateOne).not.toHaveBeenCalled();
+    } finally { log.mockRestore(); }
+  });
+  it('zeigt bei rabattierter Ware einen Hinweis statt Finanzfreigabe', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, rabattTotal: 10 });
+    const body = await (await overview()).json();
+    expect(body.positionen[0]).toMatchObject({ maximal: 2, freigegeben: false });
+    expect(body.positionen[0].hinweis).not.toBe('');
+  });
+});
