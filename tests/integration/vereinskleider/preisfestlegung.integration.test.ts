@@ -165,3 +165,58 @@ describe('Issue #68 – parallele Finanzvorgänge mit echter MongoDB', () => {
     expect((await laden(_id))?.rechnungId).toBe(rechnungen[0]._id.toString());
   });
 });
+
+
+describe('Issue #159 – Preisfestlegung mit Rabattzuordnung', () => {
+  const rabattBestellung = () => ({
+    ...bestellung(), rabattTotal: 20, zahlungen: [{ betrag: 35, datum: new Date(), zahlungsart: 'twint' }],
+    positionsRabatte: [
+      { bruttoRappen: 2500, regelRabattRappen: 0, manuellerRabattRappen: 2000 },
+      { bruttoRappen: 3000, regelRabattRappen: 0, manuellerRabattRappen: 0 },
+      { bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 }
+    ]
+  });
+  const festlegen = () => POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+  it('behält den ursprünglichen Rabatt bei und fordert nur den neuen Preis', async () => {
+    m.findOne.mockResolvedValue(rabattBestellung());
+    const res = await festlegen();
+    expect(res.status).toBe(200);
+    expect((await res.json()).ergebnis).toMatchObject({ faellig: 83, bezahlt: 35, restbetrag: 48 });
+    expect(m.updateOne.mock.calls[0][1].$set).toMatchObject({ zwischentotal: 103, endbetrag: 83, restbetragBekannt: 48 });
+  });
+  it.each(['fehlend','laenge','negativ','regel-negativ','regel-bruch','manuell-bruch','brutto','offen','summe','null','zu-hoch','gesamt-negativ','gesamt-unendlich'])('verweigert inkonsistente Rabattbasis: %s', async fall => {
+    const b: any = rabattBestellung();
+    const z = b.positionsRabatte;
+    if (fall === 'fehlend') delete b.positionsRabatte;
+    if (fall === 'laenge') z.pop();
+    if (fall === 'negativ') z[0].manuellerRabattRappen = -1;
+    if (fall === 'regel-negativ') z[0].regelRabattRappen = -1;
+    if (fall === 'regel-bruch') z[0].regelRabattRappen = 0.5;
+    if (fall === 'manuell-bruch') z[0].manuellerRabattRappen = 0.5;
+    if (fall === 'brutto') z[0].bruttoRappen = 2501;
+    if (fall === 'offen') z[2].bruttoRappen = 4800;
+    if (fall === 'summe') z[0].manuellerRabattRappen = 1000;
+    if (fall === 'null') z[0] = null;
+    if (fall === 'zu-hoch') z[0].manuellerRabattRappen = 2501;
+    if (fall === 'gesamt-negativ') b.rabattTotal = -1;
+    if (fall === 'gesamt-unendlich') b.rabattTotal = Infinity;
+    m.findOne.mockResolvedValue(b);
+    expect((await festlegen()).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('erlaubt Preisfestlegung nach Teilstorno einer ursprünglich offenen Position', async () => {
+    const b: any = rabattBestellung();
+    b.positionen[2].storniertMenge = 1;
+    b.rabattUrsprungsbasis = b.positionsRabatte.map((z: any, i: number) => ({ ...z, ursprungsMenge: i === 2 ? 2 : 1 }));
+    m.findOne.mockResolvedValue(b);
+    expect((await festlegen()).status).toBe(200);
+  });
+  it('verweigert Preisfestlegung nach Teilstorno ohne konsistente Ursprungsmenge', async () => {
+    const b: any = rabattBestellung();
+    b.positionen[2].storniertMenge = 1;
+    b.rabattUrsprungsbasis = b.positionsRabatte.map((z: any) => ({ ...z, ursprungsMenge: 1 }));
+    m.findOne.mockResolvedValue(b);
+    expect((await festlegen()).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+});
