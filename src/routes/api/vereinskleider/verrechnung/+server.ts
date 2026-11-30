@@ -136,6 +136,35 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             (p.menge === 0 && p.positionsbetrag === 0 && Number.isSafeInteger(p.storniertMenge) && (p.storniertMenge ?? 0) > 0)))) {
         throw new Rechnungsfehler('Der Verkauf enthält unvollständige oder ungültige Rechnungswerte.', 409);
       }
+      // Neue Rabattzuordnungen vor der vollständigen Verrechnung abgleichen.
+      if (verkauf.positionsRabatte !== undefined) {
+        const zuordnung = verkauf.positionsRabatte;
+        if (!Array.isArray(zuordnung) || zuordnung.length !== verkauf.positionen.length) {
+          throw new Rechnungsfehler('Ungültige Rabattzuordnung.', 409);
+        }
+        let brutto = 0, rabatt = 0, manuell = 0;
+        for (const [i, p] of verkauf.positionen.entries()) {
+          const z = zuordnung[i];
+          const basis = Math.round(p.positionsbetrag * 100);
+          if (!z || !Number.isSafeInteger(basis) ||
+              (z.bruttoRappen !== null && z.bruttoRappen !== basis) ||
+              !Number.isSafeInteger(z.regelRabattRappen) || z.regelRabattRappen < 0 ||
+              !Number.isSafeInteger(z.manuellerRabattRappen) || z.manuellerRabattRappen < 0 ||
+              z.regelRabattRappen + z.manuellerRabattRappen > (z.bruttoRappen ?? 0)) {
+            throw new Rechnungsfehler('Ungültige Rabattposition.', 409);
+          }
+          brutto += basis;
+          rabatt += z.regelRabattRappen + z.manuellerRabattRappen;
+          manuell += z.manuellerRabattRappen;
+        }
+        if (![brutto, rabatt, manuell].every(Number.isSafeInteger) ||
+            brutto !== Math.round(verkauf.zwischentotal * 100) ||
+            rabatt !== Math.round(verkauf.rabattTotal * 100) ||
+            manuell !== Math.round((verkauf.zusaetzlicherRabatt ?? 0) * 100) ||
+            brutto - rabatt !== Math.round(verkauf.endbetrag * 100)) {
+          throw new Rechnungsfehler('Rabattzuordnung stimmt nicht mit den Rechnungsbeträgen überein.', 409);
+        }
+      }
       // Zahlungseingänge aus dem Verkauf übernehmen, nicht erneut buchen.
       // Fehlende Felder bei älteren Verkäufen bedeuten: noch nicht bezahlt.
       const zahlungen = verkauf.zahlungen ?? [];
@@ -185,6 +214,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         zahlungsart: verkauf.zahlungsart,
         bemerkung: verkauf.bemerkung ?? '',
         positionen: verkauf.positionen.map((p) => ({ ...p })),
+        ...(verkauf.positionsRabatte !== undefined ? { positionsRabatte: verkauf.positionsRabatte } : {}),
         rabatte: verkauf.rabatte ?? [],
         zusaetzlicherRabatt: verkauf.zusaetzlicherRabatt ?? 0,
         zwischentotal: verkauf.zwischentotal,
