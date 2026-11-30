@@ -214,9 +214,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
 
       const hatOffenePreise = geprueft.some((p) => p.preisOffen);
-      if (hatOffenePreise && eingabe.rabattIds.length > 0) {
-        throw new Verkaufsfehler('Rabatte bei offenen Preispositionen sind noch nicht unterstützt.', 409);
-      }
       const zwischentotalRappen = geprueft.reduce((summe, p) => summe + p.positionsbetrag, 0);
       let regelRabattRappen = 0;
       let regelRabatteJePosition = geprueft.map(() => 0);
