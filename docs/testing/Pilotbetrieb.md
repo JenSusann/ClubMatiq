@@ -95,3 +95,7 @@ MongoDB Database Tools 100.20.1 installiert. DEV-Backup um 01:23:33 MEZ und PROD
 - ST-115-09 – Microsoft-365-Testversand: Bestanden. Screenshot bestätigt Eingang der Test-E-Mail «ClubMatiq – Microsoft-365-Testversand» beim Empfänger Kasse TVW.
 - Separate sichere Aufbewahrung der DEV- und PROD-Backup-Schlüssel inklusive geschützter PROD-Ersatzkopie durch Anwenderin bestätigt.
 - PR #123 erfolgreich in main gemergt (d09a234); finale PR-CI: 5 erfolgreich, 3 übersprungen, 0 fehlgeschlagen.
+
+## Inventur-Hotfix #146 – 30.11.2026
+
+Produktiver Inventurabschluss meldete zunächst eine deaktivierte Grössenvariante, danach HTTP 504 nach rund 30 Sekunden. Verschlüsseltes PROD-Backup vor Hotfix: `clubmatiq_2026-11-30T08-25-07-397Z.archive.gz.enc`, 51’412 Bytes; AES-GCM-Authentifizierung und GZIP-Prüfung erfolgreich. Kein vollständiger PROD-Restore. Hotfix basiert auf dem veröffentlichten Commit `0fa4d39`. Produktive Freigabe und erneuter Abschluss stehen aus.
