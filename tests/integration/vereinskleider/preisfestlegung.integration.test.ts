@@ -278,3 +278,53 @@ describe('Issue #159 – vollständig stornierte Positionen bei Preisfestlegung'
     expect(m.updateOne).not.toHaveBeenCalled();
   });
 });
+
+
+describe('Issue #159 – weitere Preisfestlegungs- und Zugriffsgrenzen', () => {
+  const festlegen = () => POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+  it.each([{ verkaufsart: 'direkt' }, { menge: 0 }, { menge: 1.5 }, { einzelpreis: 1 }])(
+    'verweigert unzulässige Zielposition %j', async change => {
+      const b = bestellung();
+      Object.assign(b.positionen[2], change);
+      m.findOne.mockResolvedValue(b);
+      expect((await festlegen()).status).toBe(409);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    });
+  it('findet keine Bestellung ausserhalb des eigenen Vereins', async () => {
+    m.findOne.mockResolvedValue(null);
+    expect((await festlegen()).status).toBe(404);
+    expect(m.findOne).toHaveBeenCalledWith({ _id: new ObjectId(id), vereinId }, expect.anything());
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([0, 55])('behält weitere offene Preise bei Zahlung CHF %s bei', async bezahlt => {
+    const b = bestellung();
+    b.positionen.push({ ...b.positionen[2] });
+    if (!bezahlt) b.zahlungen = [];
+    m.findOne.mockResolvedValue(b);
+    const res = await festlegen();
+    expect(res.status).toBe(200);
+    expect((await res.json()).ergebnis).toMatchObject({
+      faellig: 103, bezahlt, restbetrag: 103 - bezahlt, offenePreispositionen: 1,
+      zahlungsstatus: bezahlt ? 'teilweise_bezahlt' : 'preis_offen'
+    });
+  });
+  it.each([null, [], {}])('verweigert ungültigen Request %j', async body => {
+    expect((await POST(event(body) as never)).status).toBe(400);
+    expect(m.startSession).not.toHaveBeenCalled();
+  });
+  it('verweigert syntaktisch ungültiges JSON', async () => {
+    const e = event({});
+    e.request = new Request('http://localhost/api/vereinskleider/preisfestlegung', { method: 'POST', body: '{' });
+    expect((await POST(e as never)).status).toBe(400);
+    expect(m.startSession).not.toHaveBeenCalled();
+  });
+  it('beendet die Session auch bei unerwartetem Datenbankfehler', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      m.findOne.mockRejectedValueOnce(new Error('DB unavailable'));
+      expect((await festlegen()).status).toBe(500);
+      expect(m.endSession).toHaveBeenCalledTimes(1);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    } finally { log.mockRestore(); }
+  });
+});
