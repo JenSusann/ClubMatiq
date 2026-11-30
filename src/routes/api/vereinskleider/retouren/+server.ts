@@ -5,6 +5,7 @@ import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeRetourenmenge } from '../../../../lib/server/vereinskleider-retouren';
 import { berechneRabattretoure } from '../../../../lib/server/vereinskleider-rabattretoure';
+import { berechneBelegkorrektur } from '../../../../lib/server/vereinskleider-belegkorrektur';
 import type { RequestHandler } from './$types';
 
 /** Retourenübersicht. Finanzielle Freigabe erfolgt erst im transaktionalen POST. */
@@ -181,6 +182,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const bestehendeGutschriften = await gutschriften.find({
         vereinId, rechnungId: rechnung._id.toString()
       }, { session }).toArray();
+      if (bestehendeGutschriften.some(g => !Number.isSafeInteger(rappen(g.betrag)) ||
+          rappen(g.betrag) < 0 || !Number.isSafeInteger(rappen(g.rueckerstattetBetrag ?? 0)) ||
+          rappen(g.rueckerstattetBetrag ?? 0) < 0 || rappen(g.rueckerstattetBetrag ?? 0) > rappen(g.betrag))) {
+        throw new Retourenfehler('Ungültige bestehende Gutschrift.');
+      }
       const belegGutschriften = bestehendeGutschriften.reduce(
         (summe, g) => summe + rappen(g.betrag), 0);
       const bereitsAusbezahlt = bestehendeGutschriften.reduce(
@@ -196,18 +202,21 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         throw new Retourenfehler('Rechnung, Gutschriften und Rückerstattungen sind nicht konsistent.');
       }
       const jetzt = new Date();
-      const netto = gesamt - gutgeschrieben - betrag;
-      const status = netto === 0 ? 'storniert' : bezahlt >= netto
-        ? 'bezahlt' : bezahlt > 0 ? 'teilweise_bezahlt' : 'offen';
+      let korrektur;
+      try {
+        korrektur = berechneBelegkorrektur(gesamt, bezahlt, gutgeschrieben, betrag, bereitsAusbezahlt);
+      } catch {
+        throw new Retourenfehler('Ungültige Belegkorrektur.');
+      }
       const rechnungUpdate = await rechnungen.updateOne({
         _id: rechnung._id, vereinId,
         bezahltBetrag: rechnung.bezahltBetrag,
         gutgeschriebenBetrag: rechnung.gutgeschriebenBetrag === undefined
           ? { $exists: false } : rechnung.gutgeschriebenBetrag
       }, { $set: {
-        gutgeschriebenBetrag: (gutgeschrieben + betrag) / 100,
-        rueckerstattungOffen: Math.max(0, bezahlt - netto - bereitsAusbezahlt) / 100,
-        status, aktualisiertAm: jetzt
+        gutgeschriebenBetrag: korrektur.gutgeschriebenRappen / 100,
+        rueckerstattungOffen: korrektur.rueckerstattungOffenRappen / 100,
+        status: korrektur.status, aktualisiertAm: jetzt
       } }, { session });
       if (rechnungUpdate.modifiedCount !== 1) throw new Retourenfehler('Rechnung wurde geändert.');
       if (wiederverkaufbar) {
