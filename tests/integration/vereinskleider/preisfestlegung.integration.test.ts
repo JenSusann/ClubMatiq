@@ -220,3 +220,29 @@ describe('Issue #159 – Preisfestlegung mit Rabattzuordnung', () => {
     expect(m.updateOne).not.toHaveBeenCalled();
   });
 });
+
+
+describe('Issue #159 – zusätzliche Preisfestlegungsgrenzen', () => {
+  it.each([{ einzelpreis: -1 }, { einzelpreis: 1.001 }, { einzelpreis: '48' },
+    { positionsIndex: 1.5 }, { positionsIndex: -1 }, { verkaufId: 'x' },
+    { zahlung: null }, { zahlung: [] }, { zahlung: { betrag: 0, zahlungsart: 'bar' } },
+    { zahlung: { betrag: 1, zahlungsart: 'karte' } }])('verweigert ungültige Eingabe %j', async change => {
+    expect((await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48, ...change }) as never)).status).toBe(400);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([
+    { status: 'storniert' }, { positionen: [] }, { zahlungen: {} },
+    { zahlungen: [null] }, { zahlungen: [{ betrag: 0, zahlungsart: 'bar' }] },
+    { zahlungen: [{ betrag: 1, zahlungsart: 'karte' }] }
+  ])('verweigert inkonsistente Bestellung %j', async change => {
+    m.findOne.mockResolvedValue({ ...bestellung(), ...change });
+    const res = await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+    expect(res.status).toBe('positionen' in change ? 404 : 409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('erkennt konkurrierende Preisfestlegung', async () => {
+    m.updateOne.mockResolvedValue({ modifiedCount: 0 });
+    expect((await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never)).status).toBe(409);
+    expect(m.endSession).toHaveBeenCalled();
+  });
+});
