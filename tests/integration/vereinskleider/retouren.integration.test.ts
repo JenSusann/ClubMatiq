@@ -230,3 +230,60 @@ describe('Issue #69 – Retouren API', () => {
     expect(response.status).toBe(400);
   });
 });
+
+
+describe('Issue #159 – Retouren: Belegkonsistenz und Übersicht', () => {
+  const position = { artikelId: id, groesseId: null, menge: 2, einzelpreis: 28, verkaufsart: 'direkt' };
+  const sale = { positionen: [position], retouren: [], rabattTotal: 0 };
+  const invoice = { _id: id, positionen: [{ ...position, positionsIndex: 0 }],
+    gesamtbetrag: 56, bezahltBetrag: 0, gutgeschriebenBetrag: 0, rueckerstattungOffen: 0 };
+  beforeEach(() => {
+    mock.updateOne.mockReset().mockResolvedValue({ modifiedCount: 1 });
+    mock.findOne.mockResolvedValue(sale);
+    mock.find.mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [invoice]
+    }));
+  });
+  it.each([{ gesamtbetrag: -1 }, { bezahltBetrag: -1 }, { bezahltBetrag: 57 },
+    { gutgeschriebenBetrag: -1 }, { gesamtbetrag: 20 }, { rueckerstattungOffen: 1 },
+    { gesamtbetrag: NaN }])('verweigert inkonsistente Belegbeträge %j', async change => {
+    mock.find.mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [{ ...invoice, ...change }]
+    }));
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+    expect(mock.insertOne).not.toHaveBeenCalled();
+  });
+  it.each([{ menge: '2' }, { menge: 1.5 }, { menge: 0 }, { einzelpreis: '28' },
+    { einzelpreis: Infinity }, { einzelpreis: 29 }])('verweigert inkonsistente Rechnungsposition %j', async change => {
+    mock.find.mockReturnValue({ toArray: async () => [{ ...invoice, positionen: [{ ...invoice.positionen[0], ...change }] }] });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([0, 10, 28])('setzt Rechnungsstatus bei Zahlung CHF %s korrekt', async bezahltBetrag => {
+    mock.find.mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [{ ...invoice, bezahltBetrag }]
+    }));
+    expect((await POST(request({}))).status).toBe(201);
+    expect(mock.updateOne.mock.calls[0][1].$set.status).toBe(bezahltBetrag === 28 ? 'bezahlt' : bezahltBetrag ? 'teilweise_bezahlt' : 'offen');
+  });
+  const overview = () => GET({ locals: { benutzer: { vereinId: 'verein-1' } },
+    url: new URL('http://localhost/api/vereinskleider/retouren?verkaufId=' + id) } as never);
+  it('zeigt verfügbare Menge ohne automatische Finanzfreigabe', async () => {
+    const res = await overview();
+    expect(res.status).toBe(200);
+    expect((await res.json()).positionen[0]).toMatchObject({ maximal: 2, freigegeben: false });
+  });
+  it('zeigt bei vollständig retournierter Position keine verfügbare Menge', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, retouren: [{ positionsIndex: 0, menge: 2 }] });
+    expect((await (await overview()).json()).positionen[0]).toMatchObject({ maximal: 0 });
+  });
+  it('liefert 404 für unbekannten Verkauf', async () => {
+    mock.findOne.mockResolvedValue(null);
+    expect((await overview()).status).toBe(404);
+  });
+  it('liefert leere Übersicht bei fehlenden Positionsdaten', async () => {
+    mock.findOne.mockResolvedValue({});
+    expect(await (await overview()).json()).toMatchObject({ positionen: [], retouren: [] });
+  });
+});
