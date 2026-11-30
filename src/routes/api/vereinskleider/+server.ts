@@ -446,6 +446,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
          if (bestellt > 0) finaleRegelDetails.push(details.map((d, i) => ({ rabattId: d.rabattId, rabattRappen: d.rabattRappen - direktDetails[i].rabattRappen })).filter(d => d.rabattRappen > 0));
          const regelRabatt = regelRabatteJePosition[warenkorbIndex];
          const direktRegelRabatt = direktDetails.reduce((s, d) => s + d.rabattRappen, 0);
+         if (hatOffenePreise && p.einzelpreis !== null &&
+             (direktRegelRabatt > geld(p.einzelpreis) * direkt ||
+              regelRabatt - direktRegelRabatt > geld(p.einzelpreis) * bestellt)) {
+           throw new Verkaufsfehler('Die Rabattkombination übersteigt den Wert der rabattberechtigten Stücke.', 409);
+         }
          if (direkt > 0) finaleRegelRabatte.push(direktRegelRabatt);
          if (bestellt > 0) finaleRegelRabatte.push(regelRabatt - direktRegelRabatt);
          if (direkt > 0) aufgeteiltePositionen.push({
