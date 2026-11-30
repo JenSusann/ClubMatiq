@@ -220,6 +220,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const zwischentotalRappen = geprueft.reduce((summe, p) => summe + p.positionsbetrag, 0);
       let regelRabattRappen = 0;
       let regelRabatteJePosition = geprueft.map(() => 0);
+      const regelDetailsJePosition = geprueft.map(() => [] as { rabattId: string; rabattRappen: number }[]);
       const angewendeteRabatte: Array<{ rabattId: string; name: string; betrag: number; einmaligProMitglied?: boolean }> = [];
       const erstbezugsIds: string[] = [];
       const erstbezugsZuordnungen: { anspruch: string; rabattId: string; warenkorbIndex: number; rabattRappen: number }[] = [];
@@ -341,7 +342,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
               return anzahl * (regel.rabattart === 'fixpreis' ? Math.max(0, geld(p.einzelpreis!) - geld(regel.wert)) : geld(p.einzelpreis!));
             });
             try {
+              const bisher = regelRabatteJePosition;
               regelRabatteJePosition = verteileRegelRabatt(geprueft.map(p => p.einzelpreis === null ? null : p.positionsbetrag), regelRabatteJePosition, basis, rabatt);
+              regelRabatteJePosition.forEach((betrag, i) => {
+                if (betrag > bisher[i]) regelDetailsJePosition[i].push({ rabattId: regel._id.toString(), rabattRappen: betrag - bisher[i] });
+              });
             } catch (e) { throw new Verkaufsfehler(e instanceof Error ? e.message : 'Ungültige Rabattzuordnung.', 409); }
           }
           regelRabattRappen += rabatt;
@@ -408,6 +413,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
        const aufgeteiltePositionen: Array<PositionGeprueft & { verkaufsart: 'direkt' | 'bestellung' }> = [];
        const finaleRabattAbschnitte: RabattAbschnitt[] = [];
        const finaleRegelRabatte: number[] = [];
+       const finaleRegelDetails: { rabattId: string; rabattRappen: number }[][] = [];
        const erstbezugsPositionen: { anspruch: string; rabattId: string; positionsIndex: number; rabattBetrag: number }[] = [];
        for (const [warenkorbIndex, p] of geprueft.entries()) {
          for (const zuordnung of erstbezugsZuordnungen.filter(z => z.warenkorbIndex === warenkorbIndex)) {
@@ -432,8 +438,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
              menge: a.menge - direktAnteil, rabattRappen: a.rabattRappen - direktRabatt
            });
          }
+         const details = regelDetailsJePosition[warenkorbIndex];
+         const direktDetails = details.map(d => ({ ...d, rabattRappen: Number((2n * BigInt(d.rabattRappen) * BigInt(direkt) + BigInt(p.menge)) / (2n * BigInt(p.menge))) }));
+         if (direkt > 0) finaleRegelDetails.push(direktDetails.filter(d => d.rabattRappen > 0));
+         if (bestellt > 0) finaleRegelDetails.push(details.map((d, i) => ({ ...d, rabattRappen: d.rabattRappen - direktDetails[i].rabattRappen })).filter(d => d.rabattRappen > 0));
          const regelRabatt = regelRabatteJePosition[warenkorbIndex];
-         const direktRegelRabatt = Number((2n * BigInt(regelRabatt) * BigInt(direkt) + BigInt(p.menge)) / (2n * BigInt(p.menge)));
+         const direktRegelRabatt = direktDetails.reduce((s, d) => s + d.rabattRappen, 0);
          if (direkt > 0) finaleRegelRabatte.push(direktRegelRabatt);
          if (bestellt > 0) finaleRegelRabatte.push(regelRabatt - direktRegelRabatt);
          if (direkt > 0) aufgeteiltePositionen.push({
@@ -465,7 +475,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         ? erstellePositionsRabatte(
             aufgeteiltePositionen.map(p => p.einzelpreis === null ? null : p.positionsbetrag),
             hatOffenePreise ? finaleRegelRabatte.map((betrag, i) => betrag + finaleRabattAbschnitte.filter(a => a.positionsIndex === i).reduce((s, a) => s + a.rabattRappen, 0)) : aufgeteiltePositionen.map(() => 0),
-            zusatzRappen
+            zusatzRappen,
+            hatOffenePreise ? finaleRegelDetails.map((details, i) => {
+              const summen = new Map(details.map(d => [d.rabattId, d.rabattRappen]));
+              for (const a of finaleRabattAbschnitte.filter(a => a.positionsIndex === i)) summen.set(a.regelId, (summen.get(a.regelId) ?? 0) + a.rabattRappen);
+              return [...summen].map(([rabattId, rabattRappen]) => ({ rabattId, rabattRappen }));
+            }) : undefined
           )
         : undefined;
       const jetzt = new Date();
