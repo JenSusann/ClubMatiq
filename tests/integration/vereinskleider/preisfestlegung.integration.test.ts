@@ -246,3 +246,35 @@ describe('Issue #159 – zusätzliche Preisfestlegungsgrenzen', () => {
     expect(m.endSession).toHaveBeenCalled();
   });
 });
+
+
+describe('Issue #159 – vollständig stornierte Positionen bei Preisfestlegung', () => {
+  const fall = () => {
+    const b = bestellung();
+    b.positionen.push({ ...b.positionen[2], menge: 0 });
+    return { ...b, rabattUrsprungsbasis: [], positionen: b.positionen.map((p, i) =>
+      i === 3 ? { ...p, storniertMenge: 1 } : p) };
+  };
+  const festlegen = () => POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+  it('ignoriert vollständig stornierte offene Positionen im Zahlungsstand', async () => {
+    m.findOne.mockResolvedValue(fall());
+    const res = await festlegen();
+    expect(res.status).toBe(200);
+    expect((await res.json()).ergebnis).toMatchObject({ faellig: 103, bezahlt: 55, restbetrag: 48, offenePreispositionen: 0 });
+  });
+  it.each([{ storniertMenge: undefined }, { storniertMenge: 0 }, { positionsbetrag: 1 }])(
+    'verweigert ungültige vollständig stornierte Position %j', async change => {
+      const b = fall();
+      Object.assign(b.positionen[3], change);
+      m.findOne.mockResolvedValue(b);
+      expect((await festlegen()).status).toBe(409);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    });
+  it('verweigert bereits übergebene offene Position', async () => {
+    const b = bestellung();
+    Object.assign(b.positionen[2], { uebergebenMenge: 1 });
+    m.findOne.mockResolvedValue(b);
+    expect((await festlegen()).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+});
