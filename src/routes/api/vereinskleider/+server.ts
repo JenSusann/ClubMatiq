@@ -1,3 +1,4 @@
+import { erstellePositionsRabatte } from '../../../lib/rabattzuordnung';
 import { verteileRabatte, type RabattAbschnitt } from '../../../lib/rabattverteilung';
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
@@ -440,6 +441,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       if (Math.round(zahlungsbasis.faellig * 100) !== zwischentotalRappen) {
         throw new Verkaufsfehler('Der Warenkorbwert konnte nicht korrekt berechnet werden.');
       }
+      // Positionsbezogene Basis für manuelle Rabatte ohne Regelrabatte.
+      // Bestehende Regelrabatt-Verkäufe behalten vorerst ihr bisheriges Format.
+      const positionsRabatte = eingabe.rabattIds.length === 0 && zusatzRappen > 0
+        ? erstellePositionsRabatte(
+            aufgeteiltePositionen.map(p => p.einzelpreis === null ? null : p.positionsbetrag),
+            aufgeteiltePositionen.map(() => 0),
+            zusatzRappen
+          )
+        : undefined;
       const jetzt = new Date();
       const endbetrag = (zwischentotalRappen - regelRabattRappen - zusatzRappen) / 100;
       const bezahlt = eingabe.zahlungErhalten && eingabe.zahlungsart !== 'rechnung';
@@ -464,6 +474,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         bemerkung: eingabe.bemerkung,
         positionen: aufgeteiltePositionen.map(({ kategorieId, positionsbetrag, ...p }) => ({ ...p, positionsbetrag: positionsbetrag / 100 })),
         rabatte: angewendeteRabatte,
+        ...(positionsRabatte ? { positionsRabatte } : {}),
         ...(finaleRabattAbschnitte.length ? { rabattAbschnitte: finaleRabattAbschnitte } : {}),
         ...(erstbezugsIds.length ? { erstbezugsIds, erstbezugsPositionen } : {}),
         zusaetzlicherRabatt: eingabe.zusaetzlicherRabatt,
