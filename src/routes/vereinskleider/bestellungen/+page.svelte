@@ -1,9 +1,9 @@
 <script lang="ts">
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
+  import { bestellungenFiltern, standardBestellfilter } from '../../../lib/vereinskleider-bestellfilter';
 
   type Status = 'offen' | 'teilweise' | 'abgeschlossen' | 'storniert';
-  type Filter = 'alle' | Status;
   type Bestellung = {
     vorgangId: string;
     positionsIndex: number;
@@ -36,8 +36,7 @@
   let bestellungen = $state<Bestellung[]>([]);
   let groessen = $state<Groesse[]>([]);
   let artikel = $state<Artikel[]>([]);
-  let suche = $state('');
-  let filter = $state<Filter>('offen');
+  let filter = $state(standardBestellfilter());
   let laden = $state(true);
   let aktualisieren = $state(false);
   let fehler = $state('');
@@ -97,13 +96,15 @@
       ...eintrag.riegen, eintrag.vorgangId].some((wert) => wert.toLocaleLowerCase('de-CH').includes(text));
   }));
 
-  const gefiltert = $derived(bestellungen.filter((b) => {
-    const text = suche.trim().toLocaleLowerCase('de-CH');
-    const passtText = !text || [b.kaeufer, b.artikelname, ...b.riegen, groesseName(b.groesseId)]
-      .some((wert) => wert.toLocaleLowerCase('de-CH').includes(text));
-    const passtStatus = filter === 'alle' || b.status === filter || (filter === 'offen' && b.status === 'teilweise');
-    return passtText && passtStatus;
-  }));
+  const artikelOptionen = $derived([...new Map(bestellungen.map(b => [b.artikelId, b.artikelname])).entries()].sort((a,b) => a[1].localeCompare(b[1], 'de-CH')));
+  const groessenOptionen = $derived([...new Set(bestellungen.filter(b => !filter.artikelId || b.artikelId === filter.artikelId).map(b => b.groesseId ?? 'ohne'))].sort((a,b) => groesseName(a === 'ohne' ? null : a).localeCompare(groesseName(b === 'ohne' ? null : b), 'de-CH', { numeric: true })));
+  const mitgliedOptionen = $derived([...new Set(bestellungen.map(b => b.kaeufer))].sort((a,b) => a.localeCompare(b,'de-CH')));
+  const riegeOptionen = $derived([...new Set(bestellungen.flatMap(b => b.riegen))].sort((a,b) => a.localeCompare(b,'de-CH')));
+  const zahlungOptionen = $derived([...new Set(bestellungen.map(b => b.zahlungsstatus))].sort());
+  function artikelWechseln(): void {
+    if (filter.groesse && !bestellungen.some(b => (!filter.artikelId || b.artikelId === filter.artikelId) && (b.groesseId ?? 'ohne') === filter.groesse)) filter.groesse = '';
+  }
+  const gefiltert = $derived(bestellungenFiltern(bestellungen, filter, groesseName, verfuegbarFuer));
   const offenGesamt = $derived(gefiltert.reduce((summe, b) => summe + b.offen, 0));
   const bestelltGesamt = $derived(gefiltert.reduce((summe, b) => summe + b.bestellt, 0));
   const uebergebenGesamt = $derived(gefiltert.reduce((summe, b) => summe + b.uebergeben, 0));
@@ -134,7 +135,6 @@
     const bestand = bestandFuer(b);
     if (bestand === null) return null;
     // Die API prüft beim Speichern zusätzlich alle Reservierungen in der Datenbank.
-    // Die hier geladenen Bestellungen können auf 1000 Vorgänge begrenzt sein.
     const fremdeReservierungen = bestellungen.reduce((summe, eintrag) => {
       if (eintrag.artikelId !== b.artikelId || eintrag.groesseId !== b.groesseId ||
           (eintrag.vorgangId === b.vorgangId && eintrag.positionsIndex === b.positionsIndex)) return summe;
@@ -422,11 +422,11 @@
   <section class="karte filterbereich" aria-label="Bestellungen filtern">
     <div>
       <label for="suche">Mitglied, Artikel, Grösse oder Riege suchen</label>
-      <input id="suche" type="search" placeholder="Suchbegriff eingeben ..." bind:value={suche} />
+      <input id="suche" type="search" placeholder="Suchbegriff eingeben ..." bind:value={filter.suche} />
     </div>
     <div>
       <label for="status">Bestellstatus</label>
-      <select id="status" bind:value={filter}>
+      <select id="status" bind:value={filter.status}>
         <option value="offen">Offen (inkl. teilweise übergeben)</option>
         <option value="teilweise">Teilweise übergeben</option>
         <option value="abgeschlossen">Abgeschlossen</option>
@@ -434,6 +434,58 @@
         <option value="alle">Alle Bestellungen</option>
       </select>
     </div>
+    <div>
+      <label for="filter-artikel">Artikel</label>
+      <select id="filter-artikel" bind:value={filter.artikelId} onchange={artikelWechseln}>
+        <option value="">Alle Artikel</option>
+        {#each artikelOptionen as [id, name] (id)}<option value={id}>{name}</option>{/each}
+      </select>
+    </div>
+    <div>
+      <label for="filter-groesse">Grösse</label>
+      <select id="filter-groesse" bind:value={filter.groesse}>
+        <option value="">Alle Grössen</option>
+        {#each groessenOptionen as id (id)}<option value={id}>{groesseName(id === 'ohne' ? null : id)}</option>{/each}
+      </select>
+    </div>
+    <div>
+      <label for="filter-mitglied">Mitglied / Käufer</label>
+      <select id="filter-mitglied" bind:value={filter.mitglied}>
+        <option value="">Alle Käufer</option>
+        {#each mitgliedOptionen as name (name)}<option value={name}>{name}</option>{/each}
+      </select>
+    </div>
+    <div>
+      <label for="filter-riege">Riege</label>
+      <select id="filter-riege" bind:value={filter.riege}>
+        <option value="">Alle Riegen</option>
+        {#each riegeOptionen as name (name)}<option value={name}>{name}</option>{/each}
+      </select>
+    </div>
+    <div>
+      <label for="filter-zahlung">Zahlungsstatus</label>
+      <select id="filter-zahlung" bind:value={filter.zahlungsstatus}>
+        <option value="">Alle Zahlungsstatus</option>
+        {#each zahlungOptionen as status (status)}<option value={status}>{status}</option>{/each}
+      </select>
+    </div>
+    <div>
+      <label for="filter-verfuegbar">Verfügbarkeit</label>
+      <select id="filter-verfuegbar" bind:value={filter.verfuegbarkeit}>
+        <option value="">Alle</option>
+        <option value="voll">Vollständig verfügbar</option>
+        <option value="teilweise">Teilweise verfügbar</option>
+        <option value="keine">Nicht verfügbar</option>
+        <option value="unbekannt">Bestand unbekannt</option>
+        <option value="erledigt">Keine offene Übergabe</option>
+      </select>
+    </div>
+    <div><label for="filter-von">Bestelldatum von</label><input id="filter-von" type="date" bind:value={filter.von} /></div>
+    <div><label for="filter-bis">Bestelldatum bis</label><input id="filter-bis" type="date" bind:value={filter.bis} /></div>
+    <div><button type="button" class="aktualisieren" onclick={() => filter = standardBestellfilter()}>Filter zurücksetzen</button></div>
+    {#if filter.von && filter.bis && filter.von > filter.bis}
+      <p role="status">Das Von-Datum darf nicht nach dem Bis-Datum liegen.</p>
+    {/if}
   </section>
 
   <div class="kennzahlen" aria-label="Zusammenfassung der gefilterten Bestellungen">
