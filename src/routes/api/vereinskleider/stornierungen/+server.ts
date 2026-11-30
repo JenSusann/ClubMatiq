@@ -1,4 +1,5 @@
 import { berechneBelegkorrektur } from '../../../../lib/server/vereinskleider-belegkorrektur';
+import { berechneRabattretoure } from '../../../../lib/server/vereinskleider-rabattretoure';
 import { berechneAnteiligStorno } from '../../../../lib/rabattkorrektur';
 import { korrigiereRabattAbschnitte } from '../../../../lib/rabattstornierung';
 import type { RabattAbschnitt } from '../../../../lib/rabattverteilung';
@@ -514,6 +515,93 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         }
         return { verkaufId: eingabe.verkaufId, positionsIndex: index, storniert: menge, freigegebeneReserve: reserve,
           gutschriftId, gutschriftBetrag: gutschriftId ? netto/100 : 0, rueckerstattungOffen, status };
+      }
+      // Manuelle Rabattkorrektur auf einer vollständigen Rechnung.
+      if (verkauf.rechnungId && Array.isArray(verkauf.positionsRabatte) &&
+          !(verkauf.rabatte ?? []).length && !(verkauf.erstbezugsIds ?? []).length &&
+          !(verkauf.trancheRechnungIds ?? []).length) {
+        const p = verkauf.positionen?.[index];
+        if (!p || p.verkaufsart !== 'bestellung' || p.preisOffen ||
+            !idGueltig(verkauf.rechnungId) || !Number.isSafeInteger(p.menge) ||
+            !Number.isSafeInteger(p.uebergebenMenge ?? 0) || (p.uebergebenMenge ?? 0) < 0 ||
+            !Number.isSafeInteger(p.reserviertMenge ?? 0) || (p.reserviertMenge ?? 0) < 0 ||
+            (p.reserviertMenge ?? 0) > p.menge - (p.uebergebenMenge ?? 0) ||
+            menge > p.menge - (p.uebergebenMenge ?? 0) || (verkauf.retouren ?? []).length) {
+          throw new Stornierungsfehler('Rabattierte Bestellposition kann nicht sicher storniert werden.', 409);
+        }
+        const rechnungen = db.collection<Rechnung>('vereinskleider_rechnungen');
+        const rechnung = await rechnungen.findOne({ _id: new ObjectId(verkauf.rechnungId), vereinId,
+          verkaufId: verkaufId.toString() }, { session });
+        const bp = rechnung?.positionen?.[index];
+        if (!rechnung || !bp || bp.artikelId !== p.artikelId || bp.groesseId !== p.groesseId ||
+            bp.verkaufsart !== p.verkaufsart || bp.einzelpreis !== p.einzelpreis ||
+            (bp.storniertMenge ?? 0) !== 0 || !gueltigeRappen(rechnung.gesamtbetrag) ||
+            !gueltigeRappen(rechnung.bezahltBetrag) || !gueltigeRappen(rechnung.gutgeschriebenBetrag ?? 0) ||
+            bp.menge !== p.menge + (p.storniertMenge ?? 0)) {
+          throw new Stornierungsfehler('Rechnungsposition ist nicht eindeutig zugeordnet.', 409);
+        }
+        let k;
+        try {
+          k = berechneRabattretoure(rechnung, index, p.storniertMenge ?? 0, menge);
+        } catch { throw new Stornierungsfehler('Ungültige Rabattbasis auf der Rechnung.', 409); }
+        const z = verkauf.positionsRabatte[index];
+        if (!z || z.regelRabattRappen !== 0 || z.manuellerRabattRappen !== k.restRabattRappen + k.rabattKorrekturRappen ||
+            z.bruttoRappen !== rappen(p.positionsbetrag) || z.bruttoRappen !== rappen(p.einzelpreis)*p.menge ||
+            ![verkauf.endbetrag, verkauf.zwischentotal, verkauf.rabattTotal, verkauf.zusaetzlicherRabatt].every(gueltigeRappen) ||
+            verkauf.rabattTotal !== verkauf.zusaetzlicherRabatt ||
+            rappen(verkauf.endbetrag) !== rappen(rechnung.gesamtbetrag)-rappen(rechnung.gutgeschriebenBetrag ?? 0) ||
+            rappen(verkauf.zwischentotal) < k.bruttoKorrekturRappen || rappen(verkauf.rabattTotal) < k.rabattKorrekturRappen) {
+          throw new Stornierungsfehler('Verkauf und Rabattbasis stimmen nicht überein.', 409);
+        }
+        const gutschriften = db.collection('vereinskleider_gutschriften');
+        const bisher = await gutschriften.find({ vereinId, rechnungId: rechnung._id.toString() }, { session }).toArray();
+        let summe = 0, erstattet = 0;
+        for (const g of bisher) {
+          if (!gueltigeRappen(g.betrag) || !gueltigeRappen(g.rueckerstattetBetrag ?? 0) ||
+              (g.rueckerstattetBetrag ?? 0) > g.betrag) throw new Stornierungsfehler('Ungültige Gutschrift.', 409);
+          summe += rappen(g.betrag);
+          erstattet += rappen(g.rueckerstattetBetrag ?? 0);
+        }
+        if (summe !== rappen(rechnung.gutgeschriebenBetrag ?? 0)) throw new Stornierungsfehler('Gutschriften inkonsistent.', 409);
+        let finanz;
+        try {
+          finanz = berechneBelegkorrektur(rappen(rechnung.gesamtbetrag), rappen(rechnung.bezahltBetrag), summe, k.nettoKorrekturRappen, erstattet);
+        } catch { throw new Stornierungsfehler('Ungültige Belegkorrektur.', 409); }
+        const jetzt = new Date();
+        const reserve = Math.min(menge, p.reserviertMenge ?? 0);
+        const positionen = verkauf.positionen.map((alt,i) => i === index ? {...alt, menge: alt.menge-menge,
+          positionsbetrag: (z.bruttoRappen-k.bruttoKorrekturRappen)/100,
+          reserviertMenge: (alt.reserviertMenge ?? 0)-reserve, storniertMenge: (alt.storniertMenge ?? 0)+menge} : alt);
+        const positionsRabatte = verkauf.positionsRabatte.map((alt: typeof z,i: number) => i === index ?
+          {...alt, bruttoRappen: z.bruttoRappen-k.bruttoKorrekturRappen, manuellerRabattRappen: k.restRabattRappen} : alt);
+        const status = positionen.every(p => p.menge === 0) ? 'storniert' :
+          positionen.some(p => p.verkaufsart === 'bestellung' && p.menge > (p.uebergebenMenge ?? 0)) ? 'offen' : 'abgeschlossen';
+        let gutschriftId: string | null = null;
+        if (k.nettoKorrekturRappen > 0) {
+          const u = await rechnungen.updateOne({_id: rechnung._id, vereinId, bezahltBetrag: rechnung.bezahltBetrag,
+            gutgeschriebenBetrag: rechnung.gutgeschriebenBetrag === undefined ? {$exists:false} : rechnung.gutgeschriebenBetrag},
+            {$set:{gutgeschriebenBetrag: finanz.gutgeschriebenRappen/100, rueckerstattungOffen: finanz.rueckerstattungOffenRappen/100,
+              status: finanz.status, aktualisiertAm: jetzt}}, {session});
+          if (u.modifiedCount !== 1) throw new Stornierungsfehler('Rechnung wurde geändert.',409);
+          const gs = new ObjectId();
+          gutschriftId = gs.toString();
+          await gutschriften.insertOne({_id:gs, vereinId, verkaufId:verkaufId.toString(), rechnungId:rechnung._id.toString(),
+            rechnungsnummer:rechnung.rechnungsnummer, gutschriftnummer:`GS-${gs.toString().slice(-12).toUpperCase()}`,
+            positionsIndex:index, artikelId:p.artikelId, groesseId:p.groesseId, artikelname:p.artikelname ?? '',
+            menge, einzelpreis:p.einzelpreis, rabattBetrag:k.rabattKorrekturRappen/100, betrag:k.nettoKorrekturRappen/100,
+            grund, erstelltAm:jetzt, status:'erstellt', pdfStatus:'ausstehend', clubdeskExportStatus:'nicht_exportiert'}, {session});
+        }
+        const rabattTotal = (rappen(verkauf.rabattTotal)-k.rabattKorrekturRappen)/100;
+        const u = await sammlung.updateOne({_id:verkaufId, vereinId, aktualisiertAm:verkauf.aktualisiertAm},
+          {$set:{positionen, positionsRabatte, status, rabattTotal, zusaetzlicherRabatt:rabattTotal,
+            endbetrag:finanz.nettoRappen/100, zwischentotal:(rappen(verkauf.zwischentotal)-k.bruttoKorrekturRappen)/100,
+            restbetragBekannt:finanz.restbetragRappen/100, zahlungsstatus:finanz.restbetragRappen === 0 ? 'bezahlt' : finanz.status,
+            bestellMenge:positionen.filter(p=>p.verkaufsart==='bestellung').reduce((s,p)=>s+p.menge,0),
+            aktualisiertAm:jetzt, stornierungen:[...(verkauf.stornierungen ?? []),{positionsIndex:index, menge, grund,
+              storniertAm:jetzt, storniertVon:locals.benutzer!.id, rabattKorrektur:k.rabattKorrekturRappen/100}]}}, {session});
+        if (u.modifiedCount !== 1) throw new Stornierungsfehler('Verkauf wurde geändert.',409);
+        return {verkaufId:eingabe.verkaufId, positionsIndex:index, storniert:menge, freigegebeneReserve:reserve,
+          gutschriftId, gutschriftBetrag:k.nettoKorrekturRappen/100, rueckerstattungOffen:finanz.rueckerstattungOffenRappen/100,status};
       }
       // Ohne Beleg bleibt der bisherige Schutz für bereits bezahlte Verkäufe bestehen.
       if (!verkauf.rechnungId && ((verkauf.bezahltBetrag ?? 0) > 0 ||
