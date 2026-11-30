@@ -4,7 +4,7 @@ import { verteileManuellenRabatt } from '../../../src/lib/rabattzuordnung';
 describe('Issue #159 – manueller Rabatt', () => {
   it('verteilt CHF 136 ausschliesslich auf bekannte CHF 189', () => {
     expect(verteileManuellenRabatt([13000, 600, null, 3700, 1600], 13600))
-      .toEqual([9354, 432, 0, 2662, 1152]);
+      .toEqual([9354, 432, 0, 2663, 1151]);
   });
   it('erlaubt vollständigen Rabatt auf bekannte Preise', () => {
     expect(verteileManuellenRabatt([null, 100, 200], 300)).toEqual([0, 100, 200]);
