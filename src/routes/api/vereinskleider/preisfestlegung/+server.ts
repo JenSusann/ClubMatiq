@@ -77,7 +77,15 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           !Number.isSafeInteger(ziel.menge) || ziel.menge <= 0) {
         throw new Preisfehler('Diese Position hat keinen offenen Preis mehr.', 409);
       }
-      if (ziel.storniertMenge || ziel.uebergebenMenge) {
+      const basis = verkauf.rabattUrsprungsbasis;
+      const z = verkauf.positionsRabatte?.[index];
+      const b = Array.isArray(basis) ? basis[index] : undefined;
+      const teilStornoErlaubt = b?.bruttoRappen === null && z?.bruttoRappen === null &&
+        b.manuellerRabattRappen === 0 && b.regelRabattRappen === 0 &&
+        z.manuellerRabattRappen === 0 && z.regelRabattRappen === 0 &&
+        Number.isSafeInteger(ziel.storniertMenge ?? 0) && (ziel.storniertMenge ?? 0) >= 0 &&
+        b.ursprungsMenge === ziel.menge + (ziel.storniertMenge ?? 0);
+      if ((ziel.storniertMenge && !teilStornoErlaubt) || ziel.uebergebenMenge) {
         throw new Preisfehler('Bereits stornierte oder übergebene Positionen können nicht nachträglich bepreist werden.', 409);
       }
       ziel.einzelpreis = einzelpreis;
@@ -119,10 +127,21 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           throw new Preisfehler('Rabattzuordnung stimmt nicht mit dem Gesamtrabatt überein.', 409);
         }
       }
-      const stand = berechneZahlungsstand(positionen.map((p, i) => ({
+      const zahlungsPositionen = positionen.map((p, i) => ({
         rabattRappen: rabattRappen[i], artikelId: p.artikelId, groesseId: p.groesseId, menge: p.menge,
         einzelpreis: p.einzelpreis, preisOffen: p.preisOffen === true
-      })), zahlungen);
+      }));
+      if (Array.isArray(basis)) {
+        for (const [i, p] of positionen.entries()) {
+          if (p.menge === 0 && (!Number.isSafeInteger(p.storniertMenge) ||
+              (p.storniertMenge ?? 0) <= 0 || p.positionsbetrag !== 0 || rabattRappen[i] !== 0)) {
+            throw new Preisfehler('Ungültige stornierte Position.', 409);
+          }
+        }
+      }
+      const stand = berechneZahlungsstand(Array.isArray(basis)
+        ? zahlungsPositionen.filter(p => p.menge !== 0)
+        : zahlungsPositionen, zahlungen);
 
       const offen = stand.offenePreispositionen > 0;
       const zahlungsstatus = offen
