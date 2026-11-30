@@ -1036,3 +1036,7 @@ Version 0.9.3, Feature-Branch #145. Übermittelte kombinierte Coverage:
 | Lines | 5193 | 5162 | 99.40 % |
 
 Quality Gate bestanden. Dry-Run meldet Zieldatenbank clubmatiq_dev und keine Änderungen. Vorschau: zwei Vereine, acht Benutzer, 80 Artikel, 200 Varianten, 80 Mitglieder, acht Ausleihen, 22 Verkäufe, 18 Rechnungen, acht Gutschriften, acht Sammelbestellungen, acht Inventuren und 274 Lagerbewegungen. Dies sind Sollwerte, keine gemessenen Datenbankbestände. Separater authentifizierter Integrationstestlauf und unabhängiger Nachweis unveränderter Datenbankinhalte weiterhin offen. Svelte-Check und Build-Ausgabe nicht separat übermittelt.
+
+### DEV-Reset (30.11.2026)
+
+Verschlüsseltes DEV-Backup erstellt: `clubmatiq_dev_2026-11-30T11-37-14-102Z.archive.gz.enc`. Integrität und Wiederherstellung nicht separat geprüft. Reset-Vorschau für 28 Collections erfolgreich, keine unbekannten Collections gemeldet. Erster Apply-Versuch wegen fehlender oder ungültiger individueller DEV-Passwörter vor der Löschphase abgebrochen. Nach Korrektur der lokalen Konfiguration meldet das Script erfolgreiche Konsistenzprüfungen für beide Vereine und atomaren Abschluss des DEV-Resets. Keine Zugangsdaten dokumentiert. Unabhängige Bestandszählung, Wiederholung ohne Änderungen, UI-Abnahme und automatisierter Fehlerfall-Rollback bleiben offen. Die Konsistenzprüfung meldete einen Verein zweimal; Ursache noch nicht verifiziert.
