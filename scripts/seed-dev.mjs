@@ -133,11 +133,12 @@ try {
   for (const collection of new Set(plan.map(p => p.collection))) {
     console.log(collection + ': ' + plan.filter(p => p.collection === collection).length + ' vorgesehene Datensätze');
   }
-  console.log('lagerbewegungen zusätzlich: '+clubs.reduce((n,c)=>n+c.loans.reduce((m,l)=>m+1+Number(l.returned>0),0)+c.sales.filter(s=>s.direct>0).length+2,0)+' aus Geschäftsvorfällen');
+  console.log('lagerbewegungen zusätzlich: '+clubs.reduce((n,c)=>n+c.loans.reduce((m,l)=>m+1+Number(l.returned>0),0)+c.sales.filter(s=>s.direct>0).length+4,0)+' aus Geschäftsvorfällen');
   console.log('ausleihen: ' + clubs.reduce((n,c)=>n+c.loans.length,0) + ' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_verkaeufe: '+clubs.reduce((n,c)=>n+c.sales.length,0)+' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_rechnungen: '+clubs.reduce((n,c)=>n+c.sales.filter(s=>s.price!==null&&!s.ohneBeleg).length,0)+' vorgesehene Rechnungen');
   console.log('vereinskleider_gutschriften: '+clubs.reduce((n,c)=>n+2+c.sales.filter(s=>s.storno&&!s.ohneBeleg).length,0)+' vorgesehene Retouren- und Stornierungsgutschriften');
+  console.log('sammelbestellungen zusätzlich: '+clubs.length*2+' mit Wareneingang');
   console.log('inventuren: '+clubs.length+' vorgesehene Inventuren mit aktuellen Soll-Beständen');
   const resetCollections = ['clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','groessen'];
   if(reset) {
@@ -344,6 +345,36 @@ try {
             stornierungen:[{positionsIndex:0,menge,grund,storniertAm:now,storniertVon:ref('benutzer','admin'),storniertVonName:'DEV admin'}]
           }},{session});
           if(result.modifiedCount!==1) throw new Error('DEV-Storno: Verkaufskorrektur fehlgeschlagen.');
+        }
+        // Teil- und Komplettlieferung mit Kundenreservierung und Anprobierreserve.
+        for (const lieferung of [
+          {key:'teilgeliefert',name:'Wettkampfshirt',size:'128',bestellt:3,geliefert:2,kundenbedarf:2,sale:'teil-storno'},
+          {key:'vollgeliefert',name:'Regenjacke',size:'S',bestellt:2,geliefert:2,kundenbedarf:1,sale:'preis-offen'}
+        ]) {
+          const bestellId=id('vereinskleider_sammelbestellungen:dev-'+lieferung.key);
+          const artikelId=ref('artikel',lieferung.name),groesseId=ref('groessen',lieferung.size);
+          const verkaeufe=db.collection('vereinskleider_verkaeufe');
+          const v=await verkaeufe.findOne({_id:id('dev-sale:'+lieferung.sale),vereinId},{session});
+          const p=v?.positionen?.[0];
+          if(!p || v.status!=='offen' || p.verkaufsart!=='bestellung' ||
+             p.artikelId!==artikelId || p.groesseId!==groesseId ||
+             p.menge!==lieferung.kundenbedarf || (p.uebergebenMenge??0)!==0 ||
+             (p.reserviertMenge??0)!==0) throw new Error('DEV-Wareneingang: Kundenbedarf inkonsistent.');
+          const variante=await db.collection('artikelvarianten').findOne({vereinId,artikelId,groesseId,aktiv:{$ne:false}},{session});
+          if(!variante || !Number.isSafeInteger(variante.menge) || variante.menge<0 ||
+             lieferung.geliefert>lieferung.bestellt) throw new Error('DEV-Wareneingang: ungültiger Bestand.');
+          const reserviert=Math.min(lieferung.geliefert,Math.max(0,variante.menge+lieferung.geliefert-1),p.menge);
+          const a=await db.collection('artikel').updateOne({_id:new ObjectId(artikelId),vereinId,hatGroessen:true},{$inc:{menge:lieferung.geliefert}},{session});
+          const b=await db.collection('artikelvarianten').updateOne({_id:variante._id,vereinId,menge:variante.menge},{$inc:{menge:lieferung.geliefert}},{session});
+          if(a.modifiedCount!==1 || b.modifiedCount!==1) throw new Error('DEV-Wareneingang: Bestandsbuchung fehlgeschlagen.');
+          if(reserviert) {
+            const result=await verkaeufe.updateOne({_id:v._id,vereinId},{$set:{'positionen.0.reserviertMenge':reserviert}},{session});
+            if(result.modifiedCount!==1) throw new Error('DEV-Wareneingang: Reservierung fehlgeschlagen.');
+          }
+          const voll=lieferung.bestellt===lieferung.geliefert;
+          const bestelltAm=new Date(now.getTime()-86400000);
+          await db.collection('vereinskleider_sammelbestellungen').insertOne({_id:bestellId,vereinId,lieferantId:ref('lieferanten','DEV Textilwerk'),lieferantName:'DEV Textilwerk',status:voll?'geliefert':'bestellt',positionen:[{artikelId,groesseId,artikelname:lieferung.name,menge:lieferung.bestellt,geliefertMenge:lieferung.geliefert,kundenbedarfMenge:lieferung.kundenbedarf,lagerreserveMenge:lieferung.bestellt-lieferung.kundenbedarf}],bemerkung:'Fiktiver DEV-Wareneingang',erstelltAm:bestelltAm,bestelltAm,aktualisiertAm:now,...(voll?{geliefertAm:now}:{})},{session});
+          await db.collection('lagerbewegungen').insertOne({_id:id('dev-wareneingang:'+lieferung.key),vereinId,artikelId,groesseId,art:'wareneingang',mengeDelta:lieferung.geliefert,zeitpunkt:now,artikelName:lieferung.name,groesseName:lieferung.size,benutzerId:ref('benutzer','admin'),benutzerName:'DEV admin',referenzId:String(bestellId),referenzTyp:'sammelbestellung'},{session});
         }
         const inventurId=id('dev-inventur:geraeteraum');
         const inventuren=db.collection('inventuren');
