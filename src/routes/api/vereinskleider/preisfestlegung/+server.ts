@@ -93,14 +93,37 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const zahlungen = neueZahlung
         ? [...bisherigeZahlungen, { betrag: neueZahlung.betrag, zahlungsart: neueZahlung.zahlungsart, datum: jetzt }]
         : bisherigeZahlungen;
-      const stand = berechneZahlungsstand(positionen.map((p) => ({
-        artikelId: p.artikelId, groesseId: p.groesseId, menge: p.menge,
+      const rabattTotal = Number(verkauf.rabattTotal ?? 0);
+      const zuordnung = verkauf.positionsRabatte;
+      const rabattRappen = positionen.map(() => 0);
+      if (rabattTotal !== 0) {
+        if (!Array.isArray(zuordnung) || zuordnung.length !== positionen.length ||
+            !Number.isSafeInteger(Math.round(rabattTotal * 100)) || rabattTotal < 0) {
+          throw new Preisfehler('Preisfestlegung bei rabattierten Bestellungen ohne gültige Rabattzuordnung ist nicht möglich.', 409);
+        }
+        for (const [i, p] of positionen.entries()) {
+          const z = zuordnung[i];
+          if (!z || !Number.isSafeInteger(z.regelRabattRappen) || z.regelRabattRappen < 0 ||
+              !Number.isSafeInteger(z.manuellerRabattRappen) || z.manuellerRabattRappen < 0 ||
+              (z.bruttoRappen !== null && z.bruttoRappen !== Math.round(p.positionsbetrag * 100))) {
+            throw new Preisfehler('Ungültige Rabattzuordnung.', 409);
+          }
+          const rabatt = z.regelRabattRappen + z.manuellerRabattRappen;
+          if (!Number.isSafeInteger(rabatt) || rabatt > (z.bruttoRappen ?? 0) ||
+              (z.bruttoRappen !== null && (p.preisOffen || i === index))) {
+            throw new Preisfehler('Ungültige Rabattzuordnung.', 409);
+          }
+          rabattRappen[i] = rabatt;
+        }
+        if (rabattRappen.reduce((s, n) => s + n, 0) !== Math.round(rabattTotal * 100)) {
+          throw new Preisfehler('Rabattzuordnung stimmt nicht mit dem Gesamtrabatt überein.', 409);
+        }
+      }
+      const stand = berechneZahlungsstand(positionen.map((p, i) => ({
+        rabattRappen: rabattRappen[i], artikelId: p.artikelId, groesseId: p.groesseId, menge: p.menge,
         einzelpreis: p.einzelpreis, preisOffen: p.preisOffen === true
       })), zahlungen);
-      const rabattTotal = Number(verkauf.rabattTotal ?? 0);
-      if (rabattTotal !== 0) {
-        throw new Preisfehler('Preisfestlegung bei rabattierten Bestellungen ist noch nicht möglich.', 409);
-      }
+
       const offen = stand.offenePreispositionen > 0;
       const zahlungsstatus = offen
         ? stand.bezahlt > 0 ? 'teilweise_bezahlt' : 'preis_offen'
@@ -111,7 +134,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           [`positionen.${index}.einzelpreis`]: null,
           aktualisiertAm: verkauf.aktualisiertAm },
         { $set: {
-          positionen, zwischentotal: stand.faellig, endbetrag: stand.faellig,
+          positionen, zwischentotal: (Math.round(stand.faellig * 100) + Math.round(rabattTotal * 100)) / 100, endbetrag: stand.faellig,
           bezahltBetrag: stand.bezahlt, zahlungen, zahlungsstatus,
           preisOffen: offen, offenePreispositionen: stand.offenePreispositionen,
           restbetragBekannt: stand.restbetrag, aktualisiertAm: jetzt
