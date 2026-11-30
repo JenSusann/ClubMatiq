@@ -14,7 +14,7 @@ Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Rei
 - `main` bleibt der stabile Stand; die ZHAW-Abgabe und der Evaluationsstand werden nicht durch vorgezogene Funktionen erweitert.
 - Versionsbranches folgen dem Muster `develop/vX.Y.Z` und werden bei Bedarf erstellt. `develop/v2.0.0` und `develop/v3.0.0` sind bereits eingerichtet.
 - Einzelne Issues werden in Feature Branches umgesetzt, getestet und nach manueller Abnahme in den vorgesehenen Versionsbranch integriert.
-- Die Statuslabels `In Development`, `Ready for Testing`, `Ready for Release` und `Released` bilden den Fortschritt ab. Ein abgenommenes, aber noch nicht veröffentlichtes Issue bleibt offen und behält seinen Zielmeilenstein.
+- Die Statuslabels `In Development`, `Ready for Testing`, `Ready for Release` und `Released` bilden den Fortschritt ab. Ein implementiertes, abgenommenes, dokumentiertes und in den Zielbranch gemergtes Issue wird geschlossen und erhält `Ready for Release`. Nach Veröffentlichung wird dieses Label durch `Released` ersetzt. Der Zielmeilenstein bleibt erhalten.
 - Vor der Veröffentlichung werden freigegebene Vorgängerversionen und Hotfixes integriert und Regressionstests durchgeführt. Erst nach Freigabe erfolgt die Übernahme in `main`, das Tagging und der Abschluss der zugehörigen Issues.
 - Eine frühere Veröffentlichung einer Funktion erfordert eine bewusste Anpassung ihres Zielmeilensteins und der Roadmap.
 
@@ -34,7 +34,8 @@ Die 24 priorisierten Issues werden in der angegebenen Reihenfolge geplant. Die G
 
 | Issue | Funktion | Status am bisherigen Planungsstichtag |
 | --- | --- | --- |
-| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Vereinsbezogene Einstellungen und Vereinslogo verwalten | Offen |
+| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Vereinsbezogene Einstellungen und Vereinslogo verwalten | Ready for Release |
+| [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | Reproduzierbare DEV-Testdaten | Ready for Release |
 | [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Benutzerrolle Kassier/in und finanzbezogene Berechtigungen | Offen |
 | [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | Offen |
 | [#101](https://github.com/JenSusann/ClubMatiq/issues/101) | Mehrere Rollen pro Benutzer und kombinierte Berechtigungen | Offen |
