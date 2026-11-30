@@ -211,7 +211,7 @@ jobs:
 
       - name: DEV-Seed-Sicherheitstests ausführen
         run: |
-          npx vitest run tests/integration/infrastruktur/dev-seed.integration.test.ts
+          npx vitest run --config vitest.integration.config.ts tests/integration/infrastruktur/dev-seed.integration.test.ts
 
       - name: MongoDB-Fehlerdiagnose
         if: failure()
