@@ -133,13 +133,13 @@ try {
   for (const collection of new Set(plan.map(p => p.collection))) {
     console.log(collection + ': ' + plan.filter(p => p.collection === collection).length + ' vorgesehene Datensätze');
   }
-  console.log('lagerbewegungen zusätzlich: '+clubs.reduce((n,c)=>n+c.loans.reduce((m,l)=>m+1+Number(l.returned>0),0)+c.sales.filter(s=>s.direct>0).length+4,0)+' aus Geschäftsvorfällen');
+  console.log('lagerbewegungen zusätzlich: '+clubs.reduce((n,c)=>n+c.loans.reduce((m,l)=>m+1+Number(l.returned>0),0)+c.sales.filter(s=>s.direct>0).length+6,0)+' aus Geschäftsvorfällen');
   console.log('ausleihen: ' + clubs.reduce((n,c)=>n+c.loans.length,0) + ' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_verkaeufe: '+clubs.reduce((n,c)=>n+c.sales.length,0)+' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_rechnungen: '+clubs.reduce((n,c)=>n+c.sales.filter(s=>s.price!==null&&!s.ohneBeleg).length,0)+' vorgesehene Rechnungen');
   console.log('vereinskleider_gutschriften: '+clubs.reduce((n,c)=>n+2+c.sales.filter(s=>s.storno&&!s.ohneBeleg).length,0)+' vorgesehene Retouren- und Stornierungsgutschriften');
   console.log('sammelbestellungen zusätzlich: '+clubs.length*2+' mit Wareneingang');
-  console.log('inventuren: '+clubs.length+' vorgesehene Inventuren mit aktuellen Soll-Beständen');
+  console.log('inventuren: '+clubs.length*4+' vorgesehene Inventuren (offen, abgeschlossen, storniert)');
   const resetCollections = ['clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','groessen'];
   if(reset) {
     const actual=(await db.listCollections({}, {nameOnly:true}).toArray()).map(c=>c.name);
@@ -389,6 +389,38 @@ try {
           const positionen=artikel.map((a,i)=>({_id:id('dev-inventur-position:'+a._id.toHexString()),vereinId,inventurId:inventurId.toHexString(),artikelId:a._id.toHexString(),artikelName:a.name,lagerortId,groesseId:null,sollBestand:a.menge,istBestand:i===0?a.menge:null,einzelwert:a.einzelwert??0,bemerkung:'',kontrolliertAm:i===0?now:null}));
           await inventuren.insertOne({_id:inventurId,vereinId,name:'DEV-Inventur Geräteraum',typ:'lagerort',lagerortId,lagerortName:lagerort.name,status:'offen',anzahlArtikel:artikel.length,anzahlPositionen:positionen.length,erstelltAm:now,erstelltVon:ref('benutzer','admin')},{session});
           await db.collection('inventurpositionen').insertMany(positionen,{session});
+        }
+        // Historische Inventuren auf getrennten Lagerorten; offene Inventur bleibt unverändert.
+        const vereinInventur=await db.collection('vereine').findOne({_id:new ObjectId(vereinId)},{session});
+        if(!vereinInventur) throw new Error('DEV-Inventur: Verein fehlt.');
+        const ausstellerInventur={name:vereinInventur.name,kuerzel:vereinInventur.kuerzel,adresse:vereinInventur.adresse??{strasse:'',plz:'',ort:''},kontakt:vereinInventur.kontakt??{email:'',telefon:'',website:''},logo:null};
+        for(const fall of [
+          {key:'ohne-differenz',lager:'Wettkampflager',status:'abgeschlossen'},
+          {key:'mit-differenz',lager:'Materialschrank',status:'abgeschlossen'},
+          {key:'storniert',lager:'Vereinslager',status:'storniert'}
+        ]) {
+          const invId=id('dev-inventur:'+fall.key), lagerortId=ref('lagerorte',fall.lager);
+          const artikel=await db.collection('artikel').find({vereinId,lagerortId},{session}).sort({name:1}).toArray();
+          if(artikel.length<2 || artikel.some(a=>a.hatGroessen || !Number.isSafeInteger(a.menge) || a.menge<0)) throw new Error('DEV-Inventur: ungültige Artikel.');
+          const admin=ref('benutzer','admin'), erstelltAm=new Date(now.getTime()-3600000);
+          const minusIndex=artikel.findIndex((a,i)=>i>0&&a.menge>0);
+          if(fall.key==='mit-differenz'&&minusIndex<0) throw new Error('DEV-Inventur: negative Korrektur nicht möglich.');
+          const positionen=artikel.map((a,i)=>{
+            const delta=fall.key==='mit-differenz'?(i===0?2:i===minusIndex?-1:0):0;
+            const istBestand=fall.status==='storniert'?(i===0?a.menge+1:null):a.menge+delta;
+            return {_id:id('dev-inventur-position:'+fall.key+':'+String(a._id)),vereinId,inventurId:String(invId),artikelId:String(a._id),artikelName:a.name,lagerortId,groesseId:null,sollBestand:a.menge,istBestand,einzelwert:a.einzelwert??0,bemerkung:'',kontrolliertAm:istBestand===null?null:now};
+          });
+          const abgeschlossen=fall.status==='abgeschlossen';
+          const korrekturen=abgeschlossen?positionen.filter(p=>p.istBestand!==p.sollBestand):[];
+          const grund='Fiktive DEV-Inventur abgebrochen';
+          for(const p of korrekturen) {
+            const result=await db.collection('artikel').updateOne({_id:new ObjectId(p.artikelId),vereinId,hatGroessen:false,menge:p.sollBestand},{$set:{menge:p.istBestand}},{session});
+            if(result.modifiedCount!==1) throw new Error('DEV-Inventur: Bestandskorrektur fehlgeschlagen.');
+            await db.collection('lagerbewegungen').insertOne({_id:id('dev-inventur-bewegung:'+fall.key+':'+p.artikelId),vereinId,artikelId:p.artikelId,groesseId:null,art:'inventur',mengeDelta:p.istBestand-p.sollBestand,zeitpunkt:now,artikelName:p.artikelName,benutzerId:admin,benutzerName:'DEV admin',referenzId:String(invId),referenzTyp:'inventur'},{session});
+          }
+          await inventuren.insertOne({_id:invId,vereinId,name:'DEV-Inventur '+fall.lager+' – '+fall.key,typ:'lagerort',lagerortId,lagerortName:fall.lager,status:fall.status,anzahlArtikel:artikel.length,anzahlPositionen:positionen.length,erstelltAm,erstelltVon:admin,zuletztBearbeitetAm:now,version:1,...(abgeschlossen?{aussteller:ausstellerInventur,abgeschlossenAm:now,abgeschlossenVon:admin,anzahlKorrekturen:korrekturen.length}:{storniertAm:now,storniertVon:admin,stornierungsgrund:grund})},{session});
+          await db.collection('inventurpositionen').insertMany(positionen,{session});
+          await db.collection('inventurprotokoll').insertOne({_id:id('dev-inventurprotokoll:'+fall.key),vereinId,inventurId:String(invId),aktion:fall.status,ausgefuehrtAm:now,ausgefuehrtVon:admin,versionVorher:0,versionNachher:1,...(abgeschlossen?{aussteller:ausstellerInventur,anzahlPositionen:positionen.length,anzahlKorrekturen:korrekturen.length,positionen:positionen.map(p=>({positionId:String(p._id),artikelId:p.artikelId,artikelName:p.artikelName,groesseId:null,sollBestand:p.sollBestand,istBestand:p.istBestand,differenz:p.istBestand-p.sollBestand}))}:{statusVorher:'offen',begruendung:grund,anzahlRueckbuchungen:0})},{session});
         }
         const aufnahmen=db.collection('inventarbewertung_aufnahmen');
         const bewertungId=id('dev-bewertung:historisch');
