@@ -434,7 +434,25 @@
         `/api/inventuren/${inventurId}/abschliessen`,
         { method: 'POST' }
       );
-      const daten = await antwort.json();
+      if (antwort.status === 504) {
+        throw new Error(
+          'Zeitüberschreitung beim Inventurabschluss. ' +
+          'Bitte die Seite neu laden und den Inventurstatus prüfen, bevor du es erneut versuchst.'
+        );
+      }
+      let daten;
+      try {
+        daten = await antwort.json();
+      } catch {
+        throw new Error(
+          'Ungültige Serverantwort beim Inventurabschluss (HTTP ' + antwort.status + '). ' +
+          'Bitte die Seite neu laden und den Inventurstatus prüfen.'
+        );
+      }
+      if (!daten || typeof daten !== 'object' ||
+          (antwort.ok && (daten.erfolg !== true || !Number.isSafeInteger(daten.anzahlKorrekturen)))) {
+        throw new Error('Unerwartete Serverantwort. Bitte die Seite neu laden und den Inventurstatus prüfen.');
+      }
 
       if (!antwort.ok) {
         throw new Error(

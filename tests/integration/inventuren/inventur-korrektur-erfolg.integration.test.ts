@@ -363,3 +363,97 @@ describe('inventuren/[id]/stornieren', () => {
 });
 
 });
+
+
+describe('Issue #146 – gebündelter Inventurabschluss mit MongoDB', () => {
+  const tenant = new ObjectId().toHexString();
+  const admin = { id: new ObjectId().toHexString(), vereinId: tenant, rolle: 'admin' };
+  beforeAll(() => { assertTestDb(db); });
+  afterAll(async () => {
+    for (const name of ['lagerbewegungen', 'inventurprotokoll', 'inventurpositionen', 'inventuren', 'artikelvarianten', 'artikel', 'groessen']) {
+      await db.collection(name).deleteMany({ vereinId: tenant });
+    }
+  });
+  async function fixture(n: number) {
+    const inv = new ObjectId();
+    const articles = Array.from({ length: n }, (_, i) => ({
+      _id: new ObjectId(), vereinId: tenant, name: 'Hotfix-Test ' + i, menge: 10, hatGroessen: false
+    }));
+    await db.collection('inventuren').insertOne({ _id: inv, vereinId: tenant, status: 'offen', version: 0 });
+    await db.collection('artikel').insertMany(articles);
+    await db.collection('inventurpositionen').insertMany(articles.map(a => ({
+      inventurId: inv.toHexString(), vereinId: tenant, artikelId: a._id.toHexString(),
+      artikelName: a.name, groesseId: null, sollBestand: 10, istBestand: 8
+    })));
+    return { inv, articles };
+  }
+  const close = (inv: ObjectId) => abschliessen({ params: { id: inv.toHexString() }, locals: { benutzer: admin } } as never);
+  it.each([100, 500, 1000])('bucht %i Positionen vollständig und genau einmal', async n => {
+    const { inv, articles } = await fixture(n);
+    const start = performance.now();
+    const response = await close(inv);
+    console.info('Issue #146:', n, 'Positionen,', Math.round(performance.now() - start), 'ms');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ anzahlKorrekturen: n });
+    expect(await db.collection('artikel').countDocuments({ vereinId: tenant, _id: { $in: articles.map(a => a._id) }, menge: 8 })).toBe(n);
+    expect(await db.collection('lagerbewegungen').countDocuments({ vereinId: tenant, referenzId: inv.toHexString(), mengeDelta: -2 })).toBe(n);
+    expect(await db.collection('inventurprotokoll').countDocuments({ vereinId: tenant, inventurId: inv.toHexString() })).toBe(1);
+    expect((await close(inv)).status).toBe(409);
+    expect(await db.collection('lagerbewegungen').countDocuments({ vereinId: tenant, referenzId: inv.toHexString() })).toBe(n);
+  }, 60000);
+  it('rollt bereits geschriebene Bestände und Journal bei Protokollfehler zurück', async () => {
+    const { inv, articles } = await fixture(3);
+    const collection = db.collection('inventurprotokoll');
+    const original = db.collection.bind(db);
+    const spy = vi.spyOn(db, 'collection').mockImplementation(((name: string, options?: any) =>
+      name === 'inventurprotokoll' ? collection : original(name, options)) as typeof db.collection);
+    const fail = vi.spyOn(collection, 'insertOne').mockRejectedValueOnce(new Error('Test: Protokollfehler'));
+    try {
+      expect((await close(inv)).status).toBe(409);
+    } finally {
+      fail.mockRestore();
+      spy.mockRestore();
+    }
+    expect(await db.collection('artikel').countDocuments({ vereinId: tenant, _id: { $in: articles.map(a => a._id) }, menge: 10 })).toBe(3);
+    expect(await db.collection('lagerbewegungen').countDocuments({ vereinId: tenant, referenzId: inv.toHexString() })).toBe(0);
+    expect((await db.collection('inventuren').findOne({ _id: inv }))?.status).toBe('offen');
+  }, 60000);
+
+  it('schliesst 1000 Grössenpositionen inklusive reaktivierter Nullbestände ab', async () => {
+    const inv = new ObjectId();
+    const articles = Array.from({ length: 100 }, (_, i) => ({
+      _id: new ObjectId(), vereinId: tenant, name: 'Kleider-Test ' + i, menge: 90, hatGroessen: true
+    }));
+    const sizes = Array.from({ length: 10 }, (_, i) => ({
+      _id: new ObjectId(), vereinId: tenant, bezeichnung: 'Testgrösse ' + i
+    }));
+    const variants = articles.flatMap(a => sizes.map((g, i) => ({
+      artikelId: a._id.toHexString(), groesseId: g._id.toHexString(), vereinId: tenant,
+      menge: i === 0 ? 0 : 10, aktiv: i !== 0
+    })));
+    await db.collection('inventuren').insertOne({ _id: inv, vereinId: tenant, status: 'offen', version: 0 });
+    await db.collection('artikel').insertMany(articles);
+    await db.collection('groessen').insertMany(sizes);
+    await db.collection('artikelvarianten').insertMany(variants);
+    await db.collection('inventurpositionen').insertMany(variants.map(v => ({
+      inventurId: inv.toHexString(), vereinId: tenant, artikelId: v.artikelId,
+      artikelName: 'Kleider-Test', groesseId: v.groesseId, sollBestand: v.menge,
+      istBestand: v.menge === 0 ? 0 : 8
+    })));
+    expect((await close(inv)).status).toBe(409);
+    expect(await db.collection('lagerbewegungen').countDocuments({ vereinId: tenant, referenzId: inv.toHexString() })).toBe(0);
+    await db.collection('artikelvarianten').updateMany(
+      { vereinId: tenant, artikelId: { $in: articles.map(a => a._id.toHexString()) }, aktiv: false },
+      { $set: { aktiv: true } }
+    );
+    const start = performance.now();
+    const response = await close(inv);
+    console.info('Issue #146: 1000 Grössenpositionen,', Math.round(performance.now() - start), 'ms');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ anzahlKorrekturen: 900 });
+    expect(await db.collection('artikel').countDocuments({ vereinId: tenant, _id: { $in: articles.map(a => a._id) }, menge: 72 })).toBe(100);
+    expect(await db.collection('artikelvarianten').countDocuments({ vereinId: tenant, artikelId: { $in: articles.map(a => a._id.toHexString()) }, menge: 8 })).toBe(900);
+    expect(await db.collection('artikelvarianten').countDocuments({ vereinId: tenant, artikelId: { $in: articles.map(a => a._id.toHexString()) }, menge: 0, aktiv: true })).toBe(100);
+    expect(await db.collection('lagerbewegungen').countDocuments({ vereinId: tenant, referenzId: inv.toHexString(), mengeDelta: -2, groesseName: { $exists: true } })).toBe(900);
+  }, 90000);
+});
