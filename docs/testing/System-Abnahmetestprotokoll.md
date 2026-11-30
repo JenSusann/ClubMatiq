@@ -1004,4 +1004,4 @@ Manuelle Abnahme am 30.11.2026, lokale DEV-Umgebung gemäss Rückmeldung der Tes
 | Functions | 690 | 722 | 95.56 % |
 | Lines | 5020 | 5075 | 98.91 % |
 
-Quality Gate bestanden (alle vier Kennzahlen mindestens 95 %). Separater abschliessender Build-Nachweis und PR-CI noch ausstehend.
+Quality Gate bestanden (alle vier Kennzahlen mindestens 95 %). Produktionsbuild lokal erfolgreich (Netlify-Adapter, Assets, Konfiguration und Serverless Functions generiert), gemäss Konsolennachweis. PR-CI noch ausstehend.
