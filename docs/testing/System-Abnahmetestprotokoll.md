@@ -1075,3 +1075,22 @@ Idempotenz und Dokumentanzahlen gemäss Sammelbestätigung der Anwenderin erfolg
 | ST-145-12s | Schadensmeldungen | Bestanden |
 
 11/11 gemäss ausdrücklicher Sammelbestätigung. Zusammen mit Testblock 1: 19/19. Automatisierte Fehlerfalltests weiterhin offen.
+
+### Manuelle DEV-Abnahme – Testblock 3 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12t | Vereinskleiderübersicht | Bestanden |
+| ST-145-12u | Verkaufshistorie | Bestanden |
+| ST-145-12v | Erstbezugsrabatt | Bestanden |
+| ST-145-12w | Riegenrabatt | Bestanden |
+| ST-145-12x | Regulärer Verkauf | Bestanden |
+| ST-145-12y | TWINT-Verkauf | Bestanden |
+| ST-145-12z | Gemischter Verkauf | Bestanden |
+| ST-145-12aa | Bestellung ohne Lagerbestand | Bestanden |
+| ST-145-12ab | Offener Verkaufspreis | Bestanden |
+| ST-145-12ac | Vollständige Stornierung | Bestanden |
+| ST-145-12ad | Teilstornierung | Bestanden |
+| ST-145-12ae | Erstbezugsansprüche | Bestanden |
+
+12/12 Einzelbestätigungen. Kumuliert Testblöcke 1–3: 31/31. Finanz-, Sammelbestellungs- und Rollenabnahme sowie automatisierte Fehlerfalltests noch offen.
