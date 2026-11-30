@@ -1,4 +1,4 @@
-import { erstellePositionsRabatte } from '../../../lib/rabattzuordnung';
+import { erstellePositionsRabatte, verteileRegelRabatt } from '../../../lib/rabattzuordnung';
 import { verteileRabatte, type RabattAbschnitt } from '../../../lib/rabattverteilung';
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
@@ -219,6 +219,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
       const zwischentotalRappen = geprueft.reduce((summe, p) => summe + p.positionsbetrag, 0);
       let regelRabattRappen = 0;
+      let regelRabatteJePosition = geprueft.map(() => 0);
       const angewendeteRabatte: Array<{ rabattId: string; name: string; betrag: number; einmaligProMitglied?: boolean }> = [];
       const erstbezugsIds: string[] = [];
       const erstbezugsZuordnungen: { anspruch: string; rabattId: string; warenkorbIndex: number; rabattRappen: number }[] = [];
@@ -331,6 +332,18 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           } else throw new Verkaufsfehler('Ungültige Rabattart.');
           if (gemischt) rabatt = rabattAbschnitte.filter(a => a.regelId === regel._id.toString()).reduce((s,a) => s+a.rabattRappen,0);
           rabatt = Math.min(rabatt, Math.max(0, zwischentotalRappen - regelRabattRappen));
+          if (hatOffenePreise && !gemischt) {
+            let rest = regel.maximaleMenge ?? Number.MAX_SAFE_INTEGER;
+            const basis = geprueft.map(p => {
+              if (!passend.includes(p)) return 0;
+              const anzahl = Math.min(rest, p.menge);
+              rest -= anzahl;
+              return anzahl * (regel.rabattart === 'fixpreis' ? Math.max(0, geld(p.einzelpreis!) - geld(regel.wert)) : geld(p.einzelpreis!));
+            });
+            try {
+              regelRabatteJePosition = verteileRegelRabatt(geprueft.map(p => p.einzelpreis === null ? null : p.positionsbetrag), regelRabatteJePosition, basis, rabatt);
+            } catch (e) { throw new Verkaufsfehler(e instanceof Error ? e.message : 'Ungültige Rabattzuordnung.', 409); }
+          }
           regelRabattRappen += rabatt;
           if (erstbezugsAnspruch !== undefined) {
             erstbezugsZuordnungen.push({ anspruch: erstbezugsAnspruch, rabattId: regel._id.toString(), warenkorbIndex: geprueft.indexOf(passend[0]), rabattRappen: rabatt });
