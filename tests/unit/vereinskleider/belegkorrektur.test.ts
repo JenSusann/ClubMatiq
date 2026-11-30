@@ -35,4 +35,25 @@ describe('Issue #159 – Belegkorrektur', () => {
   it('verwirft inkonsistente Zahlungen', () => {
     expect(() => berechneBelegkorrektur(11000, 11001, 0, 0)).toThrow();
   });
+  it('zieht bereits ausgezahlte Rückerstattungen ab', () => {
+    expect(berechneBelegkorrektur(11000, 11000, 3667, 3666, 3667).rueckerstattungOffenRappen).toBe(3666);
+  });
+  it('berücksichtigt teilweise ausgeführte Rückerstattungen', () => {
+    expect(berechneBelegkorrektur(11000, 11000, 3667, 3666, 2000).rueckerstattungOffenRappen).toBe(5333);
+  });
+  it('weist vollständig ausgezahlte Gutschriften nicht erneut aus', () => {
+    expect(berechneBelegkorrektur(11000, 11000, 3667, 0, 3667).rueckerstattungOffenRappen).toBe(0);
+  });
+  it('berücksichtigt eine Rückerstattung bei vollständiger Stornierung', () => {
+    expect(berechneBelegkorrektur(11000, 11000, 3667, 7333, 3667).rueckerstattungOffenRappen).toBe(7333);
+  });
+  it('verwirft Rückerstattungen oberhalb der bisherigen Überzahlung', () => {
+    expect(() => berechneBelegkorrektur(11000, 11000, 3667, 3666, 3668)).toThrow();
+  });
+  it('verwirft Rückerstattungen ohne bisherige Überzahlung', () => {
+    expect(() => berechneBelegkorrektur(11000, 5000, 3667, 1000, 1)).toThrow();
+  });
+  it.each([-1, 0.5, NaN, Infinity])('verwirft ungültige Rückerstattung %s', n => {
+    expect(() => berechneBelegkorrektur(11000, 11000, 3667, 0, n)).toThrow();
+  });
 });
