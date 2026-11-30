@@ -668,6 +668,38 @@ describe('Issue #159 – manuelle Rabatte bei offenen Preisen', () => {
     expect(doc.rabattUrsprungsbasis[1].einzelpreisRappen).toBeNull();
     expect(collection('artikel').updateOne).not.toHaveBeenCalled();
   });
+  it.each([[1, 0, 189], [2, 189, 0]])('ordnet einen mengenbegrenzten Sonderpreis bei Bestand %s korrekt zu', async (bestand, direktRabatt, bestellRabatt) => {
+    collection('artikel').findOne.mockImplementation(async (filter: any) => ({
+      _id: filter._id, name: 'Testartikel', kategorieId: 'kat-1',
+      istVereinskleidung: true, hatGroessen: false, menge: bestand
+    }));
+    collection('rabattregeln').find.mockReturnValue({ toArray: async () => [{
+      _id: new ObjectId(RAB), name: 'Sonderpreis', rabattart: 'fixpreis',
+      wert: 0, geltungsbereich: 'artikel', artikelIds: [ART], maximaleMenge: 1, aktiv: true
+    }] });
+    const input = warenkorb();
+    input.positionen[0].menge = 2;
+    const r = await data(await post({ ...input, verkaufsart: 'automatisch', rabattIds: [RAB] }));
+    expect(r.status).toBe(201);
+    const doc = collection('vereinskleider_verkaeufe').insertOne.mock.calls[0][0];
+    expect(doc.endbetrag).toBe(189);
+    const summe = (art: string) => doc.positionen.reduce((s: number, p: any, i: number) =>
+      s + (p.verkaufsart === art ? doc.positionsRabatte[i].regelRabattRappen : 0), 0);
+    expect(summe('direkt')).toBe(direktRabatt * 100);
+    expect(summe('bestellung')).toBe(bestellRabatt * 100);
+  });
+  it('wendet Prozentregel und manuellen Rabatt nur auf bekannte Preise an', async () => {
+    collection('rabattregeln').find.mockReturnValue({ toArray: async () => [{
+      _id: new ObjectId(RAB), name: 'Prozentregel', rabattart: 'prozent',
+      wert: 10, geltungsbereich: 'warenkorb', aktiv: true
+    }] });
+    const r = await data(await post({ ...warenkorb(), rabattIds: [RAB], zusaetzlicherRabatt: 10 }));
+    expect(r.status).toBe(201);
+    const doc = collection('vereinskleider_verkaeufe').insertOne.mock.calls[0][0];
+    expect(doc.endbetrag).toBe(160.1);
+    expect(doc.positionsRabatte[0]).toMatchObject({ regelRabattRappen: 1890, manuellerRabattRappen: 1000 });
+    expect(doc.positionsRabatte[1]).toMatchObject({ bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 });
+  });
   it('verweigert Rabatt oberhalb des bekannten Warenkorbwerts', async () => {
     expect((await post({ ...warenkorb(), zusaetzlicherRabatt: 189.01 })).status).toBe(400);
     expect(collection('vereinskleider_verkaeufe').insertOne).not.toHaveBeenCalled();
