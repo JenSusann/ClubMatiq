@@ -1,3 +1,4 @@
+import { berechneBelegkorrektur } from '../../../../lib/server/vereinskleider-belegkorrektur';
 import { berechneAnteiligStorno } from '../../../../lib/rabattkorrektur';
 import { korrigiereRabattAbschnitte } from '../../../../lib/rabattstornierung';
 import type { RabattAbschnitt } from '../../../../lib/rabattverteilung';
@@ -583,11 +584,30 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       let gutschriftId: string | null = null;
       let rueckerstattungOffen = 0;
       if (rechnung) {
-        const gutgeschriebenNeu = gutgeschriebenVorher + differenz;
-        const netto = gesamt - gutgeschriebenNeu;
-        rueckerstattungOffen = Math.max(0, bezahlt - netto) / 100;
-        const neuerRechnungsstatus: Rechnung['status'] = netto === 0
-          ? 'storniert' : bezahlt >= netto ? 'bezahlt' : bezahlt > 0 ? 'teilweise_bezahlt' : 'offen';
+        const bisherigeGutschriften = await db.collection('vereinskleider_gutschriften')
+          .find({ vereinId, rechnungId: rechnung._id.toString() }, { session }).toArray();
+        let bisherRueckerstattet = 0;
+        let summeGutschriften = 0;
+        for (const g of bisherigeGutschriften) {
+          if (!gueltigeRappen(g.betrag) || !gueltigeRappen(g.rueckerstattetBetrag ?? 0) ||
+              rappen(g.rueckerstattetBetrag ?? 0) > rappen(g.betrag)) {
+            throw new Stornierungsfehler('Gutschriften oder Rückerstattungen sind inkonsistent.', 409);
+          }
+          summeGutschriften += rappen(g.betrag);
+          bisherRueckerstattet += rappen(g.rueckerstattetBetrag ?? 0);
+        }
+        if (summeGutschriften !== gutgeschriebenVorher) {
+          throw new Stornierungsfehler('Gutschriften stimmen nicht mit der Rechnung überein.', 409);
+        }
+        let korrektur;
+        try {
+          korrektur = berechneBelegkorrektur(gesamt, bezahlt, gutgeschriebenVorher, differenz, bisherRueckerstattet);
+        } catch {
+          throw new Stornierungsfehler('Belegkorrektur ist inkonsistent.', 409);
+        }
+        const gutgeschriebenNeu = korrektur.gutgeschriebenRappen;
+        rueckerstattungOffen = korrektur.rueckerstattungOffenRappen / 100;
+        const neuerRechnungsstatus: Rechnung['status'] = korrektur.status;
         const aktualisierteRechnung = await rechnungen.updateOne(
           { _id: rechnung._id, vereinId, status: rechnung.status,
             gutgeschriebenBetrag: rechnung.gutgeschriebenBetrag === undefined
