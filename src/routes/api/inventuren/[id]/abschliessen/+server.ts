@@ -26,6 +26,7 @@ export const POST: RequestHandler = async ({ params, locals }) => {
     let anzahlKorrekturen = 0;
 
     await session.withTransaction(async () => {
+      anzahlKorrekturen = 0;
       const inventur = await db.collection('inventuren').findOne(
         { _id: new ObjectId(inventurId), vereinId },
         { session }
@@ -51,17 +52,38 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         throw new Error(`Es sind noch ${offenePositionen.length} Positionen nicht gezählt.`);
       }
 
-      // Vor dem Buchen alle Bestände mit dem Inventur-Snapshot vergleichen.
-      // Auch eine nach Inventurbeginn deaktivierte Grösse ist ein Konflikt.
+      // Artikel und Varianten gesammelt innerhalb derselben Transaktion laden.
       for (const position of positionen) {
         if (!ObjectId.isValid(position.artikelId)) {
           throw new Error(`Ungültige Artikel-ID bei "${position.artikelName}".`);
         }
+      }
+      const artikelIds = [...new Set<string>(positionen.map(p => p.artikelId))];
+      const artikelListe = await db.collection('artikel').find(
+        { _id: { $in: artikelIds.map(id => new ObjectId(id)) }, vereinId },
+        { session }
+      ).toArray();
+      const artikelMap = new Map(artikelListe.map(a => [a._id.toString(), a]));
+      const variantenArtikelIds = [...new Set<string>(
+        positionen.filter(p => p.groesseId).map(p => p.artikelId)
+      )];
+      const variantenListe = variantenArtikelIds.length
+        ? await db.collection('artikelvarianten').find(
+            { artikelId: { $in: variantenArtikelIds }, vereinId }, { session }
+          ).toArray()
+        : [];
+      const variantenMap = new Map<string, (typeof variantenListe)[number]>();
+      for (const variante of variantenListe) {
+        const key = JSON.stringify([variante.artikelId, variante.groesseId]);
+        if (variantenMap.has(key)) {
+          throw new Error('Mehrdeutige Artikelgrössenvariante. Bitte Inventur überprüfen.');
+        }
+        variantenMap.set(key, variante);
+      }
 
-        const artikel = await db.collection('artikel').findOne(
-          { _id: new ObjectId(position.artikelId), vereinId },
-          { session }
-        );
+      // Vor dem Buchen alle Bestände mit dem Inventur-Snapshot vergleichen.
+      for (const position of positionen) {
+        const artikel = artikelMap.get(new ObjectId(position.artikelId).toHexString());
         if (!artikel) {
           throw new Error(`Artikel "${position.artikelName}" existiert nicht mehr.`);
         }
@@ -73,13 +95,8 @@ export const POST: RequestHandler = async ({ params, locals }) => {
             );
           }
 
-          const variante = await db.collection('artikelvarianten').findOne(
-            {
-              artikelId: position.artikelId,
-              groesseId: position.groesseId,
-              vereinId
-            },
-            { session }
+          const variante = variantenMap.get(
+            JSON.stringify([position.artikelId, position.groesseId])
           );
           if (!variante) {
             throw new Error(`Eine Grösse von "${position.artikelName}" existiert nicht mehr.`);
