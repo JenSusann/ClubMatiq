@@ -94,6 +94,30 @@ describe('Issue #69 – Retouren API', () => {
     mock.insertOne.mockResolvedValue({ insertedId: id });
     mock.movement.mockResolvedValue(undefined);
   };
+  it.each(['rabatt','manuell','regel','offener-preis'])('verhindert derzeit nicht eindeutig berechenbare Retoure: %s', async fall => {
+    vorbereiten();
+    const v: any = { positionen: [{ artikelId: id, groesseId: null, menge: 2, einzelpreis: 28, verkaufsart: 'direkt' }], retouren: [], rabattTotal: 0, rabatte: [] };
+    if (fall === 'rabatt') v.rabattTotal = 10;
+    if (fall === 'manuell') v.zusaetzlicherRabatt = 10;
+    if (fall === 'regel') v.rabatte = [{ betrag: 10 }];
+    if (fall === 'offener-preis') { v.positionen[0].einzelpreis = null; v.positionen[0].preisOffen = true; }
+    mock.findOne.mockResolvedValue(v);
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+    expect(mock.insertOne).not.toHaveBeenCalled();
+    expect(mock.movement).not.toHaveBeenCalled();
+  });
+  it.each(['rechnung','artikel','variante','verkauf'])('meldet konkurrierende Änderung bei %s', async fall => {
+    vorbereiten();
+    if (fall === 'variante') {
+      mock.findOne.mockResolvedValue({ positionen: [{ artikelId: id, groesseId: id, menge: 2, einzelpreis: 28, verkaufsart: 'direkt' }], retouren: [], rabattTotal: 0 });
+    }
+    const vorher = fall === 'rechnung' ? 0 : fall === 'artikel' ? 1 : 2;
+    for (let i = 0; i < vorher; i++) mock.updateOne.mockResolvedValueOnce({ modifiedCount: 1 });
+    mock.updateOne.mockResolvedValueOnce({ modifiedCount: 0 });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.insertOne).not.toHaveBeenCalled();
+  });
   it('verbucht eine wiederverkaufbare Direktverkaufsretoure mit Gutschrift und Lagerzugang', async () => {
     vorbereiten();
     const response = await POST(request({}));
