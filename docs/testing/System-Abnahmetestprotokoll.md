@@ -1057,3 +1057,21 @@ Idempotenz und Dokumentanzahlen gemäss Sammelbestätigung der Anwenderin erfolg
 | ST-145-12h | Vereinsprofil Beispieldorf | Bestanden |
 
 8/8 Einzelbestätigungen. Weitere Geschäftsvorfälle und automatisierte Fehlerfalltests offen. UI-Prüfung ersetzt keine serverseitigen Mandantentrennungstests.
+
+### Manuelle DEV-Abnahme – Testblock 2 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12i | Ausleihen | Bestanden |
+| ST-145-12j | Teilrückgabe | Bestanden |
+| ST-145-12k | Überfällige Ausleihe | Bestanden |
+| ST-145-12l | Offene Inventur | Bestanden |
+| ST-145-12m | Abgeschlossene Inventur ohne Differenz | Bestanden |
+| ST-145-12n | Abgeschlossene Inventur mit Differenz | Bestanden |
+| ST-145-12o | Stornierte Inventur | Bestanden |
+| ST-145-12p | Inventur-PDF | Bestanden |
+| ST-145-12q | Lagerbewegungsjournal | Bestanden |
+| ST-145-12r | Inventarbewertung | Bestanden |
+| ST-145-12s | Schadensmeldungen | Bestanden |
+
+11/11 gemäss ausdrücklicher Sammelbestätigung. Zusammen mit Testblock 1: 19/19. Automatisierte Fehlerfalltests weiterhin offen.
