@@ -11,7 +11,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock('../../../../src/lib/server/mongodb', () => ({
   db: { collection: (name: string) => ({
-    findOne: async () => m.verkauf,
+    findOne: async () => name === 'vereinskleider_rechnungen' ? m.belege[0] ?? null : m.verkauf,
     find: () => ({ toArray: async () => name === 'vereinskleider_gutschriften' ? m.bisherigeGutschriften : m.belege }),
     updateOne: async (_filter: unknown, update: unknown) => {
       m.updates.push({ collection: name, update });
@@ -523,6 +523,56 @@ describe('Issue #159 – Regression Rechnung 2026-00017 ohne Rabattabschnitte',(
     }
     expect((await send()).status).toBe(409);
     expect(m.updates).toHaveLength(0);
+    expect(m.gutschriften).toHaveLength(0);
+  });
+});
+
+describe('Issue #159 – historische kostenlose Einzelbestellung', () => {
+  const gratis = () => ({...sale(), trancheRechnungIds: [], endbetrag: 0, rabattTotal: 100, zusaetzlicherRabatt: 100});
+  const nullbeleg = () => ({...invoice(), gesamtbetrag: 0, bezahltBetrag: 0, positionen: [pos()]});
+  it.each([false,true])('storniert ohne Gutschrift, Beleg=%s', async mitBeleg => {
+    m.verkauf = {...gratis(), ...(mitBeleg ? {rechnungId} : {})};
+    m.belege = [nullbeleg()];
+    const res = await send(2);
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({status:'storniert',gutschriftId:null,gutschriftBetrag:0,freigegebeneReserve:1});
+    expect(m.updates).toHaveLength(1);
+    expect(m.updates[0].update).toMatchObject({$set:{rabattTotal:0,zusaetzlicherRabatt:0,bestellMenge:0,positionen:[{menge:0,storniertMenge:2,reserviertMenge:0}]}});
+    expect(m.gutschriften).toHaveLength(0);
+  });
+  it.each([
+    {rabattUrsprungsbasis:[]},{rabatte:[{betrag:1}]},{erstbezugsIds:[id()]},
+    {retouren:[{}]},{stornierungen:[{}]},{bezahltBetrag:1},{zahlungen:[{betrag:1}]},
+    {endbetrag:1},{zwischentotal:99},{zusaetzlicherRabatt:99},{rabattTotal:99},
+    ...[{uebergebenMenge:1},{storniertMenge:1},{preisOffen:true},{einzelpreis:-1},
+      {positionsbetrag:-1},{positionsbetrag:0},{einzelpreis:49},{reserviertMenge:-1},
+      {reserviertMenge:3},{reserviertMenge:0.5}].map(p=>({positionen:[{...pos(),...p}]}))
+  ])('blockiert unsichere historische Daten %j', async change=>{
+    m.verkauf={...gratis(),...change};
+    expect((await send(2)).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+  });
+  it.each([
+    {gesamtbetrag:1},{bezahltBetrag:1},{gutgeschriebenBetrag:1},{positionen:[]},
+    ...[{artikelId:id()},{groesseId:id()},{menge:1},{einzelpreis:49},{positionsbetrag:99}]
+      .map(p=>({positionen:[{...pos(),...p}]}))
+  ])('blockiert inkonsistenten Nullbeleg %j',async change=>{
+    m.verkauf={...gratis(),rechnungId};
+    m.belege=[{...nullbeleg(),...change}];
+    expect((await send(2)).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+  });
+  it('blockiert fehlenden Nullbeleg',async()=>{
+    m.verkauf={...gratis(),rechnungId};m.belege=[];
+    expect((await send(2)).status).toBe(409);
+  });
+  it('blockiert ungültige Belegreferenz',async()=>{
+    m.verkauf={...gratis(),rechnungId:'invalid'};
+    expect((await send(2)).status).toBe(409);
+  });
+  it('blockiert konkurrierende Änderung',async()=>{
+    m.verkauf=gratis();m.fehlerUpdate=true;
+    expect((await send(2)).status).toBe(409);
     expect(m.gutschriften).toHaveLength(0);
   });
 });
