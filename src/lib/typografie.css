@@ -22,7 +22,7 @@ body button { overflow-wrap: normal; word-break: normal; }
 
 
 /* Einheitlicher Scrollbereich für breite und lange Datentabellen. */
-body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen) {
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen, .tabelle-wrapper, .scroll:has(> table)) {
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -31,10 +31,10 @@ body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table
   scrollbar-gutter: stable;
   padding-bottom: 2px;
 }
-body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen) > table {
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen, .tabelle-wrapper, .scroll:has(> table)) > table {
   width: 100%;
 }
-body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen) > table > thead > tr > th {
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen, .tabelle-wrapper, .scroll:has(> table)) > table > thead > tr > th {
   position: sticky;
   top: 0;
   background: #f1f5f9;
@@ -42,6 +42,11 @@ body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table
 }
 body .cm-tabellenbereich:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
 
-body a.cm-zurueck { display:inline-block; margin-bottom: 1rem; color:#2563eb; font-size: 0.9375rem; font-weight:600; text-decoration:none; }
-body a.cm-zurueck:hover { text-decoration:underline; }
+body a:is(.cm-zurueck, .zurueck) { display:inline-block; margin-bottom: 1rem; color:#2563eb !important; font-size: 0.9375rem !important; font-weight:600 !important; text-decoration:none; }
+body a:is(.cm-zurueck, .zurueck):hover { text-decoration:underline; }
 body .cm-tabellenbereich { border:1px solid #e2e8f0; border-radius:10px; }
+
+body table button { white-space: nowrap; overflow-wrap: normal; }
+body table td:has(> button) { min-width: max-content; }
+body h1 { font-size: var(--schrift-titel); line-height:1.25; }
+body h2 { line-height:1.35; }
