@@ -687,7 +687,7 @@
   .ansicht-tabs button.aktiv { background: white; color: #1d4ed8; box-shadow: 0 1px 4px #00000018; }
   .filterzeile { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(230px, 2fr); gap: 16px; margin-bottom: 12px; }
   .filterfeld select, .filterfeld input { width: 100%; margin-bottom: 0; }
-  .artikelliste { display: flex; flex-direction: column; gap: 9px; margin-top: 18px; }
+  .artikelliste { display: flex; flex-direction: column; gap: 9px; margin-top: 18px; max-height:65dvh; overflow:auto; min-width:0; }
   .artikelkarte { border: 1px solid #e2e8f0; border-radius: 9px; overflow: hidden; }
   .artikelkopf { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 14px 16px; border: 0; background: #f8fafc; text-align: left; color: #172b4d; }
   .artikelkopf:hover { background: #eff6ff; }
@@ -707,7 +707,7 @@
   .exportbereich p { margin: 10px 0 0; line-height: 1.5; font-size: 13px; }
   .auswahlleiste { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 16px; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 10px; margin-bottom: 24px; }
   .auswahlleiste small, .bestellgruppe-kopf small { display: block; margin-top: 5px; color: #64748b; font-size: 13px; }
-  .bestellgruppen { display: grid; gap: 24px; }
+  .bestellgruppen { display: grid; gap: 24px; max-height:65dvh; overflow:auto; min-width:0; }
   .bestellgruppe-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .bestellgruppe-kopf h3 { margin: 0; color: #172b4d; font-size: 17px; }
   .bestellkopf { gap: 12px; }
