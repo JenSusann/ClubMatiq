@@ -190,3 +190,31 @@ describe('Issue #159 – rabattierte Rechnungstranchen', () => {
     expect(m.updateOne).not.toHaveBeenCalled();
   });
 });
+
+describe('Issue #159 – Teilrechnung nach unverrechnetem Teilstorno', () => {
+  it('verrechnet verbleibende Mengen und Rabatte ohne zweiten Mengenabzug', async () => {
+    Object.assign(bestellung, {
+      rabattTotal: 10, zusaetzlicherRabatt: 10, endbetrag: 40,
+      bezahltBetrag: 0, zahlungen: [],
+      positionen: [
+        { ...bestellung.positionen[0], menge: 2, storniertMenge: 1, positionsbetrag: 50 },
+        { ...bestellung.positionen[1], menge: 0, storniertMenge: 1, positionsbetrag: 0 },
+        bestellung.positionen[2]
+      ],
+      rabattUrsprungsbasis: [
+        { ursprungsMenge: 3, bruttoRappen: 7500, manuellerRabattRappen: 1500, regelRabattRappen: 0 },
+        { ursprungsMenge: 1, bruttoRappen: 3000, manuellerRabattRappen: 0, regelRabattRappen: 0 },
+        { ursprungsMenge: 1, bruttoRappen: null, manuellerRabattRappen: 0, regelRabattRappen: 0 }
+      ],
+      positionsRabatte: [
+        { bruttoRappen: 5000, manuellerRabattRappen: 1000, regelRabattRappen: 0 },
+        { bruttoRappen: 0, manuellerRabattRappen: 0, regelRabattRappen: 0 },
+        { bruttoRappen: null, manuellerRabattRappen: 0, regelRabattRappen: 0 }
+      ]
+    });
+    expect((await POST(event() as never)).status).toBe(201);
+    expect(rechnungen[0]).toMatchObject({ zwischentotal: 50, rabattTotal: 10, gesamtbetrag: 40 });
+    expect(rechnungen[0].positionen).toHaveLength(1);
+    expect(rechnungen[0].positionen[0]).toMatchObject({ positionsIndex: 0, menge: 2, positionsbetrag: 50 });
+  });
+});
