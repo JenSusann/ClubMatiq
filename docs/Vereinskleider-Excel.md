@@ -39,4 +39,4 @@ Geldbeträge sind numerisch in CHF; unbekannte Beträge bleiben leer. Historisch
 
 | ST-169-14 | Einzel-Excel in der Verkaufshistorie | Direktverkauf und gemischter Verkauf vollständig exportiert |
 
-ST-169-01 bis ST-169-13 gemäss Anwenderbestätigung bestanden. ST-169-14: alle neun Nachprüfungen gemäss Anwenderbestätigung bestanden. CI noch offen.
+ST-169-01 bis ST-169-13 gemäss Anwenderbestätigung bestanden. ST-169-14: alle neun Nachprüfungen gemäss Anwenderbestätigung bestanden. CI #1175 erfolgreich (5cbfe6d); abschliessende Dokumentations-CI ausstehend.
