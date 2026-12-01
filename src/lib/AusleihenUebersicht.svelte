@@ -258,7 +258,7 @@
 
     <button
       type="button"
-      class="aktualisieren"
+      class="aktualisieren cm-aktion-neutral"
       onclick={datenLaden}
       disabled={wirdGeladen}
     >
@@ -481,7 +481,7 @@
       <div class="rueckgabe-aktionen">
         <button
           type="button"
-          class="abbrechen-button"
+          class="abbrechen-button cm-aktion-neutral"
           onclick={rueckgabeSchliessen}
           disabled={rueckgabeSpeichert}
         >
