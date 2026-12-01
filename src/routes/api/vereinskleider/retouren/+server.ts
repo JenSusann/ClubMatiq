@@ -124,8 +124,21 @@ export const POST: RequestHandler = async ({ locals, request }) => {
               (d: { rabattId?: string; rabattRappen?: number }) =>
                 d.rabattId === z.rabattId && d.rabattRappen === rappen(z.rabattBetrag)))
         ));
+      const ziel = verkauf.positionen?.[index];
+      const anspruch = Array.isArray(zuordnungen) && zuordnungen.length === 1 ? zuordnungen[0] : null;
+      const kostenloserErstbezug = Boolean(wiederverkaufbar && menge === 1 &&
+        ziel?.menge === 1 && !(ziel.storniertMenge ?? 0) &&
+        idGueltig(verkauf.mitgliedId) && Array.isArray(ansprueche) && ansprueche.length === 1 &&
+        anspruch && anspruch.anspruch === ansprueche[0] && typeof anspruch.anspruch === 'string' &&
+        anspruch.positionsIndex === index && typeof anspruch.rabattId === 'string' &&
+        anspruch.rabattBetrag === ziel.einzelpreis &&
+        verkauf.positionsRabatte?.[index]?.regelRabattRappen === rappen(ziel.einzelpreis) &&
+        verkauf.positionsRabatte?.[index]?.manuellerRabattRappen === 0 &&
+        verkauf.positionsRabatte?.[index]?.regelDetails?.some(
+          (d: { rabattId?: string; rabattRappen?: number }) =>
+            d.rabattId === anspruch.rabattId && d.rabattRappen === rappen(ziel.einzelpreis)));
       const rabattZuordenbar = rabattiert && Array.isArray(verkauf.positionsRabatte) &&
-        erstbezugUnbetroffen;
+        (erstbezugUnbetroffen || kostenloserErstbezug);
       let einzelpreisRappen: number;
       try {
         ({ einzelpreisRappen } = pruefeRetourenmenge({
@@ -210,8 +223,9 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         } catch (e) {
           throw new Retourenfehler(e instanceof Error ? e.message : 'Ungültige Rabattbasis.');
         }
-        if (betrag <= 0) throw new Retourenfehler('Kostenlose Retouren benötigen eine separate Bestandskorrektur.');
+        if (betrag <= 0 && !kostenloserErstbezug) throw new Retourenfehler('Kostenlose Retouren benötigen eine separate Bestandskorrektur.');
       }
+      if (kostenloserErstbezug && betrag !== 0) throw new Retourenfehler('Erstbezugsrechnung ist nicht kostenlos.');
       const gesamt = rappen(rechnung.gesamtbetrag);
       const bezahlt = rappen(rechnung.bezahltBetrag ?? 0);
       const gutgeschrieben = rappen(rechnung.gutgeschriebenBetrag ?? 0);
@@ -239,6 +253,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         throw new Retourenfehler('Rechnung, Gutschriften und Rückerstattungen sind nicht konsistent.');
       }
       const jetzt = new Date();
+      if (!kostenloserErstbezug) {
       let korrektur;
       try {
         korrektur = berechneBelegkorrektur(gesamt, bezahlt, gutgeschrieben, betrag, bereitsAusbezahlt);
@@ -256,6 +271,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         status: korrektur.status, aktualisiertAm: jetzt
       } }, { session });
       if (rechnungUpdate.modifiedCount !== 1) throw new Retourenfehler('Rechnung wurde geändert.');
+      }
       if (wiederverkaufbar) {
         const artikelUpdate = await db.collection('artikel').updateOne({
           _id: new ObjectId(p.artikelId), vereinId
@@ -275,7 +291,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         grund, wiederverkaufbar,
         bemerkung, datum, erfasstAm: jetzt,
         erfasstVon: locals.benutzer!.id,
-        rechnungId: rechnung._id.toString()
+        rechnungId: rechnung._id.toString(),
+        ...(kostenloserErstbezug ? { erstbezugsFreigaben: [anspruch] } : {})
       };
       // Optimistischer Konkurrenzschutz: Der gesamte zuvor gelesene
       // Retourenstand muss unverändert sein. Ein zweiter gleichzeitiger
@@ -292,7 +309,14 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         aktualisiertAm: jetzt
       } }, { session });
       if (verkaufUpdate.modifiedCount !== 1) throw new Retourenfehler('Verkauf wurde zwischenzeitlich geändert.');
-      const gutschriftId = new ObjectId();
+      if (kostenloserErstbezug) {
+        const freigabe = await db.collection<{ vereinId: string; erstbezugsRabattIds?: string[] }>('clubdesk_mitglieder').updateOne(
+          { _id: new ObjectId(verkauf.mitgliedId), vereinId, erstbezugsRabattIds: anspruch.anspruch },
+          { $pullAll: { erstbezugsRabattIds: [anspruch.anspruch] } }, { session });
+        if (freigabe.modifiedCount !== 1) throw new Retourenfehler('Erstbezugsanspruch konnte nicht freigegeben werden.');
+      }
+      const gutschriftId = kostenloserErstbezug ? null : new ObjectId();
+      if (gutschriftId) {
       await db.collection('vereinskleider_gutschriften').insertOne({
         _id: gutschriftId, vereinId, verkaufId: verkaufId.toString(),
         rechnungId: rechnung._id.toString(), rechnungsnummer: rechnung.rechnungsnummer,
@@ -304,6 +328,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         retourId: retourId.toString(), erstelltAm: jetzt, status: 'erstellt',
         pdfStatus: 'ausstehend', clubdeskExportStatus: 'nicht_exportiert'
       }, { session });
+      }
       if (eingabe.wiederverkaufbar) {
         await protokolliereLagerbewegung({
           vereinId, artikelId: p.artikelId, groesseId: p.groesseId,
@@ -311,7 +336,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           referenzId: retourId.toString(), referenzTyp: 'vereinskleider-retoure'
         }, session);
       }
-      return { retourId: retourId.toString(), gutschriftId: gutschriftId.toString(), betrag: betrag / 100 };
+      return { retourId: retourId.toString(), gutschriftId: gutschriftId?.toString() ?? null, betrag: betrag / 100 };
     });
     return json({ erfolg: true, ...ergebnis }, { status: 201 });
   } catch (e) {
