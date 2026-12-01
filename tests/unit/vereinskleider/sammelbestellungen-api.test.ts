@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   permission: vi.fn()
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({
-  db: { collection: (name: string) => mocks.collections[name] }
+  db: { collection: (name: string) => name === 'vereine' ? { updateOne: async () => ({ matchedCount: 1 }) } : mocks.collections[name] },
+  client: { startSession: () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => {} }) }
 }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({
   pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args)
@@ -33,7 +34,7 @@ function collection(name: string) {
     insertOne
   };
 }
-function locals(benutzer: unknown = { vereinId: 'verein-1' }) { return { benutzer }; }
+function locals(benutzer: unknown = { vereinId: 'dddddddddddddddddddddddd' }) { return { benutzer }; }
 function getEvent(benutzer?: unknown) { return { locals: locals(benutzer) } as any; }
 function postEvent(body: unknown, benutzer?: unknown) {
   return { locals: locals(benutzer), request: new Request('http://localhost/api/vereinskleider/sammelbestellungen', {
@@ -69,7 +70,7 @@ describe('Vereinskleider Sammelbestellungen GET', () => {
   it('verweigert Zugriff bei fehlender Berechtigung', async () => {
     mocks.permission.mockReturnValue(new Response('{}', { status: 403 }));
     expect((await GET(getEvent())).status).toBe(403);
-    expect(mocks.permission).toHaveBeenCalledWith({ vereinId: 'verein-1' }, 'verkauf:verwalten');
+    expect(mocks.permission).toHaveBeenCalledWith({ vereinId: 'dddddddddddddddddddddddd' }, 'verkauf:verwalten');
   });
   it('liefert leeren Katalog und keine Bestellungen', async () => {
     setup({ artikel: [] });
@@ -78,7 +79,7 @@ describe('Vereinskleider Sammelbestellungen GET', () => {
   it('listet Artikel ohne Kundenbestellungen als Lagerbestelloption', async () => {
     const { bedarf } = await json(await GET(getEvent()));
     expect(bedarf).toEqual([{ artikelId, groesseId: null, artikelname: 'T-Shirt', lieferantId,
-      lieferantName: 'Lieferant A', offen: 0, bestand: 2, verfuegbar: 1, bereitsInSammelbestellungen: 0, nachbestellen: 0 }]);
+      lieferantName: 'Lieferant A', offen: 0, bestand: 2, verfuegbar: 1, bereitsInSammelbestellungen: 0, nachbestellen: 0, reserviert: 0, ausstehend: 0, entwurf: 0, fehlmenge: 0, kategorieId: null, bestandUnbekannt: false }]);
   });
   it('berechnet offenen Bedarf nach bereits erfolgten Übergaben', async () => {
     setup({ vereinskleider_verkaeufe: [{ positionen: [
@@ -193,7 +194,7 @@ describe('Vereinskleider Sammelbestellungen POST', () => {
     expect(response.status).toBe(201);
     expect(await json(response)).toEqual({ erfolg: true, id: vorgangId.toString(), status: 'entwurf', lieferantId });
     const inserted = insertOne.mock.calls[0][0];
-    expect(inserted).toMatchObject({ vereinId: 'verein-1', lieferantId, lieferantName: 'Lieferant A', status: 'entwurf', bemerkung: 'bitte rasch' });
+    expect(inserted).toMatchObject({ vereinId: 'dddddddddddddddddddddddd', lieferantId, lieferantName: 'Lieferant A', status: 'entwurf', bemerkung: 'bitte rasch' });
     expect(inserted.positionen[0]).toMatchObject({ artikelId, groesseId: null, artikelname: 'T-Shirt', menge: 5, kundenbedarfMenge: 5, lagerreserveMenge: 0 });
     expect(inserted.erstelltAm).toBeInstanceOf(Date);
   });
@@ -241,7 +242,7 @@ const gidEdge = '507f1f77bcf86cd799439012';
 const lidEdge = '507f1f77bcf86cd799439013';
 const aid2Edge = '507f1f77bcf86cd799439014';
 const lid2Edge = '507f1f77bcf86cd799439015';
-const benutzerEdge = { vereinId: 'verein-1', rolle: 'admin' };
+const benutzerEdge = { vereinId: 'dddddddddddddddddddddddd', rolle: 'admin' };
 const getEdge = () => GET({ locals: { benutzer: benutzerEdge } } as never);
 const postEdge = (value: unknown) => POST({ locals: { benutzer: benutzerEdge }, request: { json: async () => value } } as never);
 const artikelEdge = (id = aidEdge, overrides: Record<string, unknown> = {}) => ({ _id: new ObjectId(id), name: 'Trainingsjacke', menge: 5, hatGroessen: false, lieferantId: lidEdge, ...overrides });
