@@ -388,7 +388,7 @@
                 {#if ausleihe.status !== 'abgeschlossen'}
                   <button
                     type="button"
-                    class="rueckgabe-button"
+                    class="rueckgabe-button cm-aktion-primaer"
                     onclick={() => rueckgabeOeffnen(ausleihe)}
                   >
                     Rückgabe erfassen
