@@ -228,8 +228,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             menge > p.menge - uebergeben) {
           throw new Stornierungsfehler('Nur noch nicht übergebene Mengen können storniert werden.', 409);
         }
-        if ((verkauf.rabatte ?? []).length || (verkauf.zusaetzlicherRabatt ?? 0) !== 0 ||
-            verkauf.rabattTotal !== 0 || verkauf.rechnungId) {
+        const manuell = Array.isArray(verkauf.positionsRabatte) &&
+          !(verkauf.rabatte ?? []).length && !(verkauf.erstbezugsIds ?? []).length;
+        if ((verkauf.rabatte ?? []).length || (!manuell &&
+            ((verkauf.zusaetzlicherRabatt ?? 0) !== 0 || verkauf.rabattTotal !== 0)) || verkauf.rechnungId) {
           throw new Stornierungsfehler('Rabatte oder weitere Belege verhindern die sichere Korrektur.', 409);
         }
         const rechnungen = db.collection<Rechnung>('vereinskleider_rechnungen');
@@ -264,14 +266,49 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             rappen(p.positionsbetrag) !== rappen(p.einzelpreis) * p.menge) {
           throw new Stornierungsfehler('Abgerechnete Menge oder Preis stimmt nicht überein.', 409);
         }
-        const differenz = rappen(p.einzelpreis) * menge;
+        const brutto = rappen(p.einzelpreis) * menge;
+        let differenz = brutto;
+        let rabattKorrektur = 0;
+        let positionsRabatte = verkauf.positionsRabatte;
+        if (manuell) {
+          const z = positionsRabatte[index];
+          if (!z || z.regelRabattRappen !== 0 || (verkauf.retouren ?? []).length ||
+              bp.menge !== p.menge + bereitsStorniert ||
+              (p.storniertMenge ?? 0) !== bereitsStorniert ||
+              !gueltigeRappen(verkauf.rabattTotal) ||
+              verkauf.rabattTotal !== verkauf.zusaetzlicherRabatt ||
+              (z.bruttoRappen !== null && z.bruttoRappen !== rappen(p.positionsbetrag))) {
+            throw new Stornierungsfehler('Rabattbasis der Teilrechnung ist inkonsistent.',409);
+          }
+          if ((rechnung.rabattTotal ?? 0) !== 0 || (rechnung.zusaetzlicherRabatt ?? 0) !== 0 ||
+              (rechnung.rabatte ?? []).length) {
+            let k;
+            try {
+              k = berechneRabattretoure(rechnung, rechnung.positionen.indexOf(bp), bereitsStorniert, menge);
+            } catch { throw new Stornierungsfehler('Ungültige Rabattbasis der Teilrechnung.',409); }
+            if (z.manuellerRabattRappen !== k.restRabattRappen + k.rabattKorrekturRappen ||
+                rappen(verkauf.rabattTotal) < k.rabattKorrekturRappen || k.nettoKorrekturRappen <= 0) {
+              throw new Stornierungsfehler('Rabattkorrektur ist nicht eindeutig oder ohne Zahlbetrag.',409);
+            }
+            differenz = k.nettoKorrekturRappen;
+            rabattKorrektur = k.rabattKorrekturRappen;
+          } else if (z.manuellerRabattRappen !== 0) {
+            throw new Stornierungsfehler('Rabatt fehlt auf der Teilrechnung.',409);
+          }
+          positionsRabatte = positionsRabatte.map((alt: typeof z,i:number)=>i===index ?
+            {...alt,bruttoRappen:z.bruttoRappen===null?null:z.bruttoRappen-brutto,
+              manuellerRabattRappen:z.manuellerRabattRappen-rabattKorrektur}:alt);
+        } else if ((rechnung.rabattTotal ?? 0) !== 0 || (rechnung.zusaetzlicherRabatt ?? 0) !== 0 ||
+            (rechnung.rabatte ?? []).length) {
+          throw new Stornierungsfehler('Rabattierte Teilrechnung ist nicht eindeutig zugeordnet.',409);
+        }
         const gesamt = rappen(rechnung.gesamtbetrag);
         const bezahlt = rappen(rechnung.bezahltBetrag);
         const gutgeschrieben = rappen(rechnung.gutgeschriebenBetrag ?? 0);
         if (bezahlt > gesamt || gutgeschrieben > gesamt ||
             differenz > gesamt - gutgeschrieben ||
             differenz > rappen(verkauf.endbetrag) ||
-            differenz > rappen(verkauf.zwischentotal)) {
+            brutto > rappen(verkauf.zwischentotal)) {
           throw new Stornierungsfehler('Gutschrift übersteigt den verfügbaren Betrag.', 409);
         }
         const bisherigeGutschriften = await db.collection('vereinskleider_gutschriften')
@@ -308,7 +345,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const freigegeben = Math.min(menge, reserviert);
         const positionen = verkauf.positionen.map((alt, i) => i === index ? {
           ...alt, menge: alt.menge - menge,
-          positionsbetrag: (rappen(alt.positionsbetrag) - differenz) / 100,
+          positionsbetrag: (rappen(alt.positionsbetrag) - brutto) / 100,
           reserviertMenge: reserviert - freigegeben,
           storniertMenge: (alt.storniertMenge ?? 0) + menge
         } : alt);
@@ -319,7 +356,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const update = await sammlung.updateOne({
           _id: verkaufId, vereinId, aktualisiertAm: verkauf.aktualisiertAm
         }, { $set: {
-          positionen, zwischentotal: (rappen(verkauf.zwischentotal) - differenz) / 100,
+          positionen, zwischentotal: (rappen(verkauf.zwischentotal) - brutto) / 100,
+          ...(manuell ? {positionsRabatte, rabattTotal: (rappen(verkauf.rabattTotal)-rabattKorrektur)/100,
+            zusaetzlicherRabatt: (rappen(verkauf.rabattTotal)-rabattKorrektur)/100} : {}),
           endbetrag: (rappen(verkauf.endbetrag) - differenz) / 100,
           bestellMenge: positionen.filter((pos) => pos.verkaufsart === 'bestellung')
             .reduce((sum, pos) => sum + pos.menge, 0),
@@ -339,7 +378,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           gutschriftnummer: `GS-${gutschrift.toString().slice(-12).toUpperCase()}`,
           positionsIndex: index, artikelId: p.artikelId, groesseId: p.groesseId,
           artikelname: p.artikelname ?? '', menge, einzelpreis: p.einzelpreis,
-          betrag: differenz / 100, grund, erstelltAm: jetzt, status: 'erstellt',
+          betrag: differenz / 100, ...(rabattKorrektur ? {rabattBetrag:rabattKorrektur/100}:{}), grund, erstelltAm: jetzt, status: 'erstellt',
           pdfStatus: 'ausstehend', clubdeskExportStatus: 'nicht_exportiert'
         }, { session });
         return {
