@@ -3,10 +3,10 @@ import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
   collections: {} as Record<string, any>,
-  permission: vi.fn()
+  permission: vi.fn(), lock: vi.fn(), alternative: vi.fn()
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({
-  db: { collection: (name: string) => name === 'vereine' ? { updateOne: async () => ({ matchedCount: 1 }) } : mocks.collections[name] },
+  db: { collection: (name: string) => name === 'vereine' ? { updateOne: mocks.lock } : mocks.collections[name] },
   client: { startSession: () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => {} }) }
 }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({
@@ -31,6 +31,7 @@ function collection(name: string) {
       project: vi.fn(() => ({ toArray: vi.fn(async () => { if (failCollection === name) throw new Error('DB offline'); return data[name]; }) })),
       sort: vi.fn(() => ({ toArray: vi.fn(async () => { if (failCollection === name) throw new Error('DB offline'); return data[name]; }) }))
     })),
+    findOne: mocks.alternative,
     insertOne
   };
 }
@@ -60,6 +61,8 @@ async function json(response: Response) { return response.json(); }
 beforeEach(() => {
   vi.clearAllMocks();
   failCollection = null;
+  mocks.lock.mockResolvedValue({ matchedCount: 1 });
+  mocks.alternative.mockResolvedValue(null);
   mocks.permission.mockReturnValue(null);
   insertOne = vi.fn().mockResolvedValue({ insertedId: vorgangId });
   setup();
@@ -283,4 +286,18 @@ describe('Paket 19 – Sammelbestellungen Branches', () => {
   it('POST berechnet Kundenbedarf und Reserve getrennt', async () => { data.vereinskleider_verkaeufe = [{ positionen: [{ ...posEdge({ menge: 7 }), verkaufsart: 'bestellung' }] }]; const r = await postEdge({ positionen: [posEdge({ menge: 5 })] }); expect(r.status).toBe(201); expect(insertOne.mock.calls[0][0].positionen[0]).toMatchObject({ kundenbedarfMenge: 3, lagerreserveMenge: 2 }); });
   it('POST verweigert Zugriff', async () => { mocks.permission.mockReturnValueOnce(new Response('Nein', { status: 403 })); expect((await postEdge({ positionen: [posEdge()] })).status).toBe(403); });
   it('POST meldet Datenbankfehler', async () => { failCollection = 'artikel'; expect((await postEdge({ positionen: [posEdge()] })).status).toBe(500); });
+});
+
+describe('Bestellbedarf Entwurf',()=>{
+ const body=(extra:Record<string,unknown>={})=>({positionen:[validPosition({menge:2})],nurBestellbedarf:true,...extra});
+ beforeEach(()=>setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung',reserviertMenge:1}]}]}));
+ it('weist ungültige Bestellart ab',async()=>{expect((await POST(postEvent(body({nurBestellbedarf:'true'})))).status).toBe(400);});
+ it.each([{lieferantId:'invalid'},{lieferantId,nurBestellbedarf:false}])('weist ungültige Lieferantenwahl ab',async(extra)=>{expect((await POST(postEvent(body(extra)))).status).toBe(400);});
+ it('verweigert fehlenden Verein',async()=>{mocks.lock.mockResolvedValue({matchedCount:0});expect((await POST(postEvent(body()))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
+ it('verweigert überhöhten oder bereits gedeckten Bedarf',async()=>{expect((await POST(postEvent(body({positionen:[validPosition({menge:5})]})))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
+ it('verweigert fremden Lieferanten',async()=>{expect((await POST(postEvent(body({lieferantId:lieferant2Id})))).status).toBe(409);expect(mocks.alternative).toHaveBeenCalledWith({vereinId:'dddddddddddddddddddddddd',_id:new ObjectId(lieferant2Id)},expect.objectContaining({session:expect.anything()}));});
+ it.each(['Alternativ',null])('speichert alternativen Lieferanten %s',async(name)=>{mocks.alternative.mockResolvedValue({_id:new ObjectId(lieferant2Id),name});expect((await POST(postEvent(body({lieferantId:lieferant2Id})))).status).toBe(201);expect(insertOne.mock.calls[0][0]).toMatchObject({lieferantId:lieferant2Id,lieferantName:name??'',positionen:[expect.objectContaining({kundenbedarfMenge:2,lagerreserveMenge:0})]});});
+ it('berücksichtigt bereits vorbereitete Entwürfe',async()=>{setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung'}]}],vereinskleider_sammelbestellungen:[{_id:vorgangId,status:'entwurf',positionen:[validPosition({menge:4})]}]});expect((await POST(postEvent(body()))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
+ it('zeigt offene Positionen ohne Artikel oder aktive Variante',async()=>{setup({artikel:[{_id:new ObjectId(artikelId),name:'Shirt',hatGroessen:true,kategorieId:groesseId}],vereinskleider_verkaeufe:[{positionen:[{...validPosition({groesseId,menge:2}),artikelname:'Shirt',verkaufsart:'bestellung'},{...validPosition({artikelId:artikel2Id}),artikelname:'Alt',verkaufsart:'bestellung'}]}]});const b=(await json(await GET(getEvent()))).bedarf;expect(b).toHaveLength(2);expect(b).toEqual(expect.arrayContaining([expect.objectContaining({artikelId,bestand:null,kategorieId:groesseId}),expect.objectContaining({artikelId:artikel2Id,bestand:null})]));});
+ it.each([-1,1.5,6])('ignoriert ungültige Reservierung %s',async(reserviertMenge)=>{setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung',reserviertMenge}]}]});expect((await json(await GET(getEvent()))).bedarf[0].offen).toBe(0);});
 });
