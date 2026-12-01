@@ -47,6 +47,10 @@
   let fehler = $state('');
   let groessenFehler = $state('');
   let erfolg = $state('');
+  let filterLieferant = $state('');
+  let filterVon = $state('');
+  let filterBis = $state('');
+  const bestellLieferanten = $derived([...new Map(sammelbestellungen.filter(s => s.lieferantId).map(s => [s.lieferantId!, s.lieferantName || 'Unbekannter Lieferant'])).entries()].sort((a,b) => a[1].localeCompare(b[1], 'de-CH')));
   let filterStatus = $state<'alle' | Sammelbestellung['status']>('alle');
   let filterArt = $state<'alle' | 'bedarf' | 'reserve' | 'gemischt' | 'unbekannt'>('alle');
   let gruppierung = $state<'lieferant' | 'datum'>('lieferant');
@@ -127,6 +131,9 @@
     return art === 'bedarf' ? 'Nachbestellbedarf' : art === 'reserve' ? 'Lagerreserve' : art === 'gemischt' ? 'Bedarf + Reserve' : 'Bestellart unbekannt';
   }
   const sichtbareSammelbestellungen = $derived(sammelbestellungen.filter((s) =>
+    (!filterLieferant || s.lieferantId === filterLieferant) &&
+    (!filterVon || s.erstelltAm.slice(0, 10) >= filterVon) &&
+    (!filterBis || s.erstelltAm.slice(0, 10) <= filterBis) &&
     (filterStatus === 'alle' || s.status === filterStatus) &&
     (filterArt === 'alle' || bestellart(s) === filterArt)));
   const bestellGruppen = $derived.by(() => {
@@ -506,6 +513,14 @@
         <div><label for="artfilter">Bestellart</label><select id="artfilter" bind:value={filterArt}><option value="alle">Alle Bestellarten</option><option value="bedarf">Nachbestellbedarf</option><option value="reserve">Lagerreserve</option><option value="gemischt">Bedarf + Reserve</option><option value="unbekannt">Unbekannt (ältere Bestellungen)</option></select></div>
         <div><label for="statusfilter">Status</label><select id="statusfilter" bind:value={filterStatus}><option value="alle">Alle</option><option value="entwurf">Entwurf</option><option value="bestellt">Bestellt</option><option value="geliefert">Geliefert</option></select></div>
       </div>
+      <div class="bestell-filter">
+        <div><label for="bestelllieferant">Lieferant</label><select id="bestelllieferant" bind:value={filterLieferant}><option value="">Alle Lieferanten</option>{#each bestellLieferanten as [id, name] (id)}<option value={id}>{name}</option>{/each}</select></div>
+        <div><label for="bestellvon">Erstellt von</label><input id="bestellvon" type="date" bind:value={filterVon} /></div>
+        <div><label for="bestellbis">Erstellt bis</label><input id="bestellbis" type="date" bind:value={filterBis} /></div>
+        <button class="sekundaer" type="button" onclick={() => { filterLieferant = ''; filterVon = ''; filterBis = ''; filterStatus = 'alle'; filterArt = 'alle'; }}>Filter zurücksetzen</button>
+      </div>
+      {#if filterVon && filterBis && filterVon > filterBis}<p class="warnung" role="status">Das Startdatum darf nicht nach dem Enddatum liegen.</p>{/if}
+      <p class="dezent">{sichtbareSammelbestellungen.length} von {sammelbestellungen.length} Bestellungen</p>
       <div class="auswahlleiste">
         <div><strong>{ausgewaehlteBestellungen.length} Bestellungen ausgewählt</strong><small>{auswahlStueck} Stück · {ausgewaehlteObjekte[0]?.lieferantName ?? 'Noch kein Lieferant ausgewählt'}</small></div>
         <div class="aktionen"><button class="sekundaer" type="button" onclick={() => { ausgewaehlteBestellungen = []; fehler = ''; }} disabled={ausgewaehlteBestellungen.length === 0}>Auswahl aufheben</button>
