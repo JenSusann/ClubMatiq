@@ -48,7 +48,7 @@
 <Aktionsmeldung fehler={fehler} erfolg={erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
 <svelte:head><title>Riegen – ClubMatiq</title></svelte:head>
 <main>
-  <a href="/stammdaten">← Stammdaten</a>
+  <a class="cm-zurueck" href="/stammdaten">← Zurück zu Stammdaten</a>
   <h1>Riegen und ClubDesk-Gruppen</h1>
   
   <section>
