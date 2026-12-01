@@ -910,10 +910,6 @@
     border-radius: 10px;
   }
 
-  .bearbeitungsformular h4 {
-    margin: 0 0 18px;
-    color: #172b4d;
-  }
 
   .bearbeitungsnotiz {
     background: #f1f5f9;
