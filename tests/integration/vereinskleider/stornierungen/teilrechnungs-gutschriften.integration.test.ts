@@ -236,3 +236,52 @@ describe('Issue #159 – manuell rabattierte Teilrechnungen',()=>{
     expect(m.updates[1].update).toMatchObject({$set:{rabattTotal:20,endbetrag:80}});
   });
 });
+
+
+describe('Issue #159 – vollständig rabattierte Teilpositionen', () => {
+  const setup = () => {
+    const z = { bruttoRappen: 10000, regelRabattRappen: 0, manuellerRabattRappen: 10000 };
+    m.verkauf = { ...sale(), endbetrag: 0, rabattTotal: 100, zusaetzlicherRabatt: 100, positionsRabatte: [{ ...z }] };
+    m.belege = [{ ...invoice(), gesamtbetrag: 0, bezahltBetrag: 0, status: 'bezahlt',
+      rabattTotal: 100, zusaetzlicherRabatt: 100, positionsRabatte: [{ ...z }] }];
+  };
+  it.each([1, 2])('storniert %s kostenlose Stücke ohne Gutschrift', async menge => {
+    setup();
+    const res = await send(menge);
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({
+      gutschriftId: null, gutschriftBetrag: 0, rueckerstattungOffen: 0, freigegebeneReserve: 1
+    });
+    expect(m.gutschriften).toHaveLength(0);
+    expect(m.updates).toHaveLength(1);
+    expect(m.updates[0]).toMatchObject({ collection: 'vereinskleider_verkaeufe', update: { $set: {
+      endbetrag: 0, zwischentotal: 100 - 50 * menge, rabattTotal: 100 - 50 * menge,
+      positionen: [{ menge: 2 - menge, reserviertMenge: 0, storniertMenge: menge }],
+      stornierungen: [{ rechnungId, rabattKorrektur: 50 * menge }]
+    } } });
+  });
+  it('erlaubt kostenlose Restposition nach vollständiger finanzieller Gutschrift', async () => {
+    setup();
+    const r = m.belege[0] as any;
+    r.positionen.push({ ...pos(), positionsIndex: 1 });
+    r.positionsRabatte.push({ bruttoRappen: 10000, regelRabattRappen: 0, manuellerRabattRappen: 0 });
+    r.gesamtbetrag = 100;
+    r.bezahltBetrag = 100;
+    r.gutgeschriebenBetrag = 100;
+    r.status = 'storniert';
+    const v = m.verkauf as any;
+    v.positionen.push({ ...pos(), menge: 0, positionsbetrag: 0, reserviertMenge: 0, storniertMenge: 2 });
+    v.positionsRabatte.push({ bruttoRappen: 0, regelRabattRappen: 0, manuellerRabattRappen: 0 });
+    v.stornierungen = [{ positionsIndex: 1, menge: 2, rechnungId }];
+    m.bisherigeGutschriften = [{ betrag: 100, rueckerstattetBetrag: 100 }];
+    expect((await send()).status).toBe(200);
+    expect(m.updates).toHaveLength(1);
+    expect(m.gutschriften).toHaveLength(0);
+  });
+  it('blockiert konkurrierende Änderung auch ohne Gutschrift', async () => {
+    setup();
+    m.fehlerUpdate = true;
+    expect((await send()).status).toBe(409);
+    expect(m.gutschriften).toHaveLength(0);
+  });
+});
