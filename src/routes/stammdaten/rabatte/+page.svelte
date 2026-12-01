@@ -303,8 +303,8 @@
       <p class="hinweis">Einmalige Regeln benötigen einen Fixpreis, Artikel oder Kategorien und maximal ein Stück. Der Anspruch wird beim Verkauf serverseitig geprüft.</p>
       <div class="aktionen">
         {#if !istGueltig && formular.einmaligProMitglied}<p class="hinweis" role="status">Bitte Bezeichnung, gültigen Fixpreis, Artikel oder Kategorie und maximale Menge 1 prüfen. Bei einem gemeinsamen Anspruch bitte einen gültigen, eindeutigen Namen oder einen bestehenden Anspruch auswählen.</p>{/if}
-        <button type="submit" disabled={!istGueltig || speichern || laden}>{speichern ? 'Wird gespeichert ...' : bearbeiteteId ? 'Änderungen speichern' : 'Rabattregel erstellen'}</button>
-        {#if bearbeiteteId}<button type="button" class="sekundaer" onclick={neu}>Abbrechen</button>{/if}
+        <button type="submit" disabled={!istGueltig || speichern || laden} class="cm-aktion-primaer">{speichern ? 'Wird gespeichert ...' : bearbeiteteId ? 'Änderungen speichern' : 'Rabattregel erstellen'}</button>
+        {#if bearbeiteteId}<button type="button" class="sekundaer cm-aktion-neutral" onclick={neu}>Abbrechen</button>{/if}
       </div>
     </form>
   </section>
@@ -324,7 +324,7 @@
               <div class="meta">{wertText(regel)} · {regel.geltungsbereich === 'warenkorb' ? 'Warenkorb' : regel.geltungsbereich === 'artikel' ? 'Artikel' : 'Kategorie'} · {regel.aktiv ? 'Aktiv' : 'Inaktiv'}{regel.einmaligProMitglied ? ' · Erstbezug' : ''}{regel.anspruchsgruppe ? ` · Gemeinsamer Erstbezugsanspruch: ${regel.anspruchsgruppe}` : ''}</div>
               <div class="meta">{regel.riegen?.length ? regel.riegen.join(', ') : 'Alle Riegen'}{regel.maximaleMenge ? ` · Max. ${regel.maximaleMenge} Stück` : ''}</div>
             </div>
-            <button type="button" class="sekundaer" onclick={() => bearbeiten(regel)}>Bearbeiten</button>
+            <button type="button" class="sekundaer cm-aktion-primaer" onclick={() => bearbeiten(regel)}>Bearbeiten</button>
           </div>
         {/each}
       </div>
