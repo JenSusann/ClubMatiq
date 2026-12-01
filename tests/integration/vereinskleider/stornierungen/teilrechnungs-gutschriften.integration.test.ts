@@ -6,12 +6,13 @@ const m = vi.hoisted(() => ({
   belege: [] as Record<string, unknown>[],
   updates: [] as { collection: string; update: unknown }[],
   gutschriften: [] as unknown[],
+  bisherigeGutschriften: [] as Record<string, unknown>[],
   fehlerUpdate: false
 }));
 vi.mock('../../../../src/lib/server/mongodb', () => ({
   db: { collection: (name: string) => ({
     findOne: async () => m.verkauf,
-    find: () => ({ toArray: async () => m.belege }),
+    find: () => ({ toArray: async () => name === 'vereinskleider_gutschriften' ? m.bisherigeGutschriften : m.belege }),
     updateOne: async (_filter: unknown, update: unknown) => {
       m.updates.push({ collection: name, update });
       return { modifiedCount: m.fehlerUpdate ? 0 : 1 };
@@ -63,6 +64,7 @@ beforeEach(() => {
   m.updates = [];
   m.gutschriften = [];
   m.fehlerUpdate = false;
+  m.bisherigeGutschriften = [];
 });
 describe('Issue #68 – positionsgenaue Teilrechnungs-Gutschriften', () => {
   it('korrigiert nur die passende Teilrechnung und merkt Überzahlung vor', async () => {
@@ -160,4 +162,24 @@ describe('Teilrechnungen – Validierung und Zahlungsstände', () => {
     expect(res.status).toBe(200);
     expect((await res.json()).stornierung.status).toBe('abgeschlossen');
   });
+});
+
+describe('Teilrechnungen – wiederholte Gutschriften',()=>{
+  it.each([0,20,50])('berücksichtigt bereits erstattete CHF %s',async erstattet=>{
+    m.verkauf={...sale(),endbetrag:50,zwischentotal:50,
+      positionen:[{...pos(),menge:1,positionsbetrag:50,storniertMenge:1}],
+      stornierungen:[{positionsIndex:0,menge:1}]};
+    m.belege=[{...invoice(),bezahltBetrag:100,gutgeschriebenBetrag:50}];
+    m.bisherigeGutschriften=[{betrag:50,rueckerstattetBetrag:erstattet}];
+    const res=await send();
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({gutschriftBetrag:50,rueckerstattungOffen:100-erstattet});
+  });
+  it.each([{betrag:-1},{betrag:50,rueckerstattetBetrag:-1},{betrag:50,rueckerstattetBetrag:51},{betrag:49}])(
+    'blockiert inkonsistente Gutschrift %j',async g=>{
+      m.belege=[{...invoice(),gutgeschriebenBetrag:50}];
+      m.bisherigeGutschriften=[g];
+      expect((await send()).status).toBe(409);
+      expect(m.updates).toHaveLength(0);
+    });
 });
