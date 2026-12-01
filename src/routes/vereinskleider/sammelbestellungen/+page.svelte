@@ -56,6 +56,7 @@
   let gruppierung = $state<'lieferant' | 'datum'>('lieferant');
   let ausgewaehlteBestellungen = $state<string[]>([]);
   let pdfExportLaeuft = $state(false);
+  let excelExportLaeuft = $state(false);
   let offeneDetails = $state<string[]>([]);
   let wareneingangOffen = $state<string | null>(null);
   let eingangsMengen = $state<Record<string, number>>({});
@@ -208,6 +209,43 @@
       fehler = e instanceof Error ? e.message : 'PDF-Export fehlgeschlagen.';
     } finally {
       pdfExportLaeuft = false;
+    }
+  }
+
+  async function excelHerunterladen(ids: string[]): Promise<void> {
+    if (excelExportLaeuft || ids.length === 0) return;
+    if (ids.length > 500) { fehler = 'Bitte den Zeitraum oder Lieferanten weiter eingrenzen (maximal 500 Bestellungen).'; return; }
+    excelExportLaeuft = true;
+    fehler = '';
+    erfolg = '';
+    try {
+      const antwort = await fetch('/api/vereinskleider/sammelbestellungen/excel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bestellungIds: ids })
+      });
+      if (!antwort.ok) {
+        const daten = await antwort.json().catch(() => null) as { fehler?: string } | null;
+        throw new Error(daten?.fehler ?? 'Excel-Export fehlgeschlagen.');
+      }
+      const datei = await antwort.blob();
+      if (!datei.size) throw new Error('Die Excel-Datei ist leer.');
+      const url = URL.createObjectURL(datei);
+      try {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = ids.length === 1 ? `lieferantenbestellung-${ids[0].slice(-8)}.xlsx` : 'lieferantenbestellungen.xlsx';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+      erfolg = 'Excel-Datei erstellt. Bestellstatus und Lagerbestand bleiben unverändert.';
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Excel-Export fehlgeschlagen.';
+    } finally {
+      excelExportLaeuft = false;
     }
   }
 
@@ -506,7 +544,7 @@
 
     <section class="karte">
       <div class="abschnitt-kopf">
-        <div><h2>Bestehende Sammelbestellungen</h2><p class="dezent">Nach Lieferant gruppieren, Bestellart filtern und Bestellungen für einen gemeinsamen PDF-Export auswählen.</p></div>
+        <div><h2>Bestehende Sammelbestellungen</h2><p class="dezent">Bestellungen filtern, gruppieren und als PDF oder Excel exportieren.</p></div>
       </div>
       <div class="bestell-filter">
         <div><label for="gruppenfilter">Gruppieren nach</label><select id="gruppenfilter" bind:value={gruppierung}><option value="lieferant">Lieferant</option><option value="datum">Erstellungsdatum</option></select></div>
@@ -521,6 +559,11 @@
       </div>
       {#if filterVon && filterBis && filterVon > filterBis}<p class="warnung" role="status">Das Startdatum darf nicht nach dem Enddatum liegen.</p>{/if}
       <p class="dezent">{sichtbareSammelbestellungen.length} von {sammelbestellungen.length} Bestellungen</p>
+      <div class="aktionen">
+        <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || sichtbareSammelbestellungen.length === 0} onclick={() => void excelHerunterladen(sichtbareSammelbestellungen.map(s => s._id))}>{excelExportLaeuft ? 'Excel wird erstellt ...' : '↓ Gefilterte Bestellungen als Excel'}</button>
+        <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || ausgewaehlteBestellungen.length === 0} onclick={() => void excelHerunterladen(ausgewaehlteBestellungen)}>↓ Auswahl als Excel</button>
+      </div>
+      <p class="dezent">Der gefilterte Excel-Export enthält auch gelieferte Bestellungen und kann mehrere Lieferanten umfassen. Die PDF-Auswahl bleibt auf offene Bestellungen eines Lieferanten beschränkt.</p>
       <div class="auswahlleiste">
         <div><strong>{ausgewaehlteBestellungen.length} Bestellungen ausgewählt</strong><small>{auswahlStueck} Stück · {ausgewaehlteObjekte[0]?.lieferantName ?? 'Noch kein Lieferant ausgewählt'}</small></div>
         <div class="aktionen"><button class="sekundaer" type="button" onclick={() => { ausgewaehlteBestellungen = []; fehler = ''; }} disabled={ausgewaehlteBestellungen.length === 0}>Auswahl aufheben</button>
@@ -544,6 +587,7 @@
                 <span class:entwurf={s.status === 'entwurf'} class:bestellt={s.status === 'bestellt'} class:geliefert={s.status === 'geliefert'} class="status">{statusName(s.status)}</span>
                 <strong>{s.positionen.reduce((summe, p) => summe + p.menge, 0)} Stück</strong>
                 <a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Sammelbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>
+                <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>
                 {#if s.status === 'entwurf'}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void alsBestelltMarkieren(s)}>{bearbeitungId === s._id ? 'Wird gespeichert ...' : 'Als bestellt markieren'}</button>
                 {:else if s.status === 'bestellt'}
