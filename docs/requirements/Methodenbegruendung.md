@@ -17,3 +17,14 @@ Die [Matrix](Requirements-Traceability-Matrix.md) verbindet Stories mit Issues u
 ## Quellen
 
 ZHAW, Prototyping – Vorlesung 12, Weitere Tools und Methoden, Folien 7–10 und 19–20; [INVEST](https://xp123.com/articles/invest-in-good-stories-and-smart-tasks/); [Projekt-Roadmap](../../ROADMAP.md); [README](../../README.md).
+
+## INVEST – exemplarische Prüfung
+
+| Story | I / N / V | E / S | T | Entscheidung |
+|---|---|---|---|---|
+| US-9 | Fachlicher Nutzen klar; Stammdaten vorausgesetzt | Erfassen und Bearbeiten gemeinsam; Aufwand nicht separat geschätzt | Akzeptanzkriterien im Issue | Bei Bedarf in Anlage und Bearbeitung teilen |
+| US-34 | Nutzen klar; Abhängigkeiten zu Mitgliedern und Bestand | Breiter Funktionsumfang, kein kleiner Slice | ST-34 und weitere Verkaufsabnahmen | Als Epic-ähnliche Story behandeln; Teilfunktionen über Folgeissues |
+| US-148 | Nutzen klar; Inventur vorausgesetzt | Enger Löschvorgang; Aufwand im Issue vorläufig klein | Kriterien für begonnene und unbegonnene Inventur | Geeigneter kleiner Slice, Nachweis separat prüfen |
+| US-170 | Nutzen klar; Bestellungen und Lager vorausgesetzt | Übersicht, Export und Entwurfserstellung zusammen; Aufwand nicht separat geschätzt | ST-170-01–20 bestanden | Breiter Slice; bei weiterer Planung in Übersicht, Export und Entwurf trennen |
+
+Die Prüfung ist exemplarisch, keine vollständige INVEST-Zertifizierung aller Stories. [Pilotfeedback-Zuordnung](Pilotfeedback-Traceability.md).
