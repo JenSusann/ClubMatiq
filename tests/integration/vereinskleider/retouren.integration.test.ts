@@ -564,3 +564,72 @@ describe('Issue #159 – positionsbezogener Erstbezugsschutz', () => {
       expect(mock.updateOne).not.toHaveBeenCalled();
     });
 });
+
+describe('Issue #159 – kostenlose Erstbezugsretoure', () => {
+  const p = { artikelId: id, groesseId: null, menge: 1, einzelpreis: 25,
+    positionsbetrag: 25, verkaufsart: 'direkt' };
+  const anspruch = { anspruch: id, rabattId: 'erstbezug', positionsIndex: 0, rabattBetrag: 25 };
+  const rabatte = [{ rabattId: 'erstbezug', betrag: 25, einmaligProMitglied: true }];
+  const positionsRabatte = [{ bruttoRappen: 2500, regelRabattRappen: 2500,
+    manuellerRabattRappen: 0, regelDetails: [{ rabattId: 'erstbezug', rabattRappen: 2500 }] }];
+  const sale = { mitgliedId: id, positionen: [p], retouren: [], erstbezugsIds: [id],
+    erstbezugsPositionen: [anspruch], rabatte, positionsRabatte, rabattTotal: 25, zusaetzlicherRabatt: 0 };
+  const invoice = { _id: id, positionen: [{ ...p, positionsIndex: 0 }],
+    rabatte, positionsRabatte, rabattTotal: 25, zusaetzlicherRabatt: 0,
+    gesamtbetrag: 0, bezahltBetrag: 0, gutgeschriebenBetrag: 0, rueckerstattungOffen: 0 };
+  beforeEach(() => {
+    mock.findOne.mockReset().mockResolvedValue(sale);
+    mock.updateOne.mockReset().mockResolvedValue({ modifiedCount: 1 });
+    mock.find.mockReset().mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [invoice]
+    }));
+  });
+  it('bucht Bestand und Anspruch ohne Gutschrift zurück', async () => {
+    const res = await POST(request({}));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ betrag: 0, gutschriftId: null });
+    expect(mock.updateOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-1',
+      erstbezugsRabattIds: id }), { $pullAll: { erstbezugsRabattIds: [id] } }, expect.anything());
+    expect(mock.insertOne).not.toHaveBeenCalled();
+    expect(mock.movement).toHaveBeenCalledOnce();
+  });
+  it.each([
+    { mitgliedId: 'ungueltig' },
+    { positionen: [{ ...p, menge: 2 }] },
+    { positionen: [{ ...p, storniertMenge: 1 }] },
+    { erstbezugsIds: [id, 'weiterer'] },
+    { erstbezugsPositionen: [{ ...anspruch, anspruch: 'falsch' }] },
+    { erstbezugsPositionen: [{ ...anspruch, rabattId: null }] },
+    { erstbezugsPositionen: [{ ...anspruch, rabattBetrag: 24 }] },
+    { positionsRabatte: [{ ...positionsRabatte[0], regelRabattRappen: 2400 }] },
+    { positionsRabatte: [{ ...positionsRabatte[0], manuellerRabattRappen: 1 }] },
+    { positionsRabatte: [{ ...positionsRabatte[0], regelDetails: [] }] },
+    { positionsRabatte: [{ ...positionsRabatte[0], regelDetails: [{ rabattId: 'erstbezug', rabattRappen: 2400 }] }] },
+    { retouren: [{ positionsIndex: 0, menge: 1, rechnungId: id }] }
+  ])('sperrt inkonsistente oder bereits retournierte Erstbezüge %#', async patch => {
+    mock.findOne.mockResolvedValue({ ...sale, ...patch });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it('sperrt nicht wiederverkaufbare Erstbezugsartikel', async () => {
+    expect((await POST(request({ wiederverkaufbar: false }))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it('sperrt fehlgeschlagene Anspruchsfreigabe', async () => {
+    mock.updateOne.mockResolvedValueOnce({ modifiedCount: 1 })
+      .mockResolvedValueOnce({ modifiedCount: 1 }).mockResolvedValueOnce({ modifiedCount: 0 });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.insertOne).not.toHaveBeenCalled();
+    expect(mock.movement).not.toHaveBeenCalled();
+  });
+  it('sperrt eine nicht vollständig rabattierte Rechnung', async () => {
+    mock.find.mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [{ ...invoice,
+        rabattTotal: 24, gesamtbetrag: 1, rabatte: [{ ...rabatte[0], betrag: 24 }],
+        positionsRabatte: [{ ...positionsRabatte[0], regelRabattRappen: 2400,
+          regelDetails: [{ rabattId: 'erstbezug', rabattRappen: 2400 }] }] }]
+    }));
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+});
