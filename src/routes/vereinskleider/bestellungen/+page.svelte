@@ -596,14 +596,14 @@
                         </button>
                       {/if}
                       {#if (b.restbetragBekannt ?? 0) > 0}
-                        <button type="button" class="uebergabe-knopf" disabled={aktualisieren || zahlungLaeuft}
+                        <button type="button" class="uebergabe-knopf zahlung-knopf" disabled={aktualisieren || zahlungLaeuft}
                           onclick={() => { zahlungAuswahl = b; zahlungBetrag = String(b.restbetragBekannt ?? ''); zahlungFehler = ''; }}>
                           Zahlung erfassen
                         </button>
-                        <a class="uebergabe-knopf" href="/vereinskleider/verrechnung" title="Offenen Betrag als Rechnung erfassen, ohne ihn als bezahlt zu markieren">Rechnung / ClubDesk</a>
+                        <a class="uebergabe-knopf rechnung-knopf" href="/vereinskleider/verrechnung" title="Offenen Betrag als Rechnung erfassen, ohne ihn als bezahlt zu markieren">Rechnung / ClubDesk</a>
                       {/if}
                       {#if b.preisOffen}
-                        <button type="button" class="uebergabe-knopf" onclick={() => preisOeffnen(b)} disabled={aktualisieren || preisSpeichernLaeuft}>Preis festlegen</button>
+                        <button type="button" class="uebergabe-knopf preis-knopf" onclick={() => preisOeffnen(b)} disabled={aktualisieren || preisSpeichernLaeuft}>Preis festlegen</button>
                       {/if}
                       <button class="uebergabe-knopf" type="button" onclick={() => uebergabeOeffnen(b)}
                         disabled={b.preisOffen || aktualisieren || uebergabeLaeuft || stornierungLaeuft || (verfuegbarFuer(b) ?? 0) < 1}>
@@ -843,7 +843,7 @@
   .excel-bereich h2 { font-size: 18px; margin: 0 0 6px; }
   .excel-bereich p { color: #64748b; margin: 0; line-height: 1.5; }
   .excel-knopf { background: #166534; color: white; border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; }
-  .einzel-excel { margin-top: 8px; padding: 8px 12px; white-space: nowrap; }
+  .einzel-excel { margin-top: 8px; padding: 8px 12px; white-space: nowrap; background: #f1f5f9; color: #166534; border: 1px solid #bbd5c3; }
   label { display: block; color: #334155; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
   input, select, textarea { box-sizing: border-box; width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: white; }
   .aktualisieren { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -878,6 +878,9 @@
   .grund-label { margin-top: 14px; }
   textarea { resize: vertical; }
   .uebergabe-knopf { border: 0; border-radius: 8px; padding: 9px 12px; background: #0f766e; color: white; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .uebergabe-knopf.preis-knopf { background: #2563eb; }
+  .uebergabe-knopf.zahlung-knopf { background: #15803d; }
+  .uebergabe-knopf.rechnung-knopf { background: #7c3aed; text-decoration: none; }
   .uebergabe-knopf:disabled { opacity: .45; cursor: not-allowed; }
 
   .dialog-hintergrund { position: fixed; inset: 0; z-index: 100; background: #0f172a99; display: flex; justify-content: center; align-items: center; padding: 16px; }
