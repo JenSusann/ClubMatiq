@@ -32,6 +32,12 @@ export const hilfeArtikel: HilfeArtikel[] = [
     {titel:'Kleider verwalten', schritte:['Erfasse Kleidungsartikel im Inventar mit den benötigten Grössen.','Kontrolliere die Bestände pro Grösse.','Öffne Vereinskleider, um Bestellungen und Verkäufe zu bearbeiten.']},
     {titel:'Bestellungen und Rechnungen', text:'Offene Kleiderbestellungen erscheinen im Dashboard. Für die Abrechnung stehen die im Modul Vereinskleider implementierten Rechnungsfunktionen zur Verfügung.'}
   ]},
+  { slug:'bestellbedarf', titel:'Bestellbedarf', gruppe:'Verkauf', beschreibung:'Offene Kundenbestellungen mit Lagerbeständen abgleichen und Fehlmengen nachbestellen.', rollen:'Administrator und Materialverantwortlich', abschnitte:[
+    {titel:'Übersicht öffnen', schritte:['Öffne Vereinskleider → Bestellbedarf.','Filtere nach Artikel, Kategorie, Grösse oder Lieferant.','Aktiviere Nur Nachbestellbedarf, um ungedeckte Mengen anzuzeigen.']},
+    {titel:'Mengen verstehen', text:'Offen sind noch nicht übergebene Stücke. Bestand ist der physische Lagerbestand. Frei berücksichtigt Reservierungen und die Anprobierreserve. Bestellt zeigt ausstehende Lieferungen, Entwurf vorbereitete Bestellungen und Nachbestellen den verbleibenden Bedarf. Unbekannte Bestände müssen zuerst geklärt werden.'},
+    {titel:'Lieferantenbestellung vorbereiten', schritte:['Wähle Positionen desselben Standardlieferanten mit Nachbestellbedarf aus.','Klicke auf Entwurf vorbereiten.','Prüfe Mengen und Lieferant und passe diese bei Bedarf an.','Speichere den Entwurf. Es wird keine Bestellung automatisch versendet.']},
+    {titel:'Excel exportieren', text:'Klicke auf Excel exportieren. Die Datei enthält den aktuellen serverseitigen Bestellbedarf entsprechend den gesetzten Filtern.'}
+  ]},
   { slug:'inventur', titel:'Inventur', gruppe:'Kontrolle', beschreibung:'Bestände zählen und Abweichungen bearbeiten.', rollen:'Administrator und Materialverantwortlich; Zählen auch Leiter/in', abschnitte:[
     {titel:'Inventur durchführen', schritte:['Öffne Inventur.','Erstelle eine Inventur, sofern deine Rolle dies erlaubt.','Erfasse die gezählten Bestände.','Prüfe Abweichungen und schliesse die Inventur mit der erforderlichen Berechtigung ab.']},
     {"titel":"Zählung und Abschluss","schritte":["Filtere nach offenen, gezählten oder abweichenden Positionen.","Speichere die Zählwerte und prüfe den Fortschritt.","Schliesse erst nach vollständiger Zählung ab. Bei Bedarf kann eine offene Zählung über die vorgesehene Funktion zurückgesetzt werden."]},
