@@ -20,7 +20,18 @@ body main p, body main label { overflow-wrap: anywhere; }
 body main, body .content { min-width: 0; }
 body button { overflow-wrap: anywhere; }
 
-.cm-tabellen-scroll { position: sticky; top: 0; left: 0; z-index: 4; width: 100%; max-width: 100%; overflow-x: scroll; overflow-y: hidden; background: #f8fafc; scrollbar-width: auto; }
-.cm-tabellen-scroll > div { height: 1px; }
-.cm-tabellen-scroll[hidden] { display: none; }
-.cm-tabellen-scroll:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
+
+/* Native horizontale und vertikale Tabellensteuerung ohne zusätzliche DOM-Elemente. */
+body .tabellenbereich, body .tabelle {
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  max-height: 65dvh;
+}
+body .tabellenbereich > table > thead > tr > th,
+body .tabelle > table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;
+  z-index: 1;
+}
