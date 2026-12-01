@@ -74,7 +74,7 @@ export async function erstelleVereinskleiderExcel(verkaeufe: ExportVerkauf[], au
     const id = v._id.toString();
     const indices = ids.get(id);
     if (!indices?.size) continue;
-    const tag = datum.format(new Date(v.erstelltAm));
+    const tag = tagOderLeer(v.erstelltAm);
     for (const [i,p] of v.positionen.entries()) {
       if (!indices.has(i)) continue;
       const preis = p.preisOffen ? null : geld(p.einzelpreis);
