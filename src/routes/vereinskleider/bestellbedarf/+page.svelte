@@ -154,7 +154,6 @@
   .kennzahlen div{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:18px;display:grid;gap:8px}
   .kennzahlen strong{font-size:26px}.kennzahlen span,small{color:#64748b}
   label{display:grid;gap:6px;font-weight:600}.check{display:flex;align-items:center;align-self:end;padding:10px 0}
-  .tabelle{width:100%;max-width:100%;min-width:0;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;max-height:65vh}
   table{width:100%;min-width:1100px;border-collapse:collapse;background:white;font-size:15px}
   th,td{padding:12px;text-align:right;border-bottom:1px solid #e2e8f0;white-space:nowrap}
   th{position:sticky;top:var(--cm-scrollhoehe, 0px);background:#f1f5f9} th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
