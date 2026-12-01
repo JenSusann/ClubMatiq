@@ -33,7 +33,8 @@
   let meldung = $state('');
   const key = (p: Bedarf) => p.artikelId + ':' + (p.groesseId ?? '');
   function waehlen(p: Bedarf, aktiv: boolean) {
-    auswahl[key(p)] = aktiv ? p.nachbestellen : 0;
+    if (aktiv) auswahl[key(p)] = p.nachbestellen;
+    else delete auswahl[key(p)];
   }
   async function entwurfErstellen() {
     if (speichern || !gewaehlt.length || !auswahlLieferant) return;
@@ -64,8 +65,16 @@
     (!groesse || (p.groesseId ?? '-') === groesse) &&
     (!lieferant || (p.lieferantId ?? '-') === lieferant) &&
     (!nurFehlmengen || p.nachbestellen > 0)));
-  const gewaehlt = $derived(sichtbar.filter(p => (auswahl[key(p)] ?? 0) > 0));
+  const gewaehlt = $derived(offene.filter(p => Object.hasOwn(auswahl, key(p))));
   const auswahlLieferant = $derived(gewaehlt[0]?.lieferantId ?? null);
+  function auswahlHinweis(p: Bedarf): string {
+    if (speichern) return 'Entwurf wird gespeichert.';
+    if (p.bestand === null) return 'Bestand unbekannt – Artikel oder Grösse prüfen.';
+    if (p.nachbestellen <= 0) return 'Kein verbleibender Nachbestellbedarf.';
+    if (!p.lieferantId) return 'Kein Standardlieferant hinterlegt – im Inventar zuordnen.';
+    if (auswahlLieferant && p.lieferantId !== auswahlLieferant) return 'Bitte zuerst die Auswahl des anderen Lieferanten aufheben.';
+    return '';
+  }
   const summe = $derived(sichtbar.reduce((s,p) => s + p.nachbestellen, 0));
   function name(liste: Stammdatum[], id: string | null) {
     if (!id) return '–';
@@ -89,7 +98,7 @@
 </script>
 <svelte:head><title>Bestellbedarf – ClubMatiq</title></svelte:head>
 <main>
-  <a href="/vereinskleider">← Vereinskleider</a>
+  <a class="zurueck" href="/vereinskleider">← Zurück zu Vereinskleider</a>
   <header><div><h1>Bestellbedarf</h1><p>Offene Kundenbestellungen mit Lagerbestand und Lieferantenbestellungen abgleichen.</p></div><button onclick={ladenDaten} disabled={laden}>Aktualisieren</button></header>
   {#if fehler}<p role="alert" class="fehler">{fehler}</p>{/if}
   {#if laden}<p role="status">Bestellbedarf wird geladen …</p>
@@ -130,7 +139,7 @@
     <div class="tabelle" tabindex="0" role="region" aria-label="Bestellbedarf">
       <table><thead><tr><th>Auswahl</th><th>Artikel / Grösse</th><th>Lieferant</th><th>Offen</th><th>Bestand</th><th>Reserviert</th><th>Frei</th><th>Bestellt</th><th>Entwurf</th><th>Nachbestellen</th></tr></thead>
       <tbody>{#each sichtbar as p (p.artikelId + ':' + (p.groesseId ?? ''))}
-        <tr><td><input type="checkbox" aria-label={'Auswählen: ' + p.artikelname + ' ' + name(groessen,p.groesseId)} checked={(auswahl[key(p)] ?? 0) > 0} disabled={speichern || p.nachbestellen <= 0 || !p.lieferantId || p.bestand === null || (!!auswahlLieferant && p.lieferantId !== auswahlLieferant)} onchange={(e) => waehlen(p,e.currentTarget.checked)} /></td><td><strong>{p.artikelname}</strong><small>{name(groessen,p.groesseId)} · {name(kategorien,p.kategorieId)}</small></td><td>{p.lieferantName ?? '–'}</td><td>{p.offen}</td><td>{p.bestand ?? 'Unbekannt'}</td><td>{p.reserviert}</td><td>{p.verfuegbar}</td><td>{p.ausstehend}</td><td>{p.entwurf}</td><td class:fehlend={p.nachbestellen > 0}>{p.nachbestellen}</td></tr>
+        <tr><td><label class="auswahlfeld" title={auswahlHinweis(p)}><input type="checkbox" aria-label={'Auswählen: ' + p.artikelname + ' ' + name(groessen,p.groesseId)} checked={Object.hasOwn(auswahl, key(p))} disabled={!!auswahlHinweis(p)} onchange={(e) => waehlen(p,e.currentTarget.checked)} />{#if auswahlHinweis(p)}<small>{auswahlHinweis(p)}</small>{/if}</label></td><td><strong>{p.artikelname}</strong><small>{name(groessen,p.groesseId)} · {name(kategorien,p.kategorieId)}</small></td><td>{p.lieferantName ?? '–'}</td><td>{p.offen}</td><td>{p.bestand ?? 'Unbekannt'}</td><td>{p.reserviert}</td><td>{p.verfuegbar}</td><td>{p.ausstehend}</td><td>{p.entwurf}</td><td class:fehlend={p.nachbestellen > 0}>{p.nachbestellen}</td></tr>
       {:else}<tr><td colspan="10">Keine passenden offenen Bestellungen.</td></tr>{/each}</tbody></table>
     </div>
   {/if}
@@ -152,4 +161,9 @@
   small{display:block;margin-top:4px}.fehlend,.fehler{color:#b91c1c;font-weight:700}
   .aktionen{display:flex;align-items:center;gap:16px;margin:16px 0;flex-wrap:wrap}.entwurf{border:1px solid #cbd5e1;border-radius:12px;padding:20px;margin:16px 0;background:white}.entwurf label{margin:10px 0;max-width:400px}.entwurf button{margin-right:8px}
   .hinweis{font-size:14px}
+  .zurueck{display:inline-block;margin-bottom:12px;text-decoration:none;font-weight:600}
+  .auswahlfeld{display:flex;align-items:center;gap:8px;cursor:pointer;white-space:normal;min-width:110px}
+  input[type='checkbox']{appearance:auto;width:20px;height:20px;padding:0;accent-color:#2563eb;flex-shrink:0;cursor:pointer}
+  input[type='checkbox']:disabled{cursor:not-allowed}
+  .auswahlfeld small{max-width:180px;font-weight:400;font-size:12px;margin:0}
 </style>
