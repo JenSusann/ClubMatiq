@@ -95,6 +95,46 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const verkauf = await sammlung.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Stornierungsfehler('Verkauf nicht gefunden.', 404);
       if (verkauf.status === 'storniert') throw new Stornierungsfehler('Der Verkauf ist bereits storniert.', 409);
+      // Historische vollständig manuell rabattierte Einzelbestellung ohne Rabattbasis.
+      const altPosition = verkauf.positionen?.[0];
+      if (!verkauf.positionsRabatte && !verkauf.rabattUrsprungsbasis &&
+          verkauf.positionen?.length === 1 && index === 0 && altPosition?.verkaufsart === 'bestellung' &&
+          altPosition.menge === menge && (altPosition.uebergebenMenge ?? 0) === 0 &&
+          (altPosition.storniertMenge ?? 0) === 0 && !altPosition.preisOffen &&
+          !(verkauf.rabatte ?? []).length && !(verkauf.erstbezugsIds ?? []).length &&
+          !(verkauf.trancheRechnungIds ?? []).length && !(verkauf.retouren ?? []).length &&
+          !(verkauf.stornierungen ?? []).length && verkauf.endbetrag === 0 &&
+          (verkauf.bezahltBetrag ?? 0) === 0 && !(verkauf.zahlungen ?? []).some(z => z.betrag !== 0) &&
+          gueltigeRappen(altPosition.einzelpreis) && gueltigeRappen(altPosition.positionsbetrag) &&
+          altPosition.positionsbetrag > 0 && rappen(altPosition.einzelpreis)*menge === rappen(altPosition.positionsbetrag) &&
+          verkauf.zwischentotal === altPosition.positionsbetrag && verkauf.rabattTotal === verkauf.zwischentotal &&
+          verkauf.zusaetzlicherRabatt === verkauf.rabattTotal) {
+        const reserve = altPosition.reserviertMenge ?? 0;
+        if (!Number.isSafeInteger(reserve) || reserve < 0 || reserve > menge)
+          throw new Stornierungsfehler('Ungültige Reservierung.', 409);
+        if (verkauf.rechnungId) {
+          if (!idGueltig(verkauf.rechnungId)) throw new Stornierungsfehler('Ungültige Belegreferenz.', 409);
+          const beleg = await db.collection<Rechnung>('vereinskleider_rechnungen').findOne({
+            _id: new ObjectId(verkauf.rechnungId), vereinId, verkaufId: verkaufId.toString()
+          }, { session });
+          const bp = beleg?.positionen?.[0];
+          if (!beleg || beleg.gesamtbetrag !== 0 || beleg.bezahltBetrag !== 0 ||
+              (beleg.gutgeschriebenBetrag ?? 0) !== 0 || beleg.positionen.length !== 1 ||
+              !bp || bp.artikelId !== altPosition.artikelId || bp.groesseId !== altPosition.groesseId ||
+              bp.menge !== menge || bp.einzelpreis !== altPosition.einzelpreis ||
+              bp.positionsbetrag !== altPosition.positionsbetrag)
+            throw new Stornierungsfehler('Historischer Nullbeleg ist nicht eindeutig zugeordnet.', 409);
+        }
+        const jetzt = new Date();
+        const u = await sammlung.updateOne({_id: verkaufId, vereinId, aktualisiertAm: verkauf.aktualisiertAm},
+          {$set: {positionen: [{...altPosition, menge: 0, positionsbetrag: 0, reserviertMenge: 0, storniertMenge: menge}],
+            status: 'storniert', bestellMenge: 0, zwischentotal: 0, rabattTotal: 0, zusaetzlicherRabatt: 0,
+            restbetragBekannt: 0, aktualisiertAm: jetzt, stornierungen: [{positionsIndex: index, menge, grund,
+              storniertAm: jetzt, storniertVon: locals.benutzer!.id, rabattKorrektur: verkauf.rabattTotal}]}}, {session});
+        if (u.modifiedCount !== 1) throw new Stornierungsfehler('Verkauf wurde zwischenzeitlich geändert.', 409);
+        return {verkaufId: eingabe.verkaufId, positionsIndex: index, storniert: menge, freigegebeneReserve: reserve,
+          gutschriftId: null, gutschriftBetrag: 0, rueckerstattungOffen: 0, status: 'storniert'};
+      }
       // Unverrechnete gemischte Verkäufe mit ausschliesslich manuellem Rabatt.
       if (verkauf.rabattUrsprungsbasis && !verkauf.rechnungId &&
           !(verkauf.trancheRechnungIds ?? []).length &&
