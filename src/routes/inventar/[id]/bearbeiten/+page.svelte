@@ -526,7 +526,7 @@
       <div class="aktionen">
         <a href="/inventar" class="abbrechen">Abbrechen</a>
 
-        <button type="submit" disabled={wirdGespeichert}>
+        <button type="submit" disabled={wirdGespeichert} class="cm-aktion-primaer">
           {wirdGespeichert
             ? 'Wird gespeichert ...'
             : 'Änderungen speichern'}

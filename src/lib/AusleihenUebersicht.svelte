@@ -258,7 +258,7 @@
 
     <button
       type="button"
-      class="aktualisieren"
+      class="aktualisieren cm-aktion-neutral"
       onclick={datenLaden}
       disabled={wirdGeladen}
     >
@@ -388,7 +388,7 @@
                 {#if ausleihe.status !== 'abgeschlossen'}
                   <button
                     type="button"
-                    class="rueckgabe-button"
+                    class="rueckgabe-button cm-aktion-primaer"
                     onclick={() => rueckgabeOeffnen(ausleihe)}
                   >
                     Rückgabe erfassen
@@ -481,7 +481,7 @@
       <div class="rueckgabe-aktionen">
         <button
           type="button"
-          class="abbrechen-button"
+          class="abbrechen-button cm-aktion-neutral"
           onclick={rueckgabeSchliessen}
           disabled={rueckgabeSpeichert}
         >

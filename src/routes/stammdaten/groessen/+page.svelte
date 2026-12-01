@@ -176,7 +176,7 @@
 
 <main>
   <a href="/stammdaten" class="zurueck">
-    ← Zurück zur Stammdatenverwaltung
+    ← Zurück zu Stammdaten
   </a>
 
   <h1>Kleidergrössenverwaltung</h1>
@@ -212,7 +212,7 @@
         />
       </div>
 
-      <button type="submit" disabled={wirdGespeichert}>
+      <button type="submit" disabled={wirdGespeichert} class="cm-aktion-primaer">
         Hinzufügen
       </button>
     </form>
@@ -274,7 +274,7 @@
               </span>
 
               <button
-                class="sekundaer"
+                class="sekundaer cm-aktion-primaer"
                 onclick={() => bearbeitenStarten(groesse)}
                 disabled={wirdGespeichert}
               >

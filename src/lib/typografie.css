@@ -1,0 +1,112 @@
+:root {
+  --schrift-text: 1rem;
+  --schrift-kompakt: 0.9375rem;
+  --schrift-hinweis: 0.875rem;
+  --schrift-titel: 1.75rem;
+  --schrift-abschnitt: 1.25rem;
+  --schrift-untertitel: 1.125rem;
+}
+html { font-size: 100%; }
+body { font-size: var(--schrift-text); line-height: 1.5; }
+:where(button, input, select, textarea) { font-family: inherit; }
+body button, body input:not([type="checkbox"]):not([type="radio"]), body select, body textarea {
+  font-size: var(--schrift-text) !important;
+  line-height: 1.4;
+  max-width: 100%;
+}
+body table, body td, body th { font-size: var(--schrift-kompakt) !important; line-height: 1.45; }
+body label, body small { font-size: var(--schrift-hinweis) !important; line-height: 1.45; }
+body main p { font-size: var(--schrift-text); }
+body main a { font-size: inherit; }
+body main h1 { font-size: var(--schrift-titel); overflow-wrap: anywhere; }
+body main p, body main label { overflow-wrap: anywhere; }
+body main, body .content { min-width: 0; }
+body button { overflow-wrap: normal; word-break: normal; }
+
+
+/* Einheitlicher Scrollbereich für breite und lange Datentabellen. */
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen, .tabelle-wrapper, .scroll:has(> table)) {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  max-height: 65dvh;
+  scrollbar-gutter: stable;
+  padding-bottom: 2px;
+}
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen, .tabelle-wrapper, .scroll:has(> table)) > table {
+  width: 100%;
+}
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen, .tabelle-wrapper, .scroll:has(> table)) > table > thead > tr > th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;
+  z-index: 1;
+}
+body .cm-tabellenbereich:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+body a:is(.cm-zurueck, .zurueck) { display:inline-block; margin-bottom: 1rem; color:#2563eb !important; font-size: 0.9375rem !important; font-weight:600 !important; text-decoration:none; }
+body a:is(.cm-zurueck, .zurueck):hover { text-decoration:underline; }
+body .cm-tabellenbereich { border:1px solid #e2e8f0; border-radius:10px; }
+
+body table button { white-space: nowrap; overflow-wrap: normal; }
+body table td:has(> button) { min-width: max-content; }
+body h1 { font-size: var(--schrift-titel); line-height:1.25; }
+body h2 { line-height:1.35; }
+
+/* Gemeinsamer Dialogstandard; native Bestätigungsdialoge bleiben modal. */
+body :is(.dialog-hintergrund, .rueckgabe-hintergrund) {
+  position: fixed; inset: 0; z-index: 1000; display: flex;
+  align-items: center; justify-content: center; padding: 16px;
+  background: rgb(15 23 42 / 58%);
+}
+body :is([role="dialog"][aria-modal="true"], [role="alertdialog"], dialog.bestaetigungs-dialog) {
+  box-sizing: border-box; width: min(100%, 520px); max-width: calc(100vw - 32px);
+  max-height: 90dvh; overflow-y: auto; padding: 24px;
+  background: #fff; color: #172b4d; border: 1px solid #e2e8f0;
+  border-radius: 14px; box-shadow: 0 18px 60px rgb(0 0 0 / 20%);
+}
+body dialog.bestaetigungs-dialog::backdrop { background: rgb(15 23 42 / 58%); }
+body :is([role="dialog"], [role="alertdialog"], dialog) h2 { font-size: 1.25rem; margin: 0 0 16px; }
+body :is([role="dialog"], [role="alertdialog"], dialog) label { display: block; margin: 12px 0 6px; font-weight: 600; }
+body :is([role="dialog"], [role="alertdialog"], dialog) :is(.aktionsgruppe,.dialog-aktionen,.rueckgabe-aktionen) {
+  display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; margin-top:20px;
+}
+body :is([role="dialog"], [role="alertdialog"], dialog) :is(.aktionsgruppe,.dialog-aktionen,.rueckgabe-aktionen) > button {
+  border:1px solid transparent; border-radius:8px; padding:10px 16px;
+  font-weight:600; cursor:pointer; background:#e2e8f0; color:#172b4d;
+}
+body :is([role="dialog"], [role="alertdialog"], dialog) button:disabled { opacity:.55; cursor:not-allowed; }
+body :is([role="dialog"], [role="alertdialog"], dialog) button:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+body :is([role="dialog"], [role="alertdialog"], dialog) button.cm-dialog-primaer { background:#2563eb; color:white; }
+
+/* Gemeinsame Aktionsfarben und Button-Geometrie. */
+body button:not([role="switch"]):not(.icon-button):not(.icon-btn) {
+  border-radius: 8px; font-weight: 600;
+}
+body :is(button,a).cm-aktion-primaer { background:#2563eb !important; color:white !important; border:1px solid transparent !important; }
+body :is(button,a).cm-aktion-neutral { background:#f1f5f9 !important; color:#334155 !important; border:1px solid #cbd5e1 !important; }
+body :is(button,a).cm-aktion-gefahr { background:#fef2f2 !important; color:#b91c1c !important; border:1px solid transparent !important; }
+body :is(button,a).cm-aktion-erfolg { background:#f0fdf4 !important; color:#166534 !important; border:1px solid transparent !important; }
+body :is(button,a).cm-aktion-warnung { background:#fef3c7 !important; color:#92400e !important; border:1px solid transparent !important; }
+body :is(button,a).cm-aktion-excel { background:#166534 !important; color:white !important; border:1px solid transparent !important; }
+body :is(button,a)[class*="cm-aktion-"] { border-radius:8px; padding:8px 12px; font-weight:600; text-decoration:none; }
+body :is(button,a)[class*="cm-aktion-"]:hover:not(:disabled) { filter:brightness(.95); }
+body button[class*="cm-aktion-"]:disabled { opacity:.5; cursor:not-allowed; }
+body .aktionsmenue :is(button,a).cm-aktion-primaer { background:#eff6ff !important; color:#1d4ed8 !important; }
+body .aktionsmenue :is(button,a).cm-aktion-excel { background:#f0fdf4 !important; color:#166534 !important; }
+
+/* Typografische Hierarchie hat Vorrang vor älteren lokalen Seitengrössen. */
+body h1 { font-size: var(--schrift-titel) !important; }
+body h2 { font-size: var(--schrift-abschnitt) !important; }
+body h3 { font-size: var(--schrift-untertitel) !important; }
+body :is(main, [role="dialog"], [role="alertdialog"], dialog) p { font-size: var(--schrift-text) !important; }
+body :is(.hinweis,.beschreibung,.untertitel,.tabellen-info,.zeichen,.foto-hinweis,.foto-dateiname,.karten-info,.datum,.anzahl,.bestandswarnung) { font-size: var(--schrift-hinweis) !important; }
+body :is(.status,.badge,.kennzahl > span:first-child) { font-size: var(--schrift-hinweis) !important; }
+body :is(td,th) :is(a,span,strong):not(.status):not(.badge):not(.hinweis):not(.bestandswarnung) { font-size: inherit; }
+body :is(a.cm-aktion-primaer,a.cm-aktion-neutral,a.cm-aktion-gefahr,a.cm-aktion-erfolg,a.cm-aktion-excel,a.export-button,a.details-button,a.bearbeiten-button) { font-size: var(--schrift-text) !important; }
+body .kennzahl strong { font-size: 1.625rem !important; }
+
+/* Native Scrollbereiche auch bei Tabellen ohne bisherigen Wrapper. */
+body :is(.tabellen-container,.tabelle-container,.tabelle-scroll,.tabellen-scroll,.tabelle,.cm-tabellenbereich) { box-sizing:border-box; max-height: min(65dvh, 32rem); overflow:auto; scrollbar-gutter:stable; }
+body :is(button.primaer,button.aktualisieren):not([class*="cm-aktion-"]) { background:#2563eb; color:white; }

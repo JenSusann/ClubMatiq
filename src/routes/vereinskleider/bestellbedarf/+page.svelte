@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TabellenScroll from '../../../lib/TabellenScroll.svelte';
   import { onMount } from 'svelte';
   type Bedarf = { artikelId: string; artikelname: string; groesseId: string | null; kategorieId: string | null; lieferantId: string | null; lieferantName: string | null; offen: number; bestand: number | null; reserviert: number; verfuegbar: number; ausstehend: number; entwurf: number; nachbestellen: number };
   type Stammdatum = { _id: string; name?: string; bezeichnung?: string };
@@ -99,7 +100,7 @@
 <svelte:head><title>Bestellbedarf – ClubMatiq</title></svelte:head>
 <main>
   <a class="zurueck" href="/vereinskleider">← Zurück zu Vereinskleider</a>
-  <header><div><h1>Bestellbedarf</h1><p>Offene Kundenbestellungen mit Lagerbestand und Lieferantenbestellungen abgleichen.</p></div><button onclick={ladenDaten} disabled={laden}>Aktualisieren</button></header>
+  <header><div><h1>Bestellbedarf</h1><p>Offene Kundenbestellungen mit Lagerbestand und Lieferantenbestellungen abgleichen.</p></div><button onclick={ladenDaten} disabled={laden} class="cm-aktion-neutral">Aktualisieren</button></header>
   {#if fehler}<p role="alert" class="fehler">{fehler}</p>{/if}
   {#if laden}<p role="status">Bestellbedarf wird geladen …</p>
   {:else if !fehler}
@@ -117,7 +118,7 @@
     </section>
     <p class="hinweis">Der freie Bestand berücksichtigt Reservierungen und die Anprobierreserve. Entwürfe werden separat von bereits bestellten Mengen angezeigt.</p>
     {#if meldung}<p role="status">{meldung}</p>{/if}
-    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft}>{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button><button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
+    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft} class="cm-aktion-excel">{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button><button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
     {#if entwurfOffen && gewaehlt.length}
       <section class="entwurf" aria-label="Bestellentwurf prüfen">
         <h2>Bestellentwurf prüfen</h2>
@@ -135,13 +136,12 @@
         <button disabled={speichern} onclick={() => entwurfOffen = false}>Abbrechen</button>
       </section>
     {/if}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Tastaturzugriff auf scrollbare Tabelle) -->
-    <div class="tabelle" tabindex="0" role="region" aria-label="Bestellbedarf">
+    <TabellenScroll>
       <table><thead><tr><th>Auswahl</th><th>Artikel / Grösse</th><th>Lieferant</th><th>Offen</th><th>Bestand</th><th>Reserviert</th><th>Frei</th><th>Bestellt</th><th>Entwurf</th><th>Nachbestellen</th></tr></thead>
       <tbody>{#each sichtbar as p (p.artikelId + ':' + (p.groesseId ?? ''))}
         <tr><td><label class="auswahlfeld" title={auswahlHinweis(p)}><input type="checkbox" aria-label={'Auswählen: ' + p.artikelname + ' ' + name(groessen,p.groesseId)} checked={Object.hasOwn(auswahl, key(p))} disabled={!!auswahlHinweis(p)} onchange={(e) => waehlen(p,e.currentTarget.checked)} />{#if auswahlHinweis(p)}<small>{auswahlHinweis(p)}</small>{/if}</label></td><td><strong>{p.artikelname}</strong><small>{name(groessen,p.groesseId)} · {name(kategorien,p.kategorieId)}</small></td><td>{p.lieferantName ?? '–'}</td><td>{p.offen}</td><td>{p.bestand ?? 'Unbekannt'}</td><td>{p.reserviert}</td><td>{p.verfuegbar}</td><td>{p.ausstehend}</td><td>{p.entwurf}</td><td class:fehlend={p.nachbestellen > 0}>{p.nachbestellen}</td></tr>
       {:else}<tr><td colspan="10">Keine passenden offenen Bestellungen.</td></tr>{/each}</tbody></table>
-    </div>
+    </TabellenScroll>
   {/if}
 </main>
 <style>
@@ -154,8 +154,7 @@
   .kennzahlen div{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:18px;display:grid;gap:8px}
   .kennzahlen strong{font-size:26px}.kennzahlen span,small{color:#64748b}
   label{display:grid;gap:6px;font-weight:600}.check{display:flex;align-items:center;align-self:end;padding:10px 0}
-  .tabelle{overflow:auto;border:1px solid #e2e8f0;border-radius:12px;max-height:65vh}
-  table{width:100%;border-collapse:collapse;background:white;font-size:15px}
+  table{width:100%;min-width:1200px;border-collapse:collapse;background:white;font-size:15px}
   th,td{padding:12px;text-align:right;border-bottom:1px solid #e2e8f0;white-space:nowrap}
   th{position:sticky;top:0;background:#f1f5f9} th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
   small{display:block;margin-top:4px}.fehlend,.fehler{color:#b91c1c;font-weight:700}
