@@ -343,3 +343,59 @@ describe('Issue #159 – kombinierte Rabatte und separate Teilbelege', () => {
       expect(m.gutschriften).toHaveLength(0);
     });
 });
+
+describe('Issue #159 – kombinierte Teilmengenstornierung',()=>{
+  const setup=()=>{
+    const p={...pos(),menge:3,einzelpreis:20,positionsbetrag:60};
+    const z={bruttoRappen:6000,regelRabattRappen:600,manuellerRabattRappen:901,
+      regelDetails:[{rabattId:'riege',rabattRappen:600}]};
+    const regeln=[{rabattId:'riege',betrag:6}];
+    m.verkauf={...sale(),positionen:[p],zwischentotal:60,endbetrag:44.99,
+      rabattTotal:15.01,zusaetzlicherRabatt:9.01,rabatte:structuredClone(regeln),
+      positionsRabatte:[structuredClone(z)],rabattAbschnitte:[{positionsIndex:0,abStueck:0,menge:1,rabattRappen:600,regelId:'riege'}]};
+    m.belege=[{...invoice(),positionen:[{...p,positionsIndex:0}],gesamtbetrag:44.99,bezahltBetrag:44.99,
+      rabattTotal:15.01,zusaetzlicherRabatt:9.01,rabatte:structuredClone(regeln),positionsRabatte:[structuredClone(z)]}];
+  };
+  it.each([[1,17,600,601],[2,33.99,600,300],[3,44.99,0,0]])('storniert %s Stücke',async(menge,netto,regel,manuell)=>{
+    setup();
+    const res=await send(menge);
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung.gutschriftBetrag).toBe(netto);
+    expect(m.updates[1].update).toMatchObject({$set:{positionsRabatte:[{regelRabattRappen:regel,manuellerRabattRappen:manuell}]}});
+  });
+  it('korrigiert nach einer früheren Teilstornierung erneut centgenau',async()=>{
+    setup();
+    const v=m.verkauf as any,r=m.belege[0] as any;
+    v.positionen[0]={...v.positionen[0],menge:2,positionsbetrag:40,storniertMenge:1,reserviertMenge:0};
+    v.positionsRabatte[0]={...v.positionsRabatte[0],bruttoRappen:4000,manuellerRabattRappen:601};
+    v.stornierungen=[{positionsIndex:0,menge:1,rechnungId}];
+    v.zwischentotal=40;v.endbetrag=27.99;v.rabattTotal=12.01;v.zusaetzlicherRabatt=6.01;
+    r.gutgeschriebenBetrag=17;
+    m.bisherigeGutschriften=[{betrag:17,rueckerstattetBetrag:0}];
+    const res=await send();
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung.gutschriftBetrag).toBe(16.99);
+  });
+  it.each(['abschnitte-fehlen','stornomenge','brutto','manuell','regel-detail','abschnitt-menge','abschnitt-regel','netto','regelrest'])('blockiert inkonsistente Teilmengenbasis %s',async fall=>{
+    setup();
+    const v=m.verkauf as any,r=m.belege[0] as any;
+    switch(fall){
+      case 'abschnitte-fehlen':delete v.rabattAbschnitte;break;
+      case 'stornomenge':v.positionen[0].storniertMenge=1;break;
+      case 'brutto':v.positionsRabatte[0].bruttoRappen=5999;break;
+      case 'manuell':v.positionsRabatte[0].manuellerRabattRappen=900;break;
+      case 'regel-detail':v.rabattAbschnitte[0].regelId='fremd';break;
+      case 'abschnitt-menge':v.rabattAbschnitte[0].menge=4;break;
+      case 'abschnitt-regel':v.rabattAbschnitte[0].rabattRappen=599;break;
+      case 'netto':
+        v.positionsRabatte[0].regelRabattRappen=1900;r.positionsRabatte[0].regelRabattRappen=1900;
+        for(const x of [v,r]){x.positionsRabatte[0].regelDetails[0].rabattRappen=1900;x.rabatte[0].betrag=19;x.rabattTotal=28.01;}
+        v.endbetrag=31.99;r.gesamtbetrag=31.99;r.bezahltBetrag=31.99;
+        v.rabattAbschnitte[0]={...v.rabattAbschnitte[0],abStueck:2,rabattRappen:1900};break;
+      case 'regelrest':v.positionsRabatte[0].regelDetails[0].rabattRappen=599;break;
+    }
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+    expect(m.gutschriften).toHaveLength(0);
+  });
+});
