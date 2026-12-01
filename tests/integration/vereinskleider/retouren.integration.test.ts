@@ -519,3 +519,48 @@ describe('Issue #159 – Schutz bestehender Erstbezugsansprüche', () => {
     expect(mock.movement).not.toHaveBeenCalled();
   });
 });
+
+describe('Issue #159 – positionsbezogener Erstbezugsschutz', () => {
+  const shirtId = '507f1f77bcf86cd799439012';
+  const positionen = [
+    { artikelId: id, groesseId: null, menge: 1, einzelpreis: 50, positionsbetrag: 50, verkaufsart: 'direkt' },
+    { artikelId: shirtId, groesseId: null, menge: 1, einzelpreis: 25, positionsbetrag: 25, verkaufsart: 'direkt' }
+  ];
+  const rabatte = [{ rabattId: 'erstbezug', betrag: 25, einmaligProMitglied: true }];
+  const positionsRabatte = [
+    { bruttoRappen: 5000, regelRabattRappen: 0, manuellerRabattRappen: 1000 },
+    { bruttoRappen: 2500, regelRabattRappen: 2500, manuellerRabattRappen: 0,
+      regelDetails: [{ rabattId: 'erstbezug', rabattRappen: 2500 }] }
+  ];
+  const zuordnung = { anspruch: id, rabattId: 'erstbezug', positionsIndex: 1, rabattBetrag: 25 };
+  const sale = { positionen, retouren: [], rabatte, positionsRabatte, rabattTotal: 35,
+    zusaetzlicherRabatt: 10, erstbezugsIds: [id], erstbezugsPositionen: [zuordnung] };
+  beforeEach(() => {
+    mock.findOne.mockReset().mockResolvedValue(sale);
+    mock.updateOne.mockReset().mockResolvedValue({ modifiedCount: 1 });
+    mock.find.mockReset().mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [{
+        _id: id, positionen: positionen.map((p, positionsIndex) => ({ ...p, positionsIndex })),
+        rabatte, positionsRabatte, rabattTotal: 35, zusaetzlicherRabatt: 10,
+        gesamtbetrag: 40, bezahltBetrag: 40, gutgeschriebenBetrag: 0, rueckerstattungOffen: 0
+      }]
+    }));
+  });
+  it('retourniert den bezahlten Artikel für CHF 40 ohne Anspruchsfreigabe', async () => {
+    expect((await POST(request({}))).status).toBe(201);
+    expect(mock.insertOne).toHaveBeenCalledWith(expect.objectContaining({ betrag: 40, rabattBetrag: 10 }), expect.anything());
+    expect(mock.updateOne.mock.calls.some(([, update]) => update.$pullAll?.erstbezugsRabattIds ||
+      update.$pull?.erstbezugsRabattIds || update.$set?.erstbezugsIds)).toBe(false);
+  });
+  it('sperrt den Erstbezugsartikel selbst', async () => {
+    expect((await POST(request({ positionsIndex: 1 }))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([[], [{ ...zuordnung, rabattBetrag: 24 }], [{ ...zuordnung, positionsIndex: 2 }]])
+    ('sperrt inkonsistente Anspruchszuordnung %#', async (...args) => {
+      // Vitest verteilt Array-Zeilen auf Argumente.
+      mock.findOne.mockResolvedValue({ ...sale, erstbezugsPositionen: args });
+      expect((await POST(request({}))).status).toBe(409);
+      expect(mock.updateOne).not.toHaveBeenCalled();
+    });
+});
