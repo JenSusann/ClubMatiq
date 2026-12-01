@@ -279,7 +279,7 @@
 
 <main>
   <a href="/stammdaten" class="zurueck">
-    ← Zurück zu den Stammdaten
+    ← Zurück zu Stammdaten
   </a>
 
   <h1>Neuen Inventarartikel erfassen</h1>
