@@ -33,3 +33,25 @@ describe('Issue #159 – rabattierte Rechnungstranchen', () => {
     expect(() => tranche([{ ...bekannt, menge: 2, storniertMenge: 1 }], [])).toThrow();
   });
 });
+
+describe('Issue #159 – bereits korrigierte Bestellmengen', () => {
+  it('verrechnet nach Teilstorno die gesamte verbleibende Menge mit Rest-Rabatt', () => {
+    const p = { ...bekannt, menge: 2, einzelpreis: 25, rabattRappen: 1000,
+      storniertMenge: 1, mengeBereitsKorrigiert: true };
+    expect(tranche([p, offen], [])).toEqual({
+      positionen: [{ positionsIndex: 0, menge: 2, einzelpreis: 25, betrag: 50, rabattRappen: 1000 }],
+      gesamtbetrag: 40, offenePreispositionen: 1
+    });
+  });
+  it('überspringt vollständig stornierte Positionen', () => {
+    const p = { ...bekannt, menge: 0, rabattRappen: 0,
+      storniertMenge: 3, mengeBereitsKorrigiert: true };
+    expect(tranche([p, offen], [])).toEqual({
+      positionen: [], gesamtbetrag: 0, offenePreispositionen: 1
+    });
+  });
+  it('weist Rest-Rabatte auf vollständig stornierten Positionen ab', () => {
+    expect(() => tranche([{ ...bekannt, menge: 0, rabattRappen: 1,
+      storniertMenge: 3, mengeBereitsKorrigiert: true }], [])).toThrow();
+  });
+});
