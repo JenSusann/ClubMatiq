@@ -230,8 +230,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         }
         const manuell = Array.isArray(verkauf.positionsRabatte) &&
           !(verkauf.rabatte ?? []).length && !(verkauf.erstbezugsIds ?? []).length;
-        if ((verkauf.rabatte ?? []).length || (!manuell &&
-            ((verkauf.zusaetzlicherRabatt ?? 0) !== 0 || verkauf.rabattTotal !== 0)) || verkauf.rechnungId) {
+        if (verkauf.rechnungId) {
           throw new Stornierungsfehler('Rabatte oder weitere Belege verhindern die sichere Korrektur.', 409);
         }
         const rechnungen = db.collection<Rechnung>('vereinskleider_rechnungen');
@@ -257,6 +256,18 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           throw new Stornierungsfehler('Teilrechnung kann nicht korrigiert werden.', 409);
         }
         const bp = belegPositionen[0];
+        const zZiel = verkauf.positionsRabatte?.[index];
+        const rabattfreiePosition = Array.isArray(verkauf.positionsRabatte) &&
+          zZiel?.regelRabattRappen === 0 && zZiel?.manuellerRabattRappen === 0 &&
+          !(verkauf.erstbezugsPositionen ?? []).some((z: { positionsIndex: number }) => z.positionsIndex === index) &&
+          (verkauf.erstbezugsIds ?? []).length === 0 &&
+          (rechnung.rabattTotal ?? 0) === 0 && (rechnung.zusaetzlicherRabatt ?? 0) === 0 &&
+          !(rechnung.rabatte ?? []).length;
+        if (!rabattfreiePosition && ((verkauf.rabatte ?? []).length || (!manuell &&
+            ((verkauf.zusaetzlicherRabatt ?? 0) !== 0 || verkauf.rabattTotal !== 0)))) {
+          throw new Stornierungsfehler('Rabatte oder weitere Belege verhindern die sichere Korrektur.', 409);
+        }
+
         const bereitsStorniert = (verkauf.stornierungen ?? [])
           .filter((st) => st.positionsIndex === index)
           .reduce((sum, st) => sum + st.menge, 0);
