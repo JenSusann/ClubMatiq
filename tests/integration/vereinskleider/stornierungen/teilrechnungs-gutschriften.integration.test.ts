@@ -480,6 +480,19 @@ describe('Issue #159 – Regression Rechnung 2026-00017 ohne Rabattabschnitte',(
     expect((await send()).status).toBe(409);
     expect(m.updates).toHaveLength(0);
   });
+  it('blockiert abweichenden Regelrest bei korrektem manuellem Rest',async()=>{
+    setup();
+    const v=m.verkauf as any,r=m.belege[0] as any;
+    v.positionen[0]={...v.positionen[0],menge:2,positionsbetrag:56,storniertMenge:1,reserviertMenge:0};
+    v.positionsRabatte[0]={bruttoRappen:5600,regelRabattRappen:1119,manuellerRabattRappen:667,
+      regelDetails:[{rabattId:'riege',rabattRappen:1119}]};
+    v.stornierungen=[{positionsIndex:0,menge:1,rechnungId}];
+    v.zwischentotal=56;v.endbetrag=38.14;v.rabattTotal=17.86;v.zusaetzlicherRabatt=6.67;v.rabatte[0].betrag=11.19;
+    r.gutgeschriebenBetrag=19.07;
+    m.bisherigeGutschriften=[{betrag:19.07,rueckerstattetBetrag:0}];
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+  });
   it('storniert die Restmenge nach zwei bereits stornierten Stücken',async()=>{
     setup();
     const v=m.verkauf as any,r=m.belege[0] as any;
