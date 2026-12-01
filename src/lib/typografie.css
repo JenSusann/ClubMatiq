@@ -1,0 +1,21 @@
+:root {
+  --schrift-text: 1rem;
+  --schrift-kompakt: 0.9375rem;
+  --schrift-hinweis: 0.875rem;
+  --schrift-titel: 1.75rem;
+}
+html { font-size: 100%; }
+body { font-size: var(--schrift-text); line-height: 1.5; }
+:where(button, input, select, textarea) { font-family: inherit; }
+body button, body input:not([type="checkbox"]):not([type="radio"]), body select, body textarea {
+  font-size: var(--schrift-text) !important;
+  line-height: 1.4;
+  max-width: 100%;
+}
+body table, body td, body th { font-size: var(--schrift-kompakt) !important; line-height: 1.45; }
+body label, body small { font-size: var(--schrift-hinweis) !important; line-height: 1.45; }
+body main p, body main a { font-size: max(0.9375rem, 1em); }
+body main h1 { font-size: var(--schrift-titel); overflow-wrap: anywhere; }
+body main p, body main label { overflow-wrap: anywhere; }
+body main, body .content { min-width: 0; }
+body button { overflow-wrap: anywhere; }
