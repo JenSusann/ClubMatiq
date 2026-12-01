@@ -82,13 +82,26 @@ export const GET: RequestHandler = async ({ locals }) => {
       db.collection<Verkauf>('vereinskleider_verkaeufe')
         .find({ vereinId, status: { $ne: 'storniert' }, rechnungId: { $exists: false }, $nor: [{ endbetrag: 0, preisOffen: { $ne: true }, 'erstbezugsIds.0': { $exists: true } }] })
         .sort({ erstelltAm: -1 }).limit(1000)
-        .project<Verkauf>({ kaeufer: 1, riegen: 1, endbetrag: 1, erstelltAm: 1, zahlungsart: 1, zahlungsstatus: 1, bezahltBetrag: 1, preisOffen: 1, offenePreispositionen: 1, trancheRechnungIds: 1 })
+        .project<Verkauf>({ kaeufer: 1, riegen: 1, endbetrag: 1, erstelltAm: 1, zahlungsart: 1, zahlungsstatus: 1, bezahltBetrag: 1, preisOffen: 1, offenePreispositionen: 1, trancheRechnungIds: 1, positionen: 1 })
         .toArray()
     ]);
 
+    const unverrechnete = verkaeufe.filter(v => {
+      if (!v.trancheRechnungIds?.length || !Array.isArray(v.positionen)) return true;
+      const belege = rechnungen.filter(r => r.verkaufId === v._id.toString() &&
+        v.trancheRechnungIds!.includes(r._id.toString()) && r.rechnungstranche === true);
+      if (belege.length !== v.trancheRechnungIds.length || belege.some(r => !Array.isArray(r.positionen))) return true;
+      return v.positionen.some((p, index) => {
+        if (p.menge <= 0) return false;
+        if (p.preisOffen || p.einzelpreis === null) return true;
+        const verrechnet = belege.reduce((sum, r) => sum + r.positionen.filter((bp: { positionsIndex: number }) => bp.positionsIndex === index)
+          .reduce((teil: number, bp: { menge: number }) => teil + bp.menge, 0), 0);
+        return verrechnet < p.menge;
+      });
+    });
     return json({
       rechnungen: rechnungen.map((r) => ({ ...r, _id: r._id.toString() })),
-      unverrechneteVerkaeufe: verkaeufe.map((v) => ({ ...v, _id: v._id.toString() })),
+      unverrechneteVerkaeufe: unverrechnete.map(({ positionen: _positionen, ...v }) => ({ ...v, _id: v._id.toString() })),
       begrenzt: rechnungen.length === 1000 || verkaeufe.length === 1000
     });
   } catch (fehler) {
