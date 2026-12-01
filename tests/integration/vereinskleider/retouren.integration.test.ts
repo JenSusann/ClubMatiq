@@ -633,3 +633,35 @@ describe('Issue #159 – kostenlose Erstbezugsretoure', () => {
     expect(mock.updateOne).not.toHaveBeenCalled();
   });
 });
+
+
+describe('Issue #159 – vollständig manuell rabattierte Retoure', () => {
+  const p = { artikelId: id, groesseId: null, menge: 1, einzelpreis: 28,
+    positionsbetrag: 28, verkaufsart: 'direkt' };
+  const positionsRabatte = [{ bruttoRappen: 2800, regelRabattRappen: 0, manuellerRabattRappen: 2800 }];
+  const sale = { positionen: [p], retouren: [], rabattTotal: 28, zusaetzlicherRabatt: 28, positionsRabatte };
+  const invoice = { _id: id, positionen: [{ ...p, positionsIndex: 0 }],
+    positionsRabatte, rabattTotal: 28, zusaetzlicherRabatt: 28,
+    gesamtbetrag: 0, bezahltBetrag: 0, gutgeschriebenBetrag: 0, rueckerstattungOffen: 0 };
+  beforeEach(() => {
+    mock.findOne.mockReset().mockResolvedValue(sale);
+    mock.updateOne.mockReset().mockResolvedValue({ modifiedCount: 1 });
+    mock.find.mockReset().mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [invoice]
+    }));
+  });
+  it('speichert die kostenlose Retoure ohne Gutschrift oder Anspruchsfreigabe', async () => {
+    const res = await POST(request({}));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ betrag: 0, gutschriftId: null });
+    expect(mock.insertOne).not.toHaveBeenCalled();
+    expect(mock.movement).toHaveBeenCalledOnce();
+    expect(mock.updateOne.mock.calls.some(([, update]) => Boolean(update.$pullAll?.erstbezugsRabattIds))).toBe(false);
+  });
+  it('verhindert die erneute Retoure desselben Artikels', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, retouren: [{ positionsIndex: 0, menge: 1, rechnungId: id }] });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+    expect(mock.insertOne).not.toHaveBeenCalled();
+  });
+});
