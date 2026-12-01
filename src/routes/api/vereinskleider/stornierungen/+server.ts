@@ -274,11 +274,27 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             differenz > rappen(verkauf.zwischentotal)) {
           throw new Stornierungsfehler('Gutschrift übersteigt den verfügbaren Betrag.', 409);
         }
+        const bisherigeGutschriften = await db.collection('vereinskleider_gutschriften')
+          .find({ vereinId, rechnungId: rechnung._id.toString() }, { session }).toArray();
+        let summe = 0, erstattet = 0;
+        for (const g of bisherigeGutschriften) {
+          if (!gueltigeRappen(g.betrag) || !gueltigeRappen(g.rueckerstattetBetrag ?? 0) ||
+              (g.rueckerstattetBetrag ?? 0) > g.betrag) {
+            throw new Stornierungsfehler('Ungültige bisherige Gutschrift.', 409);
+          }
+          summe += rappen(g.betrag);
+          erstattet += rappen(g.rueckerstattetBetrag ?? 0);
+        }
+        if (summe !== gutgeschrieben) throw new Stornierungsfehler('Gutschriften inkonsistent.', 409);
+        let finanz;
+        try {
+          finanz = berechneBelegkorrektur(gesamt, bezahlt, gutgeschrieben, differenz, erstattet);
+        } catch {
+          throw new Stornierungsfehler('Ungültige Teilrechnungskorrektur.', 409);
+        }
         const jetzt = new Date();
-        const netto = gesamt - gutgeschrieben - differenz;
-        const rueckerstattungOffen = Math.max(0, bezahlt - netto) / 100;
-        const status: Rechnung['status'] = netto === 0 ? 'storniert' :
-          bezahlt >= netto ? 'bezahlt' : bezahlt > 0 ? 'teilweise_bezahlt' : 'offen';
+        const rueckerstattungOffen = finanz.rueckerstattungOffenRappen / 100;
+        const status = finanz.status;
         const belegUpdate = await rechnungen.updateOne({
           _id: rechnung._id, vereinId, status: rechnung.status,
           bezahltBetrag: rechnung.bezahltBetrag,
