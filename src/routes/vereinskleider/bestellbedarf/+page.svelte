@@ -13,6 +13,21 @@
   let auswahl = $state<Record<string, number>>({});
   let entwurfOffen = $state(false);
   let speichern = $state(false);
+  let exportLaeuft = $state(false);
+  async function excelExport() {
+    if (exportLaeuft) return;
+    exportLaeuft = true; meldung = '';
+    try {
+      const parameter = new URLSearchParams({ suche, kategorie, groesse, lieferant, nurFehlmengen: String(nurFehlmengen) });
+      const antwort = await fetch('/api/vereinskleider/bestellbedarf/excel?' + parameter.toString());
+      if (!antwort.ok) throw new Error('Excel-Export fehlgeschlagen.');
+      const url = URL.createObjectURL(await antwort.blob());
+      const a = document.createElement('a');
+      a.href = url; a.download = 'ClubMatiq_Bestellbedarf.xlsx';
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    } catch (e) { meldung = e instanceof Error ? e.message : 'Excel-Export fehlgeschlagen.'; }
+    finally { exportLaeuft = false; }
+  }
   let meldung = $state('');
   const key = (p: Bedarf) => p.artikelId + ':' + (p.groesseId ?? '');
   const gewaehlt = $derived(sichtbar.filter(p => (auswahl[key(p)] ?? 0) > 0));
@@ -90,7 +105,7 @@
     </section>
     <p class="hinweis">Der freie Bestand berücksichtigt Reservierungen und die Anprobierreserve. Entwürfe werden separat von bereits bestellten Mengen angezeigt.</p>
     {#if meldung}<p role="status">{meldung}</p>{/if}
-    <div class="aktionen"><button disabled={!gewaehlt.length || speichern} onclick={() => entwurfOffen = !entwurfOffen}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
+    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft}>{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button><button disabled={!gewaehlt.length || speichern} onclick={() => entwurfOffen = !entwurfOffen}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
     {#if entwurfOffen && gewaehlt.length}
       <section class="entwurf" aria-label="Bestellentwurf prüfen">
         <h2>Bestellentwurf prüfen</h2>
