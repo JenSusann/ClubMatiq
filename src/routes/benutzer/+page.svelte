@@ -563,13 +563,13 @@
                   </span>
                 </td>
                 <td>
-                  <button type="button" class="sekundaer" disabled={bearbeitungSpeichern} onclick={() => bearbeitungStarten(person)}>
+                  <button type="button" class="primaer" disabled={bearbeitungSpeichern} onclick={() => bearbeitungStarten(person)}>
                     Bearbeiten
                   </button>
-                  <button type="button" class="sekundaer" style="margin-left:8px" disabled={statusAendernId !== null} onclick={() => bestaetigung = { art: 'status', titel: person.aktiv ? 'Benutzer deaktivieren' : 'Benutzer reaktivieren', beschreibung: person.aktiv ? `${person.vorname} ${person.nachname} wird der Zugang zu ClubMatiq entzogen. Bestehende Sitzungen werden beendet. Der Benutzer bleibt erhalten und kann später reaktiviert werden.` : `${person.vorname} ${person.nachname} erhält wieder Zugang zu ClubMatiq.`, knopf: person.aktiv ? 'Ja, deaktivieren' : 'Ja, reaktivieren', kritisch: person.aktiv, person }}>
+                  <button type="button" class={person.aktiv ? "warnaktion" : "erfolgaktion"} disabled={statusAendernId !== null} onclick={() => bestaetigung = { art: 'status', titel: person.aktiv ? 'Benutzer deaktivieren' : 'Benutzer reaktivieren', beschreibung: person.aktiv ? `${person.vorname} ${person.nachname} wird der Zugang zu ClubMatiq entzogen. Bestehende Sitzungen werden beendet. Der Benutzer bleibt erhalten und kann später reaktiviert werden.` : `${person.vorname} ${person.nachname} erhält wieder Zugang zu ClubMatiq.`, knopf: person.aktiv ? 'Ja, deaktivieren' : 'Ja, reaktivieren', kritisch: person.aktiv, person }}>
                     {statusAendernId === person.id ? 'Wird gespeichert …' : person.aktiv ? 'Deaktivieren' : 'Reaktivieren'}
                   </button>
-                  <button type="button" class="sekundaer" style="margin-left:8px" disabled={loeschenId !== null} onclick={() => bestaetigung = { art: 'loeschen', titel: 'Benutzer löschen', beschreibung: `${person.vorname} ${person.nachname} endgültig löschen? Dies ist nur möglich, wenn keine gespeicherten Vereinsdaten mit diesem Benutzer verknüpft sind. Diese Aktion kann nicht rückgängig gemacht werden.`, knopf: 'Endgültig löschen', kritisch: true, person }}>
+                  <button type="button" class="gefahraktion" disabled={loeschenId !== null} onclick={() => bestaetigung = { art: 'loeschen', titel: 'Benutzer löschen', beschreibung: `${person.vorname} ${person.nachname} endgültig löschen? Dies ist nur möglich, wenn keine gespeicherten Vereinsdaten mit diesem Benutzer verknüpft sind. Diese Aktion kann nicht rückgängig gemacht werden.`, knopf: 'Endgültig löschen', kritisch: true, person }}>
                     {loeschenId === person.id ? 'Wird gelöscht …' : 'Löschen'}
                   </button>
                 </td>
@@ -698,12 +698,12 @@
                 </td>
                 <td>
                   {#if einladung.status === 'offen'}
-                    <button type="button" class="sekundaer" disabled={erneutSendenId !== null} onclick={() => erneutSenden(einladung.id)}>
+                    <button type="button" class="primaer" disabled={erneutSendenId !== null} onclick={() => erneutSenden(einladung.id)}>
                       {erneutSendenId === einladung.id ? 'Wird gesendet …' : 'Erneut senden'}
                     </button>
                   {/if}
                   {#if einladung.status !== 'angenommen' && einladung.status !== 'widerrufen'}
-                    <button type="button" class="sekundaer" style="margin-left:8px" disabled={widerrufenId !== null} onclick={() => bestaetigung = { art: 'widerrufen', titel: 'Einladung widerrufen', beschreibung: `Die Einladung an ${einladung.email} wird widerrufen. Der Einladungslink ist danach ungültig.`, knopf: 'Einladung widerrufen', kritisch: true, einladung }}>
+                    <button type="button" class="gefahraktion" disabled={widerrufenId !== null} onclick={() => bestaetigung = { art: 'widerrufen', titel: 'Einladung widerrufen', beschreibung: `Die Einladung an ${einladung.email} wird widerrufen. Der Einladungslink ist danach ungültig.`, knopf: 'Einladung widerrufen', kritisch: true, einladung }}>
                       {widerrufenId === einladung.id ? 'Wird widerrufen …' : 'Widerrufen'}
                     </button>
                   {/if}
@@ -1009,4 +1009,10 @@
       font-size: 19px;
     }
   }
+  button.warnaktion { background:#fef3c7; color:#92400e; }
+  button.warnaktion:hover:not(:disabled) { background:#fde68a; }
+  button.erfolgaktion { background:#dcfce7; color:#166534; }
+  button.erfolgaktion:hover:not(:disabled) { background:#bbf7d0; }
+  button.gefahraktion { background:#fee2e2; color:#991b1b; }
+  button.gefahraktion:hover:not(:disabled) { background:#fecaca; }
 </style>
