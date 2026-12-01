@@ -483,7 +483,7 @@
       <div class="formular-aktionen">
         <button
           type="submit"
-          class="primaer"
+          class="primaer cm-aktion-primaer"
           disabled={speichern}
         >
           {speichern ? 'Wird gespeichert …' : anlageart === 'manuell' ? 'Benutzer erstellen' : 'Einladung senden'}
@@ -504,7 +504,7 @@
 
       <button
         type="button"
-        class="sekundaer"
+        class="sekundaer cm-aktion-neutral"
         onclick={ladeBenutzer}
         disabled={benutzerLaden}
       >
@@ -595,8 +595,8 @@
             </label>
           </div>
           <div class="formular-aktionen">
-            <button type="submit" class="primaer" disabled={bearbeitungSpeichern}>{bearbeitungSpeichern ? 'Wird gespeichert …' : 'Änderungen speichern'}</button>
-            <button type="button" class="sekundaer" style="margin-left:8px" disabled={bearbeitungSpeichern} onclick={() => bearbeitenId = null}>Abbrechen</button>
+            <button type="submit" class="primaer cm-aktion-primaer" disabled={bearbeitungSpeichern}>{bearbeitungSpeichern ? 'Wird gespeichert …' : 'Änderungen speichern'}</button>
+            <button type="button" class="sekundaer cm-aktion-primaer" style="margin-left:8px" disabled={bearbeitungSpeichern} onclick={() => bearbeitenId = null}>Abbrechen</button>
           </div>
         </form>
       {/if}
@@ -622,7 +622,7 @@
 
       <button
         type="button"
-        class="sekundaer"
+        class="sekundaer cm-aktion-neutral"
         onclick={ladeEinladungen}
         disabled={einladungenLaden}
       >
@@ -731,7 +731,7 @@
       <h2 id="dialog-titel">{bestaetigung.titel}</h2>
       <p id="dialog-text">{bestaetigung.beschreibung}</p>
       <div class="dialog-aktionen">
-        <button type="button" class="sekundaer" disabled={bestaetigungLaeuft} onclick={bestaetigungSchliessen}>Abbrechen</button>
+        <button type="button" class="sekundaer cm-aktion-neutral" disabled={bestaetigungLaeuft} onclick={bestaetigungSchliessen}>Abbrechen</button>
         <button type="button" class:bestaetigung-kritisch={bestaetigung.kritisch} class="primaer" disabled={bestaetigungLaeuft} onclick={() => void bestaetigungAusfuehren()}>
           {bestaetigungLaeuft ? 'Wird ausgeführt …' : bestaetigung.knopf}
         </button>
