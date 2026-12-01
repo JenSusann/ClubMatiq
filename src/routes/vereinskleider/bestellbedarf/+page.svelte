@@ -32,8 +32,6 @@
   }
   let meldung = $state('');
   const key = (p: Bedarf) => p.artikelId + ':' + (p.groesseId ?? '');
-  const gewaehlt = $derived(sichtbar.filter(p => (auswahl[key(p)] ?? 0) > 0));
-  const auswahlLieferant = $derived(gewaehlt[0]?.lieferantId ?? null);
   function waehlen(p: Bedarf, aktiv: boolean) {
     auswahl[key(p)] = aktiv ? p.nachbestellen : 0;
   }
@@ -66,6 +64,8 @@
     (!groesse || (p.groesseId ?? '-') === groesse) &&
     (!lieferant || (p.lieferantId ?? '-') === lieferant) &&
     (!nurFehlmengen || p.nachbestellen > 0)));
+  const gewaehlt = $derived(sichtbar.filter(p => (auswahl[key(p)] ?? 0) > 0));
+  const auswahlLieferant = $derived(gewaehlt[0]?.lieferantId ?? null);
   const summe = $derived(sichtbar.reduce((s,p) => s + p.nachbestellen, 0));
   function name(liste: Stammdatum[], id: string | null) {
     if (!id) return '–';
