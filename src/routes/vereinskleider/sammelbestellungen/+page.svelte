@@ -601,9 +601,9 @@
               </div>
               {#if offeneDetails.includes(s._id)}
                 <div class="details">
-                  <table><thead><tr><th>Artikel</th><th>Grösse</th><th class="zahl">Kundenbedarf</th><th class="zahl">Lagerreserve</th><th class="zahl">Bestellt</th><th class="zahl">Geliefert</th><th class="zahl">Offen</th>{#if wareneingangOffen === s._id && s.status === 'bestellt'}<th>Jetzt geliefert</th>{/if}</tr></thead>
+                  <div class="tabellen-scroll"><table><thead><tr><th>Artikel</th><th>Grösse</th><th class="zahl">Kundenbedarf</th><th class="zahl">Lagerreserve</th><th class="zahl">Bestellt</th><th class="zahl">Geliefert</th><th class="zahl">Offen</th>{#if wareneingangOffen === s._id && s.status === 'bestellt'}<th>Jetzt geliefert</th>{/if}</tr></thead>
                     <tbody>{#each s.positionen as p, i (`${s._id}:${i}`)}<tr><td>{p.artikelname}</td><td>{groesseName(p.groesseId)}</td><td class="zahl">{p.kundenbedarfMenge ?? "–"}</td><td class="zahl">{p.lagerreserveMenge ?? "–"}</td><td class="zahl">{p.menge}</td><td class="zahl">{p.geliefertMenge ?? 0}</td><td class="zahl">{restmenge(p)}</td>{#if wareneingangOffen === s._id && s.status === 'bestellt'}<td><label class="nur-screenreader" for={`eingang-${s._id}-${i}`}>Jetzt gelieferte Menge: {p.artikelname}, {groesseName(p.groesseId)}</label><input id={`eingang-${s._id}-${i}`} class="mengenfeld" type="number" min="0" max={restmenge(p)} step="1" value={eingangsMengen[schluessel(p)] ?? 0} disabled={restmenge(p) === 0 || bearbeitungId !== null} oninput={(e) => { eingangsMengen[schluessel(p)] = e.currentTarget.value === '' ? 0 : Number(e.currentTarget.value); }} /></td>{/if}</tr>{/each}</tbody>
-                  </table>
+                  </table></div>
                   {#if wareneingangOffen === s._id && s.status === 'bestellt'}
                     <div class="eingangsaktionen"><p class="dezent">Nur tatsächlich eingetroffene Mengen eintragen. Jede Buchung erhöht den Lagerbestand.</p><button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void eingangSpeichern(s)}>{bearbeitungId === s._id ? 'Wird gebucht ...' : 'Wareneingang ins Lager buchen'}</button></div>
                   {/if}
