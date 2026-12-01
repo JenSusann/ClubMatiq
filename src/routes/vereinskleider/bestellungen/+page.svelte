@@ -38,6 +38,33 @@
   let artikel = $state<Artikel[]>([]);
   let filter = $state(standardBestellfilter());
   let laden = $state(true);
+  let excelLaeuft = $state(false);
+  async function excelExportieren(auswahl: Bestellung[]): Promise<void> {
+    if (excelLaeuft || aktualisieren || !auswahl.length) return;
+    if (auswahl.length > 5000) { fehler = 'Bitte die Filter auf maximal 5000 Positionen eingrenzen.'; return; }
+    excelLaeuft = true;
+    fehler = '';
+    try {
+      const antwort = await fetch('/api/vereinskleider/bestellungen/excel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ positionen: auswahl.map(b => ({ vorgangId: b.vorgangId, positionsIndex: b.positionsIndex })) })
+      });
+      if (!antwort.ok) {
+        const daten = await antwort.json().catch(() => ({})) as { fehler?: string };
+        throw new Error(daten.fehler ?? 'Excel-Export fehlgeschlagen.');
+      }
+      const url = URL.createObjectURL(await antwort.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'vereinskleiderbestellungen.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Excel-Export fehlgeschlagen.';
+    } finally { excelLaeuft = false; }
+  }
   let aktualisieren = $state(false);
   let fehler = $state('');
   let bestandFehler = $state('');
@@ -488,6 +515,12 @@
     {/if}
   </section>
 
+  <section class="karte excel-bereich" aria-label="Excel-Export">
+    <div><h2>Excel-Export</h2><p>{gefiltert.length} gefilterte Positionen. Finanzbelege enthalten die vollständigen zugehörigen Verkaufsvorgänge.</p></div>
+    <button class="excel-knopf" type="button" disabled={laden || aktualisieren || excelLaeuft || !gefiltert.length || begrenzt}
+      onclick={() => void excelExportieren(gefiltert)}>{excelLaeuft ? 'Excel wird erstellt ...' : 'Gefilterte Bestellungen als Excel'}</button>
+  </section>
+
   <div class="kennzahlen" aria-label="Zusammenfassung der gefilterten Bestellungen">
     <div class="kennzahl"><span>Bestellpositionen</span><strong>{gefiltert.length}</strong></div>
     <div class="kennzahl"><span>Bestellte Stück</span><strong>{bestelltGesamt}</strong></div>
@@ -584,6 +617,7 @@
                   {:else}
                     <span class="dezent">{b.status === 'storniert' ? 'Storniert' : 'Erledigt'}</span>
                   {/if}
+                  <button class="excel-knopf einzel-excel" type="button" disabled={excelLaeuft || aktualisieren || begrenzt} onclick={() => void excelExportieren(bestellungen.filter(p => p.vorgangId === b.vorgangId))}>Bestell-Excel</button>
                 </td>
               </tr>
             {/each}
@@ -804,7 +838,12 @@
   h1 { margin: 0 0 8px; }
   header p { color: #64748b; margin: 0; }
   .karte { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; margin-bottom: 20px; }
-  .filterbereich { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+  .filterbereich { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 20px; align-items: end; }
+  .excel-bereich { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .excel-bereich h2 { font-size: 18px; margin: 0 0 6px; }
+  .excel-bereich p { color: #64748b; margin: 0; line-height: 1.5; }
+  .excel-knopf { background: #166534; color: white; border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .einzel-excel { margin-top: 8px; padding: 8px 12px; white-space: nowrap; }
   label { display: block; color: #334155; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
   input, select, textarea { box-sizing: border-box; width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: white; }
   .aktualisieren { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
