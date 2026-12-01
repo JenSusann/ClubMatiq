@@ -264,7 +264,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           (rechnung.rabattTotal ?? 0) === 0 && (rechnung.zusaetzlicherRabatt ?? 0) === 0 &&
           !(rechnung.rabatte ?? []).length;
         const kombinierteEinzelposition = !manuell && Array.isArray(verkauf.positionsRabatte) &&
-          !(verkauf.erstbezugsIds ?? []).length && (p.menge === 1 || Array.isArray(verkauf.rabattAbschnitte)) && !(verkauf.retouren ?? []).length &&
+          !(verkauf.erstbezugsIds ?? []).length && !(verkauf.retouren ?? []).length &&
           Array.isArray(zZiel?.regelDetails) && zZiel.regelRabattRappen > 0;
         if (!rabattfreiePosition && !kombinierteEinzelposition && ((verkauf.rabatte ?? []).length || (!manuell &&
             ((verkauf.zusaetzlicherRabatt ?? 0) !== 0 || verkauf.rabattTotal !== 0)))) {
@@ -314,8 +314,24 @@ export const POST: RequestHandler = async ({ request, locals }) => {
               for (const [id, wert] of Object.entries(abschnitt.korrekturen)) korrekturen.set(id, wert);
               korrigierteAbschnitte = abschnitt.abschnitte;
             } else {
-              if (p.menge !== 1 || menge !== 1) throw new Error('Rabattabschnitt fehlt');
-              for (const d of z.regelDetails) korrekturen.set(d.rabattId, d.rabattRappen);
+              if (bp.menge > 1) {
+                // Historische Verkäufe: nur eine nachweislich unbeschränkte
+                // Prozentregel mit unverändertem Regelwert rekonstruieren.
+                if (z.regelDetails.length !== 1 || belegZ.regelDetails.length !== 1) throw new Error('Rabattabschnitt fehlt');
+                const d = z.regelDetails[0];
+                const original = belegZ.regelDetails[0];
+                const regel = (rechnung.rabatte ?? []).find(r => (r as { rabattId?: string }).rabattId === d.rabattId) as { name?: string } | undefined;
+                const prozent = regel?.name?.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*%$/);
+                if (!prozent || original.rabattId !== d.rabattId) throw new Error('Rabattabschnitt fehlt');
+                const satz = Number(prozent[1].replace(',', '.'));
+                const jeStueck = rappen(bp.einzelpreis) * satz / 100;
+                if (!(satz > 0 && satz <= 100) || !Number.isSafeInteger(jeStueck) ||
+                    original.rabattRappen !== jeStueck * bp.menge ||
+                    d.rabattRappen !== jeStueck * p.menge) throw new Error('Rabattabschnitt fehlt');
+                korrekturen.set(d.rabattId, jeStueck * menge);
+              } else {
+                for (const d of z.regelDetails) korrekturen.set(d.rabattId, d.rabattRappen);
+              }
             }
             const regelAbzug = [...korrekturen.values()].reduce((s,n)=>s+n,0);
             rabattKorrektur = regelAbzug + manuellerAbzug;
