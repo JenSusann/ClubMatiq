@@ -161,8 +161,18 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       }
       if ((rechnung.rabattTotal ?? 0) !== 0 ||
           (rechnung.zusaetzlicherRabatt ?? 0) !== 0 || (rechnung.rabatte ?? []).length > 0) {
-        if (!manuellZuordenbar || (p.storniertMenge ?? 0) !== 0 ||
-            (rechnung.positionen ?? []).some((q: { storniertMenge?: number }) => (q.storniertMenge ?? 0) !== 0) ||
+        // Eine vor der Tranche erfolgte Stornierung ist bereits in deren
+        // Menge und Rabatt enthalten. Nachträgliche Stornos bleiben gesperrt.
+        const stornoVorVerrechnung = rechnung.rechnungstranche === true &&
+          trancheIds.includes(rechnung._id.toString()) &&
+          Number.isSafeInteger(p.storniertMenge ?? 0) &&
+          (p.storniertMenge ?? 0) >= 0 &&
+          (bp.storniertMenge ?? 0) === (p.storniertMenge ?? 0) &&
+          bp.menge === p.menge &&
+          verkauf.rabattUrsprungsbasis?.[index]?.ursprungsMenge === p.menge + (p.storniertMenge ?? 0);
+        if (!manuellZuordenbar || (!stornoVorVerrechnung && (
+            (p.storniertMenge ?? 0) !== 0 ||
+            (rechnung.positionen ?? []).some((q: { storniertMenge?: number }) => (q.storniertMenge ?? 0) !== 0))) ||
             (verkauf.retouren ?? []).some((r: { positionsIndex?: number; rechnungId?: string }) =>
               r.positionsIndex === index && r.rechnungId !== rechnung._id.toString())) {
           throw new Retourenfehler('Rabattierte Retoure ist nicht eindeutig zuordenbar.');
