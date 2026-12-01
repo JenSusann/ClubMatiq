@@ -159,7 +159,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           rappen(bp.einzelpreis) !== einzelpreisRappen) {
         throw new Retourenfehler('Rechnungsmenge oder Preis stimmt nicht mit der Retoure überein.');
       }
-      if (manuellZuordenbar || (rechnung.rabattTotal ?? 0) !== 0 ||
+      if ((rechnung.rabattTotal ?? 0) !== 0 ||
           (rechnung.zusaetzlicherRabatt ?? 0) !== 0 || (rechnung.rabatte ?? []).length > 0) {
         if (!manuellZuordenbar || (p.storniertMenge ?? 0) !== 0 ||
             (rechnung.positionen ?? []).some((q: { storniertMenge?: number }) => (q.storniertMenge ?? 0) !== 0) ||
@@ -269,7 +269,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         gutschriftnummer: `GS-${gutschriftId.toString().slice(-12).toUpperCase()}`,
         positionsIndex: index, artikelId: p.artikelId, groesseId: p.groesseId,
         artikelname: p.artikelname ?? '', menge, einzelpreis: p.einzelpreis,
-        ...(manuellZuordenbar ? { rabattKorrektur: (einzelpreisRappen * menge - betrag) / 100 } : {}),
+        ...(einzelpreisRappen * menge !== betrag ? { rabattBetrag: (einzelpreisRappen * menge - betrag) / 100 } : {}),
         betrag: betrag / 100, grund: `Retoure: ${grund}`,
         retourId: retourId.toString(), erstelltAm: jetzt, status: 'erstellt',
         pdfStatus: 'ausstehend', clubdeskExportStatus: 'nicht_exportiert'
