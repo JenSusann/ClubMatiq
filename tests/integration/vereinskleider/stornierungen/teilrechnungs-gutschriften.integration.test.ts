@@ -399,3 +399,39 @@ describe('Issue #159 – kombinierte Teilmengenstornierung',()=>{
     expect(m.gutschriften).toHaveLength(0);
   });
 });
+
+describe('Issue #159 – zusätzliche Grenzfälle kombinierter Rabatte',()=>{
+  const setup=()=>{
+    const p={...pos(),menge:1,einzelpreis:20,positionsbetrag:20};
+    const z={bruttoRappen:2000,regelRabattRappen:400,manuellerRabattRappen:100,
+      regelDetails:[{rabattId:'riege',rabattRappen:400}]};
+    m.verkauf={...sale(),positionen:[p],zwischentotal:20,endbetrag:15,
+      rabattTotal:5,zusaetzlicherRabatt:1,rabatte:[{rabattId:'riege',betrag:4}],positionsRabatte:[structuredClone(z)]};
+    m.belege=[{...invoice(),positionen:[{...p,positionsIndex:0}],gesamtbetrag:15,bezahltBetrag:15,
+      rabattTotal:5,zusaetzlicherRabatt:1,rabatte:[{rabattId:'riege',betrag:4}],positionsRabatte:[structuredClone(z)]}];
+  };
+  it('erlaubt eindeutige historische Einzelposition ohne Rabattabschnitte',async()=>{
+    setup();
+    const res=await send();
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung.gutschriftBetrag).toBe(15);
+  });
+  it.each(['regel-id-fehlt','regelbetrag-ungueltig','gesamt-ungueltig','zusatz-ungueltig','beleg-gesamt','beleg-menge','verkauf-brutto','regel-detail-abweichung','regel-fehlt'])('weist %s zurück',async fall=>{
+    setup();
+    const v=m.verkauf as any,r=m.belege[0] as any;
+    switch(fall){
+      case 'regel-id-fehlt':delete v.rabatte[0].rabattId;break;
+      case 'regelbetrag-ungueltig':v.rabatte[0].betrag=-1;break;
+      case 'gesamt-ungueltig':v.rabattTotal=-1;break;
+      case 'zusatz-ungueltig':v.zusaetzlicherRabatt=-1;break;
+      case 'beleg-gesamt':r.gesamtbetrag=14;break;
+      case 'beleg-menge':r.positionen[0].menge=2;break;
+      case 'verkauf-brutto':v.positionsRabatte[0].bruttoRappen=1999;break;
+      case 'regel-detail-abweichung':v.rabattAbschnitte=[{positionsIndex:0,abStueck:0,menge:1,rabattRappen:400,regelId:'fremd'}];break;
+      case 'regel-fehlt':v.rabatte=[];break;
+    }
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+    expect(m.gutschriften).toHaveLength(0);
+  });
+});
