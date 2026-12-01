@@ -380,7 +380,7 @@
         <button
           type="submit"
           disabled={wirdGespeichert || !ausgewaehlterArtikel}
-        >
+         class="cm-aktion-primaer">
           {wirdGespeichert
             ? 'Wird gespeichert ...'
             : 'Ausleihe erfassen'}
