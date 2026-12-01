@@ -106,3 +106,7 @@ body :is(.status,.badge,.kennzahl > span:first-child) { font-size: var(--schrift
 body :is(td,th) :is(a,span,strong):not(.status):not(.badge):not(.hinweis):not(.bestandswarnung) { font-size: inherit; }
 body :is(a.cm-aktion-primaer,a.cm-aktion-neutral,a.cm-aktion-gefahr,a.cm-aktion-erfolg,a.cm-aktion-excel,a.export-button,a.details-button,a.bearbeiten-button) { font-size: var(--schrift-text) !important; }
 body .kennzahl strong { font-size: 1.625rem !important; }
+
+/* Native Scrollbereiche auch bei Tabellen ohne bisherigen Wrapper. */
+body :is(.tabellen-container,.tabelle-container,.tabelle-scroll,.tabellen-scroll,.tabelle,.cm-tabellenbereich) { box-sizing:border-box; max-height: min(65dvh, 32rem); overflow:auto; scrollbar-gutter:stable; }
+body :is(button.primaer,button.aktualisieren):not([class*="cm-aktion-"]) { background:#2563eb; color:white; }
