@@ -1005,3 +1005,37 @@ Manuelle Abnahme am 30.11.2026, lokale DEV-Umgebung gemäss Rückmeldung der Tes
 | Lines | 5020 | 5075 | 98.91 % |
 
 Quality Gate bestanden (alle vier Kennzahlen mindestens 95 %). Produktionsbuild lokal erfolgreich (Netlify-Adapter, Assets, Konfiguration und Serverless Functions generiert), gemäss Konsolennachweis. PR-CI noch ausstehend.
+
+
+## Issue #159 – Rabatt bei Vereinskleiderbestellungen (01.12.2026)
+
+Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-159-01 | Gemischte Bestellung mit bekannten und offenen Preisen | Bestanden |
+| ST-159-02 | Bestellung mit bekannten Preisen | Bestanden |
+| ST-159-03 | Bestellung mit ausschliesslich offenen Preisen | Bestanden |
+| ST-159-04 | Ungültige Rabattbeträge | Bestanden |
+| ST-159-05 | Vollständiger Rabatt | Bestanden |
+| ST-159-06 | Rabattregeln und Erstbezugsansprüche | Bestanden |
+| ST-159-07 | Nachträgliche Preisfestlegung und Teilrechnungen | Bestanden |
+| ST-159-08 | Stornierungen, Retouren und Gutschriften (Nachprüfungen unten) | Bestanden |
+| ST-159-09 | Mehrfachstornierung, keine zusätzlichen Buchungen | Bestanden |
+| ST-159-10 | Kostenloser Erstbezug: Retoure, Wiedereinlagerung und Anspruchsfreigabe | Bestanden |
+
+### Nachprüfungen ST-159-08
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-159-08a | Zwei von drei rabattierten T-Shirts stornieren, Gutschrift CHF 38.13 | Bestanden |
+| ST-159-08b | Reststück stornieren, Gutschrift CHF 19.07, kumuliert CHF 57.20 | Bestanden |
+| ST-159-08c | Übergebenes rabattiertes T-Shirt retournieren, Gutschrift CHF 19.07 | Bestanden |
+| ST-159-08d | Offenen Preis festlegen, separat CHF 75 verrechnen und bezahlen; kein offener Verkauf ohne Beleg | Bestanden |
+| ST-159-08e | Separat verrechnete Jacke stornieren, Gutschrift CHF 75, ursprünglicher Beleg unverändert | Bestanden |
+| ST-159-08f | Vollständig manuell rabattierten Artikel retournieren, ohne Gutschrift | Bestanden |
+| ST-159-08g | Historische vollständig manuell rabattierte Einzelbestellung stornieren, ohne Gutschrift oder Bestandsänderung | Bestanden |
+
+**Ergebnis: 10/10 Haupttests bestanden**, einschliesslich aller sieben Nachprüfungen zu ST-159-08. ST-159-09: vier manuelle Kriterien bestätigt; Konkurrenzschutz und Transaktions-Rollback zusätzlich automatisiert geprüft. ST-159-10: acht Kriterien bestätigt, einschliesslich erneuter Nutzbarkeit des freigegebenen Erstbezugsanspruchs.
+
+CI gemäss Anwenderbestätigung nach den Regressionstests (6dbf25c) und aktualisierten Stornierungshinweisen (f584fdb) grün. Coverage-Grenzen unverändert. Exakte finale Coverage-Werte nicht übermittelt. PR #167 noch nicht gemergt; keine produktive Abnahme behauptet.
