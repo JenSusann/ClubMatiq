@@ -104,8 +104,28 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const verkauf = await verkaeufe.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Retourenfehler('Verkauf nicht gefunden.', 404);
       const rabattiert = (verkauf.rabattTotal ?? 0) !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0;
+      // Andere Positionen dürfen retourniert werden, sofern sämtliche
+      // Erstbezugsansprüche eindeutig einer anderen Position zugeordnet sind.
+      const ansprueche = verkauf.erstbezugsIds ?? [];
+      const zuordnungen = verkauf.erstbezugsPositionen;
+      const erstbezugUnbetroffen = Array.isArray(ansprueche) && (
+        ansprueche.length === 0 || (
+          Array.isArray(zuordnungen) && zuordnungen.length === ansprueche.length &&
+          new Set(ansprueche).size === ansprueche.length &&
+          ansprueche.every((id: unknown) => typeof id === 'string' &&
+            zuordnungen.filter(z => z?.anspruch === id).length === 1) &&
+          zuordnungen.every(z => z && Number.isSafeInteger(z.positionsIndex) &&
+            z.positionsIndex >= 0 && z.positionsIndex !== index &&
+            (verkauf.positionen?.[z.positionsIndex]?.menge ?? 0) > 0 &&
+            typeof z.rabattId === 'string' &&
+            typeof z.rabattBetrag === 'number' && Number.isFinite(z.rabattBetrag) &&
+            z.rabattBetrag > 0 &&
+            verkauf.positionsRabatte?.[z.positionsIndex]?.regelDetails?.some(
+              (d: { rabattId?: string; rabattRappen?: number }) =>
+                d.rabattId === z.rabattId && d.rabattRappen === rappen(z.rabattBetrag)))
+        ));
       const rabattZuordenbar = rabattiert && Array.isArray(verkauf.positionsRabatte) &&
-        !(verkauf.erstbezugsIds ?? []).length;
+        erstbezugUnbetroffen;
       let einzelpreisRappen: number;
       try {
         ({ einzelpreisRappen } = pruefeRetourenmenge({
