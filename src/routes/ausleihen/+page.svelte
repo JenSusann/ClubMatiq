@@ -213,7 +213,7 @@
 </svelte:head>
 
 <main>
-  <a class="zurueck cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
+  <a class="cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
   <div class="kopf">
     <div>
       <h1>Materialausleihe</h1>
@@ -419,7 +419,6 @@
     margin: 0;
   }
 
-  .zurueck,
   .abbrechen {
     color: #64748b;
     text-decoration: none;
