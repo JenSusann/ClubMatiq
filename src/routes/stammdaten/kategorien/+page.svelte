@@ -220,7 +220,7 @@
               </button>
 
               <button
-                class="loeschen"
+                class="loeschen cm-aktion-gefahr"
                 onclick={() => kategorieLoeschen(kategorie)}
               >
                 Löschen
@@ -319,4 +319,5 @@
       flex-basis: 100%;
     }
   }
+.liste { max-height:65dvh; overflow:auto; scrollbar-gutter:stable; padding-right:8px; }
 </style>
