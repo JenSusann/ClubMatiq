@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const A='aaaaaaaaaaaaaaaaaaaaaaaa', B='bbbbbbbbbbbbbbbbbbbbbbbb';
 const mock = vi.hoisted(() => ({ data: {} as Record<string,any>, error: '' }));
-vi.mock('../../../../src/lib/server/mongodb', () => ({ db: { collection: (name:string) => ({
+vi.mock('../../../../src/lib/server/mongodb', () => ({ client: { startSession: () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => {} }) }, db: { collection: (name:string) => ({
   find: () => { if(mock.error===name) throw Error('DB error'); const result = mock.data[name] ?? []; const chain:any = {toArray:async()=>result,project:()=>chain,sort:()=>chain}; return chain; },
+  updateOne: async () => ({ matchedCount: 1 }),
   insertOne: async () => ({insertedId:{toString:()=>B}})
 }) } }));
 vi.mock('../../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung:()=>null }));
