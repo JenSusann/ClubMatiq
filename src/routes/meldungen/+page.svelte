@@ -537,8 +537,9 @@
               </div>
 
               {#if darfBearbeiten}
-                <div class="bearbeitungsformular">
-                  <h4>Meldung bearbeiten</h4>
+                <details class="bearbeitungsformular" open={meldung.status !== 'erledigt'}>
+                  <summary>Meldung bearbeiten</summary>
+
                   <div class="feld">
                     <label for={`status-${meldung._id}`}>Status</label>
                     <select
@@ -572,12 +573,12 @@
                     <button
                       type="button"
                       disabled={wirdAktualisiert !== null}
-                      onclick={() => bearbeitungSpeichern(meldung)}
+                      class="cm-aktion-primaer" onclick={() => bearbeitungSpeichern(meldung)}
                     >
                       {wirdAktualisiert === meldung._id ? 'Wird gespeichert ...' : 'Änderungen speichern'}
                     </button>
                   </div>
-                </div>
+                </details>
               {:else if meldung.bearbeitungsnotiz}
                 <div class="bearbeitungsnotiz">
                   <strong>Bearbeitungsnotiz</strong>
@@ -972,4 +973,7 @@
       margin: 20px auto;
     }
   }
+.bearbeitungsformular summary { cursor:pointer; font-weight:600; }
+.bearbeitungsformular[open] summary { margin-bottom:16px; }
+.meldungs-liste { max-height:65dvh; overflow:auto; scrollbar-gutter:stable; padding-right:8px; }
 </style>
