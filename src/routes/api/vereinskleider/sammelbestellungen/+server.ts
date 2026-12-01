@@ -1,5 +1,6 @@
+import { ObjectId } from 'mongodb';
 import { json } from '@sveltejs/kit';
-import { db } from '../../../../lib/server/mongodb';
+import { client, db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
@@ -47,8 +48,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
 
   const vereinId = locals.benutzer!.vereinId;
+  const session = client.startSession();
   try {
-    const uebersicht = await ladeUebersicht(vereinId);
+    return await session.withTransaction(async () => {
+    // Gemeinsamer Schreibkonflikt pro Verein serialisiert parallele Entwürfe.
+    const sperre = await db.collection('vereine').updateOne(
+      { _id: new ObjectId(vereinId) }, { $inc: { bestellbedarfRevision: 1 } }, { session }
+    );
+    if (sperre.matchedCount !== 1) return json({ fehler: 'Verein nicht gefunden.' }, { status: 409 });
+    const uebersicht = await ladeUebersicht(vereinId, session);
     let lieferantId: string | null | undefined;
     let lieferantName: string | null = null;
     for (const p of positionen) {
@@ -75,10 +83,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       vereinId, lieferantId, lieferantName, status: 'entwurf', positionen,
       bemerkung: (daten.bemerkung as string | undefined)?.trim() ?? '',
       erstelltAm: jetzt, aktualisiertAm: jetzt
-    });
+    }, { session });
     return json({ erfolg: true, id: ergebnis.insertedId.toString(), status: 'entwurf', lieferantId }, { status: 201 });
+    });
   } catch (fehler) {
     console.error('Sammelbestellung erstellen:', fehler);
     return json({ fehler: 'Sammelbestellung konnte nicht erstellt werden.' }, { status: 500 });
-  }
+  } finally { await session.endSession(); }
 };
