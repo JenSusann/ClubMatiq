@@ -588,6 +588,12 @@
                   </span>
                 </td>
                 <td>
+                  <details class="bestellaktionen" onclick={(e) => {
+                    const ziel = e.target;
+                    if (ziel instanceof Element && ziel.closest('button:not(:disabled), a')) e.currentTarget.open = false;
+                  }}>
+                    <summary>Aktionen <span aria-hidden="true">▾</span></summary>
+                    <div class="aktionsmenue">
                   {#if b.offen > 0}
                     <div class="aktionsgruppe">
                       {#if (b.zahlungen?.length ?? 0) > 0}
@@ -614,10 +620,10 @@
                         Stornieren
                       </button>
                     </div>
-                  {:else}
-                    <span class="dezent">{b.status === 'storniert' ? 'Storniert' : 'Erledigt'}</span>
                   {/if}
                   <button class="excel-knopf einzel-excel" type="button" disabled={excelLaeuft || aktualisieren || begrenzt} onclick={() => void excelExportieren(bestellungen.filter(p => p.vorgangId === b.vorgangId))}>Bestell-Excel</button>
+                    </div>
+                  </details>
                 </td>
               </tr>
             {/each}
@@ -874,6 +880,19 @@
   .info h2 { font-size: 17px; margin-top: 0; }
   .info p, .info small { color: #64748b; font-size: 13px; line-height: 1.6; }
   .aktionsgruppe { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bestellaktionen { min-width: 105px; }
+  .bestellaktionen summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; cursor: pointer; font-weight: 600; background: white; }
+  .bestellaktionen summary::-webkit-details-marker { display: none; }
+  .bestellaktionen[open] summary { background: #f1f5f9; }
+  .aktionsmenue { display: grid; gap: 4px; padding: 6px 0; }
+  .aktionsmenue .aktionsgruppe { display: grid; gap: 4px; }
+  .aktionsmenue button, .aktionsmenue a { display: block; width: 100%; box-sizing: border-box; text-align: left; font: inherit; font-weight: 600; padding: 8px 10px; border: 0; border-radius: 6px; background: #f1f5f9; color: #334155; text-decoration: none; cursor: pointer; }
+  .aktionsmenue .uebergabe-knopf.preis-knopf { background: #eff6ff; color: #1d4ed8; }
+  .aktionsmenue .uebergabe-knopf.zahlung-knopf { background: #f0fdf4; color: #166534; }
+  .aktionsmenue .uebergabe-knopf.rechnung-knopf { background: #f5f3ff; color: #6d28d9; }
+  .aktionsmenue .stornierung-knopf { background: #fef2f2; color: #b91c1c; }
+  .aktionsmenue .einzel-excel { margin: 0; color: #166534; }
+  .aktionsmenue button:disabled { cursor: not-allowed; }
   .stornierung-knopf { border: 0; border-radius: 8px; padding: 9px 12px; background: #b91c1c; color: white; font: inherit; font-weight: 600; cursor: pointer; }
   .grund-label { margin-top: 14px; }
   textarea { resize: vertical; }
