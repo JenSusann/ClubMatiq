@@ -10,6 +10,35 @@
   let groesse = $state('');
   let lieferant = $state('');
   let nurFehlmengen = $state(false);
+  let auswahl = $state<Record<string, number>>({});
+  let entwurfOffen = $state(false);
+  let speichern = $state(false);
+  let meldung = $state('');
+  const key = (p: Bedarf) => p.artikelId + ':' + (p.groesseId ?? '');
+  const gewaehlt = $derived(sichtbar.filter(p => (auswahl[key(p)] ?? 0) > 0));
+  const auswahlLieferant = $derived(gewaehlt[0]?.lieferantId ?? null);
+  function waehlen(p: Bedarf, aktiv: boolean) {
+    auswahl[key(p)] = aktiv ? p.nachbestellen : 0;
+  }
+  async function entwurfErstellen() {
+    if (speichern || !gewaehlt.length || !auswahlLieferant) return;
+    if (gewaehlt.some(p => p.lieferantId !== auswahlLieferant || !Number.isSafeInteger(auswahl[key(p)]) || auswahl[key(p)] < 1 || auswahl[key(p)] > p.nachbestellen)) {
+      meldung = 'Bitte gültige Mengen und Positionen desselben Lieferanten auswählen.'; return;
+    }
+    speichern = true; meldung = '';
+    try {
+      const antwort = await fetch('/api/vereinskleider/sammelbestellungen', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nurBestellbedarf: true, positionen: gewaehlt.map(p => ({ artikelId: p.artikelId, groesseId: p.groesseId, menge: auswahl[key(p)] })) })
+      });
+      const daten = await antwort.json();
+      if (!antwort.ok) throw new Error(daten.fehler ?? 'Entwurf konnte nicht erstellt werden.');
+      auswahl = {}; entwurfOffen = false;
+      await ladenDaten();
+      meldung = 'Lieferantenbestellungsentwurf erstellt.';
+    } catch (e) { meldung = e instanceof Error ? e.message : 'Speichern fehlgeschlagen.'; }
+    finally { speichern = false; }
+  }
   let laden = $state(true);
   let fehler = $state('');
   const offene = $derived(bedarf.filter(p => p.offen > 0));
@@ -27,7 +56,7 @@
     return eintrag?.bezeichnung ?? eintrag?.name ?? id;
   }
   async function ladenDaten() {
-    laden = true; fehler = '';
+    laden = true; fehler = ''; auswahl = {}; entwurfOffen = false;
     try {
       const antworten = await Promise.all(['/api/vereinskleider/sammelbestellungen', '/api/groessen', '/api/kategorien'].map(p => fetch(p)));
       if (antworten.some(a => !a.ok)) throw new Error('Bestellbedarf oder Stammdaten konnten nicht geladen werden.');
@@ -60,11 +89,27 @@
       <label class="check"><input type="checkbox" bind:checked={nurFehlmengen} /> Nur Nachbestellbedarf</label>
     </section>
     <p class="hinweis">Der freie Bestand berücksichtigt Reservierungen und die Anprobierreserve. Entwürfe werden separat von bereits bestellten Mengen angezeigt.</p>
+    {#if meldung}<p role="status">{meldung}</p>{/if}
+    <div class="aktionen"><button disabled={!gewaehlt.length || speichern} onclick={() => entwurfOffen = !entwurfOffen}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
+    {#if entwurfOffen && gewaehlt.length}
+      <section class="entwurf" aria-label="Bestellentwurf prüfen">
+        <h2>Bestellentwurf prüfen</h2>
+        <p>Lieferant: <strong>{gewaehlt[0].lieferantName}</strong></p>
+        {#each gewaehlt as p (key(p))}
+          <label>{p.artikelname} · {name(groessen,p.groesseId)}
+            <input type="number" min="1" max={p.nachbestellen} step="1" bind:value={auswahl[key(p)]} disabled={speichern} />
+          </label>
+        {/each}
+        <p>Es wird nur ein Entwurf gespeichert, keine Bestellung versendet.</p>
+        <button disabled={speichern} onclick={entwurfErstellen}>Entwurf speichern</button>
+        <button disabled={speichern} onclick={() => entwurfOffen = false}>Abbrechen</button>
+      </section>
+    {/if}
     <div class="tabelle" tabindex="0" role="region" aria-label="Bestellbedarf">
-      <table><thead><tr><th>Artikel / Grösse</th><th>Lieferant</th><th>Offen</th><th>Bestand</th><th>Reserviert</th><th>Frei</th><th>Bestellt</th><th>Entwurf</th><th>Nachbestellen</th></tr></thead>
+      <table><thead><tr><th>Auswahl</th><th>Artikel / Grösse</th><th>Lieferant</th><th>Offen</th><th>Bestand</th><th>Reserviert</th><th>Frei</th><th>Bestellt</th><th>Entwurf</th><th>Nachbestellen</th></tr></thead>
       <tbody>{#each sichtbar as p (p.artikelId + ':' + (p.groesseId ?? ''))}
-        <tr><td><strong>{p.artikelname}</strong><small>{name(groessen,p.groesseId)} · {name(kategorien,p.kategorieId)}</small></td><td>{p.lieferantName ?? '–'}</td><td>{p.offen}</td><td>{p.bestand ?? 'Unbekannt'}</td><td>{p.reserviert}</td><td>{p.verfuegbar}</td><td>{p.ausstehend}</td><td>{p.entwurf}</td><td class:fehlend={p.nachbestellen > 0}>{p.nachbestellen}</td></tr>
-      {:else}<tr><td colspan="9">Keine passenden offenen Bestellungen.</td></tr>{/each}</tbody></table>
+        <tr><td><input type="checkbox" aria-label={'Auswählen: ' + p.artikelname + ' ' + name(groessen,p.groesseId)} checked={(auswahl[key(p)] ?? 0) > 0} disabled={speichern || p.nachbestellen <= 0 || !p.lieferantId || p.bestand === null || (!!auswahlLieferant && p.lieferantId !== auswahlLieferant)} onchange={(e) => waehlen(p,e.currentTarget.checked)} /></td><td><strong>{p.artikelname}</strong><small>{name(groessen,p.groesseId)} · {name(kategorien,p.kategorieId)}</small></td><td>{p.lieferantName ?? '–'}</td><td>{p.offen}</td><td>{p.bestand ?? 'Unbekannt'}</td><td>{p.reserviert}</td><td>{p.verfuegbar}</td><td>{p.ausstehend}</td><td>{p.entwurf}</td><td class:fehlend={p.nachbestellen > 0}>{p.nachbestellen}</td></tr>
+      {:else}<tr><td colspan="10">Keine passenden offenen Bestellungen.</td></tr>{/each}</tbody></table>
     </div>
   {/if}
 </main>
@@ -83,5 +128,6 @@
   th,td{padding:12px;text-align:right;border-bottom:1px solid #e2e8f0;white-space:nowrap}
   th{position:sticky;top:0;background:#f1f5f9} th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
   small{display:block;margin-top:4px}.fehlend,.fehler{color:#b91c1c;font-weight:700}
+  .aktionen{display:flex;align-items:center;gap:16px;margin:16px 0;flex-wrap:wrap}.entwurf{border:1px solid #cbd5e1;border-radius:12px;padding:20px;margin:16px 0;background:white}.entwurf label{margin:10px 0;max-width:400px}.entwurf button{margin-right:8px}
   .hinweis{font-size:14px}
 </style>
