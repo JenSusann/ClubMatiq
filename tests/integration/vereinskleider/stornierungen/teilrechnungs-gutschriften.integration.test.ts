@@ -103,3 +103,61 @@ describe('Issue #68 – positionsgenaue Teilrechnungs-Gutschriften', () => {
     expect(m.gutschriften).toHaveLength(0);
   });
 });
+
+
+describe('Teilrechnungen – Validierung und Zahlungsstände', () => {
+  it.each([
+    {positionen:null}, {positionen:[]},
+    ...[{verkaufsart:'direkt'},{preisOffen:true},{menge:1.5},{menge:0},
+      {einzelpreis:-1},{positionsbetrag:-1},{uebergebenMenge:.5},{uebergebenMenge:-1},
+      {uebergebenMenge:3},{reserviertMenge:.5},{reserviertMenge:-1},{reserviertMenge:3}]
+      .map(change=>({positionen:[{...pos(),...change}]})),
+    {rabatte:[{betrag:1}]},{zusaetzlicherRabatt:1},{rabattTotal:1},{rechnungId},
+    {trancheRechnungIds:[id()]},{endbetrag:49},{zwischentotal:49}
+  ])('blockiert inkonsistenten Verkauf %j', async change=>{
+    m.verkauf={...sale(),...change};
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+    expect(m.gutschriften).toHaveLength(0);
+  });
+  it.each([
+    {positionen:[]},{positionen:[{...pos(),positionsIndex:1}]},
+    {positionen:[{...pos(),positionsIndex:0},{...pos(),positionsIndex:0}]},
+    {status:'storniert'},{gesamtbetrag:-1},{bezahltBetrag:-1},{gutgeschriebenBetrag:.001},
+    {bezahltBetrag:101},{gutgeschriebenBetrag:101},{gutgeschriebenBetrag:51},
+    ...[{artikelId:id()},{groesseId:id()},{einzelpreis:51},{menge:1.5},{menge:0}]
+      .map(change=>({positionen:[{...pos(),positionsIndex:0,...change}]}))
+  ])('blockiert inkonsistenten Beleg %j', async change=>{
+    m.belege=[{...invoice(),...change}];
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+    expect(m.gutschriften).toHaveLength(0);
+  });
+  it('blockiert fehlenden Teilbeleg',async()=>{
+    m.belege=[];
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+  });
+  it('blockiert inkonsistenten Positionsbetrag',async()=>{
+    m.verkauf={...sale(),positionen:[{...pos(),positionsbetrag:99}]};
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+  });
+  it.each([[0,'offen',0],[20,'teilweise_bezahlt',0],[50,'bezahlt',0],[100,'bezahlt',50]] as const)(
+    'korrigiert Zahlungsstand %s',async(bezahltBetrag,status,rueckerstattungOffen)=>{
+      m.belege=[{...invoice(),bezahltBetrag}];
+      expect((await send()).status).toBe(200);
+      expect(m.updates[0].update).toMatchObject({$set:{status,rueckerstattungOffen,gutgeschriebenBetrag:50}});
+    });
+  it('storniert vollständig',async()=>{
+    const res=await send(2);
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({status:'storniert',gutschriftBetrag:100});
+  });
+  it('schliesst Bestellung nach Stornierung der letzten offenen Menge ab',async()=>{
+    m.verkauf={...sale(),positionen:[{...pos(),uebergebenMenge:1}]};
+    const res=await send();
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung.status).toBe('abgeschlossen');
+  });
+});
