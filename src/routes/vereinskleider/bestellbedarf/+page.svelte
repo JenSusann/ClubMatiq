@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TabellenScroll from '../../../lib/TabellenScroll.svelte';
   import { onMount } from 'svelte';
   type Bedarf = { artikelId: string; artikelname: string; groesseId: string | null; kategorieId: string | null; lieferantId: string | null; lieferantName: string | null; offen: number; bestand: number | null; reserviert: number; verfuegbar: number; ausstehend: number; entwurf: number; nachbestellen: number };
   type Stammdatum = { _id: string; name?: string; bezeichnung?: string };
@@ -135,13 +136,12 @@
         <button disabled={speichern} onclick={() => entwurfOffen = false}>Abbrechen</button>
       </section>
     {/if}
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Tastaturzugriff auf scrollbare Tabelle) -->
-    <div class="tabelle" tabindex="0" role="region" aria-label="Bestellbedarf">
+    <TabellenScroll>
       <table><thead><tr><th>Auswahl</th><th>Artikel / Grösse</th><th>Lieferant</th><th>Offen</th><th>Bestand</th><th>Reserviert</th><th>Frei</th><th>Bestellt</th><th>Entwurf</th><th>Nachbestellen</th></tr></thead>
       <tbody>{#each sichtbar as p (p.artikelId + ':' + (p.groesseId ?? ''))}
         <tr><td><label class="auswahlfeld" title={auswahlHinweis(p)}><input type="checkbox" aria-label={'Auswählen: ' + p.artikelname + ' ' + name(groessen,p.groesseId)} checked={Object.hasOwn(auswahl, key(p))} disabled={!!auswahlHinweis(p)} onchange={(e) => waehlen(p,e.currentTarget.checked)} />{#if auswahlHinweis(p)}<small>{auswahlHinweis(p)}</small>{/if}</label></td><td><strong>{p.artikelname}</strong><small>{name(groessen,p.groesseId)} · {name(kategorien,p.kategorieId)}</small></td><td>{p.lieferantName ?? '–'}</td><td>{p.offen}</td><td>{p.bestand ?? 'Unbekannt'}</td><td>{p.reserviert}</td><td>{p.verfuegbar}</td><td>{p.ausstehend}</td><td>{p.entwurf}</td><td class:fehlend={p.nachbestellen > 0}>{p.nachbestellen}</td></tr>
       {:else}<tr><td colspan="10">Keine passenden offenen Bestellungen.</td></tr>{/each}</tbody></table>
-    </div>
+    </TabellenScroll>
   {/if}
 </main>
 <style>
