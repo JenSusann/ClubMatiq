@@ -213,13 +213,13 @@
 </svelte:head>
 
 <main>
+  <a class="zurueck cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
   <div class="kopf">
     <div>
       <h1>Materialausleihe</h1>
       <p>Erfasse, wer welches Vereinsmaterial ausgeliehen hat.</p>
     </div>
 
-    <a href="/" class="zurueck">← Zur Startseite</a>
   </div>
 
   {#if !darfAusleihenVerwalten}
