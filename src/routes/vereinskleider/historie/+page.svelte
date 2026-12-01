@@ -177,12 +177,20 @@
   }
 
   async function excelExportieren() {
-    if (exportLaden || laden || gesamt === 0) return;
+    if (exportLaden || laden) return;
+    if (von && bis && von > bis) { fehler = 'Das Startdatum darf nicht nach dem Enddatum liegen.'; return; }
     exportLaden = true;
     fehler = '';
     try {
-      // Nur die zuletzt erfolgreich angewendeten Filter exportieren.
-      const url = `/api/vereinskleider/export${aktiveFilter ? `?${aktiveFilter}` : ''}`;
+      // Aktuelle Filter zuerst auf die Ansicht anwenden, damit Export und Anzeige übereinstimmen.
+      const params = parameter(1);
+      params.delete('seite');
+      if (params.toString() !== aktiveFilter) {
+        await lade(1);
+        if (aktiveFilter !== params.toString() || fehler) return;
+      }
+      if (!gesamt) { fehler = 'Keine passenden Verkäufe zum Exportieren.'; return; }
+      const url = `/api/vereinskleider/export?${params.toString()}`;
       const antwort = await fetch(url);
       if (!antwort.ok) {
         const daten: { fehler?: string } = await antwort.json().catch(() => ({}));
@@ -202,6 +210,32 @@
     } finally {
       exportLaden = false;
     }
+  }
+
+  async function einzelExcel(v: Verkauf) {
+    if (exportLaden || laden || !v.positionen?.length) return;
+    exportLaden = true;
+    fehler = '';
+    try {
+      const antwort = await fetch('/api/vereinskleider/bestellungen/excel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ positionen: v.positionen.map((_, positionsIndex) => ({ vorgangId: v._id, positionsIndex })) })
+      });
+      if (!antwort.ok) {
+        const daten: { fehler?: string } = await antwort.json().catch(() => ({}));
+        throw new Error(daten.fehler || 'Excel-Export fehlgeschlagen.');
+      }
+      const url = URL.createObjectURL(await antwort.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ClubMatiq_Verkauf_${v._id.slice(-8)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Excel-Export fehlgeschlagen.';
+    } finally { exportLaden = false; }
   }
 
   async function ladeGutschriften() {
@@ -261,8 +295,8 @@
     </div>
     <div class="kopfaktionen">
       <button class="sekundaer" onclick={aktualisieren} disabled={laden || exportLaden}>Aktualisieren</button>
-      <button class="sekundaer" onclick={excelExportieren} disabled={laden || exportLaden || gesamt === 0}>
-        {exportLaden ? 'Excel wird erstellt …' : 'Excel exportieren'}
+      <button class="sekundaer" onclick={excelExportieren} disabled={laden || exportLaden}>
+        {exportLaden ? 'Excel wird erstellt …' : 'Gefilterte Verkäufe als Excel'}
       </button>
     </div>
   </header>
@@ -348,6 +382,7 @@
                   <div class="details">
                     <div class="detailkopf">
                       <h2>Verkaufsdetails</h2>
+                      <button class="sekundaer" type="button" disabled={exportLaden || laden || !v.positionen?.length} onclick={() => void einzelExcel(v)}>Verkauf als Excel</button>
                     </div>
                     <div class="belege">
                       <h3>Rechnungen und Gutschriften</h3>

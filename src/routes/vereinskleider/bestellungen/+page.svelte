@@ -38,6 +38,33 @@
   let artikel = $state<Artikel[]>([]);
   let filter = $state(standardBestellfilter());
   let laden = $state(true);
+  let excelLaeuft = $state(false);
+  async function excelExportieren(auswahl: Bestellung[]): Promise<void> {
+    if (excelLaeuft || aktualisieren || !auswahl.length) return;
+    if (auswahl.length > 5000) { fehler = 'Bitte die Filter auf maximal 5000 Positionen eingrenzen.'; return; }
+    excelLaeuft = true;
+    fehler = '';
+    try {
+      const antwort = await fetch('/api/vereinskleider/bestellungen/excel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ positionen: auswahl.map(b => ({ vorgangId: b.vorgangId, positionsIndex: b.positionsIndex })) })
+      });
+      if (!antwort.ok) {
+        const daten = await antwort.json().catch(() => ({})) as { fehler?: string };
+        throw new Error(daten.fehler ?? 'Excel-Export fehlgeschlagen.');
+      }
+      const url = URL.createObjectURL(await antwort.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'vereinskleiderbestellungen.xlsx';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Excel-Export fehlgeschlagen.';
+    } finally { excelLaeuft = false; }
+  }
   let aktualisieren = $state(false);
   let fehler = $state('');
   let bestandFehler = $state('');
@@ -488,6 +515,12 @@
     {/if}
   </section>
 
+  <section class="karte excel-bereich" aria-label="Excel-Export">
+    <div><h2>Excel-Export</h2><p>{gefiltert.length} gefilterte Positionen. Finanzbelege enthalten die vollständigen zugehörigen Verkaufsvorgänge.</p></div>
+    <button class="excel-knopf" type="button" disabled={laden || aktualisieren || excelLaeuft || !gefiltert.length || begrenzt}
+      onclick={() => void excelExportieren(gefiltert)}>{excelLaeuft ? 'Excel wird erstellt ...' : 'Gefilterte Bestellungen als Excel'}</button>
+  </section>
+
   <div class="kennzahlen" aria-label="Zusammenfassung der gefilterten Bestellungen">
     <div class="kennzahl"><span>Bestellpositionen</span><strong>{gefiltert.length}</strong></div>
     <div class="kennzahl"><span>Bestellte Stück</span><strong>{bestelltGesamt}</strong></div>
@@ -555,6 +588,9 @@
                   </span>
                 </td>
                 <td>
+                  <details class="bestellaktionen">
+                    <summary>Aktionen <span aria-hidden="true">▾</span></summary>
+                    <div class="aktionsmenue">
                   {#if b.offen > 0}
                     <div class="aktionsgruppe">
                       {#if (b.zahlungen?.length ?? 0) > 0}
@@ -563,14 +599,14 @@
                         </button>
                       {/if}
                       {#if (b.restbetragBekannt ?? 0) > 0}
-                        <button type="button" class="uebergabe-knopf" disabled={aktualisieren || zahlungLaeuft}
+                        <button type="button" class="uebergabe-knopf zahlung-knopf" disabled={aktualisieren || zahlungLaeuft}
                           onclick={() => { zahlungAuswahl = b; zahlungBetrag = String(b.restbetragBekannt ?? ''); zahlungFehler = ''; }}>
                           Zahlung erfassen
                         </button>
-                        <a class="uebergabe-knopf" href="/vereinskleider/verrechnung" title="Offenen Betrag als Rechnung erfassen, ohne ihn als bezahlt zu markieren">Rechnung / ClubDesk</a>
+                        <a class="uebergabe-knopf rechnung-knopf" href="/vereinskleider/verrechnung" title="Offenen Betrag als Rechnung erfassen, ohne ihn als bezahlt zu markieren">Rechnung / ClubDesk</a>
                       {/if}
                       {#if b.preisOffen}
-                        <button type="button" class="uebergabe-knopf" onclick={() => preisOeffnen(b)} disabled={aktualisieren || preisSpeichernLaeuft}>Preis festlegen</button>
+                        <button type="button" class="uebergabe-knopf preis-knopf" onclick={() => preisOeffnen(b)} disabled={aktualisieren || preisSpeichernLaeuft}>Preis festlegen</button>
                       {/if}
                       <button class="uebergabe-knopf" type="button" onclick={() => uebergabeOeffnen(b)}
                         disabled={b.preisOffen || aktualisieren || uebergabeLaeuft || stornierungLaeuft || (verfuegbarFuer(b) ?? 0) < 1}>
@@ -581,9 +617,10 @@
                         Stornieren
                       </button>
                     </div>
-                  {:else}
-                    <span class="dezent">{b.status === 'storniert' ? 'Storniert' : 'Erledigt'}</span>
                   {/if}
+                  <button class="excel-knopf einzel-excel" type="button" disabled={excelLaeuft || aktualisieren || begrenzt} onclick={() => void excelExportieren(bestellungen.filter(p => p.vorgangId === b.vorgangId))}>Bestell-Excel</button>
+                    </div>
+                  </details>
                 </td>
               </tr>
             {/each}
@@ -804,7 +841,12 @@
   h1 { margin: 0 0 8px; }
   header p { color: #64748b; margin: 0; }
   .karte { background: white; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; margin-bottom: 20px; }
-  .filterbereich { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+  .filterbereich { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 20px; align-items: end; }
+  .excel-bereich { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .excel-bereich h2 { font-size: 18px; margin: 0 0 6px; }
+  .excel-bereich p { color: #64748b; margin: 0; line-height: 1.5; }
+  .excel-knopf { background: #166534; color: white; border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+  .einzel-excel { margin-top: 8px; padding: 8px 12px; white-space: nowrap; background: #f1f5f9; color: #166534; border: 1px solid #bbd5c3; }
   label { display: block; color: #334155; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
   input, select, textarea { box-sizing: border-box; width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; background: white; }
   .aktualisieren { background: #2563eb; color: white; border: 0; border-radius: 8px; padding: 11px 16px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
@@ -835,10 +877,26 @@
   .info h2 { font-size: 17px; margin-top: 0; }
   .info p, .info small { color: #64748b; font-size: 13px; line-height: 1.6; }
   .aktionsgruppe { display: flex; flex-wrap: wrap; gap: 8px; }
+  .bestellaktionen { min-width: 105px; }
+  .bestellaktionen summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; cursor: pointer; font-weight: 600; background: white; }
+  .bestellaktionen summary::-webkit-details-marker { display: none; }
+  .bestellaktionen[open] summary { background: #f1f5f9; }
+  .aktionsmenue { display: grid; gap: 4px; padding: 6px 0; }
+  .aktionsmenue .aktionsgruppe { display: grid; gap: 4px; }
+  .aktionsmenue button, .aktionsmenue a { display: block; width: 100%; box-sizing: border-box; text-align: left; font: inherit; font-weight: 600; padding: 8px 10px; border: 0; border-radius: 6px; background: #f1f5f9; color: #334155; text-decoration: none; cursor: pointer; }
+  .aktionsmenue .uebergabe-knopf.preis-knopf { background: #eff6ff; color: #1d4ed8; }
+  .aktionsmenue .uebergabe-knopf.zahlung-knopf { background: #f0fdf4; color: #166534; }
+  .aktionsmenue .uebergabe-knopf.rechnung-knopf { background: #f5f3ff; color: #6d28d9; }
+  .aktionsmenue .stornierung-knopf { background: #fef2f2; color: #b91c1c; }
+  .aktionsmenue .einzel-excel { margin: 0; color: #166534; }
+  .aktionsmenue button:disabled { cursor: not-allowed; }
   .stornierung-knopf { border: 0; border-radius: 8px; padding: 9px 12px; background: #b91c1c; color: white; font: inherit; font-weight: 600; cursor: pointer; }
   .grund-label { margin-top: 14px; }
   textarea { resize: vertical; }
   .uebergabe-knopf { border: 0; border-radius: 8px; padding: 9px 12px; background: #0f766e; color: white; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  .uebergabe-knopf.preis-knopf { background: #2563eb; }
+  .uebergabe-knopf.zahlung-knopf { background: #15803d; }
+  .uebergabe-knopf.rechnung-knopf { background: #7c3aed; text-decoration: none; }
   .uebergabe-knopf:disabled { opacity: .45; cursor: not-allowed; }
 
   .dialog-hintergrund { position: fixed; inset: 0; z-index: 100; background: #0f172a99; display: flex; justify-content: center; align-items: center; padding: 16px; }

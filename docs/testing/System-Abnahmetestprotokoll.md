@@ -1060,3 +1060,27 @@ Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
 | ST-168-11 | Berechtigungen | Bestanden |
 
 **Ergebnis: 11/11 bestanden.** Visuelle Nachprüfung nach Layout-Anpassung (cf67b97) gemäss Anwenderbestätigung bestanden. CI nach API-Korrektur gemäss Anwenderbestätigung grün; erneute CI nach Layout-Anpassung noch ausstehend. PR #171 offen. Keine produktive Abnahme.
+
+
+## Issue #169 – Vereinskleiderbestellungen Excel (01.12.2026)
+
+Manuelle Abnahme gemäss Anwenderbestätigung.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-169-01 | Einzelbestellung exportieren | Bestanden |
+| ST-169-02 | Gefilterte Bestellungen | Bestanden |
+| ST-169-03 | Keine Treffer | Bestanden |
+| ST-169-04 | Regelrabatt und manueller Rabatt | Bestanden |
+| ST-169-05 | Kostenloser Erstbezug | Bestanden |
+| ST-169-06 | Offener Preis | Bestanden |
+| ST-169-07 | Teilrechnungen und Zahlungen | Bestanden |
+| ST-169-08 | Teilstornierung | Bestanden |
+| ST-169-09 | Retoure und Gutschrift | Bestanden |
+| ST-169-10 | Berechtigungen | Bestanden |
+| ST-169-11 | Unveränderte Verkaufs- und Lagerdaten | Bestanden |
+| ST-169-12 | Responsive Darstellung | Bestanden |
+| ST-169-13 | Programmhilfe | Bestanden |
+| ST-169-14 | Einzel- und gefilterter Gesamtexport der Verkaufshistorie | Bestanden |
+
+**Ergebnis: 13/13 bisherige Prüffälle bestanden.** Visuelle Nachprüfung der kompakten Bestellaktionen (dbbe1f4) bestätigt. ST-169-14 nach Korrekturen 958014a und 83961ea: alle neun Nachprüfungen bestanden (sechs Tabellenblätter, Mitglied, Verkaufsart, Zahlungsstand, Riege, Zeitraum, kombinierte Filter, Export ohne vorherige Filteranwendung, Einzelexport). Gesamtergebnis 14/14 Haupttests bestanden. CI #1175 (5cbfe6d) erfolgreich, einschliesslich Svelte-Check, Unit-/Integrationstests, Coverage und Build. Abschliessende Dokumentations-CI ausstehend. Keine produktive Abnahme.
