@@ -435,3 +435,55 @@ describe('Issue #159 – zusätzliche Grenzfälle kombinierter Rabatte',()=>{
     expect(m.gutschriften).toHaveLength(0);
   });
 });
+
+describe('Issue #159 – Regression Rechnung 2026-00017 ohne Rabattabschnitte',()=>{
+  const setup=()=>{
+    const p={...pos(),menge:3,einzelpreis:28,positionsbetrag:84};
+    const z={bruttoRappen:8400,regelRabattRappen:1680,manuellerRabattRappen:1000,
+      regelDetails:[{rabattId:'riege',rabattRappen:1680}]};
+    const regeln=[{rabattId:'riege',name:'Riegenrabatt 20 %',betrag:16.8}];
+    m.verkauf={...sale(),positionen:[p],zwischentotal:84,endbetrag:57.2,
+      rabattTotal:26.8,zusaetzlicherRabatt:10,rabatte:structuredClone(regeln),positionsRabatte:[structuredClone(z)]};
+    m.belege=[{...invoice(),rechnungsnummer:'2026-00017',positionen:[{...p,positionsIndex:0}],
+      gesamtbetrag:57.2,bezahltBetrag:57.2,status:'bezahlt',rabattTotal:26.8,zusaetzlicherRabatt:10,
+      rabatte:structuredClone(regeln),positionsRabatte:[structuredClone(z)]}];
+  };
+  it.each([[1,19.07],[2,38.13],[3,57.2]])('storniert %s Stücke mit historischem Prozent-Rabatt',async(menge,netto)=>{
+    setup();
+    const res=await send(menge);
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({gutschriftBetrag:netto,rueckerstattungOffen:netto});
+  });
+  it('storniert die Restmenge nach zwei bereits stornierten Stücken',async()=>{
+    setup();
+    const v=m.verkauf as any,r=m.belege[0] as any;
+    v.positionen[0]={...v.positionen[0],menge:1,positionsbetrag:28,storniertMenge:2,reserviertMenge:0};
+    v.positionsRabatte[0]={bruttoRappen:2800,regelRabattRappen:560,manuellerRabattRappen:333,
+      regelDetails:[{rabattId:'riege',rabattRappen:560}]};
+    v.stornierungen=[{positionsIndex:0,menge:2,rechnungId}];
+    v.zwischentotal=28;v.endbetrag=19.07;v.rabattTotal=8.93;v.zusaetzlicherRabatt=3.33;v.rabatte[0].betrag=5.6;
+    r.gutgeschriebenBetrag=38.13;
+    m.bisherigeGutschriften=[{betrag:38.13,rueckerstattetBetrag:0}];
+    const res=await send();
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung.gutschriftBetrag).toBe(19.07);
+  });
+  it.each(['name-fehlt','name-ohne-prozent','falscher-prozentwert','null-prozent','zu-hoher-prozentwert','nicht-ganze-rappen','regel-id','mehrere-details','abweichender-rest'])('blockiert nicht eindeutige historische Rabattbasis %s',async fall=>{
+    setup();
+    const v=m.verkauf as any,r=m.belege[0] as any;
+    switch(fall){
+      case 'name-fehlt':delete r.rabatte[0].name;break;
+      case 'name-ohne-prozent':r.rabatte[0].name='Riegenrabatt';break;
+      case 'falscher-prozentwert':r.rabatte[0].name='Riegenrabatt 10 %';break;
+      case 'null-prozent':r.rabatte[0].name='Riegenrabatt 0 %';break;
+      case 'zu-hoher-prozentwert':r.rabatte[0].name='Riegenrabatt 120 %';break;
+      case 'nicht-ganze-rappen':r.rabatte[0].name='Riegenrabatt 20.01 %';break;
+      case 'regel-id':r.rabatte[0].rabattId='fremd';break;
+      case 'mehrere-details':for(const x of [v,r]){x.positionsRabatte[0].regelDetails=[{rabattId:'riege',rabattRappen:840},{rabattId:'zweite',rabattRappen:840}];x.rabatte=[{rabattId:'riege',betrag:8.4},{rabattId:'zweite',betrag:8.4}];}break;
+      case 'abweichender-rest':v.positionen[0]={...v.positionen[0],menge:2,positionsbetrag:56,storniertMenge:1};v.stornierungen=[{positionsIndex:0,menge:1,rechnungId}];v.positionsRabatte[0]={bruttoRappen:5600,regelRabattRappen:1119,manuellerRabattRappen:667,regelDetails:[{rabattId:'riege',rabattRappen:1119}]};break;
+    }
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+    expect(m.gutschriften).toHaveLength(0);
+  });
+});
