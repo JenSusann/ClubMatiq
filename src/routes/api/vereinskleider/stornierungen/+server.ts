@@ -287,8 +287,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
               k = berechneRabattretoure(rechnung, rechnung.positionen.indexOf(bp), bereitsStorniert, menge);
             } catch { throw new Stornierungsfehler('Ungültige Rabattbasis der Teilrechnung.',409); }
             if (z.manuellerRabattRappen !== k.restRabattRappen + k.rabattKorrekturRappen ||
-                rappen(verkauf.rabattTotal) < k.rabattKorrekturRappen || k.nettoKorrekturRappen <= 0) {
-              throw new Stornierungsfehler('Rabattkorrektur ist nicht eindeutig oder ohne Zahlbetrag.',409);
+                rappen(verkauf.rabattTotal) < k.rabattKorrekturRappen) {
+              throw new Stornierungsfehler('Rabattkorrektur ist nicht eindeutig.',409);
             }
             differenz = k.nettoKorrekturRappen;
             rabattKorrektur = k.rabattKorrekturRappen;
@@ -332,6 +332,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const jetzt = new Date();
         const rueckerstattungOffen = finanz.rueckerstattungOffenRappen / 100;
         const status = finanz.status;
+        if (differenz > 0) {
         const belegUpdate = await rechnungen.updateOne({
           _id: rechnung._id, vereinId, status: rechnung.status,
           bezahltBetrag: rechnung.bezahltBetrag,
@@ -342,6 +343,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           rueckerstattungOffen, status, aktualisiertAm: jetzt
         } }, { session });
         if (belegUpdate.modifiedCount !== 1) throw new Stornierungsfehler('Teilrechnung wurde geändert.', 409);
+        }
         const freigegeben = Math.min(menge, reserviert);
         const positionen = verkauf.positionen.map((alt, i) => i === index ? {
           ...alt, menge: alt.menge - menge,
@@ -365,13 +367,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           status: neuerStatus, aktualisiertAm: jetzt,
           stornierungen: [...(verkauf.stornierungen ?? []), {
             positionsIndex: index, menge, grund, storniertAm: jetzt,
+            rechnungId: rechnung._id.toString(), rabattKorrektur: rabattKorrektur / 100,
             storniertVon: locals.benutzer!.id,
             storniertVonName: [locals.benutzer!.vorname, locals.benutzer!.nachname]
               .filter(Boolean).join(' ').trim() || undefined
           }]
         } }, { session });
         if (update.modifiedCount !== 1) throw new Stornierungsfehler('Verkauf wurde geändert.', 409);
-        const gutschrift = new ObjectId();
+        const gutschrift = differenz > 0 ? new ObjectId() : null;
+        if (gutschrift) {
         await db.collection('vereinskleider_gutschriften').insertOne({
           _id: gutschrift, vereinId, verkaufId: verkaufId.toString(),
           rechnungId: rechnung._id.toString(), rechnungsnummer: rechnung.rechnungsnummer,
@@ -381,9 +385,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           betrag: differenz / 100, ...(rabattKorrektur ? {rabattBetrag:rabattKorrektur/100}:{}), grund, erstelltAm: jetzt, status: 'erstellt',
           pdfStatus: 'ausstehend', clubdeskExportStatus: 'nicht_exportiert'
         }, { session });
+        }
         return {
           verkaufId: eingabe.verkaufId, positionsIndex: index, storniert: menge,
-          freigegebeneReserve: freigegeben, gutschriftId: gutschrift.toString(),
+          freigegebeneReserve: freigegeben, gutschriftId: gutschrift?.toString() ?? null,
           gutschriftBetrag: differenz / 100, rueckerstattungOffen, status: neuerStatus
         };
       }
