@@ -310,7 +310,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
               const abschnitt = korrigiereRabattAbschnitte(verkauf.rabattAbschnitte, index, p.menge, menge);
               const voll = korrigiereRabattAbschnitte(verkauf.rabattAbschnitte, index, p.menge, p.menge);
               if (voll.rabattKorrektur !== z.regelRabattRappen ||
-                  z.regelDetails.some(d => (voll.korrekturen[d.rabattId] ?? 0) !== d.rabattRappen)) throw new Error('Rabattabschnitt');
+                  z.regelDetails.some((d: { rabattId: string; rabattRappen: number }) => (voll.korrekturen[d.rabattId] ?? 0) !== d.rabattRappen)) throw new Error('Rabattabschnitt');
               for (const [id, wert] of Object.entries(abschnitt.korrekturen)) korrekturen.set(id, wert);
               korrigierteAbschnitte = abschnitt.abschnitte;
             } else {
@@ -321,7 +321,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             rabattKorrektur = regelAbzug + manuellerAbzug;
             differenz = brutto - rabattKorrektur;
             if (differenz < 0 || z.regelRabattRappen + z.manuellerRabattRappen - rabattKorrektur > rappen(p.positionsbetrag) - brutto) throw new Error('Nettobetrag');
-            const restDetails = z.regelDetails.map(d => ({...d, rabattRappen: d.rabattRappen - (korrekturen.get(d.rabattId) ?? 0)})).filter(d => d.rabattRappen !== 0);
+            const restDetails = (z.regelDetails as { rabattId: string; rabattRappen: number }[]).map(d => ({...d, rabattRappen: d.rabattRappen - (korrekturen.get(d.rabattId) ?? 0)})).filter(d => d.rabattRappen !== 0);
             if (restDetails.some(d=>d.rabattRappen<0)) throw new Error('Regelrest');
             if (!gueltigeRappen(verkauf.rabattTotal) || !gueltigeRappen(verkauf.zusaetzlicherRabatt) ||
                 rappen(verkauf.rabattTotal) < rabattKorrektur ||
