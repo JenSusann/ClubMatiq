@@ -50,3 +50,28 @@ describe('Issue #159 – Rückerstattung nach Teilrechnung', () => {
     expect(berechneRabattretoure(b, 0, 0, 3).nettoKorrekturRappen).toBe(0);
   });
 });
+
+describe('Issue #159 – kombinierte Regel- und manuelle Rabatte', () => {
+  const kombiniert = () => ({
+    positionen: [{ menge: 3, einzelpreis: 20, positionsbetrag: 60 }],
+    positionsRabatte: [{ bruttoRappen: 6000, regelRabattRappen: 600,
+      manuellerRabattRappen: 901, regelDetails: [{ rabattId: 'regel-1', rabattRappen: 600 }] }],
+    rabatte: [{ rabattId: 'regel-1', betrag: 6 }],
+    rabattTotal: 15.01, zusaetzlicherRabatt: 9.01, gesamtbetrag: 44.99
+  });
+  it('erstattet kombiniert rabattierte Positionen rappengenau', () => {
+    const b = kombiniert();
+    expect([0, 1, 2].map(i => berechneRabattretoure(b, 0, i, 1).nettoKorrekturRappen))
+      .toEqual([1500, 1499, 1500]);
+  });
+  it('verweigert eine abweichende Regelgesamtsumme', () => {
+    const b = kombiniert();
+    b.rabatte[0].betrag = 5;
+    expect(() => berechneRabattretoure(b, 0, 0, 1)).toThrow();
+  });
+  it('verweigert eine fremde Rabattregel', () => {
+    const b = kombiniert();
+    b.positionsRabatte[0].regelDetails[0].rabattId = 'fremd';
+    expect(() => berechneRabattretoure(b, 0, 0, 1)).toThrow();
+  });
+});
