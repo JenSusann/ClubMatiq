@@ -356,6 +356,7 @@
 </svelte:head>
 
 <main>
+  <a class="zurueck cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
   <div class="kopf">
     <div>
       <h1>🔧 Schadensmeldungen</h1>
@@ -365,9 +366,6 @@
       </p>
     </div>
 
-    <a href="/" class="zurueck">
-      ← Zur Startseite
-    </a>
   </div>
 
   
