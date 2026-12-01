@@ -38,7 +38,7 @@ describe('Vereinskleider Excel MongoDB', () => {
       const antwort = await anfrage(id.toString());
       expect(antwort.status).toBe(200);
       const w = new ExcelJS.Workbook();
-      await w.xlsx.load(Buffer.from(await antwort.arrayBuffer()));
+      await w.xlsx.load(await antwort.arrayBuffer());
       expect(w.getWorksheet('Bestellpositionen')!.getCell('G2').value).toBe('Unbekannte Grösse');
       expect(w.getWorksheet('Bestellpositionen')!.getCell('Q2').value).toBe(50);
       expect(w.getWorksheet('Rechnungen')!.rowCount).toBe(2);
