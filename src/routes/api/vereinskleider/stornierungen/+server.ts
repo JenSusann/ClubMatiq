@@ -263,7 +263,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           (verkauf.erstbezugsIds ?? []).length === 0 &&
           (rechnung.rabattTotal ?? 0) === 0 && (rechnung.zusaetzlicherRabatt ?? 0) === 0 &&
           !(rechnung.rabatte ?? []).length;
-        if (!rabattfreiePosition && ((verkauf.rabatte ?? []).length || (!manuell &&
+        const kombinierteEinzelposition = !manuell && Array.isArray(verkauf.positionsRabatte) &&
+          !(verkauf.erstbezugsIds ?? []).length && p.menge === 1 && menge === 1 &&
+          !(p.storniertMenge ?? 0) && !(verkauf.retouren ?? []).length &&
+          Array.isArray(zZiel?.regelDetails) && zZiel.regelRabattRappen > 0;
+        if (!rabattfreiePosition && !kombinierteEinzelposition && ((verkauf.rabatte ?? []).length || (!manuell &&
             ((verkauf.zusaetzlicherRabatt ?? 0) !== 0 || verkauf.rabattTotal !== 0)))) {
           throw new Stornierungsfehler('Rabatte oder weitere Belege verhindern die sichere Korrektur.', 409);
         }
@@ -281,7 +285,51 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         let differenz = brutto;
         let rabattKorrektur = 0;
         let positionsRabatte = verkauf.positionsRabatte;
-        if (manuell) {
+        let korrigierteRegeln = verkauf.rabatte;
+        let korrigierteAbschnitte = verkauf.rabattAbschnitte;
+        let manuellerAbzug = 0;
+        if (kombinierteEinzelposition) {
+          const z = zZiel;
+          const belegZ = rechnung.positionsRabatte?.[rechnung.positionen.indexOf(bp)];
+          if (!belegZ || bp.menge !== 1 || bereitsStorniert !== 0 ||
+              z.bruttoRappen !== brutto || belegZ.bruttoRappen !== brutto ||
+              z.regelRabattRappen !== belegZ.regelRabattRappen ||
+              z.manuellerRabattRappen !== belegZ.manuellerRabattRappen ||
+              !Array.isArray(belegZ.regelDetails) ||
+              JSON.stringify(z.regelDetails) !== JSON.stringify(belegZ.regelDetails)) {
+            throw new Stornierungsfehler('Rabattbasis der Teilrechnung ist inkonsistent.', 409);
+          }
+          try {
+            const k = berechneRabattretoure(rechnung, rechnung.positionen.indexOf(bp), 0, 1);
+            differenz = k.nettoKorrekturRappen;
+            rabattKorrektur = k.rabattKorrekturRappen;
+            manuellerAbzug = z.manuellerRabattRappen;
+            const korrekturen = new Map<string, number>();
+            for (const d of z.regelDetails) {
+              korrekturen.set(d.rabattId, (korrekturen.get(d.rabattId) ?? 0) + d.rabattRappen);
+            }
+            if (!gueltigeRappen(verkauf.rabattTotal) || !gueltigeRappen(verkauf.zusaetzlicherRabatt) ||
+                rappen(verkauf.rabattTotal) < rabattKorrektur ||
+                rappen(verkauf.zusaetzlicherRabatt) < manuellerAbzug) throw new Error('Rabattbetrag');
+            korrigierteRegeln = (verkauf.rabatte ?? []).map(regel => {
+              const id = (regel as { rabattId?: string }).rabattId ?? '';
+              const abzug = korrekturen.get(id) ?? 0;
+              if (!gueltigeRappen(regel.betrag) || rappen(regel.betrag) < abzug) throw new Error('Regelbetrag');
+              korrekturen.delete(id);
+              return { ...regel, betrag: (rappen(regel.betrag) - abzug) / 100 };
+            }).filter(regel => regel.betrag > 0);
+            if (korrekturen.size) throw new Error('Regelzuordnung');
+            if (Array.isArray(verkauf.rabattAbschnitte)) {
+              const abschnitt = korrigiereRabattAbschnitte(verkauf.rabattAbschnitte, index, 1, 1);
+              if (abschnitt.rabattKorrektur !== z.regelRabattRappen) throw new Error('Rabattabschnitt');
+              korrigierteAbschnitte = abschnitt.abschnitte;
+            }
+            positionsRabatte = positionsRabatte.map((alt: typeof z, i: number) => i === index ?
+              { ...alt, bruttoRappen: 0, regelRabattRappen: 0, manuellerRabattRappen: 0, regelDetails: [] } : alt);
+          } catch {
+            throw new Stornierungsfehler('Kombinierte Rabattkorrektur ist nicht eindeutig.', 409);
+          }
+        } else if (manuell) {
           const z = positionsRabatte[index];
           if (!z || z.regelRabattRappen !== 0 || (verkauf.retouren ?? []).length ||
               bp.menge !== p.menge + bereitsStorniert ||
@@ -371,6 +419,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           _id: verkaufId, vereinId, aktualisiertAm: verkauf.aktualisiertAm
         }, { $set: {
           positionen, zwischentotal: (rappen(verkauf.zwischentotal) - brutto) / 100,
+          ...(kombinierteEinzelposition ? { positionsRabatte, rabatte: korrigierteRegeln,
+            ...(korrigierteAbschnitte ? { rabattAbschnitte: korrigierteAbschnitte } : {}),
+            rabattTotal: (rappen(verkauf.rabattTotal)-rabattKorrektur)/100,
+            zusaetzlicherRabatt: (rappen(verkauf.zusaetzlicherRabatt ?? 0)-manuellerAbzug)/100 } : {}),
           ...(manuell ? {positionsRabatte, rabattTotal: (rappen(verkauf.rabattTotal)-rabattKorrektur)/100,
             zusaetzlicherRabatt: (rappen(verkauf.rabattTotal)-rabattKorrektur)/100} : {}),
           endbetrag: (rappen(verkauf.endbetrag) - differenz) / 100,
