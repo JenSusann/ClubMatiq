@@ -439,6 +439,7 @@ describe('Teilrechnungsstornierung – Status und historische Belege',()=>{
  });
  it('berücksichtigt bereits gutgeschriebene und stornierte Mengen',async()=>{
   setup({positionen:[{...p,menge:1,positionsbetrag:25,storniertMenge:1}],endbetrag:25,zwischentotal:25,stornierungen:[{positionsIndex:0,menge:1}]},{gutgeschriebenBetrag:25,bezahltBetrag:50});
+  mocks.find.mockReturnValueOnce({toArray:async()=>[{betrag:25,rueckerstattetBetrag:0}]});
   const res=await route0.POST(event('POST',input) as never);
   expect(res.status).toBe(200);
   expect(mocks.updateOne).toHaveBeenNthCalledWith(1,expect.objectContaining({gutgeschriebenBetrag:25}),expect.objectContaining({$set:expect.objectContaining({status:'storniert',gutgeschriebenBetrag:50,rueckerstattungOffen:50})}),expect.anything());
