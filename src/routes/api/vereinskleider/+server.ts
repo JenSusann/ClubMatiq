@@ -519,7 +519,21 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             einzelpreisRappen: aufgeteiltePositionen[i].einzelpreis === null ? null : geld(aufgeteiltePositionen[i].einzelpreis!)
           }))
         } : {}),
-        ...(finaleRabattAbschnitte.length ? { rabattAbschnitte: finaleRabattAbschnitte } : {}),
+        ...(finaleRabattAbschnitte.length || (hatOffenePreise && regelDetailsJePosition.some(d => d.length)) ? {
+          rabattAbschnitte: finaleRabattAbschnitte.length ? finaleRabattAbschnitte : aufgeteiltePositionen.flatMap((p, i) => {
+            const details = finaleRegelDetails[i];
+            // Nur eine eindeutige Regel pro Position als Abschnitt speichern.
+            if (details.length !== 1) return [];
+            const d = details[0];
+            const warenkorbIndex = geprueft.findIndex(g => g.artikelId === p.artikelId && g.groesseId === p.groesseId);
+            if (warenkorbIndex < 0 || geprueft.filter(g => g.artikelId === p.artikelId && g.groesseId === p.groesseId).length !== 1) return [];
+            const original = regelDetailsJePosition[warenkorbIndex].find(r => r.rabattId === d.rabattId);
+            if (!original) return [];
+            const direkt = direkteMengen.get(`${p.artikelId}:${p.groesseId ?? ''}`) ?? 0;
+            const menge = p.verkaufsart === 'direkt' ? Math.min(p.menge, original.berechtigteMenge) : Math.min(p.menge, Math.max(0, original.berechtigteMenge - direkt));
+            return menge > 0 ? [{ positionsIndex: i, abStueck: 0, menge, rabattRappen: d.rabattRappen, regelId: d.rabattId }] : [];
+          })
+        } : {}),
         ...(erstbezugsIds.length ? { erstbezugsIds, erstbezugsPositionen } : {}),
         zusaetzlicherRabatt: eingabe.zusaetzlicherRabatt,
         zwischentotal: zwischentotalRappen / 100,
