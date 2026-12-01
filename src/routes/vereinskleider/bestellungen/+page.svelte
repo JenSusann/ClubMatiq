@@ -588,10 +588,7 @@
                   </span>
                 </td>
                 <td>
-                  <details class="bestellaktionen" onclick={(e) => {
-                    const ziel = e.target;
-                    if (ziel instanceof Element && ziel.closest('button:not(:disabled), a')) e.currentTarget.open = false;
-                  }}>
+                  <details class="bestellaktionen">
                     <summary>Aktionen <span aria-hidden="true">▾</span></summary>
                     <div class="aktionsmenue">
                   {#if b.offen > 0}
