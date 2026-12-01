@@ -8,11 +8,13 @@ const m = vi.hoisted(() => ({
   fail: ''
 }));
 vi.mock('../../../../src/lib/server/mongodb', () => ({
+  client: { startSession: () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => {} }) },
   db: { collection: (name: string) => ({
     find: () => ({
       project: () => ({ toArray: async () => { if (m.fail === name) throw Error('DB'); return m.rows[name] ?? []; } }),
       sort: () => ({ toArray: async () => { if (m.fail === name) throw Error('DB'); return m.rows[name] ?? []; } })
     }),
+    updateOne: async () => ({ matchedCount: 1 }),
     insertOne: (...args: unknown[]) => m.insert(...args)
   }) }
 }));
@@ -27,7 +29,7 @@ const G = 'cccccccccccccccccccccccc';
 const L = 'dddddddddddddddddddddddd';
 const L2 = 'eeeeeeeeeeeeeeeeeeeeeeee';
 const oid = (s: string) => new ObjectId(s);
-const user = { vereinId: 'verein-p14' };
+const user = { vereinId: 'ffffffffffffffffffffffff' };
 const event = () => ({ locals: { benutzer: user } }) as any;
 const post = (positionen: unknown[], bemerkung?: unknown) => POST({ ...event(), request: new Request('http://localhost/api/vereinskleider/sammelbestellungen', {
   method: 'POST', headers: { 'content-type': 'application/json' },
