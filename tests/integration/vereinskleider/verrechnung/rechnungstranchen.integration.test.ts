@@ -226,3 +226,28 @@ describe('Issue #159 – Teilrechnung nach unverrechnetem Teilstorno', () => {
     expect(rechnungen).toHaveLength(2);
   });
 });
+
+describe('Issue #159 – Transaktionsgrenzen bei Teilrechnungen', () => {
+  it('meldet einen Schreibfehler bei der Rechnung und beendet die Session', async () => {
+    m.insertOne.mockRejectedValueOnce(new Error('Simulierter Schreibfehler'));
+    const res = await POST(event() as never);
+    expect(res.status).toBe(500);
+    expect(rechnungen).toHaveLength(0);
+    expect(m.endSession).toHaveBeenCalledTimes(1);
+  });
+  it('verhindert die Rechnungserstellung bei einem konkurrierenden rabattierten Verkauf', async () => {
+    Object.assign(bestellung, {
+      rabattTotal: 10, zusaetzlicherRabatt: 10, endbetrag: 45, bezahltBetrag: 45,
+      zahlungen: [{ betrag: 45, zahlungsart: 'twint', datum: new Date() }],
+      positionsRabatte: [
+        { bruttoRappen: 2500, manuellerRabattRappen: 1000, regelRabattRappen: 0 },
+        { bruttoRappen: 3000, manuellerRabattRappen: 0, regelRabattRappen: 0 },
+        { bruttoRappen: null, manuellerRabattRappen: 0, regelRabattRappen: 0 }
+      ]
+    });
+    m.updateOne.mockResolvedValueOnce({ modifiedCount: 0 });
+    expect((await POST(event() as never)).status).toBe(409);
+    expect(m.insertOne).not.toHaveBeenCalled();
+    expect(m.endSession).toHaveBeenCalledTimes(1);
+  });
+});
