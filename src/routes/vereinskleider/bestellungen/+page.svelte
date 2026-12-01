@@ -698,7 +698,7 @@
         <label for="stornierung-grund" class="grund-label">Stornierungsgrund (Pflichtfeld)</label>
         <textarea id="stornierung-grund" rows="3" maxlength="1000" bind:value={stornierungGrund}
           disabled={stornierungLaeuft} placeholder="z. B. falsche Grösse bestellt"></textarea>
-        <p class="dezent">Nur noch nicht übergebene Mengen können storniert werden. Reservierungen werden freigegeben. Verkäufe mit Rechnung, Quittung, Zahlung oder Rabatt werden bis zur Umsetzung der Belegkorrektur von der API abgelehnt.</p>
+        <p class="dezent">Nur noch nicht übergebene Mengen können storniert werden. Reservierungen werden freigegeben. Bei bereits verrechneten Positionen wird der anteilige Nettobetrag korrigiert. Falls erforderlich, wird eine Gutschrift erstellt. Rückerstattungen erfolgen separat. Nicht eindeutig zuordenbare Korrekturen werden abgelehnt.</p>
         {#if stornierungFehler}<p class="warnung" role="alert">{stornierungFehler}</p>{/if}
         <div class="dialog-aktionen">
           <button type="button" class="abbrechen" onclick={stornierungSchliessen} disabled={stornierungLaeuft}>Abbrechen</button>
