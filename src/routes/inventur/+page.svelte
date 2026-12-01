@@ -281,7 +281,7 @@
                 <td>{inventur.anzahlPositionen}</td>
 
                 <td>
-                  <span class="status">
+                  <span class="status" class:abgeschlossen={inventur.status === 'abgeschlossen'} class:storniert={inventur.status === 'storniert'}>
                     {inventur.status === 'offen'
                       ? 'Offen'
                       : inventur.status === 'abgeschlossen'
@@ -291,7 +291,7 @@
                 </td>
                 <td>
                   <a
-                    class="inventur-link"
+                    class="inventur-link cm-aktion-primaer"
                     href={`/inventur/${inventur._id}`}
                   >
                     {inventur.status === 'offen'
@@ -481,4 +481,6 @@
       padding: 18px;
     }
   }
+.status.abgeschlossen { background:#dcfce7; color:#166534; }
+.status.storniert { background:#fee2e2; color:#991b1b; }
 </style>
