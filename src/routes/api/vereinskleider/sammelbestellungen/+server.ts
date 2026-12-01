@@ -196,6 +196,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe))
     return json({ fehler: 'Ungültige Eingabe.' }, { status: 400 });
   const daten = eingabe as Record<string, unknown>;
+  if (daten.nurBestellbedarf !== undefined && typeof daten.nurBestellbedarf !== 'boolean')
+    return json({ fehler: 'Ungültige Bestellart.' }, { status: 400 });
   if (!Array.isArray(daten.positionen) || daten.positionen.length < 1 || daten.positionen.length > 100)
     return json({ fehler: 'Bitte mindestens eine und höchstens 100 Positionen angeben.' }, { status: 400 });
   if (daten.bemerkung !== undefined && (typeof daten.bemerkung !== 'string' || daten.bemerkung.length > 2000))
@@ -226,6 +228,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const b = uebersicht.bedarf.find((b) => b.artikelId === p.artikelId && b.groesseId === p.groesseId);
       if (!b || b.bestand === null)
         return json({ fehler: 'Artikel oder Grösse ist nicht mehr bestellbar. Bitte aktualisieren.' }, { status: 409 });
+      if (daten.nurBestellbedarf === true && p.menge > b.nachbestellen)
+        return json({ fehler: `Der Bestellbedarf für ${b.artikelname} hat sich geändert. Bitte aktualisieren.` }, { status: 409 });
       if (!b.lieferantId)
         return json({ fehler: `Für "${b.artikelname}" ist kein gültiger Standardlieferant hinterlegt. Bitte zuerst im Inventar zuordnen.` }, { status: 409 });
       if (lieferantId !== undefined && lieferantId !== b.lieferantId)
