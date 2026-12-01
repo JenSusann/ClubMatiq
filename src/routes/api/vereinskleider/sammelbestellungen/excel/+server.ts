@@ -5,7 +5,7 @@ import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { erstelleBestellExcel, type ExcelBestellung } from '../../../../../lib/server/lieferantenbestellungen-excel';
 
 function gueltigeId(wert: unknown): wert is string {
-  return typeof wert === 'string' && /^[a-f\\d]{24}$/i.test(wert);
+  return typeof wert === 'string' && /^[a-f0-9]{24}$/i.test(wert);
 }
 
 export const POST: RequestHandler = async ({ request, locals }) => {
@@ -20,7 +20,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ fehler: 'Bestellungen dürfen nicht doppelt ausgewählt werden.' }, { status: 400 });
   const vereinId = locals.benutzer!.vereinId;
   try {
-    const bestellungen = await db.collection<ExcelBestellung>('vereinskleider_sammelbestellungen')
+    const bestellungen = await db.collection<Omit<ExcelBestellung, '_id'> & { vereinId: string }>('vereinskleider_sammelbestellungen')
       .find({ vereinId, _id: { $in: eindeutig.map(id => new ObjectId(id)) } }).sort({ erstelltAm: -1 }).toArray();
     if (bestellungen.length !== eindeutig.length)
       return json({ fehler: 'Mindestens eine Bestellung wurde nicht gefunden.' }, { status: 404 });
