@@ -126,6 +126,7 @@
         <button disabled={speichern} onclick={() => entwurfOffen = false}>Abbrechen</button>
       </section>
     {/if}
+    <!-- svelte-ignore a11y_no_noninteractive_tabindex (Tastaturzugriff auf scrollbare Tabelle) -->
     <div class="tabelle" tabindex="0" role="region" aria-label="Bestellbedarf">
       <table><thead><tr><th>Auswahl</th><th>Artikel / Grösse</th><th>Lieferant</th><th>Offen</th><th>Bestand</th><th>Reserviert</th><th>Frei</th><th>Bestellt</th><th>Entwurf</th><th>Nachbestellen</th></tr></thead>
       <tbody>{#each sichtbar as p (p.artikelId + ':' + (p.groesseId ?? ''))}
