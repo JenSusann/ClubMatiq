@@ -1081,6 +1081,6 @@ Manuelle Abnahme gemäss Anwenderbestätigung.
 | ST-169-11 | Unveränderte Verkaufs- und Lagerdaten | Bestanden |
 | ST-169-12 | Responsive Darstellung | Bestanden |
 | ST-169-13 | Programmhilfe | Bestanden |
-| ST-169-14 | Einzel-Excel Direktverkauf und gemischter Verkauf in Verkaufshistorie | Offen |
+| ST-169-14 | Einzel- und gefilterter Gesamtexport der Verkaufshistorie | Bestanden |
 
-**Ergebnis: 13/13 bisherige Prüffälle bestanden.** Visuelle Nachprüfung der kompakten Bestellaktionen (dbbe1f4) bestätigt. Zusätzlicher Test ST-169-14 und CI noch offen. Keine produktive Abnahme.
+**Ergebnis: 13/13 bisherige Prüffälle bestanden.** Visuelle Nachprüfung der kompakten Bestellaktionen (dbbe1f4) bestätigt. ST-169-14 nach Korrekturen 958014a und 83961ea: alle neun Nachprüfungen bestanden (sechs Tabellenblätter, Mitglied, Verkaufsart, Zahlungsstand, Riege, Zeitraum, kombinierte Filter, Export ohne vorherige Filteranwendung, Einzelexport). Gesamtergebnis 14/14 Haupttests bestanden. CI noch offen. Keine produktive Abnahme.
