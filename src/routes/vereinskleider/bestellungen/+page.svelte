@@ -664,7 +664,7 @@
         {#if zahlungFehler}<p class="warnung" role="alert">{zahlungFehler}</p>{/if}
         <div class="aktionsgruppe">
           <button type="button" onclick={() => { zahlungAuswahl = null; }} disabled={zahlungLaeuft}>Abbrechen</button>
-          <button type="button" onclick={zahlungSpeichern} disabled={zahlungLaeuft}>
+          <button class="cm-dialog-primaer" type="button" onclick={zahlungSpeichern} disabled={zahlungLaeuft}>
             {zahlungLaeuft ? 'Wird gespeichert ...' : 'Zahlung speichern'}
           </button>
         </div>
@@ -692,7 +692,7 @@
         {#if preisFehler}<p class="warnung" role="alert">{preisFehler}</p>{/if}
         <div class="aktionsgruppe">
           <button type="button" onclick={() => { preisAuswahl = null; }} disabled={preisSpeichernLaeuft}>Abbrechen</button>
-          <button type="button" onclick={preisSpeichern} disabled={preisSpeichernLaeuft}>
+          <button class="cm-dialog-primaer" type="button" onclick={preisSpeichern} disabled={preisSpeichernLaeuft}>
             {preisSpeichernLaeuft ? 'Wird gespeichert ...' : 'Preis und Zahlung speichern'}
           </button>
         </div>
