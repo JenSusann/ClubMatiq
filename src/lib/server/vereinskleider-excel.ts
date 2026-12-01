@@ -20,17 +20,29 @@ export type ExportVerkauf = {
   positionen: ExportPosition[];
   positionsRabatte?: { bruttoRappen: number | null; regelRabattRappen: number; manuellerRabattRappen: number }[];
   erstbezugsPositionen?: { positionsIndex: number; anspruch: string }[];
+  stornierungen?: { positionsIndex: number; menge: number; grund?: string; storniertAm?: Date | string; rabattKorrektur?: number; rechnungId?: string }[];
+  retouren?: { positionsIndex: number; menge: number; grund?: string; datum?: Date | string; betrag?: number; wiederverkaufbar?: boolean; rechnungId?: string }[];
   rabattTotal?: number;
   endbetrag?: number;
   bezahltBetrag?: number;
   zahlungsstatus?: string;
+};
+export type ExportRechnung = {
+  _id: { toString(): string }; verkaufId: string; rechnungsnummer?: string;
+  erstelltAm?: Date | string; gesamtbetrag?: number; bezahltBetrag?: number;
+  status?: string; rechnungstranche?: boolean; rueckerstattungOffen?: number;
+};
+export type ExportGutschrift = {
+  _id: { toString(): string }; verkaufId: string; rechnungId?: string;
+  gutschriftnummer?: string; erstelltAm?: Date | string; positionsIndex?: number;
+  menge?: number; betrag?: number; rueckerstattetBetrag?: number; status?: string; grund?: string;
 };
 export type ExportAuswahl = { vorgangId: string; positionsIndex: number };
 
 const geld = (n: unknown): number | null => typeof n === 'number' && Number.isFinite(n) ? n : null;
 const datum = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' });
 
-export async function erstelleVereinskleiderExcel(verkaeufe: ExportVerkauf[], auswahl: ExportAuswahl[], groessen: ReadonlyMap<string, string>) {
+export async function erstelleVereinskleiderExcel(verkaeufe: ExportVerkauf[], auswahl: ExportAuswahl[], groessen: ReadonlyMap<string, string>, rechnungen: ExportRechnung[] = [], gutschriften: ExportGutschrift[] = []) {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'ClubMatiq';
   function tabelle(name: string, headers: string[], geldspalten: number[]) {
@@ -44,6 +56,15 @@ export async function erstelleVereinskleiderExcel(verkaeufe: ExportVerkauf[], au
   }
   const positionen = tabelle('Bestellpositionen', ['Vorgang-ID', 'Position', 'Datum', 'Mitglied', 'Riegen', 'Artikel', 'Grösse', 'Verkaufsart', 'Aktive Menge', 'Storniert', 'Übergeben', 'Reserviert', 'Offen', 'Einzelpreis', 'Brutto', 'Positionsrabatt', 'Netto vor Retouren', 'Erstbezugszuordnung', 'Preisstatus'], [14,15,16,17]);
   const vorgaenge = tabelle('Verkaufsvorgänge', ['Vorgang-ID', 'Datum', 'Mitglied', 'Riegen', 'Ausgewählte Positionen', 'Alle Positionen', 'Rabatt gesamt', 'Bekannter Endbetrag', 'Bezahlt', 'Zahlungsstatus', 'Umfang'], [7,8,9]);
+  const rechnungSheet = tabelle('Rechnungen', ['Vorgang-ID','Rechnung-ID','Rechnungsnummer','Datum','Teilrechnung','Gesamtbetrag','Bezahlt','Rückerstattung offen','Status'], [6,7,8]);
+  const stornoSheet = tabelle('Stornierungen', ['Vorgang-ID','Position','Datum','Menge','Grund','Rabattkorrektur','Rechnung-ID'], [6]);
+  const retourenSheet = tabelle('Retouren', ['Vorgang-ID','Position','Datum','Menge','Grund','Wiederverkaufbar','Betrag','Rechnung-ID'], [7]);
+  const gutschriftSheet = tabelle('Gutschriften', ['Vorgang-ID','Gutschrift-ID','Gutschriftnummer','Rechnung-ID','Position','Datum','Menge','Betrag','Rückerstattet','Status','Grund'], [8,9]);
+  const tagOderLeer = (wert?: Date | string) => {
+    if (!wert) return null;
+    const d = new Date(wert);
+    return Number.isNaN(d.getTime()) ? null : datum.format(d);
+  };
   const ids = new Map<string, Set<number>>();
   for (const a of auswahl) {
     if (!ids.has(a.vorgangId)) ids.set(a.vorgangId, new Set());
@@ -73,9 +94,30 @@ export async function erstelleVereinskleiderExcel(verkaeufe: ExportVerkauf[], au
         (v.erstbezugsPositionen ?? []).filter(a=>a.positionsIndex===i).map(a=>a.anspruch).join(', '),
         preis === null ? 'Offen' : rabatt === null ? 'Rabatt nicht zugeordnet' : 'Bekannt']);
     }
+    for (const a of v.stornierungen ?? []) {
+      if (indices.has(a.positionsIndex)) stornoSheet.addRow([id,a.positionsIndex+1,tagOderLeer(a.storniertAm),a.menge,a.grund ?? '',geld(a.rabattKorrektur),a.rechnungId ?? '']);
+    }
+    for (const a of v.retouren ?? []) {
+      if (indices.has(a.positionsIndex)) retourenSheet.addRow([id,a.positionsIndex+1,tagOderLeer(a.datum),a.menge,a.grund ?? '',a.wiederverkaufbar === undefined ? null : a.wiederverkaufbar ? 'Ja' : 'Nein',geld(a.betrag),a.rechnungId ?? '']);
+    }
     vorgaenge.addRow([id,tag,v.kaeufer ?? '',(v.riegen ?? []).join(', '),indices.size,v.positionen.length,
       geld(v.rabattTotal),geld(v.endbetrag),geld(v.bezahltBetrag),v.zahlungsstatus ?? 'Unbekannt',
       'Gesamter Verkauf, unabhängig vom Positionsfilter']);
+  }
+  const enthalten = new Set(verkaeufe.filter(v => ids.has(v._id.toString())).map(v => v._id.toString()));
+  const gesehen = new Set<string>();
+  for (const r of rechnungen) {
+    const id = r._id.toString();
+    if (!enthalten.has(r.verkaufId) || gesehen.has(id)) continue;
+    gesehen.add(id);
+    rechnungSheet.addRow([r.verkaufId,id,r.rechnungsnummer ?? '',tagOderLeer(r.erstelltAm),r.rechnungstranche === true ? 'Ja' : 'Nein',geld(r.gesamtbetrag),geld(r.bezahltBetrag),geld(r.rueckerstattungOffen),r.status ?? 'Unbekannt']);
+  }
+  gesehen.clear();
+  for (const g of gutschriften) {
+    const id = g._id.toString();
+    if (!enthalten.has(g.verkaufId) || gesehen.has(id)) continue;
+    gesehen.add(id);
+    gutschriftSheet.addRow([g.verkaufId,id,g.gutschriftnummer ?? '',g.rechnungId ?? '',g.positionsIndex === undefined ? null : g.positionsIndex+1,tagOderLeer(g.erstelltAm),geld(g.menge),geld(g.betrag),geld(g.rueckerstattetBetrag),g.status ?? 'Unbekannt',g.grund ?? '']);
   }
   return workbook.xlsx.writeBuffer();
 }
