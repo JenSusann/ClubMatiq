@@ -356,7 +356,7 @@
 </svelte:head>
 
 <main>
-  <a class="zurueck cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
+  <a class="cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
   <div class="kopf">
     <div>
       <h1>🔧 Schadensmeldungen</h1>
@@ -648,11 +648,6 @@
     line-height: 1.5;
   }
 
-  .zurueck {
-    color: #64748b;
-    text-decoration: none;
-    white-space: nowrap;
-  }
 
   .bereich {
     background: white;
