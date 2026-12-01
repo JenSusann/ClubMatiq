@@ -112,10 +112,12 @@
         body: JSON.stringify({ verkaufId: ausgewaehlt, positionsIndex,
           menge: Number(menge), grund, wiederverkaufbar, bemerkung, datum })
       });
-      const daten: { erfolg?: boolean; fehler?: string } = await antwort.json().catch(() => ({}));
+      const daten: { erfolg?: boolean; fehler?: string; gutschriftId?: string | null; betrag?: number } = await antwort.json().catch(() => ({}));
       if (!antwort.ok || !daten.erfolg) throw new Error(daten.fehler ?? 'Retoure konnte nicht gespeichert werden.');
       ausgewaehlt = '';
-      erfolg = 'Retoure gespeichert. Die Gutschrift ist erstellt; eine Auszahlung wurde nicht ausgelöst.';
+      erfolg = daten.gutschriftId === null && daten.betrag === 0
+        ? 'Kostenlose Retoure gespeichert. Es wurde keine Gutschrift erstellt.'
+        : 'Retoure gespeichert. Die Gutschrift ist erstellt; eine Auszahlung wurde nicht ausgelöst.';
       await lade(seite);
       await ladeHistorie(1);
     } catch (e) {
@@ -211,7 +213,7 @@
           </label>
         </div>
         <label>Bemerkung<input type="text" maxlength="1000" bind:value={bemerkung} /></label>
-        <p class="hinweis">Die Retoure erzeugt eine Gutschrift, aber keine automatische Rückzahlung. Nicht eindeutig abrechenbare Fälle werden gesperrt.</p>
+        <p class="hinweis">Bei kostenpflichtigen Retouren wird eine Gutschrift erstellt, aber keine automatische Rückzahlung ausgelöst. Eindeutig zuordenbare vollständig rabattierte Artikel können ohne Gutschrift zurückgegeben werden. Bei wiederverkaufbaren kostenlosen Erstbezugsartikeln wird zusätzlich der Anspruch freigegeben. Nicht eindeutig abrechenbare Fälle werden gesperrt.</p>
         <div class="aktionen">
           <button type="submit" disabled={speichern || !Number.isSafeInteger(Number(menge)) || Number(menge) < 1 || Number(menge) > maximal(ausgewaehlterVerkauf, positionsIndex)}>{speichern ? 'Speichern …' : 'Retoure bestätigen'}</button>
           <button type="button" class="sekundaer" disabled={speichern} onclick={() => ausgewaehlt = ''}>Abbrechen</button>
@@ -234,7 +236,7 @@
               <tr>
                 <td>{datumText(r.datum)}</td><td>{r.kaeufer}</td><td>{r.artikel}</td>
                 <td>{r.menge}</td><td>{grundText(r.grund)} · {r.wiederverkaufbar ? 'Wiederverkaufbar' : 'Nicht wiederverkaufbar'}</td>
-                <td>{formatGeld(r.betrag)}</td>
+                <td>{formatGeld(r.betrag)}{#if r.betrag === 0} · Ohne Gutschrift{/if}</td>
               </tr>
             {/each}
           </tbody>

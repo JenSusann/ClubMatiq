@@ -4,6 +4,8 @@ import { db, client } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeRetourenmenge } from '../../../../lib/server/vereinskleider-retouren';
+import { berechneRabattretoure } from '../../../../lib/server/vereinskleider-rabattretoure';
+import { berechneBelegkorrektur } from '../../../../lib/server/vereinskleider-belegkorrektur';
 import type { RequestHandler } from './$types';
 
 /** Retourenübersicht. Finanzielle Freigabe erfolgt erst im transaktionalen POST. */
@@ -101,13 +103,49 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const rechnungen = db.collection('vereinskleider_rechnungen');
       const verkauf = await verkaeufe.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Retourenfehler('Verkauf nicht gefunden.', 404);
+      const rabattiert = (verkauf.rabattTotal ?? 0) !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0;
+      // Andere Positionen dürfen retourniert werden, sofern sämtliche
+      // Erstbezugsansprüche eindeutig einer anderen Position zugeordnet sind.
+      const ansprueche = verkauf.erstbezugsIds ?? [];
+      const zuordnungen = verkauf.erstbezugsPositionen;
+      const erstbezugUnbetroffen = Array.isArray(ansprueche) && (
+        ansprueche.length === 0 || (
+          Array.isArray(zuordnungen) && zuordnungen.length === ansprueche.length &&
+          new Set(ansprueche).size === ansprueche.length &&
+          ansprueche.every((id: unknown) => typeof id === 'string' &&
+            zuordnungen.filter(z => z?.anspruch === id).length === 1) &&
+          zuordnungen.every(z => z && Number.isSafeInteger(z.positionsIndex) &&
+            z.positionsIndex >= 0 && z.positionsIndex !== index &&
+            (verkauf.positionen?.[z.positionsIndex]?.menge ?? 0) > 0 &&
+            typeof z.rabattId === 'string' &&
+            typeof z.rabattBetrag === 'number' && Number.isFinite(z.rabattBetrag) &&
+            z.rabattBetrag > 0 &&
+            verkauf.positionsRabatte?.[z.positionsIndex]?.regelDetails?.some(
+              (d: { rabattId?: string; rabattRappen?: number }) =>
+                d.rabattId === z.rabattId && d.rabattRappen === rappen(z.rabattBetrag)))
+        ));
+      const ziel = verkauf.positionen?.[index];
+      const anspruch = Array.isArray(zuordnungen) && zuordnungen.length === 1 ? zuordnungen[0] : null;
+      const kostenloserErstbezug = Boolean(wiederverkaufbar && menge === 1 &&
+        ziel?.menge === 1 && !(ziel.storniertMenge ?? 0) &&
+        idGueltig(verkauf.mitgliedId) && Array.isArray(ansprueche) && ansprueche.length === 1 &&
+        anspruch && anspruch.anspruch === ansprueche[0] && typeof anspruch.anspruch === 'string' &&
+        anspruch.positionsIndex === index && typeof anspruch.rabattId === 'string' &&
+        anspruch.rabattBetrag === ziel.einzelpreis &&
+        verkauf.positionsRabatte?.[index]?.regelRabattRappen === rappen(ziel.einzelpreis) &&
+        verkauf.positionsRabatte?.[index]?.manuellerRabattRappen === 0 &&
+        verkauf.positionsRabatte?.[index]?.regelDetails?.some(
+          (d: { rabattId?: string; rabattRappen?: number }) =>
+            d.rabattId === anspruch.rabattId && d.rabattRappen === rappen(ziel.einzelpreis)));
+      const rabattZuordenbar = rabattiert && Array.isArray(verkauf.positionsRabatte) &&
+        (erstbezugUnbetroffen || kostenloserErstbezug);
       let einzelpreisRappen: number;
       try {
         ({ einzelpreisRappen } = pruefeRetourenmenge({
           positionen: verkauf.positionen, uebergaben: verkauf.uebergaben,
-          retouren: verkauf.retouren, rabatte: verkauf.rabatte,
-          rabattTotal: verkauf.rabattTotal,
-          zusaetzlicherRabatt: verkauf.zusaetzlicherRabatt
+          retouren: verkauf.retouren, rabatte: rabattZuordenbar ? [] : verkauf.rabatte,
+          rabattTotal: rabattZuordenbar ? 0 : verkauf.rabattTotal,
+          zusaetzlicherRabatt: rabattZuordenbar ? 0 : verkauf.zusaetzlicherRabatt
         }, index, menge));
       } catch (e) {
         throw new Retourenfehler(e instanceof Error ? e.message : 'Retourenmenge ungültig.');
@@ -116,7 +154,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       if (!idGueltig(p.artikelId) || (p.groesseId !== null && !idGueltig(p.groesseId))) {
         throw new Retourenfehler('Artikel- oder Grössen-ID ungültig.');
       }
-      const betrag = einzelpreisRappen * menge;
+      let betrag = einzelpreisRappen * menge;
       if (betrag <= 0 || !Number.isSafeInteger(betrag)) {
         throw new Retourenfehler('Retourenbetrag muss positiv und eindeutig sein.');
       }
@@ -139,7 +177,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           trancheIds.length > 0 ? bp.positionsIndex === index :
           bp.positionsIndex === index ||
           (bp.artikelId === p.artikelId && bp.groesseId === p.groesseId))
-        .map((bp: { menge?: number; einzelpreis?: number }) => ({ beleg, bp })));
+        .map((bp: { menge?: number; einzelpreis?: number; storniertMenge?: number }) => ({ beleg, bp })));
       if (passende.length !== 1) {
         throw new Retourenfehler('Rechnungsposition ist nicht eindeutig zugeordnet.');
       }
@@ -154,6 +192,40 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           rappen(bp.einzelpreis) !== einzelpreisRappen) {
         throw new Retourenfehler('Rechnungsmenge oder Preis stimmt nicht mit der Retoure überein.');
       }
+      if ((rechnung.rabattTotal ?? 0) !== 0 ||
+          (rechnung.zusaetzlicherRabatt ?? 0) !== 0 || (rechnung.rabatte ?? []).length > 0) {
+        // Eine vor der Tranche erfolgte Stornierung ist bereits in deren
+        // Menge und Rabatt enthalten. Nachträgliche Stornos bleiben gesperrt.
+        const stornoVorVerrechnung = rechnung.rechnungstranche === true &&
+          trancheIds.includes(rechnung._id.toString()) &&
+          Number.isSafeInteger(p.storniertMenge ?? 0) &&
+          (p.storniertMenge ?? 0) >= 0 &&
+          (bp.storniertMenge ?? 0) === (p.storniertMenge ?? 0) &&
+          bp.menge === p.menge &&
+          verkauf.rabattUrsprungsbasis?.[index]?.ursprungsMenge === p.menge + (p.storniertMenge ?? 0);
+        if (!rabattZuordenbar || (!stornoVorVerrechnung && (
+            (p.storniertMenge ?? 0) !== 0 ||
+            (rechnung.positionen ?? []).some((q: { storniertMenge?: number }) => (q.storniertMenge ?? 0) !== 0))) ||
+            (verkauf.retouren ?? []).some((r: { positionsIndex?: number; rechnungId?: string }) =>
+              r.positionsIndex === index && r.rechnungId !== rechnung._id.toString())) {
+          throw new Retourenfehler('Rabattierte Retoure ist nicht eindeutig zuordenbar.');
+        }
+        try {
+          const korrektur = berechneRabattretoure({
+            positionen: rechnung.positionen,
+            positionsRabatte: rechnung.positionsRabatte,
+            rabattTotal: rechnung.rabattTotal,
+            zusaetzlicherRabatt: rechnung.zusaetzlicherRabatt,
+            rabatte: rechnung.rabatte,
+            gesamtbetrag: rechnung.gesamtbetrag
+          }, rechnung.positionen.indexOf(bp), bisherRetourniert, menge);
+          betrag = korrektur.nettoKorrekturRappen;
+        } catch (e) {
+          throw new Retourenfehler(e instanceof Error ? e.message : 'Ungültige Rabattbasis.');
+        }
+        if (betrag < 0 || (betrag === 0 && !kostenloserErstbezug && !erstbezugUnbetroffen)) throw new Retourenfehler('Kostenlose Retoure ist nicht eindeutig zuordenbar.');
+      }
+      if (kostenloserErstbezug && betrag !== 0) throw new Retourenfehler('Erstbezugsrechnung ist nicht kostenlos.');
       const gesamt = rappen(rechnung.gesamtbetrag);
       const bezahlt = rappen(rechnung.bezahltBetrag ?? 0);
       const gutgeschrieben = rappen(rechnung.gutgeschriebenBetrag ?? 0);
@@ -161,6 +233,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const bestehendeGutschriften = await gutschriften.find({
         vereinId, rechnungId: rechnung._id.toString()
       }, { session }).toArray();
+      if (bestehendeGutschriften.some(g => !Number.isSafeInteger(rappen(g.betrag)) ||
+          rappen(g.betrag) < 0 || !Number.isSafeInteger(rappen(g.rueckerstattetBetrag ?? 0)) ||
+          rappen(g.rueckerstattetBetrag ?? 0) < 0 || rappen(g.rueckerstattetBetrag ?? 0) > rappen(g.betrag))) {
+        throw new Retourenfehler('Ungültige bestehende Gutschrift.');
+      }
       const belegGutschriften = bestehendeGutschriften.reduce(
         (summe, g) => summe + rappen(g.betrag), 0);
       const bereitsAusbezahlt = bestehendeGutschriften.reduce(
@@ -176,20 +253,25 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         throw new Retourenfehler('Rechnung, Gutschriften und Rückerstattungen sind nicht konsistent.');
       }
       const jetzt = new Date();
-      const netto = gesamt - gutgeschrieben - betrag;
-      const status = netto === 0 ? 'storniert' : bezahlt >= netto
-        ? 'bezahlt' : bezahlt > 0 ? 'teilweise_bezahlt' : 'offen';
+      if (betrag > 0) {
+      let korrektur;
+      try {
+        korrektur = berechneBelegkorrektur(gesamt, bezahlt, gutgeschrieben, betrag, bereitsAusbezahlt);
+      } catch {
+        throw new Retourenfehler('Ungültige Belegkorrektur.');
+      }
       const rechnungUpdate = await rechnungen.updateOne({
         _id: rechnung._id, vereinId,
         bezahltBetrag: rechnung.bezahltBetrag,
         gutgeschriebenBetrag: rechnung.gutgeschriebenBetrag === undefined
           ? { $exists: false } : rechnung.gutgeschriebenBetrag
       }, { $set: {
-        gutgeschriebenBetrag: (gutgeschrieben + betrag) / 100,
-        rueckerstattungOffen: Math.max(0, bezahlt - netto - bereitsAusbezahlt) / 100,
-        status, aktualisiertAm: jetzt
+        gutgeschriebenBetrag: korrektur.gutgeschriebenRappen / 100,
+        rueckerstattungOffen: korrektur.rueckerstattungOffenRappen / 100,
+        status: korrektur.status, aktualisiertAm: jetzt
       } }, { session });
       if (rechnungUpdate.modifiedCount !== 1) throw new Retourenfehler('Rechnung wurde geändert.');
+      }
       if (wiederverkaufbar) {
         const artikelUpdate = await db.collection('artikel').updateOne({
           _id: new ObjectId(p.artikelId), vereinId
@@ -209,7 +291,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         grund, wiederverkaufbar,
         bemerkung, datum, erfasstAm: jetzt,
         erfasstVon: locals.benutzer!.id,
-        rechnungId: rechnung._id.toString()
+        rechnungId: rechnung._id.toString(),
+        ...(kostenloserErstbezug ? { erstbezugsFreigaben: [anspruch] } : {})
       };
       // Optimistischer Konkurrenzschutz: Der gesamte zuvor gelesene
       // Retourenstand muss unverändert sein. Ein zweiter gleichzeitiger
@@ -226,17 +309,26 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         aktualisiertAm: jetzt
       } }, { session });
       if (verkaufUpdate.modifiedCount !== 1) throw new Retourenfehler('Verkauf wurde zwischenzeitlich geändert.');
-      const gutschriftId = new ObjectId();
+      if (kostenloserErstbezug) {
+        const freigabe = await db.collection<{ vereinId: string; erstbezugsRabattIds?: string[] }>('clubdesk_mitglieder').updateOne(
+          { _id: new ObjectId(verkauf.mitgliedId), vereinId, erstbezugsRabattIds: anspruch.anspruch },
+          { $pullAll: { erstbezugsRabattIds: [anspruch.anspruch] } }, { session });
+        if (freigabe.modifiedCount !== 1) throw new Retourenfehler('Erstbezugsanspruch konnte nicht freigegeben werden.');
+      }
+      const gutschriftId = betrag === 0 ? null : new ObjectId();
+      if (gutschriftId) {
       await db.collection('vereinskleider_gutschriften').insertOne({
         _id: gutschriftId, vereinId, verkaufId: verkaufId.toString(),
         rechnungId: rechnung._id.toString(), rechnungsnummer: rechnung.rechnungsnummer,
         gutschriftnummer: `GS-${gutschriftId.toString().slice(-12).toUpperCase()}`,
         positionsIndex: index, artikelId: p.artikelId, groesseId: p.groesseId,
         artikelname: p.artikelname ?? '', menge, einzelpreis: p.einzelpreis,
+        ...(einzelpreisRappen * menge !== betrag ? { rabattBetrag: (einzelpreisRappen * menge - betrag) / 100 } : {}),
         betrag: betrag / 100, grund: `Retoure: ${grund}`,
         retourId: retourId.toString(), erstelltAm: jetzt, status: 'erstellt',
         pdfStatus: 'ausstehend', clubdeskExportStatus: 'nicht_exportiert'
       }, { session });
+      }
       if (eingabe.wiederverkaufbar) {
         await protokolliereLagerbewegung({
           vereinId, artikelId: p.artikelId, groesseId: p.groesseId,
@@ -244,7 +336,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           referenzId: retourId.toString(), referenzTyp: 'vereinskleider-retoure'
         }, session);
       }
-      return { retourId: retourId.toString(), gutschriftId: gutschriftId.toString(), betrag: betrag / 100 };
+      return { retourId: retourId.toString(), gutschriftId: gutschriftId?.toString() ?? null, betrag: betrag / 100 };
     });
     return json({ erfolg: true, ...ergebnis }, { status: 201 });
   } catch (e) {
