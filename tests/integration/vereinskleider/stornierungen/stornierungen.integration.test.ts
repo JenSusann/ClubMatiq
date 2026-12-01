@@ -328,3 +328,92 @@ describe('Issue #159 – unverrechnete rabattierte Bestellungen', () => {
     expect((await send({ ...valid(), positionsIndex })).status).toBe(409);
   });
 });
+
+
+describe('Issue #159 – verrechnete manuelle Rabatte', () => {
+  const basis = () => {
+    const z = { bruttoRappen: 6000, regelRabattRappen: 0, manuellerRabattRappen: 1500 };
+    return { v: { ...verkauf(), rechnungId: RID, endbetrag: 45, rabattTotal: 15,
+      zusaetzlicherRabatt: 15, positionsRabatte: [{...z}] },
+      r: { ...rechnung(), gesamtbetrag: 45, rabattTotal: 15, zusaetzlicherRabatt: 15,
+        positionsRabatte: [{...z}] } };
+  };
+  const setup = (b: ReturnType<typeof basis>) => mocks.findOne.mockImplementation(
+    (name: string) => name === 'vereinskleider_verkaeufe' ? b.v : b.r);
+  it.each([[0,0,'offen'],[10,0,'teilweise_bezahlt'],[30,0,'bezahlt'],[45,15,'bezahlt']])(
+    'korrigiert Rechnung bei Zahlung %s', async (paid, refund, status) => {
+      const b = basis(); b.r.bezahltBetrag = paid as number; setup(b);
+      const res = await send(valid());
+      expect(res.status).toBe(200);
+      expect((await res.json()).stornierung).toMatchObject({gutschriftBetrag:15,rueckerstattungOffen:refund});
+      expect(mocks.insertOne).toHaveBeenCalledWith('vereinskleider_gutschriften',
+        expect.objectContaining({betrag:15,rabattBetrag:5}),expect.anything());
+      expect(mocks.updateOne).toHaveBeenCalledWith('vereinskleider_rechnungen',expect.anything(),
+        {$set:expect.objectContaining({gutgeschriebenBetrag:15,status})},expect.anything());
+      expect(mocks.updateOne).toHaveBeenCalledWith('vereinskleider_verkaeufe',expect.anything(),
+        {$set:expect.objectContaining({endbetrag:30,zwischentotal:40,rabattTotal:10})},expect.anything());
+    });
+  it.each(['index','direkt','offen','referenz','menge','uebergabe-bruch','uebergabe-negativ','reserve-bruch','reserve-negativ','reserve-hoch','zu-viele','retoure',
+    'beleg-fehlt','beleg-position','artikel','groesse','art','preis','beleg-storno','beleg-total','beleg-zahlung','beleg-gutschrift','beleg-menge',
+    'zuordnung-fehlt','regel','rabatt','brutto','verkauf-total','verkauf-netto','verkauf-rabatt','verkauf-manuell',
+    'gutschrift-betrag','erstattung-negativ','erstattung-hoch','gutschrift-summe','ueberzahlung'])(
+    'blockiert inkonsistente Daten: %s', async fall => {
+      const b: any = basis(), p = b.v.positionen[0], bp = b.r.positionen[0], z = b.v.positionsRabatte[0];
+      const input = valid();
+      switch(fall) {
+        case 'index': input.positionsIndex=9; break;
+        case 'direkt': p.verkaufsart='direkt'; break;
+        case 'offen': p.preisOffen=true; break;
+        case 'referenz': b.v.rechnungId='falsch'; break;
+        case 'menge': p.menge=1.5; break;
+        case 'uebergabe-bruch': p.uebergebenMenge=.5; break;
+        case 'uebergabe-negativ': p.uebergebenMenge=-1; break;
+        case 'reserve-bruch': p.reserviertMenge=.5; break;
+        case 'reserve-negativ': p.reserviertMenge=-1; break;
+        case 'reserve-hoch': p.reserviertMenge=4; break;
+        case 'zu-viele': input.menge=4; break;
+        case 'retoure': b.v.retouren=[{menge:1}]; break;
+        case 'beleg-fehlt': b.r=null; break;
+        case 'beleg-position': b.r.positionen=[]; break;
+        case 'artikel': bp.artikelId=RID; break;
+        case 'groesse': bp.groesseId=RID; break;
+        case 'art': bp.verkaufsart='direkt'; break;
+        case 'preis': bp.einzelpreis=21; break;
+        case 'beleg-storno': bp.storniertMenge=1; break;
+        case 'beleg-total': b.r.gesamtbetrag=-1; break;
+        case 'beleg-zahlung': b.r.bezahltBetrag=-1; break;
+        case 'beleg-gutschrift': b.r.gutgeschriebenBetrag=.001; break;
+        case 'beleg-menge': bp.menge=4; break;
+        case 'zuordnung-fehlt': b.v.positionsRabatte=[]; break;
+        case 'regel': z.regelRabattRappen=1; break;
+        case 'rabatt': z.manuellerRabattRappen=1499; break;
+        case 'brutto': z.bruttoRappen=5999; break;
+        case 'verkauf-total': b.v.zwischentotal=1; break;
+        case 'verkauf-netto': b.v.endbetrag=44; break;
+        case 'verkauf-rabatt': b.v.rabattTotal=1; break;
+        case 'verkauf-manuell': b.v.zusaetzlicherRabatt=14; break;
+        case 'gutschrift-betrag': mocks.toArray.mockResolvedValue([{betrag:-1}]); break;
+        case 'erstattung-negativ': mocks.toArray.mockResolvedValue([{betrag:1,rueckerstattetBetrag:-1}]); break;
+        case 'erstattung-hoch': mocks.toArray.mockResolvedValue([{betrag:1,rueckerstattetBetrag:2}]); break;
+        case 'gutschrift-summe': mocks.toArray.mockResolvedValue([{betrag:1}]); break;
+        case 'ueberzahlung': b.r.bezahltBetrag=46; break;
+      }
+      setup(b);
+      expect((await send(input)).status).toBe(409);
+      expect(mocks.updateOne).not.toHaveBeenCalled();
+      expect(mocks.insertOne).not.toHaveBeenCalled();
+    });
+  it.each([0,1])('erkennt konkurrierende Änderung beim Schreibzugriff %s', async n => {
+    setup(basis());
+    if(n===1) mocks.updateOne.mockResolvedValueOnce({modifiedCount:1});
+    mocks.updateOne.mockResolvedValueOnce({modifiedCount:0});
+    expect((await send(valid())).status).toBe(409);
+    expect(mocks.endSession).toHaveBeenCalledOnce();
+  });
+  it('storniert die vollständige rabattierte Bestellung', async () => {
+    setup(basis());
+    const res=await send({...valid(),menge:3});
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({status:'storniert',gutschriftBetrag:45});
+  });
+});
