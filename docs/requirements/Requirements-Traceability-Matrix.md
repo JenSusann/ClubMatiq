@@ -6,98 +6,98 @@ Stand 01.12.2026. Ergänzung zur README 4.2.5 und Issue #55. Keine neuen Tests d
 
 | Story / Issue | GitHub-Status | Direkte Testfall-IDs im Protokoll | Nachweisstatus |
 |---|---|---|---|
-| [US-8](https://github.com/JenSusann/ClubMatiq/issues/8) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-9](https://github.com/JenSusann/ClubMatiq/issues/9) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-10](https://github.com/JenSusann/ClubMatiq/issues/10) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-11](https://github.com/JenSusann/ClubMatiq/issues/11) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-12](https://github.com/JenSusann/ClubMatiq/issues/12) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-13](https://github.com/JenSusann/ClubMatiq/issues/13) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-8](https://github.com/JenSusann/ClubMatiq/issues/8) | closed | – | Issue dokumentiert: Die bisherige Codeprüfung dokumentiert Dashboard, Kennzahlen, rollenabhängige Schnellzugriffe und Leer-/Fehlerzustände. \| Testnachweis \| Identifizierte Fälle \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-9](https://github.com/JenSusann/ClubMatiq/issues/9) | closed | – | Issue dokumentiert: Erfassen, Bearbeiten und erneutes Laden wurden im Projektverlauf praktisch verwendet. Die Tests prüfen Validierungen, Vereinsisolation, Grössenvarianten und Transaktionsfehler. \| Testnachweis \| Identifizierte Fälle \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-10](https://github.com/JenSusann/ClubMatiq/issues/10) | closed | – | Issue dokumentiert: Bestandsübersicht und Bestandsänderungen wurden im Projektverlauf praktisch verwendet. Die Übersichtstests prüfen Mengen, Varianten, Mindestbestände und Vereinsfilter. \| Testnachweis \| Identifizierte Fälle \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-11](https://github.com/JenSusann/ClubMatiq/issues/11) | closed | – | Issue dokumentiert: \| Testdatei / Teilbereich \| Testart \| Identifizierte Fälle \| \| --- \| --- \| ---: \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-12](https://github.com/JenSusann/ClubMatiq/issues/12) | closed | – | Issue dokumentiert: \| Testdatei / Teilbereich \| Testart \| Identifizierte Fälle \| \| --- \| --- \| ---: \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-13](https://github.com/JenSusann/ClubMatiq/issues/13) | closed | – | Issue dokumentiert: \| Testdatei / Teilbereich \| Testart \| Identifizierte Fälle \| \| --- \| --- \| ---: \| (Original prüfen; keine direkte ST-ID zugeordnet) |
 | [US-14](https://github.com/JenSusann/ClubMatiq/issues/14) | closed | ST-14-01, ST-14-02, ST-14-03, ST-14-04, ST-14-05, ST-14-06, ST-14-07, ST-14-08 | 8/8 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-15](https://github.com/JenSusann/ClubMatiq/issues/15) | closed | ST-15-01, ST-15-02, ST-15-03, ST-15-04, ST-15-05, ST-15-06, ST-15-07, ST-15-08, ST-15-09, ST-15-10, ST-15-11, ST-15-12, ST-15-13, ST-15-14, ST-15-15, ST-15-16, ST-15-17, ST-15-18, ST-15-19, ST-15-20, ST-15-21 | 0/21 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-16](https://github.com/JenSusann/ClubMatiq/issues/16) | closed | ST-16-01, ST-16-02, ST-16-03, ST-16-04, ST-16-05, ST-16-06, ST-16-07, ST-16-08, ST-16-09, ST-16-10 | 10/10 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
-| [US-18](https://github.com/JenSusann/ClubMatiq/issues/18) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-19](https://github.com/JenSusann/ClubMatiq/issues/19) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-20](https://github.com/JenSusann/ClubMatiq/issues/20) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-21](https://github.com/JenSusann/ClubMatiq/issues/21) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-18](https://github.com/JenSusann/ClubMatiq/issues/18) | closed | – | Issue dokumentiert: \| Testdatei / Teilbereich \| Testart \| Identifizierte Fälle \| \| --- \| --- \| ---: \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-19](https://github.com/JenSusann/ClubMatiq/issues/19) | closed | – | Issue dokumentiert: \| Testdatei / Teilbereich \| Testart \| Identifizierte Fälle \| \| --- \| --- \| ---: \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-20](https://github.com/JenSusann/ClubMatiq/issues/20) | closed | – | Issue dokumentiert: \| Testdatei / Teilbereich \| Testart \| Identifizierte Fälle \| \| --- \| --- \| ---: \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-21](https://github.com/JenSusann/ClubMatiq/issues/21) | closed | – | Issue dokumentiert: \| Testnachweis \| Anzahl \| \| --- \| ---: \| (Original prüfen; keine direkte ST-ID zugeordnet) |
 | [US-32](https://github.com/JenSusann/ClubMatiq/issues/32) | closed | ST-32-01, ST-32-02, ST-32-03, ST-32-04, ST-32-05, ST-32-06, ST-32-07, ST-32-08, ST-32-09, ST-32-10 | 10/10 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
-| [US-33](https://github.com/JenSusann/ClubMatiq/issues/33) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-33](https://github.com/JenSusann/ClubMatiq/issues/33) | closed | – | Issue dokumentiert: Bisherige Codeprüfung: QR-Code enthält eindeutige Artikel-ID und Ziel-URL; PNG und Druck vorgesehen. 9 Unit-Tests zur allgemeinen Rollenmatrix als indirekter Nachweis, keine spezifischen QR-Tests gezählt. (Original prüfen; keine direkte ST-ID zugeordnet) |
 | [US-34](https://github.com/JenSusann/ClubMatiq/issues/34) | closed | ST-34-01, ST-34-02, ST-34-03, ST-34-04, ST-34-05, ST-34-06, ST-34-07, ST-34-08, ST-34-09, ST-34-10, ST-34-11, ST-34-12, ST-34-13, ST-34-14, ST-34-15, ST-34-16, ST-34-17, ST-34-18, ST-34-19, ST-34-20 | 20/20 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-35](https://github.com/JenSusann/ClubMatiq/issues/35) | closed | ST-35-01, ST-35-02, ST-35-03, ST-35-04, ST-35-05, ST-35-06, ST-35-07, ST-35-08, ST-35-09, ST-35-10, ST-35-11, ST-35-12, ST-35-13, ST-35-14, ST-35-04a, ST-35-04b, ST-35-04c, ST-35-04d, ST-35-04e, ST-35-04f, ST-35-04g, ST-35-15, ST-35-16, ST-35-17, ST-35-18, ST-35-19, ST-35-20 | 25/27 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-36](https://github.com/JenSusann/ClubMatiq/issues/36) | closed | ST-36-01, ST-36-02, ST-36-03, ST-36-04, ST-36-05, ST-36-06, ST-36-07, ST-36-08 | 8/8 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-37](https://github.com/JenSusann/ClubMatiq/issues/37) | closed | ST-37-01, ST-37-02, ST-37-03, ST-37-04, ST-37-05, ST-37-06, ST-37-07, ST-37-08, ST-37-09, ST-37-10, ST-37-11 | 11/11 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-44](https://github.com/JenSusann/ClubMatiq/issues/44) | closed | ST-44-01, ST-44-02, ST-44-03, ST-44-04, ST-44-05, ST-44-06, ST-44-07, ST-44-08, ST-44-09, ST-44-10, ST-44-11, ST-44-12, ST-44-13, ST-44-14, ST-44-07a, ST-44-07b, ST-44-07c, ST-44-07d | 17/18 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
-| [US-45](https://github.com/JenSusann/ClubMatiq/issues/45) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-45](https://github.com/JenSusann/ClubMatiq/issues/45) | closed | – | Issue dokumentiert: \| Testdatei \| Fälle \| \| --- \| ---: \| (Original prüfen; keine direkte ST-ID zugeordnet) |
 | [US-46](https://github.com/JenSusann/ClubMatiq/issues/46) | closed | ST-46-01, ST-46-02, ST-46-03, ST-46-04, ST-46-05, ST-46-06, ST-46-07, ST-46-08, ST-46-09, ST-46-10, ST-46-11, ST-46-12, ST-46-13, ST-46-14, ST-46-15, ST-46-16 | 16/16 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-47](https://github.com/JenSusann/ClubMatiq/issues/47) | closed | ST-47-01, ST-47-02, ST-47-03, ST-47-04, ST-47-05, ST-47-06, ST-47-07, ST-47-08, ST-47-09, ST-47-10, ST-47-11, ST-47-12, ST-47-13, ST-47-14, ST-47-15, ST-47-16, ST-47-08a, ST-47-08b, ST-47-08c, ST-47-08d | 20/20 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-48](https://github.com/JenSusann/ClubMatiq/issues/48) | closed | ST-48-01, ST-48-02, ST-48-03, ST-48-04, ST-48-05, ST-48-06, ST-48-07, ST-48-08, ST-48-09, ST-48-10, ST-48-11, ST-48-12, ST-48-13, ST-48-14, ST-48-15, ST-48-01a, ST-48-01b, ST-48-01c, ST-48-01d, ST-48-01e | 20/20 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-49](https://github.com/JenSusann/ClubMatiq/issues/49) | closed | ST-49-26, ST-49-27, ST-49-28, ST-49-29, ST-49-30, ST-49-31, ST-49-32, ST-49-33, ST-49-34, ST-49-35, ST-49-36, ST-49-37, ST-49-38 | 13/13 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-50](https://github.com/JenSusann/ClubMatiq/issues/50) | closed | ST-50-01, ST-50-02, ST-50-03, ST-50-04, ST-50-05, ST-50-06, ST-50-07, ST-50-08, ST-50-09, ST-50-10, ST-50-11, ST-50-12, ST-50-13, ST-50-14, ST-50-15, ST-50-16, ST-50-17 | 17/17 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-51](https://github.com/JenSusann/ClubMatiq/issues/51) | closed | ST-51-01, ST-51-02, ST-51-03, ST-51-04, ST-51-05, ST-51-06, ST-51-07, ST-51-08, ST-51-09, ST-51-10, ST-51-11, ST-51-12, ST-51-13, ST-51-14, ST-51-15, ST-51-16, ST-51-17, ST-51-18, ST-51-19, ST-51-20, ST-51-21 | 21/21 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
-| [US-52](https://github.com/JenSusann/ClubMatiq/issues/52) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-56](https://github.com/JenSusann/ClubMatiq/issues/56) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-61](https://github.com/JenSusann/ClubMatiq/issues/61) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-52](https://github.com/JenSusann/ClubMatiq/issues/52) | closed | – | Issue dokumentiert: Mindestens 19 nicht parametrisierte Unit-Exporttests (8 Übersichtstests ausgeschlossen), zusätzlich parametrisierte CSV-Randfälle. 9 Integrationstests im Inventarexport und 6 CSV-bezogene Fälle in inventarbewertung.integration (15 Integrationstests). UTF-8-BOM, Semikolon, CRLF, CHF-Format, Filter, Vereinsgrenzen und Schutz vor Formelinjektion dokum (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-56](https://github.com/JenSusann/ClubMatiq/issues/56) | closed | – | Issue dokumentiert: Mindestens 5 direkt identifizierte Unit-Tests (3 Artikelvalidierungen, 2 Mindestbestands-/Variantenfälle) und 7 Integrationstests (6 parametrisierte Mindestbestandsnormalisierungen, 1 Berechnungsfall). Weitere Varianten- und Artikeltests nicht vollständig zugeordnet. Dashboard berücksichtigt aktive Varianten bei Warnschwellen. Automatisierte Nachwe (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-61](https://github.com/JenSusann/ClubMatiq/issues/61) | closed | – | Issue dokumentiert: 3 direkt zugehörige Integrationstests: Anmeldung, Verkaufsberechtigung, Vereinsisolation, einzelne Teilstornierungen und chronologische Sortierung. Automatisierte Nachweise beziehen sich auf die gemeldeten separaten Gesamtläufe (4'273 Tests); kein neuer isolierter Lauf. (Original prüfen; keine direkte ST-ID zugeordnet) |
 | [US-62](https://github.com/JenSusann/ClubMatiq/issues/62) | closed | ST-62-01, ST-62-02, ST-62-03, ST-62-04, ST-62-05, ST-62-06, ST-62-07, ST-62-08, ST-62-09, ST-62-10, ST-62-11, ST-62-12, ST-62-13, ST-62-14, ST-62-15, ST-62-16, ST-62-17, ST-62-18, ST-62-19, ST-62-20 | 20/20 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-63](https://github.com/JenSusann/ClubMatiq/issues/63) | closed | ST-63-01, ST-63-02, ST-63-03, ST-63-04, ST-63-05, ST-63-06, ST-63-07, ST-63-08, ST-63-09, ST-63-10 | 10/10 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-64](https://github.com/JenSusann/ClubMatiq/issues/64) | closed | ST-64-01, ST-64-02, ST-64-03, ST-64-04, ST-64-05, ST-64-06, ST-64-07, ST-64-08, ST-64-09, ST-64-10, ST-64-11, ST-64-12, ST-64-13, ST-64-14, ST-64-15 | 15/15 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
-| [US-66](https://github.com/JenSusann/ClubMatiq/issues/66) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-67](https://github.com/JenSusann/ClubMatiq/issues/67) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-66](https://github.com/JenSusann/ClubMatiq/issues/66) | closed | – | Issue dokumentiert: 9 Unit- und 7 MongoDB-Integrationstests. Performance-Szenario mit 2'701 Bewegungen vorhanden; frühere manuelle Excel-Sichtprüfung bestätigt. Automatisierte Nachweise beziehen sich auf die gemeldeten separaten Gesamtläufe (4'273 Tests); kein neuer isolierter Lauf. (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-67](https://github.com/JenSusann/ClubMatiq/issues/67) | closed | – | Issue dokumentiert: Implementierung gemäss bestehenden Commit-Nachweisen. Keine spezifischen Navigationstests identifiziert. Automatisierte Nachweise beziehen sich auf die gemeldeten separaten Gesamtläufe (4'273 Tests); kein neuer isolierter Lauf. (Original prüfen; keine direkte ST-ID zugeordnet) |
 | [US-68](https://github.com/JenSusann/ClubMatiq/issues/68) | closed | ST-68-01, ST-68-02, ST-68-03, ST-68-04, ST-68-05, ST-68-06, ST-68-07, ST-68-08, ST-68-09, ST-68-10, ST-68-11, ST-68-12, ST-68-13, ST-68-14, ST-68-15, ST-68-16, ST-68-17, ST-68-18, ST-68-19, ST-68-20, ST-68-21, ST-68-22, ST-68-23, ST-68-24, ST-68-25 | 25/25 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
-| [US-69](https://github.com/JenSusann/ClubMatiq/issues/69) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-69](https://github.com/JenSusann/ClubMatiq/issues/69) | closed | – | Issue dokumentiert: 9 Unit-, 13 Mock-Integration- und 7 echte MongoDB-Integrationstests (29 insgesamt). MongoDB-Suite enthält parallele Retouren, Teilretouren, Lagerzugang und Vereinsisolation. Frühere manuelle Buchungsprüfung dokumentiert. Automatisierte Nachweise beziehen sich auf die gemeldeten separaten Gesamtläufe (4'273 Tests); kein neuer isolierter Lauf. (Original prüfen; keine direkte ST-ID zugeordnet) |
 | [US-70](https://github.com/JenSusann/ClubMatiq/issues/70) | closed | ST-70-01, ST-70-02, ST-70-03, ST-70-04, ST-70-05, ST-70-06, ST-70-07, ST-70-08, ST-70-09, ST-70-10, ST-70-11, ST-70-12, ST-70-13, ST-70-14, ST-70-15, ST-70-16, ST-70-17, ST-70-18, ST-70-19, ST-70-20, ST-70-21, ST-70-22, ST-70-23, ST-70-24, ST-70-25, ST-70-19a, ST-70-19b, ST-70-19c, ST-70-19d, ST-70-19e | 30/30 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-71](https://github.com/JenSusann/ClubMatiq/issues/71) | closed | ST-71-01, ST-71-02, ST-71-03, ST-71-04, ST-71-05, ST-71-06, ST-71-07, ST-71-08, ST-71-09, ST-71-10, ST-71-11, ST-71-12, ST-71-13, ST-71-14, ST-71-15, ST-71-16, ST-71-17, ST-71-18, ST-71-19, ST-71-20 | 20/20 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
-| [US-72](https://github.com/JenSusann/ClubMatiq/issues/72) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-73](https://github.com/JenSusann/ClubMatiq/issues/73) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-74](https://github.com/JenSusann/ClubMatiq/issues/74) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-75](https://github.com/JenSusann/ClubMatiq/issues/75) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-76](https://github.com/JenSusann/ClubMatiq/issues/76) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-77](https://github.com/JenSusann/ClubMatiq/issues/77) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-78](https://github.com/JenSusann/ClubMatiq/issues/78) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-79](https://github.com/JenSusann/ClubMatiq/issues/79) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-80](https://github.com/JenSusann/ClubMatiq/issues/80) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-81](https://github.com/JenSusann/ClubMatiq/issues/81) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-82](https://github.com/JenSusann/ClubMatiq/issues/82) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-83](https://github.com/JenSusann/ClubMatiq/issues/83) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-84](https://github.com/JenSusann/ClubMatiq/issues/84) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-85](https://github.com/JenSusann/ClubMatiq/issues/85) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-86](https://github.com/JenSusann/ClubMatiq/issues/86) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-87](https://github.com/JenSusann/ClubMatiq/issues/87) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-88](https://github.com/JenSusann/ClubMatiq/issues/88) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-89](https://github.com/JenSusann/ClubMatiq/issues/89) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-90](https://github.com/JenSusann/ClubMatiq/issues/90) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-91](https://github.com/JenSusann/ClubMatiq/issues/91) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-92](https://github.com/JenSusann/ClubMatiq/issues/92) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-93](https://github.com/JenSusann/ClubMatiq/issues/93) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-94](https://github.com/JenSusann/ClubMatiq/issues/94) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-95](https://github.com/JenSusann/ClubMatiq/issues/95) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-96](https://github.com/JenSusann/ClubMatiq/issues/96) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-97](https://github.com/JenSusann/ClubMatiq/issues/97) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-98](https://github.com/JenSusann/ClubMatiq/issues/98) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-99](https://github.com/JenSusann/ClubMatiq/issues/99) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-100](https://github.com/JenSusann/ClubMatiq/issues/100) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-101](https://github.com/JenSusann/ClubMatiq/issues/101) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-102](https://github.com/JenSusann/ClubMatiq/issues/102) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-103](https://github.com/JenSusann/ClubMatiq/issues/103) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-104](https://github.com/JenSusann/ClubMatiq/issues/104) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-105](https://github.com/JenSusann/ClubMatiq/issues/105) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-106](https://github.com/JenSusann/ClubMatiq/issues/106) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-107](https://github.com/JenSusann/ClubMatiq/issues/107) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-108](https://github.com/JenSusann/ClubMatiq/issues/108) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-109](https://github.com/JenSusann/ClubMatiq/issues/109) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-110](https://github.com/JenSusann/ClubMatiq/issues/110) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-111](https://github.com/JenSusann/ClubMatiq/issues/111) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-112](https://github.com/JenSusann/ClubMatiq/issues/112) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-113](https://github.com/JenSusann/ClubMatiq/issues/113) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-114](https://github.com/JenSusann/ClubMatiq/issues/114) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-126](https://github.com/JenSusann/ClubMatiq/issues/126) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-128](https://github.com/JenSusann/ClubMatiq/issues/128) | closed | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-129](https://github.com/JenSusann/ClubMatiq/issues/129) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-139](https://github.com/JenSusann/ClubMatiq/issues/139) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-148](https://github.com/JenSusann/ClubMatiq/issues/148) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-72](https://github.com/JenSusann/ClubMatiq/issues/72) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-73](https://github.com/JenSusann/ClubMatiq/issues/73) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-74](https://github.com/JenSusann/ClubMatiq/issues/74) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-75](https://github.com/JenSusann/ClubMatiq/issues/75) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-76](https://github.com/JenSusann/ClubMatiq/issues/76) | closed | – | Issue dokumentiert: \| Testnachweis \| Ergebnis \| \| --- \| --- \| (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-77](https://github.com/JenSusann/ClubMatiq/issues/77) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-78](https://github.com/JenSusann/ClubMatiq/issues/78) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-79](https://github.com/JenSusann/ClubMatiq/issues/79) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-80](https://github.com/JenSusann/ClubMatiq/issues/80) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-81](https://github.com/JenSusann/ClubMatiq/issues/81) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-82](https://github.com/JenSusann/ClubMatiq/issues/82) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-83](https://github.com/JenSusann/ClubMatiq/issues/83) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-84](https://github.com/JenSusann/ClubMatiq/issues/84) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-85](https://github.com/JenSusann/ClubMatiq/issues/85) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-86](https://github.com/JenSusann/ClubMatiq/issues/86) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-87](https://github.com/JenSusann/ClubMatiq/issues/87) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-88](https://github.com/JenSusann/ClubMatiq/issues/88) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-89](https://github.com/JenSusann/ClubMatiq/issues/89) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-90](https://github.com/JenSusann/ClubMatiq/issues/90) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-91](https://github.com/JenSusann/ClubMatiq/issues/91) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-92](https://github.com/JenSusann/ClubMatiq/issues/92) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-93](https://github.com/JenSusann/ClubMatiq/issues/93) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-94](https://github.com/JenSusann/ClubMatiq/issues/94) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-95](https://github.com/JenSusann/ClubMatiq/issues/95) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-96](https://github.com/JenSusann/ClubMatiq/issues/96) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-97](https://github.com/JenSusann/ClubMatiq/issues/97) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-98](https://github.com/JenSusann/ClubMatiq/issues/98) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-99](https://github.com/JenSusann/ClubMatiq/issues/99) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-100](https://github.com/JenSusann/ClubMatiq/issues/100) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-101](https://github.com/JenSusann/ClubMatiq/issues/101) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-102](https://github.com/JenSusann/ClubMatiq/issues/102) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-103](https://github.com/JenSusann/ClubMatiq/issues/103) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-104](https://github.com/JenSusann/ClubMatiq/issues/104) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-105](https://github.com/JenSusann/ClubMatiq/issues/105) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-106](https://github.com/JenSusann/ClubMatiq/issues/106) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-107](https://github.com/JenSusann/ClubMatiq/issues/107) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-108](https://github.com/JenSusann/ClubMatiq/issues/108) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-109](https://github.com/JenSusann/ClubMatiq/issues/109) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-110](https://github.com/JenSusann/ClubMatiq/issues/110) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-111](https://github.com/JenSusann/ClubMatiq/issues/111) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-112](https://github.com/JenSusann/ClubMatiq/issues/112) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-113](https://github.com/JenSusann/ClubMatiq/issues/113) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-114](https://github.com/JenSusann/ClubMatiq/issues/114) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-126](https://github.com/JenSusann/ClubMatiq/issues/126) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-128](https://github.com/JenSusann/ClubMatiq/issues/128) | closed | – | Issue dokumentiert: Keine separaten Testergebnisse in der bisherigen Beschreibung dokumentiert. (Original prüfen; keine direkte ST-ID zugeordnet) |
+| [US-129](https://github.com/JenSusann/ClubMatiq/issues/129) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-139](https://github.com/JenSusann/ClubMatiq/issues/139) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-148](https://github.com/JenSusann/ClubMatiq/issues/148) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
 | [US-149](https://github.com/JenSusann/ClubMatiq/issues/149) | closed | ST-149-01, ST-149-02, ST-149-03, ST-149-04, ST-149-05, ST-149-06, ST-149-07, ST-149-08, ST-149-09, ST-149-10, ST-149-11, ST-149-12, ST-149-13, ST-149-14, ST-149-15, ST-149-16, ST-149-17, ST-149-18, ST-149-19, ST-149-20 | 20/20 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
-| [US-160](https://github.com/JenSusann/ClubMatiq/issues/160) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-161](https://github.com/JenSusann/ClubMatiq/issues/161) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-165](https://github.com/JenSusann/ClubMatiq/issues/165) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-166](https://github.com/JenSusann/ClubMatiq/issues/166) | open | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-160](https://github.com/JenSusann/ClubMatiq/issues/160) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-161](https://github.com/JenSusann/ClubMatiq/issues/161) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-165](https://github.com/JenSusann/ClubMatiq/issues/165) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
+| [US-166](https://github.com/JenSusann/ClubMatiq/issues/166) | open | – | Offenes Issue; kein Abschlussnachweis behauptet |
 | [US-168](https://github.com/JenSusann/ClubMatiq/issues/168) | closed | ST-168-01, ST-168-02, ST-168-03, ST-168-04, ST-168-05, ST-168-06, ST-168-07, ST-168-08, ST-168-09, ST-168-10, ST-168-11 | 11/11 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-169](https://github.com/JenSusann/ClubMatiq/issues/169) | closed | ST-169-01, ST-169-02, ST-169-03, ST-169-04, ST-169-05, ST-169-06, ST-169-07, ST-169-08, ST-169-09, ST-169-10, ST-169-11, ST-169-12, ST-169-13, ST-169-14 | 14/14 Zeilen mit Ergebnis Bestanden; übrige im Original prüfen |
 | [US-170](https://github.com/JenSusann/ClubMatiq/issues/170) | closed | ST-170-01–20 | 20/20 bestanden; PR #173, Merge 4c545ad; CI #1189 laut Issue erfolgreich; separater MongoDB-Parallelitätstest nicht nachgewiesen |
