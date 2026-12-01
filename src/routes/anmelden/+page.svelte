@@ -134,7 +134,7 @@
 
     <button
       type="submit"
-      class="anmelden-button"
+      class="anmelden-button cm-aktion-primaer"
       disabled={wirdAngemeldet}
     >
       {wirdAngemeldet
