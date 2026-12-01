@@ -417,3 +417,48 @@ describe('Issue #159 – verrechnete manuelle Rabatte', () => {
     expect((await res.json()).stornierung).toMatchObject({status:'storniert',gutschriftBetrag:45});
   });
 });
+
+
+describe('Issue #159 – kumulative Rechnungskorrekturen', () => {
+  const setup = (rabatt: number, vorher = 0, erstattet = 0) => {
+    const original = {bruttoRappen:6000,regelRabattRappen:0,manuellerRabattRappen:rabatt*100};
+    const restRabatt = rabatt*(3-vorher)/3;
+    const netto = 60-rabatt;
+    const gutschrift = netto*vorher/3;
+    mocks.findOne.mockImplementation((name:string)=>name==='vereinskleider_verkaeufe'?
+      {...verkauf(),rechnungId:RID,positionen:[{...position(),menge:3-vorher,
+        reserviertMenge:0,positionsbetrag:20*(3-vorher),storniertMenge:vorher}],
+        endbetrag:netto-gutschrift,zwischentotal:20*(3-vorher),rabattTotal:restRabatt,
+        zusaetzlicherRabatt:restRabatt,positionsRabatte:[{...original,bruttoRappen:2000*(3-vorher),manuellerRabattRappen:restRabatt*100}]}:
+      {...rechnung(),gesamtbetrag:netto,bezahltBetrag:netto,gutgeschriebenBetrag:gutschrift,
+        rabattTotal:rabatt,zusaetzlicherRabatt:rabatt,positionsRabatte:[original]});
+    mocks.toArray.mockResolvedValue(vorher?[{betrag:gutschrift,rueckerstattetBetrag:erstattet}]:[]);
+  };
+  it('storniert kostenloses Stück ohne finanzielle Gutschrift',async()=>{
+    setup(60);
+    const res=await send(valid());
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({gutschriftId:null,gutschriftBetrag:0});
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+    expect(mocks.updateOne).toHaveBeenCalledTimes(1);
+  });
+  it.each([0,5,15])('berücksichtigt frühere Rückerstattung CHF %s',async erstattet=>{
+    setup(15,1,erstattet);
+    const res=await send(valid());
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({gutschriftBetrag:15,rueckerstattungOffen:30-erstattet});
+    expect(mocks.updateOne).toHaveBeenCalledWith('vereinskleider_rechnungen',expect.anything(),
+      {$set:expect.objectContaining({gutgeschriebenBetrag:30})},expect.anything());
+  });
+  it('verweigert Rückerstattung oberhalb der bisherigen Gutschrift',async()=>{
+    setup(15,1,16);
+    expect((await send(valid())).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+  it('schliesst die letzte offene Bestellmenge nach vorheriger Stornierung',async()=>{
+    setup(15,1,15);
+    const res=await send({...valid(),menge:2});
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({status:'storniert',gutschriftBetrag:30,rueckerstattungOffen:30});
+  });
+});
