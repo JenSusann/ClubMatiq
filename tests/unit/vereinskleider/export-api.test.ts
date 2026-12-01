@@ -1,62 +1,44 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ExcelJS from 'exceljs';
+import { erstelleVereinskleiderExcel, type ExportVerkauf } from '../../../src/lib/server/vereinskleider-excel';
 const m = vi.hoisted(() => ({ permission: vi.fn(), fetch: vi.fn() }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
 import { GET } from '../../../src/routes/api/vereinskleider/export/+server';
-const url = 'http://localhost/api/vereinskleider/export?suche=ball&art=direkt&zahlung=bar&riege=Aktive&von=2026-01-01&bis=2026-12-31&ignorieren=ja';
-const sale = (extra = {}) => ({ _id: 'v1', erstelltAm: '2026-11-10T12:00:00Z', kaeufer: 'Max', riegen: ['Aktive'], endbetrag: 40, zwischentotal: 50, rabattTotal: 10, bezahltBetrag: 20, positionen: [{ artikelname: 'Shirt', groesseId: 'g1', menge: 2, storniertMenge: 0, einzelpreis: 20, positionsbetrag: 40 }], rechnung: { rechnungsnummer: 'R1', status: 'teilweise_bezahlt', gesamtbetrag: 40, bezahltBetrag: 20, gutgeschriebenBetrag: 5, rueckerstattungOffen: 0 }, ...extra });
-const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
-const event = () => ({ locals: { benutzer: { vereinId: 'v1' } }, url: new URL(url), fetch: m.fetch }) as never;
-async function get() { return GET(event()); }
-beforeEach(() => { vi.resetAllMocks(); m.fetch.mockImplementation(async (path: string) => path === '/api/groessen' ? response([{ _id: 'g1', bezeichnung: 'M' }]) : response({ gesamt: 1, seiten: 1, verkaeufe: [sale()] })); });
-async function workbook(r: Response) { const w = new ExcelJS.Workbook(); await w.xlsx.load(new Uint8Array(await r.arrayBuffer()) as unknown as Parameters<typeof w.xlsx.load>[0]); return w; }
-
-describe('Vereinskleider Excel-Export', () => {
-  it('verweigert fehlende Berechtigung', async () => { m.permission.mockReturnValue(new Response('Nein', { status: 403 })); expect((await get()).status).toBe(403); expect(m.fetch).not.toHaveBeenCalled(); });
-  it('erstellt zwei Excel-Blätter mit Verkäufen und Positionen', async () => { const r = await get(); expect(r.status).toBe(200); expect(r.headers.get('Content-Type')).toContain('spreadsheetml'); const w = await workbook(r); expect(w.getWorksheet('Verkäufe')?.rowCount).toBe(2); expect(w.getWorksheet('Positionen')?.rowCount).toBe(2); expect(w.getWorksheet('Positionen')?.getCell('G2').value).toBe('M'); expect(w.getWorksheet('Verkäufe')?.getCell('P2').value).toBe(15); }, 15000);
-  it('übergibt nur zugelassene Filter', async () => { await get(); const path = String(m.fetch.mock.calls[0][0]); expect(path).toContain('suche=ball'); expect(path).toContain('seite=1'); expect(path).not.toContain('ignorieren'); });
-  it('behandelt Fehler der Historien-API', async () => { m.fetch.mockResolvedValue(response({ fehler: 'Keine Berechtigung' }, 403)); const r = await get(); expect(r.status).toBe(403); expect((await r.json()).fehler).toBe('Keine Berechtigung'); });
-  it('verwendet Standardfehler bei leerer Historien-Fehlermeldung', async () => { m.fetch.mockResolvedValue(response({}, 500)); expect((await get()).status).toBe(500); });
-  it('verweigert mehr als 10000 Verkäufe', async () => { m.fetch.mockResolvedValue(response({ gesamt: 10001, verkaeufe: [] })); expect((await get()).status).toBe(400); });
-  it('holt alle Seiten der Historie', async () => { m.fetch.mockImplementation(async (path: string) => path === '/api/groessen' ? response([]) : path.includes('seite=2') ? response({ verkaeufe: [sale({ _id: 'v2' })] }) : response({ gesamt: 2, seiten: 2, verkaeufe: [sale()] })); const r = await get(); expect(r.status).toBe(200); expect((await workbook(r)).getWorksheet('Verkäufe')?.rowCount).toBe(3); });
-  it('meldet Fehler auf Folgeseiten', async () => { m.fetch.mockImplementation(async (path: string) => path.includes('seite=2') ? response({ fehler: 'Seite defekt' }, 503) : response({ gesamt: 2, seiten: 2, verkaeufe: [sale()] })); expect((await get()).status).toBe(503); });
-  it('erkennt zwischenzeitlich geänderte Verkaufszahlen', async () => { m.fetch.mockResolvedValue(response({ gesamt: 2, seiten: 1, verkaeufe: [sale()] })); expect((await get()).status).toBe(409); });
-  it('erzeugt eine leere Excel-Datei ohne Verkäufe', async () => { m.fetch.mockImplementation(async (path: string) => path === '/api/groessen' ? response([]) : response({ gesamt: 0, seiten: 0, verkaeufe: [] })); const r = await get(); expect(r.status).toBe(200); expect((await workbook(r)).getWorksheet('Verkäufe')?.rowCount).toBe(1); });
-  it('funktioniert bei fehlender Grössen-API und unbekannter Grösse', async () => { m.fetch.mockImplementation(async (path: string) => path === '/api/groessen' ? response({}, 500) : response({ gesamt: 1, seiten: 1, verkaeufe: [sale()] })); const r = await get(); expect((await workbook(r)).getWorksheet('Positionen')?.getCell('G2').value).toBe('Unbekannte Grösse'); });
-  it('ignoriert fehlerhafte Grössen-Datensätze', async () => { m.fetch.mockImplementation(async (path: string) => path === '/api/groessen' ? response([null, 1, {}, { _id: 1, bezeichnung: 'S' }, { _id: 'g1', bezeichnung: 'L' }]) : response({ gesamt: 1, seiten: 1, verkaeufe: [sale()] })); const r = await get(); expect((await workbook(r)).getWorksheet('Positionen')?.getCell('G2').value).toBe('L'); });
-  it('verarbeitet ungültige Datumswerte und fehlende optionale Felder', async () => { m.fetch.mockImplementation(async (path: string) => path === '/api/groessen' ? response([]) : response({ gesamt: 1, seiten: 1, verkaeufe: [{ _id: 'v3', erstelltAm: 'ungültig', positionen: [{ artikelId: 'a', menge: NaN }] }] })); const r = await get(); expect(r.status).toBe(200); const w = await workbook(r); expect(w.getWorksheet('Verkäufe')?.getCell('B2').value).toBeNull(); expect(w.getWorksheet('Positionen')?.getCell('F2').value).toBe('a'); });
-  it('meldet Netzwerkfehler als 500', async () => { m.fetch.mockRejectedValue(new Error('network')); expect((await get()).status).toBe(500); });
+const id = '507f1f77bcf86cd799439011';
+const sale = (extra: Partial<ExportVerkauf> = {}): ExportVerkauf => ({ _id: id, erstelltAm: '2026-11-10T12:00:00Z', kaeufer: 'Max', riegen: ['Aktive'], endbetrag: 40, rabattTotal: 0, bezahltBetrag: 20, positionen: [{ artikelname: 'Shirt', groesseId: 'g1', menge: 2, einzelpreis: 20, positionsbetrag: 40, verkaufsart: 'direkt' }], ...extra });
+const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
+const run = (query = '') => GET({ locals: { benutzer: { vereinId: id } }, url: new URL('http://localhost/api/vereinskleider/export'+query), fetch: m.fetch } as never);
+const page = (sales: ExportVerkauf[], gesamt = sales.length, seiten = 1) => response({verkaeufe:sales,gesamt,seiten});
+const mockPages = (pages: ExportVerkauf[][]) => {
+ const all = pages.flat();
+ m.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
+  if (url === '/api/vereinskleider/bestellungen/excel') {
+   const buffer = await erstelleVereinskleiderExcel(all, JSON.parse(String(init?.body)).positionen, new Map([['g1','M']]));
+   return new Response(new Uint8Array(buffer), {headers:{'content-type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
+  }
+  const i = Number(new URL('http://localhost'+url).searchParams.get('seite'))-1;
+  return page(pages[i] ?? [],all.length,pages.length);
+ });
+};
+beforeEach(() => {vi.resetAllMocks();m.permission.mockReturnValue(null);mockPages([[sale()]]);});
+describe('Historienexport – gemeinsamer Excel-Generator', () => {
+ it('verweigert fehlende Berechtigung',async()=>{m.permission.mockReturnValue(response({},403));expect((await run()).status).toBe(403);expect(m.fetch).not.toHaveBeenCalled();});
+ it('erstellt sechs Blätter mit korrekten Positionen und Beträgen',async()=>{const r=await run();expect(r.status).toBe(200);expect(r.headers.get('content-type')).toContain('spreadsheetml');const w=new ExcelJS.Workbook();await w.xlsx.load(await r.arrayBuffer());expect(w.worksheets.map(s=>s.name)).toEqual(['Bestellpositionen','Verkaufsvorgänge','Rechnungen','Stornierungen','Retouren','Gutschriften']);expect(w.getWorksheet('Bestellpositionen')?.getCell('G2').value).toBe('M');expect(w.getWorksheet('Bestellpositionen')?.getCell('Q2').value).toBe(40);expect(w.getWorksheet('Verkaufsvorgänge')?.getCell('I2').value).toBe(20);});
+ it('leitet alle sechs erlaubten Filter weiter',async()=>{await run('?suche=ball&art=direkt&zahlung=offen&riege=Aktive&von=2026-01-01&bis=2026-12-31&ignorieren=ja');const p=new URL('http://localhost'+m.fetch.mock.calls[0][0]).searchParams;expect(Object.fromEntries(p)).toEqual({suche:'ball',art:'direkt',zahlung:'offen',riege:'Aktive',von:'2026-01-01',bis:'2026-12-31',seite:'1'});});
+ it('exportiert alle Seiten und Positionsindizes',async()=>{const second=sale({_id:'507f1f77bcf86cd799439012',positionen:[...sale().positionen,...sale().positionen]});mockPages([[sale()],[second]]);expect((await run('?art=direkt')).status).toBe(200);expect(m.fetch.mock.calls[1][0]).toContain('art=direkt');expect(m.fetch.mock.calls[1][0]).toContain('seite=2');expect(JSON.parse(m.fetch.mock.calls[2][1].body)).toEqual({positionen:[{vorgangId:id,positionsIndex:0},{vorgangId:second._id,positionsIndex:0},{vorgangId:second._id,positionsIndex:1}]});});
+ it.each([403,500])('leitet Historienfehler %i weiter',async status=>{m.fetch.mockResolvedValue(response({fehler:'Fehler'},status));expect((await run()).status).toBe(status);});
+ it('nutzt Standardmeldung bei fehlendem Fehlertext',async()=>{m.fetch.mockResolvedValue(response({},502));expect((await (await run()).json()).fehler).toContain('nicht geladen');});
+ it('leitet Fehler der Folgeseite weiter',async()=>{m.fetch.mockResolvedValueOnce(page([sale()],2,2)).mockResolvedValueOnce(response({fehler:'Seite defekt'},503));expect((await run()).status).toBe(503);});
+ it('nutzt Standardmeldung für Folgeseite',async()=>{m.fetch.mockResolvedValueOnce(page([sale()],2,2)).mockResolvedValueOnce(response({},502));expect((await (await run()).json()).fehler).toContain('Seite 2');});
+ it('erkennt inkonsistente Gesamtzahl',async()=>{m.fetch.mockResolvedValue(page([sale()],2));expect((await run()).status).toBe(409);});
+ it('erkennt doppelte Verkäufe über Seiten hinweg',async()=>{mockPages([[sale()],[sale()]]);expect((await run()).status).toBe(409);});
+ it('verweigert mehr als 5000 Verkäufe',async()=>{m.fetch.mockResolvedValue(page([],5001));expect((await run()).status).toBe(400);});
+ it('prüft Konsistenz bei exakt 5000 Verkäufen',async()=>{m.fetch.mockResolvedValue(page([],5000));expect((await run()).status).toBe(409);});
+ it('verweigert mehr als 5000 Positionen',async()=>{m.fetch.mockResolvedValue(page([sale({positionen:Array(5001).fill(sale().positionen[0])})]));expect((await run()).status).toBe(400);});
+ it.each([{}, {gesamt:0,seiten:1}, {gesamt:0,seiten:0,verkaeufe:[]}])('verweigert leere Historie %j',async data=>{m.fetch.mockResolvedValue(response(data));expect((await run()).status).toBe(400);});
+ it('verweigert Verkauf ohne Positionen',async()=>{m.fetch.mockResolvedValue(page([sale({positionen:[]})]));expect((await run()).status).toBe(400);});
+ it('behandelt fehlende Positionsliste',async()=>{m.fetch.mockResolvedValue(response({gesamt:1,seiten:1,verkaeufe:[{_id:id}]}));expect((await run()).status).toBe(400);});
+ it('behandelt fehlende Liste auf Folgeseite',async()=>{m.fetch.mockResolvedValueOnce(page([],0,2)).mockResolvedValueOnce(response({}));expect((await run()).status).toBe(400);});
+ it.each([400,403,404,409,500])('leitet Generatorstatus %i unverändert weiter',async status=>{m.fetch.mockResolvedValueOnce(page([sale()])).mockResolvedValueOnce(response({fehler:'Generator'},status));const r=await run();expect(r.status).toBe(status);expect((await r.json()).fehler).toBe('Generator');});
+ it('meldet Netzwerkfehler als 500',async()=>{m.fetch.mockRejectedValue(new Error('network'));expect((await run()).status).toBe(500);});
 });
-
-// Weitere Randfaelle des gleichen Excel-Export-Endpunkts; gemeinsame Mocks wie oben.
-{
-const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-const sale = (extra: Record<string, unknown> = {}) => ({ _id: 'v1', erstelltAm: '2026-11-19', positionen: [], ...extra });
-const run = () => GET({ locals: { benutzer: { vereinId: 'v1' } }, url: new URL('http://localhost/api/vereinskleider/export'), fetch: m.fetch } as never);
-const excel = async (r: Response) => { expect(r.status).toBe(200); const w = new ExcelJS.Workbook(); await w.xlsx.load(new Uint8Array(await r.arrayBuffer()) as unknown as Parameters<typeof w.xlsx.load>[0]); return w; };
-const set = (data: unknown, sizes: unknown = []) => m.fetch.mockImplementation(async (url: string) => url === '/api/groessen' ? reply(sizes) : reply(data));
-const one = (v: Record<string, unknown>, sizes: unknown = []) => set({ gesamt: 1, seiten: 1, verkaeufe: [sale(v)] }, sizes);
-
-describe('Paket 20 – fehlende Export-Verzweigungen', () => {
-  beforeEach(() => { vi.resetAllMocks(); m.permission.mockReturnValue(null); vi.spyOn(console, 'error').mockImplementation(() => {}); set({ gesamt: 0, seiten: 0, verkaeufe: [] }); });
-  it('nutzt fehlende gesamt-, seiten- und verkaeufe-Felder als leere Werte', async () => { set({}); const w = await excel(await run()); expect(w.getWorksheet('Verkäufe')?.rowCount).toBe(1); }, 15000);
-  it('nutzt bei fehlender verkaeufe-Liste einen leeren Array', async () => { set({ gesamt: 0, seiten: 1 }); const w = await excel(await run()); expect(w.getWorksheet('Positionen')?.rowCount).toBe(1); });
-  it('akzeptiert exakt 10000 Verkäufe als Grenze und prüft danach Konsistenz', async () => { set({ gesamt: 10000, seiten: 0, verkaeufe: [] }); expect((await run()).status).toBe(409); });
-  it('nutzt Standardmeldung, wenn zweite Seite keine Fehlermeldung enthält', async () => { m.fetch.mockImplementation(async (u: string) => u.includes('seite=2') ? reply({}, 502) : reply({ gesamt: 2, seiten: 2, verkaeufe: [sale()] })); const r = await run(); expect(r.status).toBe(502); expect((await r.json()).fehler).toContain('Seite 2'); });
-  it('akzeptiert fehlende verkaeufe auf der zweiten Seite bei Gesamtzahl null', async () => { m.fetch.mockImplementation(async (u: string) => u === '/api/groessen' ? reply([]) : u.includes('seite=2') ? reply({}) : reply({ gesamt: 0, seiten: 2, verkaeufe: [] })); expect((await run()).status).toBe(200); });
-  it('ignoriert Nicht-Array der Grössen-API', async () => { one({ positionen: [{ groesseId: 'g1' }] }, { _id: 'g1', bezeichnung: 'M' }); const w = await excel(await run()); expect(w.getWorksheet('Positionen')?.getCell('G2').value).toBe('Unbekannte Grösse'); });
-  it('stellt Position ohne groesseId als Strich dar', async () => { one({ positionen: [{ artikelname: 'Shirt', groesseId: null }] }); const w = await excel(await run()); expect(w.getWorksheet('Positionen')?.getCell('G2').value).toBe('–'); });
-  it('verwendet artikelId wenn artikelname fehlt', async () => { one({ positionen: [{ artikelId: 'abc' }] }); const w = await excel(await run()); expect(w.getWorksheet('Positionen')?.getCell('F2').value).toBe('abc'); });
-  it('verwendet leeren Artikelnamen ohne artikelname und artikelId', async () => { one({ positionen: [{}] }); const w = await excel(await run()); expect(w.getWorksheet('Positionen')?.getCell('F2').value).toBe(''); });
-  it('verwendet bei fehlender rechnung den endbetrag und bezahltBetrag', async () => { one({ endbetrag: 80, bezahltBetrag: 30, rechnung: null }); const w = await excel(await run()); const sheet = w.getWorksheet('Verkäufe')!; expect(sheet.getCell('L2').value).toBe(80); expect(sheet.getCell('O2').value).toBe(30); expect(sheet.getCell('P2').value).toBe(50); });
-  it('bevorzugt die Rechnungsbeträge gegenüber Verkaufsbeträgen', async () => { one({ endbetrag: 80, bezahltBetrag: 30, rechnung: { gesamtbetrag: 50, bezahltBetrag: 15, gutgeschriebenBetrag: 5 } }); const w = await excel(await run()); const s = w.getWorksheet('Verkäufe')!; expect(s.getCell('L2').value).toBe(50); expect(s.getCell('O2').value).toBe(15); expect(s.getCell('P2').value).toBe(30); });
-  it('begrenzt offenen Betrag auf null bei Überzahlung', async () => { one({ endbetrag: 20, bezahltBetrag: 40 }); const w = await excel(await run()); expect(w.getWorksheet('Verkäufe')?.getCell('P2').value).toBe(0); });
-  it('begrenzt aktuellen Betrag auf null bei höherer Gutschrift', async () => { one({ rechnung: { gesamtbetrag: 20, gutgeschriebenBetrag: 40 } }); const w = await excel(await run()); expect(w.getWorksheet('Verkäufe')?.getCell('N2').value).toBe(0); });
-  it('verarbeitet nicht-numerische Beträge als null', async () => { one({ endbetrag: 'falsch', zwischentotal: 'falsch', rabattTotal: null, positionen: [{ menge: 'falsch', einzelpreis: null }] }); const w = await excel(await run()); expect(w.getWorksheet('Verkäufe')?.getCell('L2').value).toBe(0); expect(w.getWorksheet('Positionen')?.getCell('I2').value).toBe(0); });
-  it('verarbeitet fehlendes Datum als leere Zelle', async () => { one({ erstelltAm: undefined }); const w = await excel(await run()); expect(w.getWorksheet('Verkäufe')?.getCell('B2').value).toBeNull(); });
-  it('verbindet mehrere Riegen mit Komma', async () => { one({ riegen: ['Aktive', 'JUKO'] }); const w = await excel(await run()); expect(w.getWorksheet('Verkäufe')?.getCell('D2').value).toBe('Aktive, JUKO'); });
-  it('setzt fehlende Riegen als leeren Text ein', async () => { one({ riegen: undefined }); const w = await excel(await run()); expect(w.getWorksheet('Verkäufe')?.getCell('D2').value).toBe(''); });
-  it('akzeptiert leere Positionsliste ohne Positionszeilen', async () => { one({ positionen: undefined }); const w = await excel(await run()); expect(w.getWorksheet('Positionen')?.rowCount).toBe(1); });
-  it('verwendet Standardwerte für fehlende Rechnungsfelder', async () => { one({ rechnung: {} }); const w = await excel(await run()); expect(w.getWorksheet('Verkäufe')?.getCell('H2').value).toBe(''); expect(w.getWorksheet('Verkäufe')?.getCell('Q2').value).toBe(0); });
-});
-}
