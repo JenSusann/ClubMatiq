@@ -100,7 +100,7 @@
 <svelte:head><title>Bestellbedarf – ClubMatiq</title></svelte:head>
 <main>
   <a class="zurueck" href="/vereinskleider">← Zurück zu Vereinskleider</a>
-  <header><div><h1>Bestellbedarf</h1><p>Offene Kundenbestellungen mit Lagerbestand und Lieferantenbestellungen abgleichen.</p></div><button onclick={ladenDaten} disabled={laden}>Aktualisieren</button></header>
+  <header><div><h1>Bestellbedarf</h1><p>Offene Kundenbestellungen mit Lagerbestand und Lieferantenbestellungen abgleichen.</p></div><button onclick={ladenDaten} disabled={laden} class="cm-aktion-neutral">Aktualisieren</button></header>
   {#if fehler}<p role="alert" class="fehler">{fehler}</p>{/if}
   {#if laden}<p role="status">Bestellbedarf wird geladen …</p>
   {:else if !fehler}
@@ -118,7 +118,7 @@
     </section>
     <p class="hinweis">Der freie Bestand berücksichtigt Reservierungen und die Anprobierreserve. Entwürfe werden separat von bereits bestellten Mengen angezeigt.</p>
     {#if meldung}<p role="status">{meldung}</p>{/if}
-    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft}>{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button><button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
+    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft} class="cm-aktion-excel">{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button><button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
     {#if entwurfOffen && gewaehlt.length}
       <section class="entwurf" aria-label="Bestellentwurf prüfen">
         <h2>Bestellentwurf prüfen</h2>
