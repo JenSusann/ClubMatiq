@@ -561,8 +561,8 @@
       {#if filterVon && filterBis && filterVon > filterBis}<p class="warnung" role="status">Das Startdatum darf nicht nach dem Enddatum liegen.</p>{/if}
       <div class="exportbereich">
       <div class="aktionen">
-        <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || sichtbareSammelbestellungen.length === 0} onclick={() => void excelHerunterladen(sichtbareSammelbestellungen.map(s => s._id))}>{excelExportLaeuft ? 'Excel wird erstellt ...' : '↓ Gefilterte Bestellungen als Excel'}</button>
-        <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || ausgewaehlteBestellungen.length === 0} onclick={() => void excelHerunterladen(ausgewaehlteBestellungen)}>↓ Auswahl als Excel</button>
+        <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || sichtbareSammelbestellungen.length === 0} onclick={() => void excelHerunterladen(sichtbareSammelbestellungen.map(s => s._id))}>{excelExportLaeuft ? 'Excel wird erstellt ...' : '↓ Gefilterte Bestellungen als Excel'}</button>
+        <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || ausgewaehlteBestellungen.length === 0} onclick={() => void excelHerunterladen(ausgewaehlteBestellungen)}>↓ Auswahl als Excel</button>
       </div>
       <p class="dezent">Der gefilterte Excel-Export enthält auch gelieferte Bestellungen und kann mehrere Lieferanten umfassen. Die PDF-Auswahl bleibt auf offene Bestellungen eines Lieferanten beschränkt.</p>
       </div>
@@ -589,7 +589,7 @@
                 <span class:entwurf={s.status === 'entwurf'} class:bestellt={s.status === 'bestellt'} class:geliefert={s.status === 'geliefert'} class="status">{statusName(s.status)}</span>
                 <strong>{s.positionen.reduce((summe, p) => summe + p.menge, 0)} Stück</strong>
                 <a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Sammelbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>
-                <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>
+                <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>
                 {#if s.status === 'entwurf'}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void alsBestelltMarkieren(s)}>{bearbeitungId === s._id ? 'Wird gespeichert ...' : 'Als bestellt markieren'}</button>
                 {:else if s.status === 'bestellt'}
