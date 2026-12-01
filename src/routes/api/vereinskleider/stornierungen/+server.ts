@@ -251,7 +251,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const rechnung = passende[0];
         const belegPositionen = rechnung.positionen.filter((bp: Position & { positionsIndex?: number }) =>
           bp.positionsIndex === index);
-        if (belegPositionen.length !== 1 || rechnung.status === 'storniert' ||
+        if (belegPositionen.length !== 1 ||
             !gueltigeRappen(rechnung.gesamtbetrag) || !gueltigeRappen(rechnung.bezahltBetrag) ||
             !gueltigeRappen(rechnung.gutgeschriebenBetrag ?? 0)) {
           throw new Stornierungsfehler('Teilrechnung kann nicht korrigiert werden.', 409);
@@ -305,7 +305,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const gesamt = rappen(rechnung.gesamtbetrag);
         const bezahlt = rappen(rechnung.bezahltBetrag);
         const gutgeschrieben = rappen(rechnung.gutgeschriebenBetrag ?? 0);
-        if (bezahlt > gesamt || gutgeschrieben > gesamt ||
+        if ((rechnung.status === 'storniert' && (differenz !== 0 || gutgeschrieben !== gesamt)) ||
+            bezahlt > gesamt || gutgeschrieben > gesamt ||
             differenz > gesamt - gutgeschrieben ||
             differenz > rappen(verkauf.endbetrag) ||
             brutto > rappen(verkauf.zwischentotal)) {
