@@ -1039,3 +1039,24 @@ Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
 **Ergebnis: 10/10 Haupttests bestanden**, einschliesslich aller sieben Nachprüfungen zu ST-159-08. ST-159-09: vier manuelle Kriterien bestätigt; Konkurrenzschutz und Transaktions-Rollback zusätzlich automatisiert geprüft. ST-159-10: acht Kriterien bestätigt, einschliesslich erneuter Nutzbarkeit des freigegebenen Erstbezugsanspruchs.
 
 CI gemäss Anwenderbestätigung nach den Regressionstests (6dbf25c) und aktualisierten Stornierungshinweisen (f584fdb) grün. Coverage-Grenzen unverändert. Exakte finale Coverage-Werte nicht übermittelt. PR #167 noch nicht gemergt; keine produktive Abnahme behauptet.
+
+
+## Issue #168 – Lieferantenbestellungen Excel (01.12.2026)
+
+Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-168-01 | Lieferantenfilter | Bestanden |
+| ST-168-02 | Statusfilter | Bestanden |
+| ST-168-03 | Zeitraumfilter | Bestanden |
+| ST-168-04 | Kombinierte Filter und Zurücksetzen | Bestanden |
+| ST-168-05 | Einzel-Excel | Bestanden |
+| ST-168-06 | Auswahl-Excel | Bestanden |
+| ST-168-07 | Gefilterter Excel-Export | Bestanden |
+| ST-168-08 | Numerische Zellen, CHF und offene Preise | Bestanden |
+| ST-168-09 | PDF-Regression | Bestanden |
+| ST-168-10 | Unveränderter Bestellstatus und Lagerbestand | Bestanden |
+| ST-168-11 | Berechtigungen | Bestanden |
+
+**Ergebnis: 11/11 bestanden.** Visuelle Nachprüfung nach Layout-Anpassung (cf67b97) gemäss Anwenderbestätigung bestanden. CI nach API-Korrektur gemäss Anwenderbestätigung grün; erneute CI nach Layout-Anpassung noch ausstehend. PR #171 offen. Keine produktive Abnahme.

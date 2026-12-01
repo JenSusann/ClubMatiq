@@ -47,11 +47,16 @@
   let fehler = $state('');
   let groessenFehler = $state('');
   let erfolg = $state('');
+  let filterLieferant = $state('');
+  let filterVon = $state('');
+  let filterBis = $state('');
+  const bestellLieferanten = $derived([...new Map(sammelbestellungen.filter(s => s.lieferantId).map(s => [s.lieferantId!, s.lieferantName || 'Unbekannter Lieferant'])).entries()].sort((a,b) => a[1].localeCompare(b[1], 'de-CH')));
   let filterStatus = $state<'alle' | Sammelbestellung['status']>('alle');
   let filterArt = $state<'alle' | 'bedarf' | 'reserve' | 'gemischt' | 'unbekannt'>('alle');
   let gruppierung = $state<'lieferant' | 'datum'>('lieferant');
   let ausgewaehlteBestellungen = $state<string[]>([]);
   let pdfExportLaeuft = $state(false);
+  let excelExportLaeuft = $state(false);
   let offeneDetails = $state<string[]>([]);
   let wareneingangOffen = $state<string | null>(null);
   let eingangsMengen = $state<Record<string, number>>({});
@@ -127,6 +132,9 @@
     return art === 'bedarf' ? 'Nachbestellbedarf' : art === 'reserve' ? 'Lagerreserve' : art === 'gemischt' ? 'Bedarf + Reserve' : 'Bestellart unbekannt';
   }
   const sichtbareSammelbestellungen = $derived(sammelbestellungen.filter((s) =>
+    (!filterLieferant || s.lieferantId === filterLieferant) &&
+    (!filterVon || s.erstelltAm.slice(0, 10) >= filterVon) &&
+    (!filterBis || s.erstelltAm.slice(0, 10) <= filterBis) &&
     (filterStatus === 'alle' || s.status === filterStatus) &&
     (filterArt === 'alle' || bestellart(s) === filterArt)));
   const bestellGruppen = $derived.by(() => {
@@ -201,6 +209,43 @@
       fehler = e instanceof Error ? e.message : 'PDF-Export fehlgeschlagen.';
     } finally {
       pdfExportLaeuft = false;
+    }
+  }
+
+  async function excelHerunterladen(ids: string[]): Promise<void> {
+    if (excelExportLaeuft || ids.length === 0) return;
+    if (ids.length > 500) { fehler = 'Bitte den Zeitraum oder Lieferanten weiter eingrenzen (maximal 500 Bestellungen).'; return; }
+    excelExportLaeuft = true;
+    fehler = '';
+    erfolg = '';
+    try {
+      const antwort = await fetch('/api/vereinskleider/sammelbestellungen/excel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bestellungIds: ids })
+      });
+      if (!antwort.ok) {
+        const daten = await antwort.json().catch(() => null) as { fehler?: string } | null;
+        throw new Error(daten?.fehler ?? 'Excel-Export fehlgeschlagen.');
+      }
+      const datei = await antwort.blob();
+      if (!datei.size) throw new Error('Die Excel-Datei ist leer.');
+      const url = URL.createObjectURL(datei);
+      try {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = ids.length === 1 ? `lieferantenbestellung-${ids[0].slice(-8)}.xlsx` : 'lieferantenbestellungen.xlsx';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      }
+      erfolg = 'Excel-Datei erstellt. Bestellstatus und Lagerbestand bleiben unverändert.';
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Excel-Export fehlgeschlagen.';
+    } finally {
+      excelExportLaeuft = false;
     }
   }
 
@@ -499,12 +544,27 @@
 
     <section class="karte">
       <div class="abschnitt-kopf">
-        <div><h2>Bestehende Sammelbestellungen</h2><p class="dezent">Nach Lieferant gruppieren, Bestellart filtern und Bestellungen für einen gemeinsamen PDF-Export auswählen.</p></div>
+        <div><h2>Bestehende Sammelbestellungen</h2><p class="dezent">Bestellungen filtern, gruppieren und als PDF oder Excel exportieren.</p></div>
       </div>
       <div class="bestell-filter">
         <div><label for="gruppenfilter">Gruppieren nach</label><select id="gruppenfilter" bind:value={gruppierung}><option value="lieferant">Lieferant</option><option value="datum">Erstellungsdatum</option></select></div>
         <div><label for="artfilter">Bestellart</label><select id="artfilter" bind:value={filterArt}><option value="alle">Alle Bestellarten</option><option value="bedarf">Nachbestellbedarf</option><option value="reserve">Lagerreserve</option><option value="gemischt">Bedarf + Reserve</option><option value="unbekannt">Unbekannt (ältere Bestellungen)</option></select></div>
         <div><label for="statusfilter">Status</label><select id="statusfilter" bind:value={filterStatus}><option value="alle">Alle</option><option value="entwurf">Entwurf</option><option value="bestellt">Bestellt</option><option value="geliefert">Geliefert</option></select></div>
+        <div><label for="bestelllieferant">Lieferant</label><select id="bestelllieferant" bind:value={filterLieferant}><option value="">Alle Lieferanten</option>{#each bestellLieferanten as [id, name] (id)}<option value={id}>{name}</option>{/each}</select></div>
+        <div><label for="bestellvon">Erstellt von</label><input id="bestellvon" type="date" bind:value={filterVon} /></div>
+        <div><label for="bestellbis">Erstellt bis</label><input id="bestellbis" type="date" bind:value={filterBis} /></div>
+      </div>
+      <div class="filterabschluss">
+        <button class="sekundaer" type="button" onclick={() => { filterLieferant = ''; filterVon = ''; filterBis = ''; filterStatus = 'alle'; filterArt = 'alle'; }}>Filter zurücksetzen</button>
+        <p class="dezent">{sichtbareSammelbestellungen.length} von {sammelbestellungen.length} Bestellungen</p>
+      </div>
+      {#if filterVon && filterBis && filterVon > filterBis}<p class="warnung" role="status">Das Startdatum darf nicht nach dem Enddatum liegen.</p>{/if}
+      <div class="exportbereich">
+      <div class="aktionen">
+        <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || sichtbareSammelbestellungen.length === 0} onclick={() => void excelHerunterladen(sichtbareSammelbestellungen.map(s => s._id))}>{excelExportLaeuft ? 'Excel wird erstellt ...' : '↓ Gefilterte Bestellungen als Excel'}</button>
+        <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || ausgewaehlteBestellungen.length === 0} onclick={() => void excelHerunterladen(ausgewaehlteBestellungen)}>↓ Auswahl als Excel</button>
+      </div>
+      <p class="dezent">Der gefilterte Excel-Export enthält auch gelieferte Bestellungen und kann mehrere Lieferanten umfassen. Die PDF-Auswahl bleibt auf offene Bestellungen eines Lieferanten beschränkt.</p>
       </div>
       <div class="auswahlleiste">
         <div><strong>{ausgewaehlteBestellungen.length} Bestellungen ausgewählt</strong><small>{auswahlStueck} Stück · {ausgewaehlteObjekte[0]?.lieferantName ?? 'Noch kein Lieferant ausgewählt'}</small></div>
@@ -529,6 +589,7 @@
                 <span class:entwurf={s.status === 'entwurf'} class:bestellt={s.status === 'bestellt'} class:geliefert={s.status === 'geliefert'} class="status">{statusName(s.status)}</span>
                 <strong>{s.positionen.reduce((summe, p) => summe + p.menge, 0)} Stück</strong>
                 <a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Sammelbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>
+                <button class="sekundaer" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>
                 {#if s.status === 'entwurf'}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void alsBestelltMarkieren(s)}>{bearbeitungId === s._id ? 'Wird gespeichert ...' : 'Als bestellt markieren'}</button>
                 {:else if s.status === 'bestellt'}
@@ -637,8 +698,23 @@
   .auswahlzusammenfassung { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 18px; padding: 12px 14px; background: #eff6ff; border-radius: 8px; color: #1e40af; }
   .auswahlzusammenfassung span { font-size: 13px; }
   .nur-screenreader { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+  .bestell-filter { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 16px; padding: 18px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 16px; }
+  .bestell-filter > div { min-width: 0; }
+  .bestell-filter select, .bestell-filter input { width: 100%; min-width: 0; min-height: 42px; }
+  .filterabschluss { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 12px 0 20px; }
+  .filterabschluss p { margin: 0; }
+  .exportbereich { padding: 16px 0; border-top: 1px solid #e2e8f0; }
+  .exportbereich p { margin: 10px 0 0; line-height: 1.5; font-size: 13px; }
+  .auswahlleiste { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 16px; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 10px; margin-bottom: 24px; }
+  .auswahlleiste small, .bestellgruppe-kopf small { display: block; margin-top: 5px; color: #64748b; font-size: 13px; }
+  .bestellgruppen { display: grid; gap: 24px; }
+  .bestellgruppe-kopf { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .bestellgruppe-kopf h3 { margin: 0; color: #172b4d; font-size: 17px; }
+  .bestellkopf { gap: 12px; }
+  .bestellkopf .auswahl-checkbox { margin: 0; }
+  .bestellkopf .auswahl-checkbox input { width: 18px; height: 18px; }
   @media (max-width: 900px) { .kennzahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); } .abschnitt-kopf { align-items: flex-start; flex-direction: column; } }
-  @media (max-width: 600px) { .bestell-filter { grid-template-columns: 1fr; } .filterzeile { grid-template-columns: 1fr; } .ansicht-tabs { width: 100%; } .ansicht-tabs button { flex: 1; } main { margin: 20px auto; padding: 16px; } header, .formularabschluss { flex-direction: column; align-items: stretch; } .kennzahlen { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .bestell-filter { grid-template-columns: 1fr; padding: 12px; } .auswahlleiste .aktionen, .exportbereich .aktionen { width: 100%; } .auswahlleiste .aktionen button, .exportbereich .aktionen button { flex: 1 1 180px; } .filterzeile { grid-template-columns: 1fr; } .ansicht-tabs { width: 100%; } .ansicht-tabs button { flex: 1; } main { margin: 20px auto; padding: 16px; } header, .formularabschluss { flex-direction: column; align-items: stretch; } .kennzahlen { grid-template-columns: 1fr 1fr; } }
   .lieferant-hinweis { margin:16px 0; padding:16px; border:1px solid #f3d08b; border-radius:9px; background:#fffbeb; color:#713f12; }
   .lieferant-hinweis p { margin:7px 0 10px; font-size:13px; }
   .lieferant-hinweis ul { padding-left:18px; margin:0; }
