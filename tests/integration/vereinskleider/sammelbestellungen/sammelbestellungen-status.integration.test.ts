@@ -1,7 +1,7 @@
 import {beforeEach,describe,it,expect,vi} from 'vitest';
 import {ObjectId} from 'mongodb';
 const m=vi.hoisted(()=>({c:{} as Record<string,any>,permission:vi.fn(()=>null as Response|null),session:{withTransaction:vi.fn(async(fn:()=>Promise<unknown>)=>fn()),endSession:vi.fn(async()=>{})}}));
-vi.mock('../../../../src/lib/server/mongodb',()=>({db:{collection:(n:string)=>m.c[n]},client:{startSession:()=>m.session}}));
+vi.mock('../../../../src/lib/server/mongodb',()=>({db:{collection:(n:string)=>n === 'vereine' ? {updateOne:async()=>({matchedCount:1}), ...m.c[n]} : m.c[n]},client:{startSession:()=>m.session}}));
 vi.mock('../../../../src/lib/server/berechtigungen',()=>({pruefeBerechtigung:m.permission}));
 
 import {PDFDocument} from 'pdf-lib';

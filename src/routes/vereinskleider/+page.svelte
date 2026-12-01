@@ -32,6 +32,12 @@
       pfad: '/vereinskleider/bestand'
     },
     {
+      titel: 'Bestellbedarf',
+      beschreibung: 'Offene Bestellungen mit Lagerbestand und ausstehenden Lieferungen abgleichen.',
+      icon: '📊',
+      pfad: '/vereinskleider/bestellbedarf'
+    },
+    {
       titel: 'Sammelbestellungen',
       beschreibung: 'Nachbestellungen bündeln und definitive Preise festlegen.',
       icon: '📦',

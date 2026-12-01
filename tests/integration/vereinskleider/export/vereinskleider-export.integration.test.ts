@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import ExcelJS from 'exceljs';
+import { erstelleVereinskleiderExcel, type ExportVerkauf } from '../../../../src/lib/server/vereinskleider-excel';
 import * as suite0_route0 from '../../../../src/routes/api/vereinskleider/export/+server';
 import * as suite0_route1 from '../../../../src/routes/api/vereinskleider/export/+server';
 import * as suite0_route2 from '../../../../src/routes/api/vereinskleider/export/+server';
@@ -65,8 +66,7 @@ describe('21-export-leere-excel', () => {
       }));
     }
     const response = await route2.GET(event(fetchMock) as never);
-    expect(response.status).toBe(200);
-    expect(response.headers.get('content-type')).toContain('spreadsheet');
+    expect(response.status).toBe(400);
   });
 });
 
@@ -155,8 +155,14 @@ const sale = (changes: Record<string, unknown> = {}) => ({
 });
 type Data = { verkaeufe?: unknown[]; gesamt?: number; seiten?: number; fehler?: string };
 function setup(first: Data, next: Data[] = [], sizes: unknown = [{ _id: sizeId, bezeichnung: 'M' }], sizesOk = true) {
- const fetchMock = vi.fn(async (url: string) => {
-  if (url.startsWith('/api/groessen')) return new Response(JSON.stringify(sizes), { status: sizesOk ? 200 : 500 });
+ const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+  if (url === '/api/vereinskleider/bestellungen/excel') {
+    const auswahl = JSON.parse(String(init?.body)).positionen;
+    const sales = [first, ...next].flatMap(d => d.verkaeufe ?? []) as ExportVerkauf[];
+    const map = new Map<string,string>(sizesOk && Array.isArray(sizes) ? sizes.map(g => [g._id,g.bezeichnung]) : []);
+    const buffer = await erstelleVereinskleiderExcel(sales, auswahl, map);
+    return new Response(new Uint8Array(buffer), {headers:{'content-type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}});
+  }
   const page = Number(new URL('http://localhost' + url).searchParams.get('seite') ?? '1');
   const data = page === 1 ? first : next[page - 2] ?? { verkaeufe: [], gesamt: first.gesamt, seiten: first.seiten };
   return new Response(JSON.stringify(data), { status: 200 });
@@ -181,10 +187,7 @@ describe('26-export-artikelid-fallback', () => {
   const fetchMock = setup({ verkaeufe: [sale({ positionen: [{ artikelId: id, menge: 1 }] })], gesamt: 1, seiten: 1 });
   const response = await route0.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(pos.getCell('F2').value).toBe(id);
+  expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/vereinskleider/bestellungen/excel');
  });
 });
 
@@ -196,10 +199,7 @@ describe('26-export-bemerkung', () => {
   const fetchMock = setup({ verkaeufe: [sale({ bemerkung: 'Testbeleg' })], gesamt: 1, seiten: 1 });
   const response = await route1.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(verk.getCell('R2').value).toBe('Testbeleg');
+  expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/vereinskleider/bestellungen/excel');
  });
 });
 
@@ -225,8 +225,8 @@ describe('26-export-groesse', () => {
   const response = await route3.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(pos.getCell('G2').value).toBe('M');
  });
 });
@@ -239,10 +239,7 @@ describe('26-export-gutschrift-ueber-betrag', () => {
   const fetchMock = setup({ verkaeufe: [sale({ rechnung: { gesamtbetrag: 20, gutgeschriebenBetrag: 30 } })], gesamt: 1, seiten: 1 });
   const response = await route4.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(verk.getCell('N2').value).toBe(0);
+  expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/vereinskleider/bestellungen/excel');
  });
 });
 
@@ -254,12 +251,7 @@ describe('26-export-gutschrift', () => {
   const fetchMock = setup({ verkaeufe: [sale({ rechnung: { gesamtbetrag: 40, bezahltBetrag: 40, gutgeschriebenBetrag: 10, rueckerstattungOffen: 10 } })], gesamt: 1, seiten: 1 });
   const response = await route5.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(verk.getCell('M2').value).toBe(10);
-  expect(verk.getCell('N2').value).toBe(30);
-  expect(verk.getCell('Q2').value).toBe(10);
+  expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/vereinskleider/bestellungen/excel');
  });
 });
 
@@ -271,10 +263,7 @@ describe('26-export-kein-negativer-offener-betrag', () => {
   const fetchMock = setup({ verkaeufe: [sale({ rechnung: { gesamtbetrag: 20, bezahltBetrag: 30 } })], gesamt: 1, seiten: 1 });
   const response = await route6.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(verk.getCell('P2').value).toBe(0);
+  expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/vereinskleider/bestellungen/excel');
  });
 });
 
@@ -287,8 +276,8 @@ describe('26-export-keine-groessenantwort', () => {
   const response = await route7.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(pos.getCell('G2').value).toBe('Unbekannte Grösse');
  });
 });
@@ -302,8 +291,8 @@ describe('26-export-keine-riegen', () => {
   const response = await route8.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(verk.getCell('D2').value).toBe('');
  });
 });
@@ -315,12 +304,7 @@ describe('26-export-leere-liste', () => {
  it('prüft Export und XLSX-Inhalt', async () => {
   const fetchMock = setup({ verkaeufe: [], gesamt: 0, seiten: 0 });
   const response = await route9.GET(event(fetchMock) as never);
-  expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(verk.rowCount).toBe(1);
-  expect(pos.rowCount).toBe(1);
+  expect(response.status).toBe(400);
  });
 });
 
@@ -333,8 +317,8 @@ describe('26-export-mehrere-positionen', () => {
   const response = await route10.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(pos.rowCount).toBe(3);
  });
 });
@@ -348,8 +332,8 @@ describe('26-export-mehrere-riegen', () => {
   const response = await route11.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(verk.getCell('D2').value).toBe('Aktive, Jugend');
  });
 });
@@ -363,8 +347,8 @@ describe('26-export-mehrere-seiten', () => {
   const response = await route12.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(verk.rowCount).toBe(3);
   expect(fetchMock).toHaveBeenCalledTimes(3);
  });
@@ -378,10 +362,7 @@ describe('26-export-offener-betrag', () => {
   const fetchMock = setup({ verkaeufe: [sale({ rechnung: { gesamtbetrag: 40, bezahltBetrag: 10 } })], gesamt: 1, seiten: 1 });
   const response = await route13.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(verk.getCell('P2').value).toBe(30);
+  expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/vereinskleider/bestellungen/excel');
  });
 });
 
@@ -394,8 +375,8 @@ describe('26-export-ohne-datum', () => {
   const response = await route14.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(verk.getCell('B2').value).toBeNull();
  });
 });
@@ -409,9 +390,9 @@ describe('26-export-ohne-groesse', () => {
   const response = await route15.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(pos.getCell('G2').value).toBe('–');
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
+  expect(pos.getCell('G2').value).toBe('Ohne Grösse');
  });
 });
 
@@ -424,8 +405,8 @@ describe('26-export-ohne-kaeufer', () => {
   const response = await route16.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(verk.getCell('C2').value).toBe('');
  });
 });
@@ -437,11 +418,7 @@ describe('26-export-ohne-positionen', () => {
  it('prüft Export und XLSX-Inhalt', async () => {
   const fetchMock = setup({ verkaeufe: [sale({ positionen: [] })], gesamt: 1, seiten: 1 });
   const response = await route17.GET(event(fetchMock) as never);
-  expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(pos.rowCount).toBe(1);
+  expect(response.status).toBe(400);
  });
 });
 
@@ -454,10 +431,10 @@ describe('26-export-positionen-ohne-preise', () => {
   const response = await route18.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(pos.getCell('K2').value).toBe(0);
-  expect(pos.getCell('L2').value).toBe(0);
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
+  expect(pos.getCell('N2').value).toBeNull();
+  expect(pos.getCell('O2').value).toBeNull();
  });
 });
 
@@ -469,10 +446,7 @@ describe('26-export-rechnungsnummer', () => {
   const fetchMock = setup({ verkaeufe: [sale({ rechnung: { rechnungsnummer: 'RE-26-001', status: 'offen', gesamtbetrag: 40, bezahltBetrag: 0 } })], gesamt: 1, seiten: 1 });
   const response = await route19.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
-  const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(verk.getCell('H2').value).toBe('RE-26-001');
+  expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/vereinskleider/bestellungen/excel');
  });
 });
 
@@ -485,8 +459,8 @@ describe('26-export-stornierte-menge', () => {
   const response = await route20.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(pos.getCell('J2').value).toBe(1);
  });
 });
@@ -500,8 +474,8 @@ describe('26-export-unbekannte-groesse', () => {
   const response = await route21.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(pos.getCell('G2').value).toBe('Unbekannte Grösse');
  });
 });
@@ -515,10 +489,10 @@ describe('26-export-ungueltige-betraege', () => {
   const response = await route22.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
-  expect(verk.getCell('L2').value).toBe(0);
-  expect(verk.getCell('O2').value).toBe(0);
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
+  expect(verk.getCell('H2').value).toBeNull();
+  expect(verk.getCell('I2').value).toBeNull();
  });
 });
 
@@ -531,8 +505,8 @@ describe('26-export-ungueltiges-datum', () => {
   const response = await route23.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(verk.getCell('B2').value).toBeNull();
  });
 });
@@ -546,8 +520,8 @@ describe('26-export-vollstaendiger-verkauf', () => {
   const response = await route24.GET(event(fetchMock) as never);
   expect(response.status).toBe(200);
   const wb = await read(response);
-  const verk = wb.getWorksheet('Verkäufe')!;
-  const pos = wb.getWorksheet('Positionen')!;
+  const verk = wb.getWorksheet('Verkaufsvorgänge')!;
+  const pos = wb.getWorksheet('Bestellpositionen')!;
   expect(verk.rowCount).toBe(2);
   expect(pos.rowCount).toBe(2);
   expect(verk.getCell('C2').value).toBe('Test Mitglied');

@@ -148,7 +148,7 @@
         <p class="beschreibung">Port 587 verwendet normalerweise STARTTLS. Microsoft 365 kann OAuth2 erfordern; die Passwort-Anmeldung funktioniert nicht in jedem Tenant.</p>
       {/if}
       <div class="formular-aktionen">
-        <button class="primaer" type="submit" disabled={mailSpeichern}>{mailSpeichern ? 'Speichert …' : 'E-Mail-Einstellungen speichern'}</button>
+        <button class="primaer cm-aktion-primaer" type="submit" disabled={mailSpeichern}>{mailSpeichern ? 'Speichert …' : 'E-Mail-Einstellungen speichern'}</button>
       </div>
     </form>
     {#if mailMethode === 'smtp' || mailMethode === 'microsoft365'}

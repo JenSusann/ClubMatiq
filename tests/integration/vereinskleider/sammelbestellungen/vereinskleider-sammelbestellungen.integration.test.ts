@@ -4,7 +4,8 @@ const mock = vi.hoisted(() => ({
   collection: vi.fn(), find: vi.fn(), findOne: vi.fn(), insertOne: vi.fn()
 }));
 vi.mock('../../../../src/lib/server/mongodb', () => ({
-  db: { collection: mock.collection }
+  db: { collection: mock.collection },
+  client: { startSession: () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => {} }) }
 }));
 const artikelId = new ObjectId().toHexString();
 const lieferantId = new ObjectId().toHexString();
@@ -34,6 +35,7 @@ function seed(data: Seed = {}) {
       sort: () => ({ toArray: async () => records[name] ?? [] }),
       toArray: async () => records[name] ?? []
     }),
+    updateOne: async () => ({ matchedCount: 1 }),
     insertOne: mock.insertOne
   }));
 }

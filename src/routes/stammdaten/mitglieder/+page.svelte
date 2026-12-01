@@ -141,7 +141,7 @@
     <form onsubmit={(ereignis) => { ereignis.preventDefault(); void csvImportieren(); }}>
       <label for="csv-datei">CSV-Datei auswählen (max. 5 MB)</label>
       <input id="csv-datei" type="file" accept=".csv,text/csv" bind:this={dateiEingabe} onchange={dateiAuswaehlen} />
-      <button type="submit" disabled={!datei || importieren}>{importieren ? 'Wird importiert …' : 'CSV importieren'}</button>
+      <button type="submit" disabled={!datei || importieren} class="cm-aktion-primaer">{importieren ? 'Wird importiert …' : 'CSV importieren'}</button>
     </form>
     
     {#if importErgebnis}
@@ -180,7 +180,7 @@
       </div>
       <div class="suchzeile">
         <input id="mitglied-suche" type="search" placeholder="Name oder ClubDesk-ID" bind:value={suche} />
-        <button type="submit" disabled={laden}>{laden ? 'Suche …' : 'Suchen'}</button>
+        <button type="submit" disabled={laden} class="cm-aktion-primaer">{laden ? 'Suche …' : 'Suchen'}</button>
       </div>
     </form>
 

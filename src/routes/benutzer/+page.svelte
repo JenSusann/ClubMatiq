@@ -485,7 +485,7 @@
       <div class="formular-aktionen">
         <button
           type="submit"
-          class="primaer"
+          class="primaer cm-aktion-primaer"
           disabled={speichern}
         >
           {speichern ? 'Wird gespeichert …' : anlageart === 'manuell' ? 'Benutzer erstellen' : 'Einladung senden'}
@@ -506,7 +506,7 @@
 
       <button
         type="button"
-        class="sekundaer"
+        class="sekundaer cm-aktion-neutral"
         onclick={ladeBenutzer}
         disabled={benutzerLaden}
       >
@@ -565,13 +565,13 @@
                   </span>
                 </td>
                 <td>
-                  <button type="button" class="sekundaer" disabled={bearbeitungSpeichern} onclick={() => bearbeitungStarten(person)}>
+                  <button type="button" class="primaer" disabled={bearbeitungSpeichern} onclick={() => bearbeitungStarten(person)}>
                     Bearbeiten
                   </button>
-                  <button type="button" class="sekundaer" style="margin-left:8px" disabled={statusAendernId !== null} onclick={() => bestaetigung = { art: 'status', titel: person.aktiv ? 'Benutzer deaktivieren' : 'Benutzer reaktivieren', beschreibung: person.aktiv ? `${person.vorname} ${person.nachname} wird der Zugang zu ClubMatiq entzogen. Bestehende Sitzungen werden beendet. Der Benutzer bleibt erhalten und kann später reaktiviert werden.` : `${person.vorname} ${person.nachname} erhält wieder Zugang zu ClubMatiq.`, knopf: person.aktiv ? 'Ja, deaktivieren' : 'Ja, reaktivieren', kritisch: person.aktiv, person }}>
+                  <button type="button" class={person.aktiv ? "warnaktion" : "erfolgaktion"} disabled={statusAendernId !== null} onclick={() => bestaetigung = { art: 'status', titel: person.aktiv ? 'Benutzer deaktivieren' : 'Benutzer reaktivieren', beschreibung: person.aktiv ? `${person.vorname} ${person.nachname} wird der Zugang zu ClubMatiq entzogen. Bestehende Sitzungen werden beendet. Der Benutzer bleibt erhalten und kann später reaktiviert werden.` : `${person.vorname} ${person.nachname} erhält wieder Zugang zu ClubMatiq.`, knopf: person.aktiv ? 'Ja, deaktivieren' : 'Ja, reaktivieren', kritisch: person.aktiv, person }}>
                     {statusAendernId === person.id ? 'Wird gespeichert …' : person.aktiv ? 'Deaktivieren' : 'Reaktivieren'}
                   </button>
-                  <button type="button" class="sekundaer" style="margin-left:8px" disabled={loeschenId !== null} onclick={() => bestaetigung = { art: 'loeschen', titel: 'Benutzer löschen', beschreibung: `${person.vorname} ${person.nachname} endgültig löschen? Dies ist nur möglich, wenn keine gespeicherten Vereinsdaten mit diesem Benutzer verknüpft sind. Diese Aktion kann nicht rückgängig gemacht werden.`, knopf: 'Endgültig löschen', kritisch: true, person }}>
+                  <button type="button" class="gefahraktion" disabled={loeschenId !== null} onclick={() => bestaetigung = { art: 'loeschen', titel: 'Benutzer löschen', beschreibung: `${person.vorname} ${person.nachname} endgültig löschen? Dies ist nur möglich, wenn keine gespeicherten Vereinsdaten mit diesem Benutzer verknüpft sind. Diese Aktion kann nicht rückgängig gemacht werden.`, knopf: 'Endgültig löschen', kritisch: true, person }}>
                     {loeschenId === person.id ? 'Wird gelöscht …' : 'Löschen'}
                   </button>
                 </td>
@@ -597,8 +597,8 @@
             </label>
           </div>
           <div class="formular-aktionen">
-            <button type="submit" class="primaer" disabled={bearbeitungSpeichern}>{bearbeitungSpeichern ? 'Wird gespeichert …' : 'Änderungen speichern'}</button>
-            <button type="button" class="sekundaer" style="margin-left:8px" disabled={bearbeitungSpeichern} onclick={() => bearbeitenId = null}>Abbrechen</button>
+            <button type="submit" class="primaer cm-aktion-primaer" disabled={bearbeitungSpeichern}>{bearbeitungSpeichern ? 'Wird gespeichert …' : 'Änderungen speichern'}</button>
+            <button type="button" class="sekundaer cm-aktion-primaer" style="margin-left:8px" disabled={bearbeitungSpeichern} onclick={() => bearbeitenId = null}>Abbrechen</button>
           </div>
         </form>
       {/if}
@@ -624,7 +624,7 @@
 
       <button
         type="button"
-        class="sekundaer"
+        class="sekundaer cm-aktion-neutral"
         onclick={ladeEinladungen}
         disabled={einladungenLaden}
       >
@@ -700,12 +700,12 @@
                 </td>
                 <td>
                   {#if einladung.status === 'offen'}
-                    <button type="button" class="sekundaer" disabled={erneutSendenId !== null} onclick={() => erneutSenden(einladung.id)}>
+                    <button type="button" class="primaer" disabled={erneutSendenId !== null} onclick={() => erneutSenden(einladung.id)}>
                       {erneutSendenId === einladung.id ? 'Wird gesendet …' : 'Erneut senden'}
                     </button>
                   {/if}
                   {#if einladung.status !== 'angenommen' && einladung.status !== 'widerrufen'}
-                    <button type="button" class="sekundaer" style="margin-left:8px" disabled={widerrufenId !== null} onclick={() => bestaetigung = { art: 'widerrufen', titel: 'Einladung widerrufen', beschreibung: `Die Einladung an ${einladung.email} wird widerrufen. Der Einladungslink ist danach ungültig.`, knopf: 'Einladung widerrufen', kritisch: true, einladung }}>
+                    <button type="button" class="gefahraktion" disabled={widerrufenId !== null} onclick={() => bestaetigung = { art: 'widerrufen', titel: 'Einladung widerrufen', beschreibung: `Die Einladung an ${einladung.email} wird widerrufen. Der Einladungslink ist danach ungültig.`, knopf: 'Einladung widerrufen', kritisch: true, einladung }}>
                       {widerrufenId === einladung.id ? 'Wird widerrufen …' : 'Widerrufen'}
                     </button>
                   {/if}
@@ -733,7 +733,7 @@
       <h2 id="dialog-titel">{bestaetigung.titel}</h2>
       <p id="dialog-text">{bestaetigung.beschreibung}</p>
       <div class="dialog-aktionen">
-        <button type="button" class="sekundaer" disabled={bestaetigungLaeuft} onclick={bestaetigungSchliessen}>Abbrechen</button>
+        <button type="button" class="sekundaer cm-aktion-neutral" disabled={bestaetigungLaeuft} onclick={bestaetigungSchliessen}>Abbrechen</button>
         <button type="button" class:bestaetigung-kritisch={bestaetigung.kritisch} class="primaer" disabled={bestaetigungLaeuft} onclick={() => void bestaetigungAusfuehren()}>
           {bestaetigungLaeuft ? 'Wird ausgeführt …' : bestaetigung.knopf}
         </button>
@@ -909,6 +909,8 @@
     cursor: not-allowed;
   }
 
+  td:last-child { min-width: 150px; }
+  td:last-child button { white-space: nowrap; margin: 3px; }
   .tabellen-container {
     overflow-x: auto;
   }
@@ -1016,4 +1018,10 @@
       font-size: 19px;
     }
   }
+  button.warnaktion { background:#fef3c7; color:#92400e; }
+  button.warnaktion:hover:not(:disabled) { background:#fde68a; }
+  button.erfolgaktion { background:#dcfce7; color:#166534; }
+  button.erfolgaktion:hover:not(:disabled) { background:#bbf7d0; }
+  button.gefahraktion { background:#fee2e2; color:#991b1b; }
+  button.gefahraktion:hover:not(:disabled) { background:#fecaca; }
 </style>
