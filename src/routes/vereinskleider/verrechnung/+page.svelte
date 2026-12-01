@@ -615,13 +615,13 @@
                           {/each}
                         </tbody>
                       </table>
-                    </TabellenScroll>
+                    </div>
                   </td></tr>
                 {/if}
               {/each}
             </tbody>
           </table>
-        </div>
+        </TabellenScroll>
       {/if}
       <p class="hinweis">Gutschriften vermindern den zahlbaren Rechnungsbetrag. Bereits erhaltene Zahlungen bleiben unverändert; allfällige Rückerstattungen werden separat ausgewiesen. Über die aufklappbare Liste können die separaten Gutschrift-PDFs geöffnet werden.</p>
     </section>
