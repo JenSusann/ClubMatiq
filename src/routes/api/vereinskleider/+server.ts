@@ -411,6 +411,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
        const verbleibendDirekt = new Map(direkteMengen);
        const aufgeteiltePositionen: Array<PositionGeprueft & { verkaufsart: 'direkt' | 'bestellung' }> = [];
        const finaleRabattAbschnitte: RabattAbschnitt[] = [];
+       const regulaereAbschnitte: RabattAbschnitt[] = [];
        const finaleRegelRabatte: number[] = [];
        const finaleRegelDetails: { rabattId: string; rabattRappen: number }[][] = [];
        const erstbezugsPositionen: { anspruch: string; rabattId: string; positionsIndex: number; rabattBetrag: number }[] = [];
@@ -439,6 +440,19 @@ export const POST: RequestHandler = async ({ request, locals }) => {
          }
          const details = regelDetailsJePosition[warenkorbIndex];
          const direktDetails = details.map(d => ({ rabattId: d.rabattId, rabattRappen: Number((2n * BigInt(d.rabattRappen) * BigInt(Math.min(direkt, d.berechtigteMenge)) + BigInt(d.berechtigteMenge)) / (2n * BigInt(d.berechtigteMenge))) }));
+         for (const [i, d] of details.entries()) {
+           const direktAnteil = Math.min(direkt, d.berechtigteMenge);
+           const direktRabatt = direktDetails[i].rabattRappen;
+           if (direktRabatt > 0) regulaereAbschnitte.push({
+             positionsIndex: basisIndex, abStueck: 0, menge: direktAnteil,
+             rabattRappen: direktRabatt, regelId: d.rabattId
+           });
+           if (d.rabattRappen > direktRabatt) regulaereAbschnitte.push({
+             positionsIndex: basisIndex + Number(direkt > 0), abStueck: 0,
+             menge: d.berechtigteMenge - direktAnteil,
+             rabattRappen: d.rabattRappen - direktRabatt, regelId: d.rabattId
+           });
+         }
          if (direkt > 0) finaleRegelDetails.push(direktDetails.filter(d => d.rabattRappen > 0));
          if (bestellt > 0) finaleRegelDetails.push(details.map((d, i) => ({ rabattId: d.rabattId, rabattRappen: d.rabattRappen - direktDetails[i].rabattRappen })).filter(d => d.rabattRappen > 0));
          const regelRabatt = regelRabatteJePosition[warenkorbIndex];
@@ -519,20 +533,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             einzelpreisRappen: aufgeteiltePositionen[i].einzelpreis === null ? null : geld(aufgeteiltePositionen[i].einzelpreis!)
           }))
         } : {}),
-        ...(finaleRabattAbschnitte.length || (hatOffenePreise && regelDetailsJePosition.some(d => d.length)) ? {
-          rabattAbschnitte: finaleRabattAbschnitte.length ? finaleRabattAbschnitte : aufgeteiltePositionen.flatMap((p, i) => {
-            const details = finaleRegelDetails[i];
-            // Nur eine eindeutige Regel pro Position als Abschnitt speichern.
-            if (details.length !== 1) return [];
-            const d = details[0];
-            const warenkorbIndex = geprueft.findIndex(g => g.artikelId === p.artikelId && g.groesseId === p.groesseId);
-            if (warenkorbIndex < 0 || geprueft.filter(g => g.artikelId === p.artikelId && g.groesseId === p.groesseId).length !== 1) return [];
-            const original = regelDetailsJePosition[warenkorbIndex].find(r => r.rabattId === d.rabattId);
-            if (!original) return [];
-            const direkt = direkteMengen.get(`${p.artikelId}:${p.groesseId ?? ''}`) ?? 0;
-            const menge = p.verkaufsart === 'direkt' ? Math.min(p.menge, original.berechtigteMenge) : Math.min(p.menge, Math.max(0, original.berechtigteMenge - direkt));
-            return menge > 0 ? [{ positionsIndex: i, abStueck: 0, menge, rabattRappen: d.rabattRappen, regelId: d.rabattId }] : [];
-          })
+        ...(finaleRabattAbschnitte.length + regulaereAbschnitte.length > 0 ? {
+          rabattAbschnitte: [...finaleRabattAbschnitte, ...regulaereAbschnitte]
         } : {}),
         ...(erstbezugsIds.length ? { erstbezugsIds, erstbezugsPositionen } : {}),
         zusaetzlicherRabatt: eingabe.zusaetzlicherRabatt,
