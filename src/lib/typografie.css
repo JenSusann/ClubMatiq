@@ -18,24 +18,30 @@ body main p, body main a { font-size: max(0.9375rem, 1em); }
 body main h1 { font-size: var(--schrift-titel); overflow-wrap: anywhere; }
 body main p, body main label { overflow-wrap: anywhere; }
 body main, body .content { min-width: 0; }
-body button { overflow-wrap: anywhere; }
+body button { overflow-wrap: normal; word-break: normal; }
 
 
 /* Einheitlicher Scrollbereich für breite und lange Datentabellen. */
-body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container) {
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen) {
   width: 100%;
   max-width: 100%;
   min-width: 0;
   overflow: auto;
   max-height: 65dvh;
+  scrollbar-gutter: stable;
+  padding-bottom: 2px;
 }
-body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container) > table {
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen) > table {
   width: 100%;
 }
-body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container) > table > thead > tr > th {
+body :is(.cm-tabellenbereich, .tabellenbereich, .tabelle, .table-wrapper, .table-wrap, .table-scroll, .tabellen-scroll, .tabellen-container, .tabelle-container, .tabelle-scroll, .tabellenrahmen, .positionen) > table > thead > tr > th {
   position: sticky;
   top: 0;
   background: #f1f5f9;
   z-index: 1;
 }
 body .cm-tabellenbereich:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+
+body a.cm-zurueck { display:inline-block; margin-bottom: 1rem; color:#2563eb; font-size: 0.9375rem; font-weight:600; text-decoration:none; }
+body a.cm-zurueck:hover { text-decoration:underline; }
+body .cm-tabellenbereich { border:1px solid #e2e8f0; border-radius:10px; }
