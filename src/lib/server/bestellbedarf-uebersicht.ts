@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb';
+import { ObjectId, type ClientSession } from 'mongodb';
 import { db } from './mongodb';
 import { berechneBestellbedarf } from './bestellbedarf';
 
@@ -61,19 +61,17 @@ export function gueltigeId(wert: unknown): wert is string {
   return typeof wert === 'string' && ObjectId.isValid(wert) && new ObjectId(wert).toString() === wert.toLowerCase();
 }
 
-export async function ladeUebersicht(vereinId: string) {
-  const [vorgaenge, artikel, varianten, sammelDokumente, lieferanten] = await Promise.all([
-    db.collection('vereinskleider_verkaeufe')
-      .find({ vereinId, 'positionen.verkaufsart': 'bestellung' })
-      .project({ positionen: 1 }).toArray(),
-    db.collection('artikel').find({ vereinId })
-      .project({ _id: 1, name: 1, menge: 1, hatGroessen: 1, lieferantId: 1, kategorieId: 1 }).toArray(),
-    db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } })
-      .project({ artikelId: 1, groesseId: 1, menge: 1 }).toArray(),
-    db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen')
-      .find({ vereinId }).sort({ erstelltAm: -1 }).toArray(),
-    db.collection('lieferanten').find({ vereinId }).project({ _id: 1, name: 1 }).toArray()
-  ]);
+export async function ladeUebersicht(vereinId: string, session?: ClientSession) {
+  const vorgaenge = await db.collection('vereinskleider_verkaeufe')
+      .find({ vereinId, 'positionen.verkaufsart': 'bestellung' }, { session })
+      .project({ positionen: 1 }).toArray();
+  const artikel = await db.collection('artikel').find({ vereinId }, { session })
+      .project({ _id: 1, name: 1, menge: 1, hatGroessen: 1, lieferantId: 1, kategorieId: 1 }).toArray();
+  const varianten = await db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { session })
+      .project({ artikelId: 1, groesseId: 1, menge: 1 }).toArray();
+  const sammelDokumente = await db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen')
+      .find({ vereinId }).sort({ erstelltAm: -1 }, { session }).toArray();
+  const lieferanten = await db.collection('lieferanten').find({ vereinId }).project({ _id: 1, name: 1 }, { session }).toArray();
 
   const lieferantenMap = new Map(lieferanten.map((l) => [l._id.toString(), String(l.name ?? '')]));
   const offen = new Map<string, { artikelId: string; groesseId: string | null; artikelname: string; menge: number; reserviert: number }>();
@@ -134,12 +132,14 @@ export async function ladeUebersicht(vereinId: string) {
       artikelId, groesseId, artikelname: String(a.name ?? 'Unbenannter Artikel')
     });
   }
+  // Offene Bestellungen ohne aktive Variante bleiben sichtbar, aber nicht bestellbar.
+  for (const [key, p] of offen) if (p.menge > 0 && !katalog.has(key)) katalog.set(key, p);
   const bedarf: Bedarf[] = [...katalog.values()].map((p) => {
     const a = artikelMap.get(p.artikelId);
     const rohLieferantId = a?.lieferantId;
     const lieferantId = typeof rohLieferantId === 'string' && lieferantenMap.has(rohLieferantId)
       ? rohLieferantId : null;
-    const bestand = !a ? null : p.groesseId === null
+    const bestand = !a || Boolean(a.hatGroessen) !== (p.groesseId !== null) ? null : p.groesseId === null
       ? Number(a.menge) : (variantenMap.get(schluessel(p.artikelId, p.groesseId)) ?? null);
     const sichererBestand = bestand !== null && Number.isSafeInteger(bestand) && bestand >= 0 ? bestand : null;
     const key = schluessel(p.artikelId, p.groesseId);
