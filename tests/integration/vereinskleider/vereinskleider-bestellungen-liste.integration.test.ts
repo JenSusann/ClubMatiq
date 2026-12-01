@@ -353,3 +353,26 @@ describe('Vereinskleider – Grössen und Ausleihen',()=>{
 });
 
 });
+
+describe('Issue #149 – vollständige Bestellliste', () => {
+  it('liefert mehr als 1000 eigene Vorgänge inklusive ältester Bestellung, ohne fremde Daten', async () => {
+    if (db.databaseName !== 'clubmatiq_test') throw new Error('Falsche Testdatenbank');
+    const vereinId = new ObjectId().toString();
+    const fremdId = new ObjectId().toString();
+    const collection = db.collection('vereinskleider_verkaeufe');
+    const position = { artikelId: new ObjectId().toString(), groesseId: null, artikelname: 'Testshirt', menge: 1, einzelpreis: 20, verkaufsart: 'bestellung' };
+    try {
+      await collection.insertMany(Array.from({length:1001}, (_, i) => ({vereinId, erstelltAm:new Date(2026,0,1,0,i), kaeufer:'Test '+i, positionen:[position]})));
+      await collection.insertOne({vereinId:fremdId, erstelltAm:new Date(), kaeufer:'Fremd', positionen:[position]});
+      const response = await suite0_bestellungen({locals:{benutzer:{id:new ObjectId().toString(),vereinId,rolle:'admin'}},url:new URL('http://localhost/api/vereinskleider/bestellungen?status=alle')} as never);
+      expect(response.status).toBe(200);
+      const data = await response.json();
+      expect(data.anzahl).toBe(1001);
+      expect(data.begrenzt).toBe(false);
+      expect(data.bestellungen.at(-1).kaeufer).toBe('Test 0');
+      expect(data.bestellungen.some((b: {kaeufer:string}) => b.kaeufer === 'Fremd')).toBe(false);
+    } finally {
+      await collection.deleteMany({vereinId:{$in:[vereinId,fremdId]}});
+    }
+  });
+});

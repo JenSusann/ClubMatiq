@@ -174,7 +174,7 @@
                   {#if !l.email && !l.telefon}–{/if}
                 </td>
                 <td class="bemerkung">{l.bemerkungen || l.bemerkung || '–'}</td>
-                <td><div class="aktionen"><button type="button" class="sekundaer" onclick={() => bearbeiten(l)}>Bearbeiten</button><button type="button" class="gefahr" onclick={() => { loeschenId = l._id; fehler = ''; }}>Löschen</button></div></td>
+                <td><div class="aktionen"><button type="button" class="sekundaer cm-aktion-primaer" onclick={() => bearbeiten(l)}>Bearbeiten</button><button type="button" class="gefahr" onclick={() => { loeschenId = l._id; fehler = ''; }}>Löschen</button></div></td>
               </tr>
             {/each}
           </tbody>
@@ -195,7 +195,7 @@
           <label for="email">E-Mail</label><input id="email" type="email" bind:value={formular.email} maxlength="254" />
           <label for="telefon">Telefon</label><input id="telefon" type="tel" bind:value={formular.telefon} maxlength="80" />
           <label for="bemerkungen">Bemerkungen</label><textarea id="bemerkungen" rows="3" bind:value={formular.bemerkungen} maxlength="2000"></textarea>
-          <div class="dialog-aktionen"><button type="button" class="sekundaer" onclick={() => { formularOffen = false; fehler = ''; }} disabled={speichern}>Abbrechen</button><button type="submit" class="primaer" disabled={speichern}>{speichern ? 'Wird gespeichert ...' : 'Speichern'}</button></div>
+          <div class="dialog-aktionen"><button type="button" class="sekundaer" onclick={() => { formularOffen = false; fehler = ''; }} disabled={speichern}>Abbrechen</button><button type="submit" class="primaer cm-aktion-primaer" disabled={speichern}>{speichern ? 'Wird gespeichert ...' : 'Speichern'}</button></div>
         </form>
       </div>
     </div>

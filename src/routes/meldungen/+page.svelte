@@ -356,6 +356,7 @@
 </svelte:head>
 
 <main>
+  <a class="cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
   <div class="kopf">
     <div>
       <h1>🔧 Schadensmeldungen</h1>
@@ -365,9 +366,6 @@
       </p>
     </div>
 
-    <a href="/" class="zurueck">
-      ← Zur Startseite
-    </a>
   </div>
 
   
@@ -469,7 +467,7 @@
           <button
             type="submit"
             disabled={wirdGespeichert || artikel.length === 0}
-          >
+           class="cm-aktion-primaer">
             {wirdGespeichert
               ? 'Wird gespeichert ...'
               : 'Schaden melden'}
@@ -539,8 +537,9 @@
               </div>
 
               {#if darfBearbeiten}
-                <div class="bearbeitungsformular">
-                  <h4>Meldung bearbeiten</h4>
+                <details class="bearbeitungsformular" open={meldung.status !== 'erledigt'}>
+                  <summary>Meldung bearbeiten</summary>
+
                   <div class="feld">
                     <label for={`status-${meldung._id}`}>Status</label>
                     <select
@@ -574,12 +573,12 @@
                     <button
                       type="button"
                       disabled={wirdAktualisiert !== null}
-                      onclick={() => bearbeitungSpeichern(meldung)}
+                      class="cm-aktion-primaer" onclick={() => bearbeitungSpeichern(meldung)}
                     >
                       {wirdAktualisiert === meldung._id ? 'Wird gespeichert ...' : 'Änderungen speichern'}
                     </button>
                   </div>
-                </div>
+                </details>
               {:else if meldung.bearbeitungsnotiz}
                 <div class="bearbeitungsnotiz">
                   <strong>Bearbeitungsnotiz</strong>
@@ -650,11 +649,6 @@
     line-height: 1.5;
   }
 
-  .zurueck {
-    color: #64748b;
-    text-decoration: none;
-    white-space: nowrap;
-  }
 
   .bereich {
     background: white;
@@ -916,10 +910,6 @@
     border-radius: 10px;
   }
 
-  .bearbeitungsformular h4 {
-    margin: 0 0 18px;
-    color: #172b4d;
-  }
 
   .bearbeitungsnotiz {
     background: #f1f5f9;
@@ -979,4 +969,7 @@
       margin: 20px auto;
     }
   }
+.bearbeitungsformular summary { cursor:pointer; font-weight:600; }
+.bearbeitungsformular[open] summary { margin-bottom:16px; }
+.meldungs-liste { max-height:65dvh; overflow:auto; scrollbar-gutter:stable; padding-right:8px; }
 </style>

@@ -3,10 +3,11 @@ import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
   collections: {} as Record<string, any>,
-  permission: vi.fn()
+  permission: vi.fn(), lock: vi.fn(), alternative: vi.fn()
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({
-  db: { collection: (name: string) => mocks.collections[name] }
+  db: { collection: (name: string) => name === 'vereine' ? { updateOne: mocks.lock } : mocks.collections[name] },
+  client: { startSession: () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => {} }) }
 }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({
   pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args)
@@ -30,10 +31,11 @@ function collection(name: string) {
       project: vi.fn(() => ({ toArray: vi.fn(async () => { if (failCollection === name) throw new Error('DB offline'); return data[name]; }) })),
       sort: vi.fn(() => ({ toArray: vi.fn(async () => { if (failCollection === name) throw new Error('DB offline'); return data[name]; }) }))
     })),
+    findOne: mocks.alternative,
     insertOne
   };
 }
-function locals(benutzer: unknown = { vereinId: 'verein-1' }) { return { benutzer }; }
+function locals(benutzer: unknown = { vereinId: 'dddddddddddddddddddddddd' }) { return { benutzer }; }
 function getEvent(benutzer?: unknown) { return { locals: locals(benutzer) } as any; }
 function postEvent(body: unknown, benutzer?: unknown) {
   return { locals: locals(benutzer), request: new Request('http://localhost/api/vereinskleider/sammelbestellungen', {
@@ -59,6 +61,8 @@ async function json(response: Response) { return response.json(); }
 beforeEach(() => {
   vi.clearAllMocks();
   failCollection = null;
+  mocks.lock.mockResolvedValue({ matchedCount: 1 });
+  mocks.alternative.mockResolvedValue(null);
   mocks.permission.mockReturnValue(null);
   insertOne = vi.fn().mockResolvedValue({ insertedId: vorgangId });
   setup();
@@ -69,7 +73,7 @@ describe('Vereinskleider Sammelbestellungen GET', () => {
   it('verweigert Zugriff bei fehlender Berechtigung', async () => {
     mocks.permission.mockReturnValue(new Response('{}', { status: 403 }));
     expect((await GET(getEvent())).status).toBe(403);
-    expect(mocks.permission).toHaveBeenCalledWith({ vereinId: 'verein-1' }, 'verkauf:verwalten');
+    expect(mocks.permission).toHaveBeenCalledWith({ vereinId: 'dddddddddddddddddddddddd' }, 'verkauf:verwalten');
   });
   it('liefert leeren Katalog und keine Bestellungen', async () => {
     setup({ artikel: [] });
@@ -78,7 +82,7 @@ describe('Vereinskleider Sammelbestellungen GET', () => {
   it('listet Artikel ohne Kundenbestellungen als Lagerbestelloption', async () => {
     const { bedarf } = await json(await GET(getEvent()));
     expect(bedarf).toEqual([{ artikelId, groesseId: null, artikelname: 'T-Shirt', lieferantId,
-      lieferantName: 'Lieferant A', offen: 0, bestand: 2, verfuegbar: 1, bereitsInSammelbestellungen: 0, nachbestellen: 0 }]);
+      lieferantName: 'Lieferant A', offen: 0, bestand: 2, verfuegbar: 1, bereitsInSammelbestellungen: 0, nachbestellen: 0, reserviert: 0, ausstehend: 0, entwurf: 0, fehlmenge: 0, kategorieId: null, bestandUnbekannt: false }]);
   });
   it('berechnet offenen Bedarf nach bereits erfolgten Übergaben', async () => {
     setup({ vereinskleider_verkaeufe: [{ positionen: [
@@ -193,7 +197,7 @@ describe('Vereinskleider Sammelbestellungen POST', () => {
     expect(response.status).toBe(201);
     expect(await json(response)).toEqual({ erfolg: true, id: vorgangId.toString(), status: 'entwurf', lieferantId });
     const inserted = insertOne.mock.calls[0][0];
-    expect(inserted).toMatchObject({ vereinId: 'verein-1', lieferantId, lieferantName: 'Lieferant A', status: 'entwurf', bemerkung: 'bitte rasch' });
+    expect(inserted).toMatchObject({ vereinId: 'dddddddddddddddddddddddd', lieferantId, lieferantName: 'Lieferant A', status: 'entwurf', bemerkung: 'bitte rasch' });
     expect(inserted.positionen[0]).toMatchObject({ artikelId, groesseId: null, artikelname: 'T-Shirt', menge: 5, kundenbedarfMenge: 5, lagerreserveMenge: 0 });
     expect(inserted.erstelltAm).toBeInstanceOf(Date);
   });
@@ -241,7 +245,7 @@ const gidEdge = '507f1f77bcf86cd799439012';
 const lidEdge = '507f1f77bcf86cd799439013';
 const aid2Edge = '507f1f77bcf86cd799439014';
 const lid2Edge = '507f1f77bcf86cd799439015';
-const benutzerEdge = { vereinId: 'verein-1', rolle: 'admin' };
+const benutzerEdge = { vereinId: 'dddddddddddddddddddddddd', rolle: 'admin' };
 const getEdge = () => GET({ locals: { benutzer: benutzerEdge } } as never);
 const postEdge = (value: unknown) => POST({ locals: { benutzer: benutzerEdge }, request: { json: async () => value } } as never);
 const artikelEdge = (id = aidEdge, overrides: Record<string, unknown> = {}) => ({ _id: new ObjectId(id), name: 'Trainingsjacke', menge: 5, hatGroessen: false, lieferantId: lidEdge, ...overrides });
@@ -315,4 +319,18 @@ describe('Sammelbestellungen – historische Daten und Mengen', () => {
     setup({vereinskleider_sammelbestellungen:[{_id:vorgangId,status:'entwurf',positionen:[validPosition()]},{_id:new ObjectId(),status:'bestellt',positionen:[{...validPosition(),geliefertMenge:1}]}]});
     expect((await json(await GET(getEvent()))).bedarf[0].bereitsInSammelbestellungen).toBe(5);
   });
+});
+
+describe('Bestellbedarf Entwurf',()=>{
+ const body=(extra:Record<string,unknown>={})=>({positionen:[validPosition({menge:2})],nurBestellbedarf:true,...extra});
+ beforeEach(()=>setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung',reserviertMenge:1}]}]}));
+ it('weist ungültige Bestellart ab',async()=>{expect((await POST(postEvent(body({nurBestellbedarf:'true'})))).status).toBe(400);});
+ it.each([{lieferantId:'invalid'},{lieferantId,nurBestellbedarf:false}])('weist ungültige Lieferantenwahl ab',async(extra)=>{expect((await POST(postEvent(body(extra)))).status).toBe(400);});
+ it('verweigert fehlenden Verein',async()=>{mocks.lock.mockResolvedValue({matchedCount:0});expect((await POST(postEvent(body()))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
+ it('verweigert überhöhten oder bereits gedeckten Bedarf',async()=>{expect((await POST(postEvent(body({positionen:[validPosition({menge:5})]})))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
+ it('verweigert fremden Lieferanten',async()=>{expect((await POST(postEvent(body({lieferantId:lieferant2Id})))).status).toBe(409);expect(mocks.alternative).toHaveBeenCalledWith({vereinId:'dddddddddddddddddddddddd',_id:new ObjectId(lieferant2Id)},expect.objectContaining({session:expect.anything()}));});
+ it.each(['Alternativ',null])('speichert alternativen Lieferanten %s',async(name)=>{mocks.alternative.mockResolvedValue({_id:new ObjectId(lieferant2Id),name});expect((await POST(postEvent(body({lieferantId:lieferant2Id})))).status).toBe(201);expect(insertOne.mock.calls[0][0]).toMatchObject({lieferantId:lieferant2Id,lieferantName:name??'',positionen:[expect.objectContaining({kundenbedarfMenge:2,lagerreserveMenge:0})]});});
+ it('berücksichtigt bereits vorbereitete Entwürfe',async()=>{setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung'}]}],vereinskleider_sammelbestellungen:[{_id:vorgangId,status:'entwurf',positionen:[validPosition({menge:4})]}]});expect((await POST(postEvent(body()))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
+ it('zeigt offene Positionen ohne Artikel oder aktive Variante',async()=>{setup({artikel:[{_id:new ObjectId(artikelId),name:'Shirt',hatGroessen:true,kategorieId:groesseId}],vereinskleider_verkaeufe:[{positionen:[{...validPosition({groesseId,menge:2}),artikelname:'Shirt',verkaufsart:'bestellung'},{...validPosition({artikelId:artikel2Id}),artikelname:'Alt',verkaufsart:'bestellung'}]}]});const b=(await json(await GET(getEvent()))).bedarf;expect(b).toHaveLength(2);expect(b).toEqual(expect.arrayContaining([expect.objectContaining({artikelId,bestand:null,kategorieId:groesseId}),expect.objectContaining({artikelId:artikel2Id,bestand:null})]));});
+ it.each([-1,1.5,6])('ignoriert ungültige Reservierung %s',async(reserviertMenge)=>{setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung',reserviertMenge}]}]});expect((await json(await GET(getEvent()))).bedarf[0].offen).toBe(0);});
 });

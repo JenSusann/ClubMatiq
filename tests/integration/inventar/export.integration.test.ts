@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import ExcelJS from 'exceljs';
 const m = vi.hoisted(() => ({ permission: vi.fn() }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
 import { GET } from '../../../src/routes/api/vereinskleider/export/+server';
@@ -22,16 +21,12 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 describe('Verkaufshistorie-Excel – Branches', () => {
-  it('exportiert leere Historie als Excel mit zwei Blättern', async () => {
+  it('verweigert leeren Export', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ gesamt: 0, seiten: 0, verkaeufe: [] }))
       .mockResolvedValueOnce(response([]));
     const result = await run(fetchMock);
-    expect(result.status).toBe(200);
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(new Uint8Array(await result.arrayBuffer()) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
-    expect(workbook.worksheets.map((s) => s.name)).toEqual(['Verkäufe', 'Positionen']);
-    expect(workbook.getWorksheet('Verkäufe')!.rowCount).toBe(1);
+    expect(result.status).toBe(400);
   });
   it('exportiert Verkauf und Position mit Grösse und Rechnung', async () => {
     const fetchMock = vi.fn()
@@ -42,12 +37,7 @@ describe('Verkaufshistorie-Excel – Branches', () => {
       .mockResolvedValueOnce(response([{ _id: 'g1', bezeichnung: 'M' }]));
     const result = await run(fetchMock);
     expect(result.status).toBe(200);
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(new Uint8Array(await result.arrayBuffer()) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
-    const summary = workbook.getWorksheet('Verkäufe')!.getRow(2);
-    expect(summary.getCell(14).value).toBe(50);
-    expect(summary.getCell(16).value).toBe(30);
-    expect(workbook.getWorksheet('Positionen')!.getRow(2).getCell(7).value).toBe('M');
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/vereinskleider/bestellungen/excel');
   });
   it('exportiert mehrere Seiten und übernimmt nur erlaubte Filter', async () => {
     const fetchMock = vi.fn()
@@ -94,15 +84,12 @@ describe('Verkaufshistorie-Excel – Branches', () => {
     const fetchMock = vi.fn().mockResolvedValue(response({ gesamt: 2, seiten: 1, verkaeufe: [sale()] }));
     expect((await run(fetchMock)).status).toBe(409);
   });
-  it('exportiert auch bei nicht verfügbarer Grössen-API', async () => {
+  it('leitet Fehler des gemeinsamen Exports weiter', async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ gesamt: 1, seiten: 1, verkaeufe: [sale()] }))
       .mockResolvedValueOnce(response({}, 503));
     const result = await run(fetchMock);
-    expect(result.status).toBe(200);
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(new Uint8Array(await result.arrayBuffer()) as unknown as Parameters<typeof workbook.xlsx.load>[0]);
-    expect(workbook.getWorksheet('Positionen')!.getRow(2).getCell(7).value).toBe('Unbekannte Grösse');
+    expect(result.status).toBe(503);
   });
   it('filtert ungültige Grösseneinträge', async () => {
     const fetchMock = vi.fn()
@@ -116,7 +103,7 @@ describe('Verkaufshistorie-Excel – Branches', () => {
         erstelltAm: 'ungueltig', endbetrag: Number.NaN, positionen: undefined, riegen: undefined
       })] }))
       .mockResolvedValueOnce(response({ not: 'an array' }));
-    expect((await run(fetchMock)).status).toBe(200);
+    expect((await run(fetchMock)).status).toBe(400);
   });
   it('liefert 500 bei Netzwerkfehler', async () => {
     const fetchMock = vi.fn().mockRejectedValue(new Error('offline'));
@@ -142,9 +129,9 @@ describe('Paket 7 – Verkaufshistorie Excel Export',()=>{
  it('begrenzt Exporte auf 10000 Verkäufe',async()=>{const f=vi.fn().mockResolvedValue(extrareply({gesamt:10001,verkaeufe:[]}));expect((await GET(extractx(f))).status).toBe(400);});
  it('leitet Fehler einer Folgeseite weiter',async()=>{const f=vi.fn().mockResolvedValueOnce(extrareply({gesamt:2,seiten:2,verkaeufe:[extrasale]})).mockResolvedValueOnce(extrareply({fehler:'Seite nicht verfügbar'},503));expect((await GET(extractx(f))).status).toBe(503);});
  it('erkennt geänderte Gesamtzahl während Export',async()=>{const f=vi.fn().mockResolvedValue(extrareply({gesamt:2,seiten:1,verkaeufe:[extrasale]}));expect((await GET(extractx(f))).status).toBe(409);});
- it('exportiert leere Verkaufshistorie',async()=>{const f=vi.fn().mockResolvedValueOnce(extrareply({gesamt:0,seiten:0,verkaeufe:[]})).mockResolvedValueOnce(extrareply([]));const r=await GET(extractx(f));expect(r.status).toBe(200);expect(r.headers.get('content-type')).toContain('spreadsheetml');expect((await r.arrayBuffer()).byteLength).toBeGreaterThan(100);});
+ it('exportiert leere Verkaufshistorie',async()=>{const f=vi.fn().mockResolvedValueOnce(extrareply({gesamt:0,seiten:0,verkaeufe:[]})).mockResolvedValueOnce(extrareply([]));const r=await GET(extractx(f));expect(r.status).toBe(400);});
  it('exportiert mit Grössen und Filtern',async()=>{const f=vi.fn().mockResolvedValueOnce(extrareply({gesamt:1,seiten:1,verkaeufe:[extrasale]})).mockResolvedValueOnce(extrareply([{_id:'g1',bezeichnung:'M'}]));const r=await GET(extractx(f,'?suche=Trikot&art=bestellung&unbekannt=ignorieren'));expect(r.status).toBe(200);expect(String(f.mock.calls[0][0])).toContain('suche=Trikot');expect(String(f.mock.calls[0][0])).not.toContain('unbekannt');});
- it('exportiert trotz fehlgeschlagener Grössen-API',async()=>{const f=vi.fn().mockResolvedValueOnce(extrareply({gesamt:1,seiten:1,verkaeufe:[extrasale]})).mockResolvedValueOnce(extrareply({fehler:'X'},500));expect((await GET(extractx(f))).status).toBe(200);});
+ it('leitet Generatorfehler weiter',async()=>{const f=vi.fn().mockResolvedValueOnce(extrareply({gesamt:1,seiten:1,verkaeufe:[extrasale]})).mockResolvedValueOnce(extrareply({fehler:'X'},500));expect((await GET(extractx(f))).status).toBe(500);});
  it('fängt Netzwerkfehler ab',async()=>{const f=vi.fn().mockRejectedValue(new Error('Netzwerk'));expect((await GET(extractx(f))).status).toBe(500);});
  it('holt mehrere Seiten vollständig',async()=>{const f=vi.fn().mockResolvedValueOnce(extrareply({gesamt:2,seiten:2,verkaeufe:[extrasale]})).mockResolvedValueOnce(extrareply({verkaeufe:[{...extrasale,_id:'v2',positionen:[]}]})).mockResolvedValueOnce(extrareply([]));expect((await GET(extractx(f))).status).toBe(200);expect(f).toHaveBeenCalledTimes(3);});
 });

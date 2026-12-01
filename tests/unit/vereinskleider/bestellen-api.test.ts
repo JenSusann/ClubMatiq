@@ -33,8 +33,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vorgaenge = [vorgang()];
   mocks.find.mockReturnValue({ sort: mocks.sort });
-  mocks.sort.mockReturnValue({ limit: mocks.limit });
-  mocks.limit.mockReturnValue({ toArray: mocks.toArray });
+  mocks.sort.mockReturnValue({ toArray: mocks.toArray });
   mocks.toArray.mockImplementation(async () => vorgaenge);
 });
 
@@ -53,11 +52,12 @@ describe('ClubMatiq Vereinskleider-Bestellungen', () => {
     expect(mocks.find).not.toHaveBeenCalled();
   });
 
-  it('fragt nur Bestellungen des eigenen Vereins ab und begrenzt auf 1000', async () => {
+  it('fragt nur Bestellungen des eigenen Vereins ohne Mengenbegrenzung ab', async () => {
     await ausfuehren();
     expect(mocks.find).toHaveBeenCalledWith({ vereinId, 'positionen.verkaufsart': 'bestellung' });
     expect(mocks.sort).toHaveBeenCalledWith({ erstelltAm: -1 });
-    expect(mocks.limit).toHaveBeenCalledWith(1000);
+    expect(mocks.limit).not.toHaveBeenCalled();
+    expect(mocks.toArray).toHaveBeenCalledOnce();
   });
 
   it('liefert offene Bestellungen mit korrekten Standardwerten', async () => {
@@ -163,11 +163,11 @@ describe('ClubMatiq Vereinskleider-Bestellungen', () => {
     expect(daten.bestellungen[0]).toMatchObject({ kaeufer: '', riegen: [], zahlungsstatus: 'offen' });
   });
 
-  it('meldet eine Begrenzung bei genau 1000 Vorgängen', async () => {
-    vorgaenge = Array.from({ length: 1000 }, () => vorgang());
+  it('liefert auch mehr als 1000 Vorgänge vollständig', async () => {
+    vorgaenge = Array.from({ length: 1001 }, () => vorgang());
     const { daten } = await ausfuehren();
-    expect(daten.begrenzt).toBe(true);
-    expect(daten.anzahl).toBe(1000);
+    expect(daten.begrenzt).toBe(false);
+    expect(daten.anzahl).toBe(1001);
   });
 
   it('liefert bei leerer Datenbank eine leere Liste', async () => {

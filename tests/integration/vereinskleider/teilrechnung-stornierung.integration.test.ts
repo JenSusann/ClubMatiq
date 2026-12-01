@@ -61,6 +61,13 @@ beforeEach(() => {
   m.collection.mockImplementation((name: string) => {
     if (name === 'vereinskleider_verkaeufe') return { findOne: m.findOne, updateOne: m.updateOne };
     if (name === 'vereinskleider_rechnungen') return { find: m.find, updateOne: m.updateOne };
+    if (name === 'vereinskleider_gutschriften') return {
+      insertOne: m.insertOne,
+      find: (filter: { vereinId: string; rechnungId: string }) => ({
+        toArray: async () => gutschriften.filter(g =>
+          g.vereinId === filter.vereinId && g.rechnungId === filter.rechnungId)
+      })
+    };
     return { insertOne: m.insertOne };
   });
   m.findOne.mockImplementation(async (filter: { vereinId: string }) =>

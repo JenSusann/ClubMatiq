@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 const m = vi.hoisted(() => ({ collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), toArray: vi.fn(), insertOne: vi.fn() }));
-vi.mock('../../../../src/lib/server/mongodb', () => ({ db: { collection: m.collection } }));
+vi.mock('../../../../src/lib/server/mongodb', () => ({ client: { startSession: () => ({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession: async () => {} }) }, db: { collection: m.collection } }));
 import { GET, POST } from '../../../../src/routes/api/vereinskleider/sammelbestellungen/+server';
 const aid = new ObjectId().toHexString(), bid = new ObjectId().toHexString(), sid = new ObjectId().toHexString(), vid = new ObjectId().toHexString();
 const benutzer = { id: aid, vereinId: vid, rolle: 'admin' };
@@ -15,7 +15,7 @@ const base = () => ({
  'lieferanten': [{_id:new ObjectId(sid),name:'Lieferant A'}]
 });
 let data:Record<string,unknown[]>;
-beforeEach(() => {vi.resetAllMocks();vi.spyOn(console,'error').mockImplementation(()=>{});data=base();m.collection.mockImplementation((name:string)=>({find:()=>({project:()=>({toArray:()=>Promise.resolve(data[name]??[])}),sort:()=>({toArray:()=>Promise.resolve(data[name]??[])})}) ,insertOne:m.insertOne}));m.insertOne.mockResolvedValue({insertedId:new ObjectId(bid)});});
+beforeEach(() => {vi.resetAllMocks();vi.spyOn(console,'error').mockImplementation(()=>{});data=base();m.collection.mockImplementation((name:string)=>({find:()=>({project:()=>({toArray:()=>Promise.resolve(data[name]??[])}),sort:()=>({toArray:()=>Promise.resolve(data[name]??[])})}) ,updateOne:async()=>({matchedCount:1}),insertOne:m.insertOne}));m.insertOne.mockResolvedValue({insertedId:new ObjectId(bid)});});
 const post=(p:unknown)=>POST(ctx('POST',p));
 describe('Paket 7 – Sammelbestellungen Verzweigungen',()=>{
  it('GET leerer Bedarf',async()=>{data.artikel=[];const r=await GET(ctx('GET'));expect(r.status).toBe(200);expect((await r.json()).bedarf).toEqual([]);});
