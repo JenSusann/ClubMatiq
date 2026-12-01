@@ -887,7 +887,7 @@
             >
               {korrekturLaeuft ? 'Wird korrigiert ...' : 'Korrektur verbindlich buchen'}
             </button>
-            <button class="abbrechen-button" disabled={korrekturLaeuft} onclick={korrekturAbbrechen}>Abbrechen</button>
+            <button class="abbrechen-button cm-aktion-neutral" disabled={korrekturLaeuft} onclick={korrekturAbbrechen}>Abbrechen</button>
           </div>
           <p class="warnung">Es wird nur die zusätzliche Differenz gebucht. Die Korrektur wird protokolliert.</p>
         </section>
