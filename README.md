@@ -554,6 +554,8 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Bezug zur Evaluation:** Nein.
 
+**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/Methodenbegruendung.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen.
+
 #### 4.2.6 Rollenbasiertes Berechtigungskonzept
 
 - **Beschreibung & Nutzen:** Separates Konzept dokumentiert Rollen, Rechte und Zugriffsbeschränkungen als Grundlage für Implementierung und Prüfung.
