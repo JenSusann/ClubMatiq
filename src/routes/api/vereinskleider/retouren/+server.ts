@@ -223,7 +223,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         } catch (e) {
           throw new Retourenfehler(e instanceof Error ? e.message : 'Ungültige Rabattbasis.');
         }
-        if (betrag <= 0 && !kostenloserErstbezug) throw new Retourenfehler('Kostenlose Retouren benötigen eine separate Bestandskorrektur.');
+        if (betrag < 0 || (betrag === 0 && !kostenloserErstbezug && !erstbezugUnbetroffen)) throw new Retourenfehler('Kostenlose Retoure ist nicht eindeutig zuordenbar.');
       }
       if (kostenloserErstbezug && betrag !== 0) throw new Retourenfehler('Erstbezugsrechnung ist nicht kostenlos.');
       const gesamt = rappen(rechnung.gesamtbetrag);
@@ -253,7 +253,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         throw new Retourenfehler('Rechnung, Gutschriften und Rückerstattungen sind nicht konsistent.');
       }
       const jetzt = new Date();
-      if (!kostenloserErstbezug) {
+      if (betrag > 0) {
       let korrektur;
       try {
         korrektur = berechneBelegkorrektur(gesamt, bezahlt, gutgeschrieben, betrag, bereitsAusbezahlt);
@@ -315,7 +315,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           { $pullAll: { erstbezugsRabattIds: [anspruch.anspruch] } }, { session });
         if (freigabe.modifiedCount !== 1) throw new Retourenfehler('Erstbezugsanspruch konnte nicht freigegeben werden.');
       }
-      const gutschriftId = kostenloserErstbezug ? null : new ObjectId();
+      const gutschriftId = betrag === 0 ? null : new ObjectId();
       if (gutschriftId) {
       await db.collection('vereinskleider_gutschriften').insertOne({
         _id: gutschriftId, vereinId, verkaufId: verkaufId.toString(),
