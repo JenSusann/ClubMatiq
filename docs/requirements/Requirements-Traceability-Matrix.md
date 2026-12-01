@@ -100,7 +100,7 @@ Stand 01.12.2026. Ergänzung zur README 4.2.5 und Issue #55. Keine neuen Tests d
 | [US-166](https://github.com/JenSusann/ClubMatiq/issues/166) | nicht geliefert | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
 | [US-168](https://github.com/JenSusann/ClubMatiq/issues/168) | nicht geliefert | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
 | [US-169](https://github.com/JenSusann/ClubMatiq/issues/169) | nicht geliefert | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
-| [US-170](https://github.com/JenSusann/ClubMatiq/issues/170) | nicht geliefert | – | Einzelzuordnung offen; Issue-Nachweise prüfen |
+| [US-170](https://github.com/JenSusann/ClubMatiq/issues/170) | closed | ST-170-01–20 | 20/20 bestanden; PR #173, Merge 4c545ad; CI #1189 laut Issue erfolgreich; separater MongoDB-Parallelitätstest nicht nachgewiesen |
 
 Quellen: [Systemabnahme](../testing/System-Abnahmetestprotokoll.md), [Pilotbetrieb](../testing/Pilotbetrieb.md), [Unit-Tests](../../tests/unit), [Integrationstests](../../tests/integration), [User Stories](User-Stories.md).
 
