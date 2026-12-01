@@ -116,7 +116,7 @@
       if (!antwort.ok || !daten.erfolg) throw new Error(daten.fehler ?? 'Retoure konnte nicht gespeichert werden.');
       ausgewaehlt = '';
       erfolg = daten.gutschriftId === null && daten.betrag === 0
-        ? 'Kostenlose Erstbezugsretoure gespeichert. Der Bestand wurde erhöht und der Erstbezugsanspruch freigegeben. Es wurde keine Gutschrift erstellt.'
+        ? 'Kostenlose Retoure gespeichert. Es wurde keine Gutschrift erstellt.'
         : 'Retoure gespeichert. Die Gutschrift ist erstellt; eine Auszahlung wurde nicht ausgelöst.';
       await lade(seite);
       await ladeHistorie(1);
@@ -213,7 +213,7 @@
           </label>
         </div>
         <label>Bemerkung<input type="text" maxlength="1000" bind:value={bemerkung} /></label>
-        <p class="hinweis">Bei kostenpflichtigen Retouren wird eine Gutschrift erstellt, aber keine automatische Rückzahlung ausgelöst. Eindeutig zuordenbare kostenlose Erstbezugsartikel können bei Wiederverkaufbarkeit ohne Gutschrift zurückgegeben werden; der Anspruch wird dabei freigegeben. Nicht eindeutig abrechenbare Fälle werden gesperrt.</p>
+        <p class="hinweis">Bei kostenpflichtigen Retouren wird eine Gutschrift erstellt, aber keine automatische Rückzahlung ausgelöst. Eindeutig zuordenbare vollständig rabattierte Artikel können ohne Gutschrift zurückgegeben werden. Bei wiederverkaufbaren kostenlosen Erstbezugsartikeln wird zusätzlich der Anspruch freigegeben. Nicht eindeutig abrechenbare Fälle werden gesperrt.</p>
         <div class="aktionen">
           <button type="submit" disabled={speichern || !Number.isSafeInteger(Number(menge)) || Number(menge) < 1 || Number(menge) > maximal(ausgewaehlterVerkauf, positionsIndex)}>{speichern ? 'Speichern …' : 'Retoure bestätigen'}</button>
           <button type="button" class="sekundaer" disabled={speichern} onclick={() => ausgewaehlt = ''}>Abbrechen</button>
