@@ -720,4 +720,7 @@
   .lieferant-hinweis ul { padding-left:18px; margin:0; }
   .lieferant-hinweis li { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin:7px 0; }
   .lieferant-hinweis a { color:#1d4ed8; font-weight:600; }
+.bestellgruppen,.artikelliste { scrollbar-gutter:stable; padding:4px 12px 8px 0; }
+.bestellgruppe-kopf { flex-wrap:wrap; gap:12px; }
+.bestellgruppe-kopf button { flex-shrink:0; }
 </style>
