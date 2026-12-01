@@ -204,6 +204,32 @@
     }
   }
 
+  async function einzelExcel(v: Verkauf) {
+    if (exportLaden || laden || !v.positionen?.length) return;
+    exportLaden = true;
+    fehler = '';
+    try {
+      const antwort = await fetch('/api/vereinskleider/bestellungen/excel', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ positionen: v.positionen.map((_, positionsIndex) => ({ vorgangId: v._id, positionsIndex })) })
+      });
+      if (!antwort.ok) {
+        const daten: { fehler?: string } = await antwort.json().catch(() => ({}));
+        throw new Error(daten.fehler || 'Excel-Export fehlgeschlagen.');
+      }
+      const url = URL.createObjectURL(await antwort.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `ClubMatiq_Verkauf_${v._id.slice(-8)}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Excel-Export fehlgeschlagen.';
+    } finally { exportLaden = false; }
+  }
+
   async function ladeGutschriften() {
     gutschriftenFehler = '';
     try {
@@ -348,6 +374,7 @@
                   <div class="details">
                     <div class="detailkopf">
                       <h2>Verkaufsdetails</h2>
+                      <button class="sekundaer" type="button" disabled={exportLaden || laden || !v.positionen?.length} onclick={() => void einzelExcel(v)}>Verkauf als Excel</button>
                     </div>
                     <div class="belege">
                       <h3>Rechnungen und Gutschriften</h3>
