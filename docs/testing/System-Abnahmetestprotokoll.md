@@ -1084,3 +1084,33 @@ Manuelle Abnahme gemäss Anwenderbestätigung.
 | ST-169-14 | Einzel- und gefilterter Gesamtexport der Verkaufshistorie | Bestanden |
 
 **Ergebnis: 13/13 bisherige Prüffälle bestanden.** Visuelle Nachprüfung der kompakten Bestellaktionen (dbbe1f4) bestätigt. ST-169-14 nach Korrekturen 958014a und 83961ea: alle neun Nachprüfungen bestanden (sechs Tabellenblätter, Mitglied, Verkaufsart, Zahlungsstand, Riege, Zeitraum, kombinierte Filter, Export ohne vorherige Filteranwendung, Einzelexport). Gesamtergebnis 14/14 Haupttests bestanden. CI #1175 (5cbfe6d) erfolgreich, einschliesslich Svelte-Check, Unit-/Integrationstests, Coverage und Build. Abschliessende Dokumentations-CI ausstehend. Keine produktive Abnahme.
+
+
+## Issue #170 – Bestellbedarfsübersicht (01.12.2026)
+
+Manuelle Abnahme gemäss zusammenfassender Anwenderbestätigung.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-170-01 | Navigation | Bestanden |
+| ST-170-02 | Vollständige Lagerdeckung | Bestanden |
+| ST-170-03 | Teilweise Lagerdeckung | Bestanden |
+| ST-170-04 | Fehlender Lagerbestand | Bestanden |
+| ST-170-05 | Getrennte Berechnung je Grösse | Bestanden |
+| ST-170-06 | Reservierungen ohne Doppelabzug | Bestanden |
+| ST-170-07 | Teilübergaben | Bestanden |
+| ST-170-08 | Stornierungen | Bestanden |
+| ST-170-09 | Retouren | Bestanden |
+| ST-170-10 | Ausstehende Lieferantenbestellungen | Bestanden |
+| ST-170-11 | Teillieferungen | Bestanden |
+| ST-170-12 | Bestehende Bestellentwürfe | Bestanden |
+| ST-170-13 | Filter nach Artikel, Kategorie, Grösse und Lieferant | Bestanden |
+| ST-170-14 | Filter nur Nachbestellbedarf | Bestanden |
+| ST-170-15 | Bestellentwurf aus ausgewählten Positionen | Bestanden |
+| ST-170-16 | Bestellmenge und Lieferant anpassen | Bestanden |
+| ST-170-17 | Doppelbestellungen in zwei Browserfenstern verhindern | Bestanden |
+| ST-170-18 | Excel-Export und gefilterte Übersicht | Bestanden |
+| ST-170-19 | Berechtigungen und Vereinstrennung | Bestanden |
+| ST-170-20 | Programmhilfe | Bestanden |
+
+**Ergebnis: 20/20 gemäss Anwenderbestätigung.** Navigation und Positionsauswahl nach UI-Korrektur de548af erneut erfolgreich geprüft. CI #1187 (b186b01) erfolgreich, alle vier kombinierten Coverage-Kennzahlen mindestens 95 %. Abschliessende CI nach UI- und Dokumentationsänderungen ausstehend. Ein separater automatisierter Parallelitätstest gegen eine echte MongoDB-Instanz ist nicht nachgewiesen. Keine produktive Abnahme.
