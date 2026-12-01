@@ -470,3 +470,35 @@ describe('Issue #159 – Retoure nach Storno vor Teilrechnung', () => {
     expect(mock.updateOne).not.toHaveBeenCalled();
   });
 });
+
+describe('Issue #159 – Retouren mit Regelrabatt', () => {
+  const p = { artikelId: id, groesseId: null, menge: 3, einzelpreis: 20,
+    positionsbetrag: 60, verkaufsart: 'direkt' };
+  const rabatte = [{ rabattId: 'regel-1', betrag: 6 }];
+  const positionsRabatte = [{ bruttoRappen: 6000, regelRabattRappen: 600,
+    manuellerRabattRappen: 900, regelDetails: [{ rabattId: 'regel-1', rabattRappen: 600 }] }];
+  const sale = { positionen: [p], retouren: [], rabattTotal: 15,
+    zusaetzlicherRabatt: 9, rabatte, positionsRabatte };
+  const invoice = { _id: id, positionen: [{ ...p, positionsIndex: 0 }],
+    rabattTotal: 15, zusaetzlicherRabatt: 9, rabatte, positionsRabatte,
+    gesamtbetrag: 45, bezahltBetrag: 45, gutgeschriebenBetrag: 0, rueckerstattungOffen: 0 };
+  beforeEach(() => {
+    mock.findOne.mockReset().mockResolvedValue(sale);
+    mock.updateOne.mockReset().mockResolvedValue({ modifiedCount: 1 });
+    mock.find.mockReset().mockImplementation((filter: { rechnungId?: string }) => ({
+      toArray: async () => filter.rechnungId ? [] : [invoice]
+    }));
+  });
+  it.each([1, 2, 3])('erstellt korrekte Nettogutschrift für %s Stück', async menge => {
+    expect((await POST(request({ menge }))).status).toBe(201);
+    expect(mock.insertOne).toHaveBeenCalledWith(expect.objectContaining({
+      betrag: menge * 15, rabattBetrag: menge * 5, menge
+    }), expect.anything());
+  });
+  it('sperrt Erstbezugsansprüche bis zur eindeutigen Anspruchskorrektur', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, erstbezugsIds: [id] });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+    expect(mock.insertOne).not.toHaveBeenCalled();
+  });
+});
