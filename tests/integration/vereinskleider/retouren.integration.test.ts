@@ -502,3 +502,20 @@ describe('Issue #159 – Retouren mit Regelrabatt', () => {
     expect(mock.insertOne).not.toHaveBeenCalled();
   });
 });
+
+describe('Issue #159 – Schutz bestehender Erstbezugsansprüche', () => {
+  it('verändert bei nicht eindeutig rückabwickelbarem Erstbezug weder Bestand noch Anspruch', async () => {
+    mock.findOne.mockReset().mockResolvedValue({
+      positionen: [{ artikelId: id, groesseId: null, menge: 1, einzelpreis: 25,
+        positionsbetrag: 25, verkaufsart: 'direkt' }],
+      retouren: [], erstbezugsIds: [id], rabattTotal: 25,
+      rabatte: [{ rabattId: id, betrag: 25, einmaligProMitglied: true }],
+      positionsRabatte: [{ bruttoRappen: 2500, regelRabattRappen: 2500,
+        manuellerRabattRappen: 0, regelDetails: [{ rabattId: id, rabattRappen: 2500 }] }]
+    });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+    expect(mock.insertOne).not.toHaveBeenCalled();
+    expect(mock.movement).not.toHaveBeenCalled();
+  });
+});
