@@ -900,6 +900,8 @@
     cursor: not-allowed;
   }
 
+  td:last-child { min-width: 150px; }
+  td:last-child button { white-space: nowrap; margin: 3px; }
   .tabellen-container {
     overflow-x: auto;
   }
