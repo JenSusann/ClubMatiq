@@ -177,12 +177,20 @@
   }
 
   async function excelExportieren() {
-    if (exportLaden || laden || gesamt === 0) return;
+    if (exportLaden || laden) return;
+    if (von && bis && von > bis) { fehler = 'Das Startdatum darf nicht nach dem Enddatum liegen.'; return; }
     exportLaden = true;
     fehler = '';
     try {
-      // Nur die zuletzt erfolgreich angewendeten Filter exportieren.
-      const url = `/api/vereinskleider/export${aktiveFilter ? `?${aktiveFilter}` : ''}`;
+      // Aktuelle Filter zuerst auf die Ansicht anwenden, damit Export und Anzeige übereinstimmen.
+      const params = parameter(1);
+      params.delete('seite');
+      if (params.toString() !== aktiveFilter) {
+        await lade(1);
+        if (aktiveFilter !== params.toString() || fehler) return;
+      }
+      if (!gesamt) { fehler = 'Keine passenden Verkäufe zum Exportieren.'; return; }
+      const url = `/api/vereinskleider/export?${params.toString()}`;
       const antwort = await fetch(url);
       if (!antwort.ok) {
         const daten: { fehler?: string } = await antwort.json().catch(() => ({}));
@@ -287,8 +295,8 @@
     </div>
     <div class="kopfaktionen">
       <button class="sekundaer" onclick={aktualisieren} disabled={laden || exportLaden}>Aktualisieren</button>
-      <button class="sekundaer" onclick={excelExportieren} disabled={laden || exportLaden || gesamt === 0}>
-        {exportLaden ? 'Excel wird erstellt …' : 'Excel exportieren'}
+      <button class="sekundaer" onclick={excelExportieren} disabled={laden || exportLaden}>
+        {exportLaden ? 'Excel wird erstellt …' : 'Gefilterte Verkäufe als Excel'}
       </button>
     </div>
   </header>
