@@ -368,6 +368,43 @@ describe('Issue #159 – manuell rabattierte Retouren', () => {
       gutgeschriebenBetrag: menge * 15, rueckerstattungOffen: menge * 15
     });
   });
+  it.each([
+    {rabattTotal:14},{zusaetzlicherRabatt:14},{gesamtbetrag:44},
+    {rabatte:[{betrag:15}]},{positionsRabatte:[]},
+    ...[{bruttoRappen:5999},{regelRabattRappen:1},{manuellerRabattRappen:-1},
+      {manuellerRabattRappen:6001},{manuellerRabattRappen:1.5}]
+      .map(change=>({positionsRabatte:[{...zuordnung[0],...change}]})),
+    {positionen:[{...invoice.positionen[0],positionsbetrag:59}]},
+    {positionen:[{...invoice.positionen[0],storniertMenge:1}]}
+  ])('blockiert inkonsistente Rabattrechnung %j', async change=>{
+    mock.find.mockImplementation((filter: {rechnungId?:string})=>({
+      toArray:async()=>filter.rechnungId?[]:[{...invoice,...change}]
+    }));
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+    expect(mock.insertOne).not.toHaveBeenCalled();
+    expect(mock.movement).not.toHaveBeenCalled();
+  });
+  it.each([{betrag:-1},{betrag:1,rueckerstattetBetrag:-1},
+    {betrag:1,rueckerstattetBetrag:2},{betrag:1}])(
+    'blockiert inkonsistente frühere Gutschrift %j',async g=>{
+      mock.find.mockImplementation((filter: {rechnungId?:string})=>({
+        toArray:async()=>filter.rechnungId?[g]:[invoice]
+      }));
+      expect((await POST(request({}))).status).toBe(409);
+      expect(mock.updateOne).not.toHaveBeenCalled();
+      expect(mock.insertOne).not.toHaveBeenCalled();
+    });
+  it.each([0,10,30])('korrigiert rabattierte Rechnung mit Zahlung %s',async bezahltBetrag=>{
+    mock.find.mockImplementation((filter: {rechnungId?:string})=>({
+      toArray:async()=>filter.rechnungId?[]:[{...invoice,bezahltBetrag}]
+    }));
+    expect((await POST(request({}))).status).toBe(201);
+    expect(mock.updateOne.mock.calls[0][1].$set).toMatchObject({
+      gutgeschriebenBetrag:15,rueckerstattungOffen:0,
+      status:bezahltBetrag===30?'bezahlt':bezahltBetrag?'teilweise_bezahlt':'offen'
+    });
+  });
   it('verweigert fehlende Rabattbasis auf dem Beleg', async () => {
     mock.find.mockReturnValue({ toArray: async () => [{ ...invoice, positionsRabatte: undefined }] });
     expect((await POST(request({}))).status).toBe(409);
