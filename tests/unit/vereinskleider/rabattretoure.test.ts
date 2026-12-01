@@ -30,3 +30,23 @@ describe('Issue #159 – Rabattretoure', () => {
     expect(() => berechneRabattretoure(beleg(), 0, 2, 2)).toThrow();
   });
 });
+
+describe('Issue #159 – Rückerstattung nach Teilrechnung', () => {
+  it('erstattet nur den tatsächlich verrechneten Restbetrag nach vorherigem Storno', () => {
+    const b = {
+      positionen: [{ menge: 2, einzelpreis: 25, positionsbetrag: 50 }],
+      positionsRabatte: [{ bruttoRappen: 5000, regelRabattRappen: 0, manuellerRabattRappen: 1000 }],
+      rabattTotal: 10, zusaetzlicherRabatt: 10, gesamtbetrag: 40
+    };
+    expect(berechneRabattretoure(b, 0, 0, 1).nettoKorrekturRappen).toBe(2000);
+    expect(berechneRabattretoure(b, 0, 1, 1).nettoKorrekturRappen).toBe(2000);
+    expect(() => berechneRabattretoure(b, 0, 2, 1)).toThrow();
+  });
+  it('erstattet bei vollständig rabattierter Position keinen Geldbetrag', () => {
+    const b = beleg();
+    b.positionsRabatte[0].manuellerRabattRappen = 6000;
+    b.rabattTotal = b.zusaetzlicherRabatt = 60;
+    b.gesamtbetrag = 0;
+    expect(berechneRabattretoure(b, 0, 0, 3).nettoKorrekturRappen).toBe(0);
+  });
+});
