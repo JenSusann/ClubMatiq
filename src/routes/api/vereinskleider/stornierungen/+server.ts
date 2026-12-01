@@ -320,7 +320,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
                 if (z.regelDetails.length !== 1 || belegZ.regelDetails.length !== 1) throw new Error('Rabattabschnitt fehlt');
                 const d = z.regelDetails[0];
                 const original = belegZ.regelDetails[0];
-                const regel = (rechnung.rabatte ?? []).find(r => (r as { rabattId?: string }).rabattId === d.rabattId) as { name?: string } | undefined;
+                const regel = (rechnung.rabatte ?? []).find((r: { rabattId?: string }) => r.rabattId === d.rabattId) as { name?: string } | undefined;
                 const prozent = regel?.name?.match(/(?:^|\s)(\d+(?:[.,]\d+)?)\s*%$/);
                 if (!prozent || original.rabattId !== d.rabattId) throw new Error('Rabattabschnitt fehlt');
                 const satz = Number(prozent[1].replace(',', '.'));
