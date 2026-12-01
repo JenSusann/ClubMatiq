@@ -1,6 +1,5 @@
 <script lang="ts">
   import '../lib/typografie.css';
-  import { tabellenScroll } from '../lib/tabellen-scroll';
   import favicon from '#lib/assets/favicon.svg';
   import { page } from '$app/state';
   import { goto, invalidateAll } from '$app/navigation';
@@ -103,7 +102,6 @@
     }
   }
   onMount(() => {
-    const scrollAufraeumen = tabellenScroll(document.body);
     const aktivitaet = () => {
       if (!data.benutzer || warnung || Date.now() - letzteMeldung < 60000) return;
       letzteMeldung = Date.now();
@@ -122,7 +120,6 @@
     window.addEventListener('keydown', aktivitaet);
     document.addEventListener('visibilitychange', sichtbar);
     return () => {
-      scrollAufraeumen();
       clearInterval(timer); clearInterval(sync);
       window.removeEventListener('pointerdown', aktivitaet);
       window.removeEventListener('keydown', aktivitaet);
