@@ -53,3 +53,28 @@ describe('Positionsrabatte', () => {
     expect(() => erstellePositionsRabatte([100], [regel], 0)).toThrow();
   });
 });
+
+describe('Issue #159 – Invarianten der Rabattverteilung', () => {
+  it('erhält bei unterschiedlichen Warenkörben Summe und Positionsgrenzen', () => {
+    for (let a = 0; a <= 12; a++) {
+      for (let b = 0; b <= 12; b++) {
+        for (let rabatt = 0; rabatt <= a + b; rabatt++) {
+          const anteile = verteileManuellenRabatt([a, null, b, 0], rabatt);
+          expect(anteile.reduce((summe, wert) => summe + wert, 0)).toBe(rabatt);
+          expect(anteile[1]).toBe(0);
+          expect(anteile[3]).toBe(0);
+          expect(anteile[0]).toBeGreaterThanOrEqual(0);
+          expect(anteile[0]).toBeLessThanOrEqual(a);
+          expect(anteile[2]).toBeGreaterThanOrEqual(0);
+          expect(anteile[2]).toBeLessThanOrEqual(b);
+        }
+      }
+    }
+  });
+
+  it('erhält den bekannten Nettobetrag und offene Preise im Pilotfall', () => {
+    const positionen = erstellePositionsRabatte([13000, 600, null, 3700, 1600], [0, 0, 0, 0, 0], 13600);
+    expect(positionen[2]).toEqual({ bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 });
+    expect(positionen.reduce((summe, p) => summe + (p.bruttoRappen ?? 0) - p.regelRabattRappen - p.manuellerRabattRappen, 0)).toBe(5300);
+  });
+});
