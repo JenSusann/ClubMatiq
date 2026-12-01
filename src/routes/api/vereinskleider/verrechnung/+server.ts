@@ -86,9 +86,19 @@ export const GET: RequestHandler = async ({ locals }) => {
         .toArray()
     ]);
 
+    // Die Anzeigegrenze der Rechnungsübersicht darf die Vollständigkeitsprüfung
+    // älterer Teilrechnungen nicht beeinflussen.
+    const fehlendeIds = [...new Set(verkaeufe.flatMap(v => v.trancheRechnungIds ?? []))]
+      .filter(id => gueltigeId(id) && !rechnungen.some(r => r._id.toString() === id));
+    const weitereBelege = fehlendeIds.length
+      ? await db.collection<Rechnung>('vereinskleider_rechnungen')
+          .find({ vereinId, _id: { $in: fehlendeIds.map(id => new ObjectId(id)) }, rechnungstranche: true })
+          .toArray()
+      : [];
+    const alleTeilbelege = [...rechnungen, ...weitereBelege];
     const unverrechnete = verkaeufe.filter(v => {
       if (!v.trancheRechnungIds?.length || !Array.isArray(v.positionen)) return true;
-      const belege = rechnungen.filter(r => r.verkaufId === v._id.toString() &&
+      const belege = alleTeilbelege.filter(r => r.verkaufId === v._id.toString() &&
         v.trancheRechnungIds!.includes(r._id.toString()) && r.rechnungstranche === true);
       if (belege.length !== v.trancheRechnungIds.length || belege.some(r => !Array.isArray(r.positionen))) return true;
       return v.positionen.some((p, index) => {
