@@ -105,3 +105,23 @@ describe('Issue #159 – offene Verkäufe mit Teilrechnungen', () => {
       expect((await (await call()).json()).unverrechneteVerkaeufe).toHaveLength(1);
     });
 });
+
+describe('Issue #159 – Teilbelege ausserhalb des Anzeigelimits', () => {
+  it('lädt ältere Teilbelege gezielt nach, ohne die Rechnungsanzeige zu erweitern', async () => {
+    const vid = new ObjectId(), rid = new ObjectId();
+    const alteRechnung = {_id:rid,verkaufId:vid.toString(),rechnungstranche:true,
+      positionen:[{positionsIndex:0,menge:1}]};
+    daten.vereinskleider_verkaeufe = [{_id:vid,trancheRechnungIds:[rid.toString()],
+      positionen:[{menge:1,einzelpreis:100}]}];
+    daten.vereinskleider_rechnungen = Array.from({length:1000},()=>({_id:new ObjectId()}));
+    let abfragen=0;
+    mocks.toArray.mockImplementation(async (name:string) =>
+      name==='vereinskleider_rechnungen' && ++abfragen===2 ? [alteRechnung] : daten[name]);
+    const result=await (await call()).json();
+    expect(result.rechnungen).toHaveLength(1000);
+    expect(result.unverrechneteVerkaeufe).toHaveLength(0);
+    expect(result.begrenzt).toBe(true);
+    expect(mocks.find).toHaveBeenCalledWith('vereinskleider_rechnungen',{
+      vereinId:benutzer.vereinId,_id:{$in:[rid]},rechnungstranche:true});
+  });
+});
