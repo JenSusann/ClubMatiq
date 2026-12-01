@@ -216,5 +216,13 @@ describe('Issue #159 – Teilrechnung nach unverrechnetem Teilstorno', () => {
     expect(rechnungen[0]).toMatchObject({ zwischentotal: 50, rabattTotal: 10, gesamtbetrag: 40 });
     expect(rechnungen[0].positionen).toHaveLength(1);
     expect(rechnungen[0].positionen[0]).toMatchObject({ positionsIndex: 0, menge: 2, positionsbetrag: 50 });
+    bestellung.positionen[2].einzelpreis = 48;
+    bestellung.positionen[2].preisOffen = false;
+    bestellung.endbetrag = 88;
+    expect((await POST(event() as never)).status).toBe(201);
+    expect(rechnungen[1]).toMatchObject({ zwischentotal: 48, rabattTotal: 0, gesamtbetrag: 48 });
+    expect(rechnungen[1].positionen.map((p: any) => p.positionsIndex)).toEqual([2]);
+    expect((await POST(event() as never)).status).toBe(409);
+    expect(rechnungen).toHaveLength(2);
   });
 });
