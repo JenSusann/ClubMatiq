@@ -154,10 +154,10 @@
   .kennzahlen div{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:18px;display:grid;gap:8px}
   .kennzahlen strong{font-size:26px}.kennzahlen span,small{color:#64748b}
   label{display:grid;gap:6px;font-weight:600}.check{display:flex;align-items:center;align-self:end;padding:10px 0}
-  .tabelle{overflow:auto;border:1px solid #e2e8f0;border-radius:12px;max-height:65vh}
-  table{width:100%;border-collapse:collapse;background:white;font-size:15px}
+  .tabelle{width:100%;max-width:100%;min-width:0;overflow:auto;border:1px solid #e2e8f0;border-radius:12px;max-height:65vh}
+  table{width:100%;min-width:1100px;border-collapse:collapse;background:white;font-size:15px}
   th,td{padding:12px;text-align:right;border-bottom:1px solid #e2e8f0;white-space:nowrap}
-  th{position:sticky;top:0;background:#f1f5f9} th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+  th{position:sticky;top:var(--cm-scrollhoehe, 0px);background:#f1f5f9} th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
   small{display:block;margin-top:4px}.fehlend,.fehler{color:#b91c1c;font-weight:700}
   .aktionen{display:flex;align-items:center;gap:16px;margin:16px 0;flex-wrap:wrap}.entwurf{border:1px solid #cbd5e1;border-radius:12px;padding:20px;margin:16px 0;background:white}.entwurf label{margin:10px 0;max-width:400px}.entwurf button{margin-right:8px}
   .hinweis{font-size:14px}
