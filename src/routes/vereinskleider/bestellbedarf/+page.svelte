@@ -11,6 +11,8 @@
   let lieferant = $state('');
   let nurFehlmengen = $state(false);
   let auswahl = $state<Record<string, number>>({});
+  let alternativLieferant = $state('');
+  let alleLieferanten = $state<Stammdatum[]>([]);
   let entwurfOffen = $state(false);
   let speichern = $state(false);
   let exportLaeuft = $state(false);
@@ -44,7 +46,7 @@
     try {
       const antwort = await fetch('/api/vereinskleider/sammelbestellungen', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nurBestellbedarf: true, positionen: gewaehlt.map(p => ({ artikelId: p.artikelId, groesseId: p.groesseId, menge: auswahl[key(p)] })) })
+        body: JSON.stringify({ nurBestellbedarf: true, lieferantId: alternativLieferant || auswahlLieferant, positionen: gewaehlt.map(p => ({ artikelId: p.artikelId, groesseId: p.groesseId, menge: auswahl[key(p)] })) })
       });
       const daten = await antwort.json();
       if (!antwort.ok) throw new Error(daten.fehler ?? 'Entwurf konnte nicht erstellt werden.');
@@ -73,10 +75,11 @@
   async function ladenDaten() {
     laden = true; fehler = ''; auswahl = {}; entwurfOffen = false;
     try {
-      const antworten = await Promise.all(['/api/vereinskleider/sammelbestellungen', '/api/groessen', '/api/kategorien'].map(p => fetch(p)));
+      const antworten = await Promise.all(['/api/vereinskleider/sammelbestellungen', '/api/groessen', '/api/kategorien', '/api/lieferanten'].map(p => fetch(p)));
       if (antworten.some(a => !a.ok)) throw new Error('Bestellbedarf oder Stammdaten konnten nicht geladen werden.');
-      const [daten, g, k] = await Promise.all(antworten.map(a => a.json()));
+      const [daten, g, k, l] = await Promise.all(antworten.map(a => a.json()));
       bedarf = daten.bedarf;
+      alleLieferanten = Array.isArray(l) ? l : l.lieferanten ?? [];
       groessen = Array.isArray(g) ? g : g.groessen ?? [];
       kategorien = Array.isArray(k) ? k : k.kategorien ?? [];
     } catch (e) { fehler = e instanceof Error ? e.message : 'Laden fehlgeschlagen.'; }
@@ -105,11 +108,14 @@
     </section>
     <p class="hinweis">Der freie Bestand berücksichtigt Reservierungen und die Anprobierreserve. Entwürfe werden separat von bereits bestellten Mengen angezeigt.</p>
     {#if meldung}<p role="status">{meldung}</p>{/if}
-    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft}>{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button><button disabled={!gewaehlt.length || speichern} onclick={() => entwurfOffen = !entwurfOffen}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
+    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft}>{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button><button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
     {#if entwurfOffen && gewaehlt.length}
       <section class="entwurf" aria-label="Bestellentwurf prüfen">
         <h2>Bestellentwurf prüfen</h2>
-        <p>Lieferant: <strong>{gewaehlt[0].lieferantName}</strong></p>
+        <label>Lieferant<select bind:value={alternativLieferant} disabled={speichern}>
+          <option value={auswahlLieferant ?? ''}>{gewaehlt[0].lieferantName} (Standard)</option>
+          {#each alleLieferanten.filter(l => l._id !== auswahlLieferant) as l}<option value={l._id}>{l.name ?? l.bezeichnung}</option>{/each}
+        </select></label>
         {#each gewaehlt as p (key(p))}
           <label>{p.artikelname} · {name(groessen,p.groesseId)}
             <input type="number" min="1" max={p.nachbestellen} step="1" bind:value={auswahl[key(p)]} disabled={speichern} />
