@@ -20,7 +20,7 @@ body main p, body main label { overflow-wrap: anywhere; }
 body main, body .content { min-width: 0; }
 body button { overflow-wrap: anywhere; }
 
-.cm-breite-tabelle { max-height: 65vh; overflow: auto; }
-.cm-tabellen-scroll { position: sticky; top: 0; left: 0; z-index: 3; width: 100%; background: #f8fafc; padding: 4px 12px; border-bottom: 1px solid #cbd5e1; }
+.cm-tabellen-scroll { position: sticky; top: 0; left: 0; z-index: 4; width: 100%; max-width: 100%; overflow-x: scroll; overflow-y: hidden; background: #f8fafc; scrollbar-width: auto; }
+.cm-tabellen-scroll > div { height: 1px; }
 .cm-tabellen-scroll[hidden] { display: none; }
-.cm-tabellen-scroll input[type="range"] { display: block; width: 100%; margin: 0; padding: 0; height: 24px; cursor: ew-resize; accent-color: #2563eb; }
+.cm-tabellen-scroll:focus-visible { outline: 2px solid #2563eb; outline-offset: -2px; }
