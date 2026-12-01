@@ -75,13 +75,14 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         }))
       );
       // Die Rabatt-Stornierung speichert bereits reduzierte Mengen und Rabatte.
-      // Nur eindeutig belegte, noch nie verrechnete Positionen so behandeln.
+      // Eindeutig belegte Restmengen auch bei späteren Tranchen beibehalten.
+      // Bereits verrechnete Mengen oberhalb der Restmenge bleiben gesperrt.
       const korrigierteMengen = verkauf.positionen.map((p, i) => {
         const basis = verkauf.rabattUrsprungsbasis?.[i];
         const storniert = p.storniertMenge ?? 0;
         return storniert > 0 && Number.isSafeInteger(storniert) &&
           Number.isSafeInteger(p.menge) && basis?.ursprungsMenge === p.menge + storniert &&
-          !abgerechnet.some(a => a.positionsIndex === i);
+          abgerechnet.filter(a => a.positionsIndex === i).reduce((sum, a) => sum + a.menge, 0) <= p.menge;
       });
       let tranche;
       try {
