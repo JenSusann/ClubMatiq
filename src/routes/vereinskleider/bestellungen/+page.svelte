@@ -517,7 +517,7 @@
 
   <section class="karte excel-bereich" aria-label="Excel-Export">
     <div><h2>Excel-Export</h2><p>{gefiltert.length} gefilterte Positionen. Finanzbelege enthalten die vollständigen zugehörigen Verkaufsvorgänge.</p></div>
-    <button class="excel-knopf" type="button" disabled={laden || aktualisieren || excelLaeuft || !gefiltert.length || begrenzt}
+    <button class="excel-knopf cm-aktion-excel" type="button" disabled={laden || aktualisieren || excelLaeuft || !gefiltert.length || begrenzt}
       onclick={() => void excelExportieren(gefiltert)}>{excelLaeuft ? 'Excel wird erstellt ...' : 'Gefilterte Bestellungen als Excel'}</button>
   </section>
 
@@ -618,7 +618,7 @@
                       </button>
                     </div>
                   {/if}
-                  <button class="excel-knopf einzel-excel" type="button" disabled={excelLaeuft || aktualisieren || begrenzt} onclick={() => void excelExportieren(bestellungen.filter(p => p.vorgangId === b.vorgangId))}>Bestell-Excel</button>
+                  <button class="excel-knopf einzel-excel cm-aktion-excel" type="button" disabled={excelLaeuft || aktualisieren || begrenzt} onclick={() => void excelExportieren(bestellungen.filter(p => p.vorgangId === b.vorgangId))}>Bestell-Excel</button>
                     </div>
                   </details>
                 </td>
@@ -713,7 +713,7 @@
         {#if uebergabeFehler}<p class="warnung" role="alert">{uebergabeFehler}</p>{/if}
         <p class="dezent">Beim Bestätigen wird der Lagerbestand verbindlich reduziert. Die Übergabe wird gespeichert.</p>
         <div class="dialog-aktionen">
-          <button type="button" class="abbrechen" onclick={uebergabeSchliessen} disabled={uebergabeLaeuft}>Abbrechen</button>
+          <button type="button" class="abbrechen cm-aktion-neutral" onclick={uebergabeSchliessen} disabled={uebergabeLaeuft}>Abbrechen</button>
           <button type="button" class="aktualisieren" onclick={() => void uebergabeSpeichern()}
             disabled={uebergabeLaeuft || !Number.isSafeInteger(uebergabeMenge) || uebergabeMenge < 1 || uebergabeMenge > Math.min(ausgewaehlt.offen, verfuegbarFuer(ausgewaehlt) ?? 0)}>
             {uebergabeLaeuft ? 'Wird gespeichert ...' : 'Übergabe bestätigen'}
@@ -738,7 +738,7 @@
         <p class="dezent">Nur noch nicht übergebene Mengen können storniert werden. Reservierungen werden freigegeben. Bei bereits verrechneten Positionen wird der anteilige Nettobetrag korrigiert. Falls erforderlich, wird eine Gutschrift erstellt. Rückerstattungen erfolgen separat. Nicht eindeutig zuordenbare Korrekturen werden abgelehnt.</p>
         {#if stornierungFehler}<p class="warnung" role="alert">{stornierungFehler}</p>{/if}
         <div class="dialog-aktionen">
-          <button type="button" class="abbrechen" onclick={stornierungSchliessen} disabled={stornierungLaeuft}>Abbrechen</button>
+          <button type="button" class="abbrechen cm-aktion-neutral" onclick={stornierungSchliessen} disabled={stornierungLaeuft}>Abbrechen</button>
           <button type="button" class="stornierung-knopf" onclick={() => void stornierungSpeichern()}
             disabled={stornierungLaeuft || !Number.isSafeInteger(stornierungMenge) || stornierungMenge < 1 || stornierungMenge > stornierungAuswahl.offen || !stornierungGrund.trim()}>
             {stornierungLaeuft ? 'Wird storniert ...' : 'Stornierung bestätigen'}
