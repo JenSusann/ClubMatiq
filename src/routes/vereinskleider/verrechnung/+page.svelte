@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TabellenScroll from '../../../lib/TabellenScroll.svelte';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount, tick } from 'svelte';
 
@@ -487,7 +488,7 @@
       {#if gefilterteVerkaeufe.length === 0}
         <p class="leer">Keine unverrechneten Verkäufe gefunden.</p>
       {:else}
-        <div class="tabellenbereich">
+        <TabellenScroll>
           <table>
             <thead><tr><th>Datum</th><th>Käufer / Mitglied</th><th>Riege(n)</th><th>Zahlungsart</th><th>Zahlungsstatus</th><th class="rechts">Betrag</th><th>Aktion</th></tr></thead>
             <tbody>
@@ -506,7 +507,7 @@
               {/each}
             </tbody>
           </table>
-        </div>
+        </TabellenScroll>
       {/if}
     </section>
 
@@ -526,7 +527,7 @@
       {#if gefilterteRechnungen.length === 0}
         <p class="leer">Keine Rechnungen gefunden.</p>
       {:else}
-        <div class="tabellenbereich">
+        <TabellenScroll>
           <table>
             <thead><tr><th>Belegnummer</th><th>Typ</th><th>Datum</th><th>Empfänger</th><th class="rechts">Original</th><th class="rechts">Gutschrift</th><th class="rechts">Netto</th><th class="rechts">Bezahlt</th><th class="rechts">Offen</th><th class="rechts">Rückerstattung offen</th><th>Status</th><th>Buchhaltung</th><th>Aktion</th><th>PDF</th></tr></thead>
             <tbody>
@@ -614,7 +615,7 @@
                           {/each}
                         </tbody>
                       </table>
-                    </div>
+                    </TabellenScroll>
                   </td></tr>
                 {/if}
               {/each}
