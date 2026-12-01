@@ -3,7 +3,7 @@
 ## Verwendung
 Vereinskleider → Bestellungen: bestehende Filter verwenden und gefilterte Bestellungen als Excel exportieren. Bestell-Excel exportiert alle Bestellpositionen des jeweiligen Vorgangs.
 
-In der Verkaufshistorie unter Anzeigen → Verkauf als Excel können auch Direktverkäufe und gemischte Verkäufe einzeln mit sechs Tabellenblättern exportiert werden. Der bisherige gefilterte Gesamtexport der Historie bleibt unverändert.
+In der Verkaufshistorie unter Anzeigen → Verkauf als Excel können auch Direktverkäufe und gemischte Verkäufe einzeln mit sechs Tabellenblättern exportiert werden. Der gefilterte Gesamtexport verwendet denselben Generator mit sechs Tabellenblättern und berücksichtigt die aktuellen Filter über alle Ergebnisseiten. Maximal 5000 Positionen.
 
 ## Technische Umsetzung
 POST /api/vereinskleider/bestellungen/excel erwartet `{ positionen: [{ vorgangId, positionsIndex }] }`. Die Indizes sind nullbasiert. Maximal 5000 eindeutige Positionen. Berechtigung: verkauf:verwalten. Alle Datenbankabfragen sind auf den angemeldeten Verein eingeschränkt. Der Export ist lesend; die Antwort wird nicht gecacht.
@@ -39,4 +39,4 @@ Geldbeträge sind numerisch in CHF; unbekannte Beträge bleiben leer. Historisch
 
 | ST-169-14 | Einzel-Excel in der Verkaufshistorie | Direktverkauf und gemischter Verkauf vollständig exportiert |
 
-ST-169-01 bis ST-169-13 gemäss Anwenderbestätigung bestanden. ST-169-14 und CI noch offen.
+ST-169-01 bis ST-169-13 gemäss Anwenderbestätigung bestanden. ST-169-14: alle neun Nachprüfungen gemäss Anwenderbestätigung bestanden. CI noch offen.
