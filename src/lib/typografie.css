@@ -76,3 +76,19 @@ body :is([role="dialog"], [role="alertdialog"], dialog) :is(.aktionsgruppe,.dial
 body :is([role="dialog"], [role="alertdialog"], dialog) button:disabled { opacity:.55; cursor:not-allowed; }
 body :is([role="dialog"], [role="alertdialog"], dialog) button:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
 body :is([role="dialog"], [role="alertdialog"], dialog) button.cm-dialog-primaer { background:#2563eb; color:white; }
+
+/* Gemeinsame Aktionsfarben und Button-Geometrie. */
+body button:not([role="switch"]):not(.icon-button):not(.icon-btn) {
+  border-radius: 8px; font-weight: 600;
+}
+body :is(button,a).cm-aktion-primaer { background:#2563eb !important; color:white !important; border:1px solid transparent !important; }
+body :is(button,a).cm-aktion-neutral { background:#f1f5f9 !important; color:#334155 !important; border:1px solid #cbd5e1 !important; }
+body :is(button,a).cm-aktion-gefahr { background:#fef2f2 !important; color:#b91c1c !important; border:1px solid transparent !important; }
+body :is(button,a).cm-aktion-erfolg { background:#f0fdf4 !important; color:#166534 !important; border:1px solid transparent !important; }
+body :is(button,a).cm-aktion-warnung { background:#fef3c7 !important; color:#92400e !important; border:1px solid transparent !important; }
+body :is(button,a).cm-aktion-excel { background:#166534 !important; color:white !important; border:1px solid transparent !important; }
+body :is(button,a)[class*="cm-aktion-"] { border-radius:8px; padding:8px 12px; font-weight:600; text-decoration:none; }
+body :is(button,a)[class*="cm-aktion-"]:hover:not(:disabled) { filter:brightness(.95); }
+body button[class*="cm-aktion-"]:disabled { opacity:.5; cursor:not-allowed; }
+body .aktionsmenue :is(button,a).cm-aktion-primaer { background:#eff6ff !important; color:#1d4ed8 !important; }
+body .aktionsmenue :is(button,a).cm-aktion-excel { background:#f0fdf4 !important; color:#166534 !important; }
