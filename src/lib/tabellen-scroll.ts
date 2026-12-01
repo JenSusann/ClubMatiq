@@ -1,4 +1,4 @@
-/** Ergänzt bestehende horizontal scrollbare Tabellencontainer ohne DOM-Umschichtung. */
+/** Einheitliche native Scrollleiste am oberen Rand bestehender Tabellencontainer. */
 export function tabellenScroll(root: HTMLElement): () => void {
   const aktiv = new Map<HTMLElement, () => void>();
   let frame = 0;
@@ -6,8 +6,13 @@ export function tabellenScroll(root: HTMLElement): () => void {
     frame = 0;
     const container = new Set<HTMLElement>();
     for (const tabelle of root.querySelectorAll('table')) {
-      const el = tabelle.parentElement;
-      if (el && /^(auto|scroll)$/.test(getComputedStyle(el).overflowX)) container.add(el);
+      let el = tabelle.parentElement;
+      while (el && el !== root) {
+        if (/^(auto|scroll|overlay)$/.test(getComputedStyle(el).overflowX)) {
+          container.add(el); break;
+        }
+        el = el.parentElement;
+      }
     }
     for (const [el, entfernen] of aktiv) {
       if (!container.has(el)) { entfernen(); aktiv.delete(el); }
@@ -16,20 +21,22 @@ export function tabellenScroll(root: HTMLElement): () => void {
       if (aktiv.has(el)) continue;
       const leiste = document.createElement('div');
       leiste.className = 'cm-tabellen-scroll';
-      const regler = document.createElement('input');
-      regler.type = 'range'; regler.min = '0'; regler.step = '1';
-      regler.setAttribute('aria-label', 'Tabelle horizontal verschieben');
-      leiste.append(regler);
+      leiste.tabIndex = 0;
+      leiste.setAttribute('role', 'region');
+      leiste.setAttribute('aria-label', 'Tabelle horizontal scrollen');
+      const breite = document.createElement('div');
+      leiste.append(breite);
       el.prepend(leiste);
       function aktualisieren() {
         const max = Math.max(0, el.scrollWidth - el.clientWidth);
         leiste.hidden = max <= 1;
-        regler.max = String(max);
-        regler.value = String(el.scrollLeft);
-        el.classList.toggle('cm-breite-tabelle', max > 1);
+        breite.style.width = String(el.scrollWidth) + 'px';
+        leiste.scrollLeft = el.scrollLeft;
       }
-      function verschieben() { el.scrollLeft = Number(regler.value); }
-      regler.addEventListener('input', verschieben);
+      function verschieben() {
+        if (Math.abs(el.scrollLeft - leiste.scrollLeft) > 1) el.scrollLeft = leiste.scrollLeft;
+      }
+      leiste.addEventListener('scroll', verschieben, { passive: true });
       el.addEventListener('scroll', aktualisieren, { passive: true });
       const resize = new ResizeObserver(aktualisieren);
       resize.observe(el);
@@ -38,9 +45,8 @@ export function tabellenScroll(root: HTMLElement): () => void {
       aktiv.set(el, () => {
         resize.disconnect();
         el.removeEventListener('scroll', aktualisieren);
-        regler.removeEventListener('input', verschieben);
+        leiste.removeEventListener('scroll', verschieben);
         leiste.remove();
-        el.classList.remove('cm-breite-tabelle');
       });
     }
   }
