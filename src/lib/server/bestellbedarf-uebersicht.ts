@@ -70,8 +70,8 @@ export async function ladeUebersicht(vereinId: string, session?: ClientSession) 
   const varianten = await db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { session })
       .project({ artikelId: 1, groesseId: 1, menge: 1 }).toArray();
   const sammelDokumente = await db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen')
-      .find({ vereinId }).sort({ erstelltAm: -1 }, { session }).toArray();
-  const lieferanten = await db.collection('lieferanten').find({ vereinId }).project({ _id: 1, name: 1 }, { session }).toArray();
+      .find({ vereinId }, { session }).sort({ erstelltAm: -1 }).toArray();
+  const lieferanten = await db.collection('lieferanten').find({ vereinId }, { session }).project({ _id: 1, name: 1 }).toArray();
 
   const lieferantenMap = new Map(lieferanten.map((l) => [l._id.toString(), String(l.name ?? '')]));
   const offen = new Map<string, { artikelId: string; groesseId: string | null; artikelname: string; menge: number; reserviert: number }>();
