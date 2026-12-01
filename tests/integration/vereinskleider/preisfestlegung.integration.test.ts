@@ -165,3 +165,193 @@ describe('Issue #68 – parallele Finanzvorgänge mit echter MongoDB', () => {
     expect((await laden(_id))?.rechnungId).toBe(rechnungen[0]._id.toString());
   });
 });
+
+
+describe('Issue #159 – Preisfestlegung mit Rabattzuordnung', () => {
+  const rabattBestellung = () => ({
+    ...bestellung(), rabattTotal: 20, zahlungen: [{ betrag: 35, datum: new Date(), zahlungsart: 'twint' }],
+    positionsRabatte: [
+      { bruttoRappen: 2500, regelRabattRappen: 0, manuellerRabattRappen: 2000 },
+      { bruttoRappen: 3000, regelRabattRappen: 0, manuellerRabattRappen: 0 },
+      { bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 }
+    ]
+  });
+  const festlegen = () => POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+  it('behält den ursprünglichen Rabatt bei und fordert nur den neuen Preis', async () => {
+    m.findOne.mockResolvedValue(rabattBestellung());
+    const res = await festlegen();
+    expect(res.status).toBe(200);
+    expect((await res.json()).ergebnis).toMatchObject({ faellig: 83, bezahlt: 35, restbetrag: 48 });
+    expect(m.updateOne.mock.calls[0][1].$set).toMatchObject({ zwischentotal: 103, endbetrag: 83, restbetragBekannt: 48 });
+  });
+  it.each(['fehlend','laenge','negativ','regel-negativ','regel-bruch','manuell-bruch','brutto','offen','summe','null','zu-hoch','gesamt-negativ','gesamt-unendlich'])('verweigert inkonsistente Rabattbasis: %s', async fall => {
+    const b: any = rabattBestellung();
+    const z = b.positionsRabatte;
+    if (fall === 'fehlend') delete b.positionsRabatte;
+    if (fall === 'laenge') z.pop();
+    if (fall === 'negativ') z[0].manuellerRabattRappen = -1;
+    if (fall === 'regel-negativ') z[0].regelRabattRappen = -1;
+    if (fall === 'regel-bruch') z[0].regelRabattRappen = 0.5;
+    if (fall === 'manuell-bruch') z[0].manuellerRabattRappen = 0.5;
+    if (fall === 'brutto') z[0].bruttoRappen = 2501;
+    if (fall === 'offen') z[2].bruttoRappen = 4800;
+    if (fall === 'summe') z[0].manuellerRabattRappen = 1000;
+    if (fall === 'null') z[0] = null;
+    if (fall === 'zu-hoch') z[0].manuellerRabattRappen = 2501;
+    if (fall === 'gesamt-negativ') b.rabattTotal = -1;
+    if (fall === 'gesamt-unendlich') b.rabattTotal = Infinity;
+    m.findOne.mockResolvedValue(b);
+    expect((await festlegen()).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('erlaubt Preisfestlegung nach Teilstorno einer ursprünglich offenen Position', async () => {
+    const b: any = rabattBestellung();
+    b.positionen[2].storniertMenge = 1;
+    b.rabattUrsprungsbasis = b.positionsRabatte.map((z: any, i: number) => ({ ...z, ursprungsMenge: i === 2 ? 2 : 1 }));
+    m.findOne.mockResolvedValue(b);
+    expect((await festlegen()).status).toBe(200);
+  });
+  it('verweigert Preisfestlegung nach Teilstorno ohne konsistente Ursprungsmenge', async () => {
+    const b: any = rabattBestellung();
+    b.positionen[2].storniertMenge = 1;
+    b.rabattUrsprungsbasis = b.positionsRabatte.map((z: any) => ({ ...z, ursprungsMenge: 1 }));
+    m.findOne.mockResolvedValue(b);
+    expect((await festlegen()).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('Issue #159 – zusätzliche Preisfestlegungsgrenzen', () => {
+  it.each([{ einzelpreis: -1 }, { einzelpreis: 1.001 }, { einzelpreis: '48' },
+    { positionsIndex: 1.5 }, { positionsIndex: -1 }, { verkaufId: 'x' },
+    { zahlung: null }, { zahlung: [] }, { zahlung: { betrag: 0, zahlungsart: 'bar' } },
+    { zahlung: { betrag: 1, zahlungsart: 'karte' } }])('verweigert ungültige Eingabe %j', async change => {
+    expect((await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48, ...change }) as never)).status).toBe(400);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([
+    { status: 'storniert' }, { positionen: [] }, { zahlungen: {} },
+    { zahlungen: [null] }, { zahlungen: [{ betrag: 0, zahlungsart: 'bar' }] },
+    { zahlungen: [{ betrag: 1, zahlungsart: 'karte' }] }
+  ])('verweigert inkonsistente Bestellung %j', async change => {
+    m.findOne.mockResolvedValue({ ...bestellung(), ...change });
+    const res = await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+    expect(res.status).toBe('positionen' in change ? 404 : 409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('erkennt konkurrierende Preisfestlegung', async () => {
+    m.updateOne.mockResolvedValue({ modifiedCount: 0 });
+    expect((await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never)).status).toBe(409);
+    expect(m.endSession).toHaveBeenCalled();
+  });
+});
+
+
+describe('Issue #159 – vollständig stornierte Positionen bei Preisfestlegung', () => {
+  const fall = () => {
+    const b = bestellung();
+    b.positionen.push({ ...b.positionen[2], menge: 0 });
+    return { ...b, rabattUrsprungsbasis: [], positionen: b.positionen.map((p, i) =>
+      i === 3 ? { ...p, storniertMenge: 1 } : p) };
+  };
+  const festlegen = () => POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+  it('ignoriert vollständig stornierte offene Positionen im Zahlungsstand', async () => {
+    m.findOne.mockResolvedValue(fall());
+    const res = await festlegen();
+    expect(res.status).toBe(200);
+    expect((await res.json()).ergebnis).toMatchObject({ faellig: 103, bezahlt: 55, restbetrag: 48, offenePreispositionen: 0 });
+  });
+  it.each([{ storniertMenge: undefined }, { storniertMenge: 0 }, { positionsbetrag: 1 }])(
+    'verweigert ungültige vollständig stornierte Position %j', async change => {
+      const b = fall();
+      Object.assign(b.positionen[3], change);
+      m.findOne.mockResolvedValue(b);
+      expect((await festlegen()).status).toBe(409);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    });
+  it('verweigert bereits übergebene offene Position', async () => {
+    const b = bestellung();
+    Object.assign(b.positionen[2], { uebergebenMenge: 1 });
+    m.findOne.mockResolvedValue(b);
+    expect((await festlegen()).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('Issue #159 – weitere Preisfestlegungs- und Zugriffsgrenzen', () => {
+  const festlegen = () => POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+  it.each([{ verkaufsart: 'direkt' }, { menge: 0 }, { menge: 1.5 }, { einzelpreis: 1 }])(
+    'verweigert unzulässige Zielposition %j', async change => {
+      const b = bestellung();
+      Object.assign(b.positionen[2], change);
+      m.findOne.mockResolvedValue(b);
+      expect((await festlegen()).status).toBe(409);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    });
+  it('findet keine Bestellung ausserhalb des eigenen Vereins', async () => {
+    m.findOne.mockResolvedValue(null);
+    expect((await festlegen()).status).toBe(404);
+    expect(m.findOne).toHaveBeenCalledWith({ _id: new ObjectId(id), vereinId }, expect.anything());
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([0, 55])('behält weitere offene Preise bei Zahlung CHF %s bei', async bezahlt => {
+    const b = bestellung();
+    b.positionen.push({ ...b.positionen[2] });
+    if (!bezahlt) b.zahlungen = [];
+    m.findOne.mockResolvedValue(b);
+    const res = await festlegen();
+    expect(res.status).toBe(200);
+    expect((await res.json()).ergebnis).toMatchObject({
+      faellig: 103, bezahlt, restbetrag: 103 - bezahlt, offenePreispositionen: 1,
+      zahlungsstatus: bezahlt ? 'teilweise_bezahlt' : 'preis_offen'
+    });
+  });
+  it.each([null, [], {}])('verweigert ungültigen Request %j', async body => {
+    expect((await POST(event(body) as never)).status).toBe(400);
+    expect(m.startSession).not.toHaveBeenCalled();
+  });
+  it('verweigert syntaktisch ungültiges JSON', async () => {
+    const e = event({});
+    e.request = new Request('http://localhost/api/vereinskleider/preisfestlegung', { method: 'POST', body: '{' });
+    expect((await POST(e as never)).status).toBe(400);
+    expect(m.startSession).not.toHaveBeenCalled();
+  });
+  it('beendet die Session auch bei unerwartetem Datenbankfehler', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      m.findOne.mockRejectedValueOnce(new Error('DB unavailable'));
+      expect((await festlegen()).status).toBe(500);
+      expect(m.endSession).toHaveBeenCalledTimes(1);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    } finally { log.mockRestore(); }
+  });
+});
+
+
+describe('Issue #159 – Schutz der ursprünglichen Rabattbasis', () => {
+  it.each(['brutto','zuordnung','manuell','regel','aktuell-manuell','aktuell-regel','bruch','negativ'])(
+    'verweigert Teilstorno mit ungültiger Ursprungsbasis: %s', async fall => {
+      const b: any = bestellung();
+      b.positionen[2].storniertMenge = 1;
+      b.positionsRabatte = [
+        { bruttoRappen: 2500, regelRabattRappen: 0, manuellerRabattRappen: 0 },
+        { bruttoRappen: 3000, regelRabattRappen: 0, manuellerRabattRappen: 0 },
+        { bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 }
+      ];
+      b.rabattUrsprungsbasis = b.positionsRabatte.map((z: any) => ({ ...z, ursprungsMenge: 2 }));
+      const u = b.rabattUrsprungsbasis[2], z = b.positionsRabatte[2];
+      if (fall === 'brutto') u.bruttoRappen = 1;
+      if (fall === 'zuordnung') z.bruttoRappen = 1;
+      if (fall === 'manuell') u.manuellerRabattRappen = 1;
+      if (fall === 'regel') u.regelRabattRappen = 1;
+      if (fall === 'aktuell-manuell') z.manuellerRabattRappen = 1;
+      if (fall === 'aktuell-regel') z.regelRabattRappen = 1;
+      if (fall === 'bruch') b.positionen[2].storniertMenge = 0.5;
+      if (fall === 'negativ') b.positionen[2].storniertMenge = -1;
+      m.findOne.mockResolvedValue(b);
+      expect((await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never)).status).toBe(409);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    });
+});

@@ -33,7 +33,6 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     const vorgaenge = await db.collection('vereinskleider_verkaeufe')
       .find({ vereinId, 'positionen.verkaufsart': 'bestellung' })
       .sort({ erstelltAm: -1 })
-      .limit(1000)
       .toArray();
 
     const bestellungen = vorgaenge.flatMap((vorgang) => {
@@ -94,7 +93,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       });
     });
 
-    return json({ bestellungen, anzahl: bestellungen.length, begrenzt: vorgaenge.length === 1000 });
+    return json({ bestellungen, anzahl: bestellungen.length, begrenzt: false });
   } catch (fehler) {
     console.error('Fehler beim Laden der Vereinskleiderbestellungen:', fehler);
     return json({ fehler: 'Bestellungen konnten nicht geladen werden.' }, { status: 500 });

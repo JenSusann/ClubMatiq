@@ -118,8 +118,11 @@ describe('Paket 34 – Vereinskleiderbestellungen', () => {
     data.vereinskleider_verkaeufe = [sale([pos({ verkaufsart: 'direkt' }), pos()]), { _id: id(6), positionen: null }];
     expect((await read(bestellungenGET)).body.anzahl).toBe(1);
   });
-  it('kennzeichnet Limit von 1000 Vorgängen', async () => {
-    data.vereinskleider_verkaeufe = Array.from({ length: 1000 }, (_, n) => ({ _id: id(n + 1), positionen: [] }));
-    expect((await read(bestellungenGET)).body.begrenzt).toBe(true);
+  it('liefert mehr als 1000 Bestellvorgänge ohne Begrenzung', async () => {
+    data.vereinskleider_verkaeufe = Array.from({ length: 1001 }, (_, n) => ({ ...sale([pos()]), _id: id(n + 1) }));
+    const r = await read(bestellungenGET);
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ begrenzt: false, anzahl: 1001 });
+    expect(r.body.bestellungen).toHaveLength(1001);
   });
 });

@@ -149,7 +149,7 @@
 
 <main>
   <a href="/stammdaten" class="zurueck">
-    ← Zurück zur Stammdatenverwaltung
+    ← Zurück zu Stammdaten
   </a>
 
   <h1>Kategorienverwaltung</h1>
@@ -170,7 +170,7 @@
         bind:value={neuerName}
       />
 
-      <button type="submit" disabled={wirdGespeichert}>
+      <button type="submit" disabled={wirdGespeichert} class="cm-aktion-primaer">
         Hinzufügen
       </button>
     </form>
@@ -213,14 +213,14 @@
               <span class="name">{kategorie.name}</span>
 
               <button
-                class="sekundaer"
+                class="sekundaer cm-aktion-primaer"
                 onclick={() => bearbeitenStarten(kategorie)}
               >
                 Bearbeiten
               </button>
 
               <button
-                class="loeschen"
+                class="loeschen cm-aktion-gefahr"
                 onclick={() => kategorieLoeschen(kategorie)}
               >
                 Löschen
@@ -319,4 +319,5 @@
       flex-basis: 100%;
     }
   }
+.liste { max-height:65dvh; overflow:auto; scrollbar-gutter:stable; padding-right:8px; }
 </style>

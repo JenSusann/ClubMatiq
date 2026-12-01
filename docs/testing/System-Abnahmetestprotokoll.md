@@ -962,3 +962,167 @@ Zusätzliche Integrationstests für Sammelbestellungen, Gesamt-PDF und Excel-Exp
 Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss Anwenderbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. PR-, Main- und Tag-CI erfolgreich; Main-CI nach Wiederholung des fehlgeschlagenen MongoDB-Containerstarts. Produktive Abnahme am 30.11.2026: ST-146-01 Inventurabschluss mit 172 Positionen bestanden; Status abgeschlossen im Screenshot ersichtlich. Bestandskorrekturen, Lagerjournal und PDF-Export zusammenfassend durch Anwenderin bestätigt. Doppelabschluss automatisiert geprüft, produktiv nicht separat bestätigt. Backup nach Hotfix zusammenfassend bestätigt, ohne separaten Archiv- oder Integritätsnachweis. Produktive Laufzeit nicht gemessen.
 
 Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf und Integritätsprüfung](nachweise/Backup-Hotfix-146.md).
+
+
+## Issue #149 – Erweiterte Bestellfilter
+
+Manuelle Abnahme am 30.11.2026, lokale DEV-Umgebung gemäss Rückmeldung der Testerin.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-149-01 | Standardansicht | Bestanden |
+| ST-149-02 | Artikelfilter | Bestanden |
+| ST-149-03 | Grössenfilter | Bestanden |
+| ST-149-04 | Artikel und Grösse | Bestanden |
+| ST-149-05 | Artikelwechsel | Bestanden |
+| ST-149-06 | Mitgliederfilter | Bestanden |
+| ST-149-07 | Riegenfilter | Bestanden |
+| ST-149-08 | Bestellstatus | Bestanden |
+| ST-149-09 | Zahlungsstatus | Bestanden |
+| ST-149-10 | Verfügbarkeit | Bestanden |
+| ST-149-11 | Bestelldatum | Bestanden |
+| ST-149-12 | Ungültiger Zeitraum | Bestanden |
+| ST-149-13 | Kombinierte Filter | Bestanden |
+| ST-149-14 | Freitextsuche | Bestanden |
+| ST-149-15 | Kennzahlen | Bestanden |
+| ST-149-16 | Leere Ergebnismenge | Bestanden |
+| ST-149-17 | Filter zurücksetzen | Bestanden |
+| ST-149-18 | Responsive Darstellung | Bestanden |
+| ST-149-19 | Bestellaktionen | Bestanden |
+| ST-149-20 | Mandantentrennung | Bestanden |
+
+**Ergebnis: 20/20 bestanden.** Svelte-Check und gezielte Unit-/Integrationstests gemäss Rückmeldung fehlerfrei; vollständige Regression, kombinierte Coverage und Build noch ausstehend. Gleichnamige Käufer werden anhand des gespeicherten Namens gemeinsam gefiltert; Performance grosser Ergebnismengen noch nicht gemessen.
+
+### Abschliessende Regression und Coverage (#149)
+
+30.11.2026: Bestehende Unit- und Integrationstests an die aufgehobene 1000er-Begrenzung angepasst (75bdb67, a24cee5). Anschliessender kombinierter Coverage-Bericht gemäss lokalem Konsolennachweis:
+
+| Kennzahl | Abgedeckt | Total | Coverage |
+|---|---:|---:|---:|
+| Statements | 5748 | 5866 | 97.98 % |
+| Branches | 5509 | 5795 | 95.06 % |
+| Functions | 690 | 722 | 95.56 % |
+| Lines | 5020 | 5075 | 98.91 % |
+
+Quality Gate bestanden (alle vier Kennzahlen mindestens 95 %). Produktionsbuild lokal erfolgreich (Netlify-Adapter, Assets, Konfiguration und Serverless Functions generiert), gemäss Konsolennachweis. PR-CI noch ausstehend.
+
+
+## Issue #159 – Rabatt bei Vereinskleiderbestellungen (01.12.2026)
+
+Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-159-01 | Gemischte Bestellung mit bekannten und offenen Preisen | Bestanden |
+| ST-159-02 | Bestellung mit bekannten Preisen | Bestanden |
+| ST-159-03 | Bestellung mit ausschliesslich offenen Preisen | Bestanden |
+| ST-159-04 | Ungültige Rabattbeträge | Bestanden |
+| ST-159-05 | Vollständiger Rabatt | Bestanden |
+| ST-159-06 | Rabattregeln und Erstbezugsansprüche | Bestanden |
+| ST-159-07 | Nachträgliche Preisfestlegung und Teilrechnungen | Bestanden |
+| ST-159-08 | Stornierungen, Retouren und Gutschriften (Nachprüfungen unten) | Bestanden |
+| ST-159-09 | Mehrfachstornierung, keine zusätzlichen Buchungen | Bestanden |
+| ST-159-10 | Kostenloser Erstbezug: Retoure, Wiedereinlagerung und Anspruchsfreigabe | Bestanden |
+
+### Nachprüfungen ST-159-08
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-159-08a | Zwei von drei rabattierten T-Shirts stornieren, Gutschrift CHF 38.13 | Bestanden |
+| ST-159-08b | Reststück stornieren, Gutschrift CHF 19.07, kumuliert CHF 57.20 | Bestanden |
+| ST-159-08c | Übergebenes rabattiertes T-Shirt retournieren, Gutschrift CHF 19.07 | Bestanden |
+| ST-159-08d | Offenen Preis festlegen, separat CHF 75 verrechnen und bezahlen; kein offener Verkauf ohne Beleg | Bestanden |
+| ST-159-08e | Separat verrechnete Jacke stornieren, Gutschrift CHF 75, ursprünglicher Beleg unverändert | Bestanden |
+| ST-159-08f | Vollständig manuell rabattierten Artikel retournieren, ohne Gutschrift | Bestanden |
+| ST-159-08g | Historische vollständig manuell rabattierte Einzelbestellung stornieren, ohne Gutschrift oder Bestandsänderung | Bestanden |
+
+**Ergebnis: 10/10 Haupttests bestanden**, einschliesslich aller sieben Nachprüfungen zu ST-159-08. ST-159-09: vier manuelle Kriterien bestätigt; Konkurrenzschutz und Transaktions-Rollback zusätzlich automatisiert geprüft. ST-159-10: acht Kriterien bestätigt, einschliesslich erneuter Nutzbarkeit des freigegebenen Erstbezugsanspruchs.
+
+CI gemäss Anwenderbestätigung nach den Regressionstests (6dbf25c) und aktualisierten Stornierungshinweisen (f584fdb) grün. Coverage-Grenzen unverändert. Exakte finale Coverage-Werte nicht übermittelt. PR #167 noch nicht gemergt; keine produktive Abnahme behauptet.
+
+
+## Issue #168 – Lieferantenbestellungen Excel (01.12.2026)
+
+Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-168-01 | Lieferantenfilter | Bestanden |
+| ST-168-02 | Statusfilter | Bestanden |
+| ST-168-03 | Zeitraumfilter | Bestanden |
+| ST-168-04 | Kombinierte Filter und Zurücksetzen | Bestanden |
+| ST-168-05 | Einzel-Excel | Bestanden |
+| ST-168-06 | Auswahl-Excel | Bestanden |
+| ST-168-07 | Gefilterter Excel-Export | Bestanden |
+| ST-168-08 | Numerische Zellen, CHF und offene Preise | Bestanden |
+| ST-168-09 | PDF-Regression | Bestanden |
+| ST-168-10 | Unveränderter Bestellstatus und Lagerbestand | Bestanden |
+| ST-168-11 | Berechtigungen | Bestanden |
+
+**Ergebnis: 11/11 bestanden.** Visuelle Nachprüfung nach Layout-Anpassung (cf67b97) gemäss Anwenderbestätigung bestanden. CI nach API-Korrektur gemäss Anwenderbestätigung grün; erneute CI nach Layout-Anpassung noch ausstehend. PR #171 offen. Keine produktive Abnahme.
+
+
+## Issue #169 – Vereinskleiderbestellungen Excel (01.12.2026)
+
+Manuelle Abnahme gemäss Anwenderbestätigung.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-169-01 | Einzelbestellung exportieren | Bestanden |
+| ST-169-02 | Gefilterte Bestellungen | Bestanden |
+| ST-169-03 | Keine Treffer | Bestanden |
+| ST-169-04 | Regelrabatt und manueller Rabatt | Bestanden |
+| ST-169-05 | Kostenloser Erstbezug | Bestanden |
+| ST-169-06 | Offener Preis | Bestanden |
+| ST-169-07 | Teilrechnungen und Zahlungen | Bestanden |
+| ST-169-08 | Teilstornierung | Bestanden |
+| ST-169-09 | Retoure und Gutschrift | Bestanden |
+| ST-169-10 | Berechtigungen | Bestanden |
+| ST-169-11 | Unveränderte Verkaufs- und Lagerdaten | Bestanden |
+| ST-169-12 | Responsive Darstellung | Bestanden |
+| ST-169-13 | Programmhilfe | Bestanden |
+| ST-169-14 | Einzel- und gefilterter Gesamtexport der Verkaufshistorie | Bestanden |
+
+**Ergebnis: 13/13 bisherige Prüffälle bestanden.** Visuelle Nachprüfung der kompakten Bestellaktionen (dbbe1f4) bestätigt. ST-169-14 nach Korrekturen 958014a und 83961ea: alle neun Nachprüfungen bestanden (sechs Tabellenblätter, Mitglied, Verkaufsart, Zahlungsstand, Riege, Zeitraum, kombinierte Filter, Export ohne vorherige Filteranwendung, Einzelexport). Gesamtergebnis 14/14 Haupttests bestanden. CI #1175 (5cbfe6d) erfolgreich, einschliesslich Svelte-Check, Unit-/Integrationstests, Coverage und Build. Abschliessende Dokumentations-CI ausstehend. Keine produktive Abnahme.
+
+
+## Issue #170 – Bestellbedarfsübersicht (01.12.2026)
+
+Manuelle Abnahme gemäss zusammenfassender Anwenderbestätigung.
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-170-01 | Navigation | Bestanden |
+| ST-170-02 | Vollständige Lagerdeckung | Bestanden |
+| ST-170-03 | Teilweise Lagerdeckung | Bestanden |
+| ST-170-04 | Fehlender Lagerbestand | Bestanden |
+| ST-170-05 | Getrennte Berechnung je Grösse | Bestanden |
+| ST-170-06 | Reservierungen ohne Doppelabzug | Bestanden |
+| ST-170-07 | Teilübergaben | Bestanden |
+| ST-170-08 | Stornierungen | Bestanden |
+| ST-170-09 | Retouren | Bestanden |
+| ST-170-10 | Ausstehende Lieferantenbestellungen | Bestanden |
+| ST-170-11 | Teillieferungen | Bestanden |
+| ST-170-12 | Bestehende Bestellentwürfe | Bestanden |
+| ST-170-13 | Filter nach Artikel, Kategorie, Grösse und Lieferant | Bestanden |
+| ST-170-14 | Filter nur Nachbestellbedarf | Bestanden |
+| ST-170-15 | Bestellentwurf aus ausgewählten Positionen | Bestanden |
+| ST-170-16 | Bestellmenge und Lieferant anpassen | Bestanden |
+| ST-170-17 | Doppelbestellungen in zwei Browserfenstern verhindern | Bestanden |
+| ST-170-18 | Excel-Export und gefilterte Übersicht | Bestanden |
+| ST-170-19 | Berechtigungen und Vereinstrennung | Bestanden |
+| ST-170-20 | Programmhilfe | Bestanden |
+
+**Ergebnis: 20/20 gemäss Anwenderbestätigung.** Navigation und Positionsauswahl nach UI-Korrektur de548af erneut erfolgreich geprüft. CI #1187 (b186b01) erfolgreich, alle vier kombinierten Coverage-Kennzahlen mindestens 95 %. Abschliessende CI nach UI- und Dokumentationsänderungen ausstehend. Ein separater automatisierter Parallelitätstest gegen eine echte MongoDB-Instanz ist nicht nachgewiesen. Keine produktive Abnahme.
+
+
+## Issues #158 und #160 – Einheitliche Darstellung und Tabellensteuerung
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-158-01 | Schriftgrössen und Lesbarkeit | Anwenderbestätigung |
+| ST-158-02 | Navigation, Aktionsbuttons und Dialoge | Visuelle Rückmeldungen eingearbeitet |
+| ST-160-01 | Horizontales und vertikales Scrollen | Anwenderbestätigung |
+| ST-160-02 | Kleinere Fenster und erhöhter Browserzoom | Anwenderbestätigung |
+
+Lokaler Svelte-Check ohne Fehler gemäss Anwender; CI #1237 auf d9ef4a8 erfolgreich. Keine unabhängige vollständige Browserprüfung aller Seiten oder automatisierte visuelle Regression nachgewiesen. Finale CI nach Dokumentationscommit ausstehend.

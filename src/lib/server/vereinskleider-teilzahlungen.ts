@@ -5,6 +5,7 @@ export type Preisposition = {
   menge: number;
   einzelpreis: number | null;
   preisOffen: boolean;
+  rabattRappen?: number;
 };
 
 export type Zahlungsstand = {
@@ -31,12 +32,18 @@ export function berechneZahlungsstand(
   let offenePreispositionen = 0;
   for (const p of positionen) {
     if (!Number.isSafeInteger(p.menge) || p.menge <= 0) throw new Error('Ungültige Menge.');
+    const rabatt = p.rabattRappen ?? 0;
+    if (!Number.isSafeInteger(rabatt) || rabatt < 0) throw new Error('Ungültiger Geldbetrag für Rabatt.');
     if (p.preisOffen) {
+      if (rabatt !== 0) throw new Error('Offene Preise dürfen keinen Rabatt enthalten.');
       if (p.einzelpreis !== null) throw new Error('Offene Preise dürfen keinen Betrag enthalten.');
       offenePreispositionen++;
     } else {
       if (p.einzelpreis === null) throw new Error('Ein fälliger Preis fehlt.');
-      faelligRappen += rappen(p.einzelpreis) * p.menge;
+      const brutto = rappen(p.einzelpreis) * p.menge;
+      if (!Number.isSafeInteger(brutto)) throw new Error('Betrag ausserhalb des zulässigen Bereichs.');
+      if (rabatt > brutto) throw new Error('Ungültiger Geldbetrag für Rabatt oder Preis.');
+      faelligRappen += brutto - rabatt;
     }
   }
   const bezahltRappen = zahlungen.reduce((summe, z) => summe + rappen(z.betrag), 0);

@@ -1,3 +1,4 @@
+import { erstellePositionsRabatte, verteileRegelRabatt } from '../../../lib/rabattzuordnung';
 import { verteileRabatte, type RabattAbschnitt } from '../../../lib/rabattverteilung';
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
@@ -213,11 +214,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
 
       const hatOffenePreise = geprueft.some((p) => p.preisOffen);
-      if (hatOffenePreise && (eingabe.rabattIds.length > 0 || eingabe.zusaetzlicherRabatt !== 0)) {
-        throw new Verkaufsfehler('Rabatte bei offenen Preispositionen sind noch nicht unterstützt.', 409);
-      }
       const zwischentotalRappen = geprueft.reduce((summe, p) => summe + p.positionsbetrag, 0);
       let regelRabattRappen = 0;
+      let regelRabatteJePosition = geprueft.map(() => 0);
+      const regelDetailsJePosition = geprueft.map(() => [] as { rabattId: string; rabattRappen: number; berechtigteMenge: number }[]);
       const angewendeteRabatte: Array<{ rabattId: string; name: string; betrag: number; einmaligProMitglied?: boolean }> = [];
       const erstbezugsIds: string[] = [];
       const erstbezugsZuordnungen: { anspruch: string; rabattId: string; warenkorbIndex: number; rabattRappen: number }[] = [];
@@ -330,6 +330,24 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           } else throw new Verkaufsfehler('Ungültige Rabattart.');
           if (gemischt) rabatt = rabattAbschnitte.filter(a => a.regelId === regel._id.toString()).reduce((s,a) => s+a.rabattRappen,0);
           rabatt = Math.min(rabatt, Math.max(0, zwischentotalRappen - regelRabattRappen));
+          if (hatOffenePreise && !gemischt) {
+            let rest = regel.maximaleMenge ?? Number.MAX_SAFE_INTEGER;
+            const berechtigteMengen = geprueft.map(() => 0);
+            const basis = geprueft.map((p, i) => {
+              if (!passend.includes(p)) return 0;
+              const anzahl = Math.min(rest, p.menge);
+              rest -= anzahl;
+              berechtigteMengen[i] = anzahl;
+              return anzahl * (regel.rabattart === 'fixpreis' ? Math.max(0, geld(p.einzelpreis!) - geld(regel.wert)) : geld(p.einzelpreis!));
+            });
+            try {
+              const bisher = regelRabatteJePosition;
+              regelRabatteJePosition = verteileRegelRabatt(geprueft.map(p => p.einzelpreis === null ? null : p.positionsbetrag), regelRabatteJePosition, basis, rabatt);
+              regelRabatteJePosition.forEach((betrag, i) => {
+                if (betrag > bisher[i]) regelDetailsJePosition[i].push({ rabattId: regel._id.toString(), rabattRappen: betrag - bisher[i], berechtigteMenge: berechtigteMengen[i] });
+              });
+            } catch (e) { throw new Verkaufsfehler(e instanceof Error ? e.message : 'Ungültige Rabattzuordnung.', 409); }
+          }
           regelRabattRappen += rabatt;
           if (erstbezugsAnspruch !== undefined) {
             erstbezugsZuordnungen.push({ anspruch: erstbezugsAnspruch, rabattId: regel._id.toString(), warenkorbIndex: geprueft.indexOf(passend[0]), rabattRappen: rabatt });
@@ -393,6 +411,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
        const verbleibendDirekt = new Map(direkteMengen);
        const aufgeteiltePositionen: Array<PositionGeprueft & { verkaufsart: 'direkt' | 'bestellung' }> = [];
        const finaleRabattAbschnitte: RabattAbschnitt[] = [];
+       const regulaereAbschnitte: RabattAbschnitt[] = [];
+       const finaleRegelRabatte: number[] = [];
+       const finaleRegelDetails: { rabattId: string; rabattRappen: number }[][] = [];
        const erstbezugsPositionen: { anspruch: string; rabattId: string; positionsIndex: number; rabattBetrag: number }[] = [];
        for (const [warenkorbIndex, p] of geprueft.entries()) {
          for (const zuordnung of erstbezugsZuordnungen.filter(z => z.warenkorbIndex === warenkorbIndex)) {
@@ -417,6 +438,32 @@ export const POST: RequestHandler = async ({ request, locals }) => {
              menge: a.menge - direktAnteil, rabattRappen: a.rabattRappen - direktRabatt
            });
          }
+         const details = regelDetailsJePosition[warenkorbIndex];
+         const direktDetails = details.map(d => ({ rabattId: d.rabattId, rabattRappen: Number((2n * BigInt(d.rabattRappen) * BigInt(Math.min(direkt, d.berechtigteMenge)) + BigInt(d.berechtigteMenge)) / (2n * BigInt(d.berechtigteMenge))) }));
+         for (const [i, d] of details.entries()) {
+           const direktAnteil = Math.min(direkt, d.berechtigteMenge);
+           const direktRabatt = direktDetails[i].rabattRappen;
+           if (direktRabatt > 0) regulaereAbschnitte.push({
+             positionsIndex: basisIndex, abStueck: 0, menge: direktAnteil,
+             rabattRappen: direktRabatt, regelId: d.rabattId
+           });
+           if (d.rabattRappen > direktRabatt) regulaereAbschnitte.push({
+             positionsIndex: basisIndex + Number(direkt > 0), abStueck: 0,
+             menge: d.berechtigteMenge - direktAnteil,
+             rabattRappen: d.rabattRappen - direktRabatt, regelId: d.rabattId
+           });
+         }
+         if (direkt > 0) finaleRegelDetails.push(direktDetails.filter(d => d.rabattRappen > 0));
+         if (bestellt > 0) finaleRegelDetails.push(details.map((d, i) => ({ rabattId: d.rabattId, rabattRappen: d.rabattRappen - direktDetails[i].rabattRappen })).filter(d => d.rabattRappen > 0));
+         const regelRabatt = regelRabatteJePosition[warenkorbIndex];
+         const direktRegelRabatt = direktDetails.reduce((s, d) => s + d.rabattRappen, 0);
+         if (hatOffenePreise && p.einzelpreis !== null &&
+             (direktRegelRabatt > geld(p.einzelpreis) * direkt ||
+              regelRabatt - direktRegelRabatt > geld(p.einzelpreis) * bestellt)) {
+           throw new Verkaufsfehler('Die Rabattkombination übersteigt den Wert der rabattberechtigten Stücke.', 409);
+         }
+         if (direkt > 0) finaleRegelRabatte.push(direktRegelRabatt);
+         if (bestellt > 0) finaleRegelRabatte.push(regelRabatt - direktRegelRabatt);
          if (direkt > 0) aufgeteiltePositionen.push({
            ...p, menge: direkt, positionsbetrag: p.einzelpreis === null ? 0 : geld(p.einzelpreis) * direkt, verkaufsart: 'direkt'
          });
@@ -440,6 +487,20 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       if (Math.round(zahlungsbasis.faellig * 100) !== zwischentotalRappen) {
         throw new Verkaufsfehler('Der Warenkorbwert konnte nicht korrekt berechnet werden.');
       }
+      // Positionsbezogene Basis für manuelle Rabatte ohne Regelrabatte.
+      // Bestehende Regelrabatt-Verkäufe behalten vorerst ihr bisheriges Format.
+      const positionsRabatte = (hatOffenePreise && (zusatzRappen > 0 || regelRabattRappen > 0)) || (zusatzRappen > 0 && regelRabattRappen === 0)
+        ? erstellePositionsRabatte(
+            aufgeteiltePositionen.map(p => p.einzelpreis === null ? null : p.positionsbetrag),
+            hatOffenePreise ? finaleRegelRabatte.map((betrag, i) => betrag + finaleRabattAbschnitte.filter(a => a.positionsIndex === i).reduce((s, a) => s + a.rabattRappen, 0)) : aufgeteiltePositionen.map(() => 0),
+            zusatzRappen,
+            hatOffenePreise ? finaleRegelDetails.map((details, i) => {
+              const summen = new Map(details.map(d => [d.rabattId, d.rabattRappen]));
+              for (const a of finaleRabattAbschnitte.filter(a => a.positionsIndex === i)) summen.set(a.regelId, (summen.get(a.regelId) ?? 0) + a.rabattRappen);
+              return [...summen].map(([rabattId, rabattRappen]) => ({ rabattId, rabattRappen }));
+            }) : undefined
+          )
+        : undefined;
       const jetzt = new Date();
       const endbetrag = (zwischentotalRappen - regelRabattRappen - zusatzRappen) / 100;
       const bezahlt = eingabe.zahlungErhalten && eingabe.zahlungsart !== 'rechnung';
@@ -464,7 +525,17 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         bemerkung: eingabe.bemerkung,
         positionen: aufgeteiltePositionen.map(({ kategorieId, positionsbetrag, ...p }) => ({ ...p, positionsbetrag: positionsbetrag / 100 })),
         rabatte: angewendeteRabatte,
-        ...(finaleRabattAbschnitte.length ? { rabattAbschnitte: finaleRabattAbschnitte } : {}),
+        ...(positionsRabatte ? {
+          positionsRabatte,
+          rabattUrsprungsbasis: positionsRabatte.map((z, i) => ({
+            ...z,
+            ursprungsMenge: aufgeteiltePositionen[i].menge,
+            einzelpreisRappen: aufgeteiltePositionen[i].einzelpreis === null ? null : geld(aufgeteiltePositionen[i].einzelpreis!)
+          }))
+        } : {}),
+        ...(finaleRabattAbschnitte.length + regulaereAbschnitte.length > 0 ? {
+          rabattAbschnitte: [...finaleRabattAbschnitte, ...regulaereAbschnitte]
+        } : {}),
         ...(erstbezugsIds.length ? { erstbezugsIds, erstbezugsPositionen } : {}),
         zusaetzlicherRabatt: eingabe.zusaetzlicherRabatt,
         zwischentotal: zwischentotalRappen / 100,

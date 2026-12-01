@@ -152,11 +152,11 @@
         (regel.gueltigBis && regel.gueltigBis < heute)) return false;
     if (regel.riegen.length && !regel.riegen.some((r) => riegen.includes(r) && (!regel.einmaligProMitglied || ausgewaehltesMitglied?.riegen?.includes(r)))) return false;
     if (regel.rabattart === 'fixpreis' && regel.geltungsbereich === 'warenkorb') return false;
-    const passend = positionen.find((p) => regel.geltungsbereich === 'warenkorb' ||
+    const passend = positionen.find((p) => p.einzelpreis !== null && !p.preisOffen && (regel.geltungsbereich === 'warenkorb' ||
       (regel.geltungsbereich === 'artikel' && regel.artikelIds.includes(p.artikelId)) ||
       (regel.geltungsbereich === 'kategorie' && regel.kategorieIds.includes(
         artikel.find((a) => a._id === p.artikelId)?.kategorieId ?? ''
-      )));
+      ))));
     if (!passend) return false;
     if (!regel.einmaligProMitglied) return true;
     const ids = ausgewaehltesMitglied?.erstbezugsRabattIds ?? [];
@@ -417,7 +417,7 @@
   }
 
   async function vorgangSpeichern(): Promise<void> {
-    if (speichernLaeuft || !bereit || !warenkorbGueltig || !rabattGueltig || !rabattAuswahlGueltig || riegen.length === 0 || (hatOffenePreise && (verkaufsart === 'direkt' || rabattIds.length > 0 || rabattZahl !== 0))) return;
+    if (speichernLaeuft || !bereit || !warenkorbGueltig || !rabattGueltig || !rabattAuswahlGueltig || riegen.length === 0 || (hatOffenePreise && verkaufsart === 'direkt')) return;
     speichernLaeuft = true;
     speichernFehler = '';
     speichernErfolg = '';
@@ -674,16 +674,16 @@
             {/each}
           </div>
           {#if hatOffenePreise}
-            <p class="hinweis">Offene Preispositionen werden verbindlich bestellt und noch nicht verrechnet. Bei «Automatisch» werden Artikel mit offenem Preis verbindlich bestellt. Rabatte sind für diese Bestellungen noch nicht möglich.</p>
+            <p class="hinweis">Offene Preispositionen werden verbindlich bestellt und noch nicht verrechnet. Bei «Automatisch» werden Artikel mit offenem Preis verbindlich bestellt. Rabatte gelten ausschliesslich für Positionen mit bekanntem Preis.</p>
           {/if}
           <div class="rabattbereich">
             <h3>Rabatt</h3>
-            <label class="checkzeile"><input type="checkbox" bind:checked={erstbezug} disabled={!ausgewaehltesMitglied || hatOffenePreise} onchange={() => { rabattIds = []; }} /> Vergünstigter Erstbezug</label>
+            <label class="checkzeile"><input type="checkbox" bind:checked={erstbezug} disabled={!ausgewaehltesMitglied} onchange={() => { rabattIds = []; }} /> Vergünstigter Erstbezug</label>
             {#if erstbezug && ausgewaehltesMitglied}<p class="hinweis">Bereits beanspruchte Erstbezugsregeln werden ausgeblendet. Der Server prüft den Anspruch beim Speichern erneut.</p>{/if}
             <p>Gespeicherte Rabattregeln (optional)</p>
              {#each passendeRegeln as regel (regel._id)}
                <label class="checkzeile rabattoption"><input type="checkbox" checked={rabattIds.includes(regel._id)}
-                 disabled={!rabattIds.includes(regel._id) && (hatOffenePreise || !kombinationGueltig([...ausgewaehlteRabatte, regel]))}
+                 disabled={!rabattIds.includes(regel._id) && !kombinationGueltig([...ausgewaehlteRabatte, regel])}
                  onchange={(e) => { rabattIds = e.currentTarget.checked ? [...rabattIds, regel._id] : rabattIds.filter(id => id !== regel._id); }} />
                  {regel.name} ({regel.rabattart === 'prozent' ? `${regel.wert} %` : formatCHF(regel.wert)})
                </label>
@@ -751,7 +751,7 @@
         {/if}
         
         
-        {#if !speichernLaeuft && (!bereit || !warenkorbGueltig || !rabattGueltig || !rabattAuswahlGueltig || riegen.length === 0 || (hatOffenePreise && (verkaufsart === 'direkt' || rabattIds.length > 0 || rabattZahl !== 0)))}
+        {#if !speichernLaeuft && (!bereit || !warenkorbGueltig || !rabattGueltig || !rabattAuswahlGueltig || riegen.length === 0 || (hatOffenePreise && verkaufsart === 'direkt'))}
           <p class="warnung" role="status">
             Speichern gesperrt:
             {#if !bereit} Käufer oder Warenkorb fehlt. {/if}
@@ -760,11 +760,10 @@
             {#if !rabattAuswahlGueltig} Ausgewählte Rabattregel ist nicht gültig. {/if}
             {#if riegen.length === 0} Bitte mindestens eine Riege auswählen. {/if}
             {#if hatOffenePreise && verkaufsart === 'direkt'} Artikel mit offenem Preis benötigen «Automatisch» oder «Nur Bestellung». {/if}
-            {#if hatOffenePreise && (rabattIds.length > 0 || rabattZahl !== 0)} Bei offenen Preisen sind Rabatte nicht möglich. {/if}
           </p>
         {/if}
         <button type="button" class="speichern" onclick={vorgangSpeichern}
-          disabled={speichernLaeuft || !bereit || !warenkorbGueltig || !rabattGueltig || !rabattAuswahlGueltig || riegen.length === 0 || (hatOffenePreise && (verkaufsart === 'direkt' || rabattIds.length > 0 || rabattZahl !== 0))}>
+          disabled={speichernLaeuft || !bereit || !warenkorbGueltig || !rabattGueltig || !rabattAuswahlGueltig || riegen.length === 0 || (hatOffenePreise && verkaufsart === 'direkt')}>
           {speichernLaeuft ? 'Wird gespeichert ...' : 'Gesamten Vorgang speichern'}
         </button>
         <p class="hinweis">Die API speichert den Vorgang. Nur direkt übergebene Stücke reduzieren den Lagerbestand. Bestellte Stücke bleiben offen. Die Zahlungsbestätigung wird nach Anpassung der Verkaufs-API dauerhaft gespeichert.</p>

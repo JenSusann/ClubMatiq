@@ -279,7 +279,7 @@
 
 <main>
   <a href="/stammdaten" class="zurueck">
-    ← Zurück zu den Stammdaten
+    ← Zurück zu Stammdaten
   </a>
 
   <h1>Neuen Inventarartikel erfassen</h1>
@@ -530,7 +530,7 @@
       </section>
 
       <div class="aktionen">
-        <button type="submit" disabled={wirdGespeichert}>
+        <button type="submit" disabled={wirdGespeichert} class="cm-aktion-primaer">
           {wirdGespeichert
             ? 'Wird gespeichert ...'
             : 'Artikel speichern'}

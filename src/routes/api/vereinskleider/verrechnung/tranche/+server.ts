@@ -38,32 +38,90 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const verkauf = await verkaeufe.findOne({ _id, vereinId }, { session });
       if (!verkauf) throw new TrancheFehler('Bestellung nicht gefunden.', 404);
       if (verkauf.rechnungId) throw new TrancheFehler('Für diese Bestellung existiert bereits ein vollständiger Beleg.');
-      if (!Array.isArray(verkauf.positionen) || !verkauf.positionen.length ||
-          rappen(verkauf.rabattTotal ?? 0) !== 0 ||
-          (verkauf.rabatte ?? []).length > 0 || rappen(verkauf.zusaetzlicherRabatt ?? 0) !== 0) {
-        throw new TrancheFehler('Rechnungstranchen sind nur für Bestellungen ohne Rabatte möglich.');
+      if (!Array.isArray(verkauf.positionen) || !verkauf.positionen.length) {
+        throw new TrancheFehler('Ungültige Bestellpositionen.');
+      }
+      const rabattTotal = rappen(verkauf.rabattTotal ?? 0);
+      const rabattRappen = verkauf.positionen.map(() => 0);
+      if (rabattTotal !== 0 || (verkauf.rabatte ?? []).length > 0 || rappen(verkauf.zusaetzlicherRabatt ?? 0) !== 0) {
+        const zuordnung = verkauf.positionsRabatte;
+        if (!Array.isArray(zuordnung) || zuordnung.length !== verkauf.positionen.length ||
+            !Array.isArray(verkauf.rabatte ?? [])) {
+          throw new TrancheFehler('Rechnungstranchen sind nur für Bestellungen ohne Rabatte oder mit eindeutiger Rabattzuordnung möglich.');
+        }
+        for (const [i, p] of verkauf.positionen.entries()) {
+          const z = zuordnung[i];
+          if (!z || !Number.isSafeInteger(z.regelRabattRappen) || z.regelRabattRappen < 0 || !Number.isSafeInteger(z.manuellerRabattRappen) ||
+              z.manuellerRabattRappen < 0 || !Number.isSafeInteger(z.manuellerRabattRappen + z.regelRabattRappen) || z.manuellerRabattRappen + z.regelRabattRappen > (z.bruttoRappen ?? 0) ||
+              (z.bruttoRappen !== null && (p.preisOffen || p.einzelpreis === null ||
+                z.bruttoRappen !== rappen(p.einzelpreis) * p.menge))) {
+            throw new TrancheFehler('Ungültige Rabattzuordnung.');
+          }
+          rabattRappen[i] = z.manuellerRabattRappen + z.regelRabattRappen;
+        }
+        if (rabattRappen.reduce((s, n) => s + n, 0) !== rabattTotal ||
+            zuordnung.reduce((s, z) => s + z.manuellerRabattRappen, 0) !== rappen(verkauf.zusaetzlicherRabatt ?? 0) ||
+            zuordnung.reduce((s, z) => s + z.regelRabattRappen, 0) !== (verkauf.rabatte ?? []).reduce((s: number, z: { betrag: number }) => s + rappen(z.betrag), 0)) {
+          throw new TrancheFehler('Ungültiger Gesamtrabatt.');
+        }
       }
       const vorherige = await rechnungen.find({ vereinId, verkaufId, rechnungstranche: true }, { session }).toArray();
-      if (vorherige.some((r) => !Array.isArray(r.positionen) || r.status === 'storniert')) {
+      if (vorherige.some((r) => !Array.isArray(r.positionen))) {
         throw new TrancheFehler('Bereits erstellte Rechnungen müssen zuerst geklärt werden.');
       }
-      const abgerechnet = vorherige.flatMap((r) =>
+      const historischAbgerechnet = vorherige.flatMap((r) =>
         (r.positionen as { positionsIndex: number; menge: number }[]).map((p) => ({
           positionsIndex: p.positionsIndex, menge: p.menge
         }))
       );
+      // Rechnungen bleiben unverändert; belegbezogene Stornos reduzieren nur
+      // die für weitere Tranchen anzurechnende historische Menge.
+      const abgerechnet = historischAbgerechnet.map(a => ({...a}));
+      const korrigierteMengen = verkauf.positionen.map((p, i) => {
+        const basis = verkauf.rabattUrsprungsbasis?.[i];
+        const storniert = p.storniertMenge ?? 0;
+        if (!(storniert > 0 && Number.isSafeInteger(storniert) &&
+          Number.isSafeInteger(p.menge) && basis?.ursprungsMenge === p.menge + storniert)) return false;
+        const historie = (verkauf.stornierungen ?? []).filter((s: { positionsIndex: number }) => s.positionsIndex === i);
+        const belegStornos = historie.filter((s: { rechnungId?: string }) => s.rechnungId);
+        for (const s of belegStornos) {
+          const beleg = vorherige.find(r => r._id.toString() === s.rechnungId);
+          if (!beleg || !Number.isSafeInteger(s.menge) || s.menge <= 0 ||
+              !beleg.positionen.some((bp: { positionsIndex: number }) => bp.positionsIndex === i)) {
+            throw new TrancheFehler('Stornierung ist keiner Teilrechnung eindeutig zugeordnet.');
+          }
+        }
+        const abzug = belegStornos.reduce((sum: number, s: { menge: number }) => sum + s.menge, 0);
+        const eintraege = abgerechnet.filter(a => a.positionsIndex === i);
+        const schon = eintraege.reduce((sum, a) => sum + a.menge, 0);
+        if (abzug > storniert || abzug > schon || schon - abzug > p.menge) {
+          throw new TrancheFehler('Stornierte Rechnungsmenge ist inkonsistent.');
+        }
+        let rest = abzug;
+        for (const a of eintraege) {
+          const teil = Math.min(rest, a.menge);
+          a.menge -= teil;
+          rest -= teil;
+        }
+        return true;
+      });
+      if (vorherige.some(r => r.status === 'storniert' &&
+          r.positionen.some((p: { positionsIndex: number }) => !korrigierteMengen[p.positionsIndex]))) {
+        throw new TrancheFehler('Bereits erstellte Rechnungen müssen zuerst geklärt werden.');
+      }
       let tranche;
       try {
         tranche = berechneNaechsteRechnungstranche(
           verkauf.positionen.map((p, positionsIndex) => ({
-            positionsIndex, menge: p.menge as number, einzelpreis: p.einzelpreis as number | null,
-            preisOffen: p.preisOffen === true, storniertMenge: p.storniertMenge as number | undefined
-          })), abgerechnet
+            positionsIndex, rabattRappen: rabattRappen[positionsIndex], menge: p.menge as number, einzelpreis: p.einzelpreis as number | null,
+            preisOffen: p.preisOffen === true, storniertMenge: p.storniertMenge as number | undefined,
+            mengeBereitsKorrigiert: korrigierteMengen[positionsIndex]
+          })), abgerechnet.filter(a => a.menge > 0)
         );
       } catch (e) {
         throw new TrancheFehler(e instanceof Error ? e.message : 'Ungültige Bestellpositionen.');
       }
-      if (!tranche.positionen.length || tranche.gesamtbetrag <= 0) {
+      if (!tranche.positionen.length || (tranche.gesamtbetrag <= 0 && !tranche.positionen.some((p) => (p.rabattRappen ?? 0) > 0))) {
         throw new TrancheFehler('Es gibt keine weiteren verrechenbaren Positionen.');
       }
       const bisherVerrechnet = vorherige.reduce((sum, r) => sum + rappen(r.gesamtbetrag), 0);
@@ -120,14 +178,52 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         ...verkauf.positionen[p.positionsIndex], positionsIndex: p.positionsIndex,
         menge: p.menge, einzelpreis: p.einzelpreis, positionsbetrag: p.betrag, preisOffen: false
       }));
+      const trancheRabatt = tranche.positionen.reduce((sum, p) => sum + (p.rabattRappen ?? 0), 0) / 100;
+      const regelSummen = new Map<string, number>();
+      let manuellRappen = 0;
+      for (const p of tranche.positionen) {
+        const z = verkauf.positionsRabatte?.[p.positionsIndex];
+        if (!(p.rabattRappen ?? 0)) continue;
+        if (!z || (z.regelRabattRappen > 0 && !Array.isArray(z.regelDetails))) {
+          throw new TrancheFehler('Einzelne Rabattregeln sind nicht eindeutig zugeordnet.');
+        }
+        let summe = 0;
+        const ids = new Set<string>();
+        for (const d of z.regelDetails ?? []) {
+          if (typeof d.rabattId !== 'string' || ids.has(d.rabattId) ||
+              !Number.isSafeInteger(d.rabattRappen) || d.rabattRappen < 0 ||
+              !(verkauf.rabatte ?? []).some((regel: { rabattId: string }) => regel.rabattId === d.rabattId)) {
+            throw new TrancheFehler('Ungültige Rabattregelzuordnung.');
+          }
+          ids.add(d.rabattId);
+          summe += d.rabattRappen;
+          regelSummen.set(d.rabattId, (regelSummen.get(d.rabattId) ?? 0) + d.rabattRappen);
+        }
+        if (summe !== z.regelRabattRappen || summe + z.manuellerRabattRappen !== p.rabattRappen) {
+          throw new TrancheFehler('Rabattdetails stimmen nicht mit der Positionssumme überein.');
+        }
+        manuellRappen += z.manuellerRabattRappen;
+      }
+      const trancheRegeln = (verkauf.rabatte ?? []).filter((r: { rabattId: string }) => regelSummen.has(r.rabattId))
+        .map((r: { rabattId: string; betrag: number }) => {
+          const betrag = regelSummen.get(r.rabattId)!;
+          if (betrag > rappen(r.betrag)) throw new TrancheFehler('Regelrabatt übersteigt ursprünglichen Rabatt.');
+          return { ...r, betrag: betrag / 100 };
+        });
       const status = neuBezahlt === gesamtRappen ? 'bezahlt' :
         neuBezahlt > 0 ? 'teilweise_bezahlt' : 'offen';
       const dokument = {
         _id: rechnungId, vereinId, verkaufId, rechnungstranche: true,
         rechnungsnummer, empfaenger: verkauf.kaeufer, riegen: verkauf.riegen ?? [],
         zahlungsart: verkauf.zahlungsart, bemerkung: verkauf.bemerkung ?? '',
-        positionen, rabatte: [], zusaetzlicherRabatt: 0,
-        zwischentotal: tranche.gesamtbetrag, rabattTotal: 0,
+        positionen, rabatte: trancheRegeln, zusaetzlicherRabatt: manuellRappen / 100,
+        ...(trancheRabatt > 0 ? { positionsRabatte: tranche.positionen.map(p => ({
+          bruttoRappen: rappen(p.betrag),
+          regelRabattRappen: verkauf.positionsRabatte?.[p.positionsIndex]?.regelRabattRappen ?? 0,
+          manuellerRabattRappen: verkauf.positionsRabatte?.[p.positionsIndex]?.manuellerRabattRappen ?? 0,
+          regelDetails: verkauf.positionsRabatte?.[p.positionsIndex]?.regelDetails ?? []
+        })) } : {}),
+        zwischentotal: (gesamtRappen + rappen(trancheRabatt)) / 100, rabattTotal: trancheRabatt,
         gesamtbetrag: tranche.gesamtbetrag, bezahltBetrag: neuBezahlt / 100,
         // Bereits gebuchte Verkaufseingänge als Nachweis übernehmen, ohne
         // einen neuen Zahlungseingang zu erzeugen.

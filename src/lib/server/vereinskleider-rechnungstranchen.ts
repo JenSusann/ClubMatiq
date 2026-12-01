@@ -9,10 +9,13 @@ export type TranchePosition = {
   einzelpreis: number | null;
   preisOffen?: boolean;
   storniertMenge?: number;
+  rabattRappen?: number;
+  /** Menge und Rabatt wurden bereits durch eine Stornierung korrigiert. */
+  mengeBereitsKorrigiert?: boolean;
 };
 export type AbgerechnetePosition = { positionsIndex: number; menge: number };
 export type Rechnungstranche = {
-  positionen: { positionsIndex: number; menge: number; einzelpreis: number; betrag: number }[];
+  positionen: { positionsIndex: number; menge: number; einzelpreis: number; betrag: number; rabattRappen?: number }[];
   gesamtbetrag: number;
   offenePreispositionen: number;
 };
@@ -45,17 +48,24 @@ export function berechneNaechsteRechnungstranche(
   let offenePreispositionen = 0;
   for (const p of positionen) {
     if (!Number.isSafeInteger(p.positionsIndex) || p.positionsIndex < 0 ||
-        indices.has(p.positionsIndex) || !Number.isSafeInteger(p.menge) || p.menge <= 0 ||
+        indices.has(p.positionsIndex) || !Number.isSafeInteger(p.menge) || p.menge < (p.mengeBereitsKorrigiert ? 0 : 1) ||
         !Number.isSafeInteger(p.storniertMenge ?? 0) || (p.storniertMenge ?? 0) < 0 ||
-        (p.storniertMenge ?? 0) > p.menge) {
+        (!p.mengeBereitsKorrigiert && (p.storniertMenge ?? 0) > p.menge)) {
       throw new Error('Ungültige Bestellposition.');
     }
     indices.add(p.positionsIndex);
-    const nochVerrechenbar = p.menge - (p.storniertMenge ?? 0);
+    const nochVerrechenbar = p.menge - (p.mengeBereitsKorrigiert ? 0 : (p.storniertMenge ?? 0));
     const schon = abgerechnet.get(p.positionsIndex) ?? 0;
     if (schon > nochVerrechenbar) throw new Error('Bereits abgerechnete Menge übersteigt die Bestellmenge.');
+    const rabatt = p.rabattRappen ?? 0;
+    if (!Number.isSafeInteger(rabatt) || rabatt < 0 || (rabatt > 0 && (p.preisOffen || p.einzelpreis === null || (!p.mengeBereitsKorrigiert && p.storniertMenge) || (schon > 0 && schon !== p.menge)))) {
+      throw new Error('Ungültige oder nicht eindeutig verrechenbare Rabattposition.');
+    }
     const menge = nochVerrechenbar - schon;
-    if (menge === 0) continue;
+    if (menge === 0) {
+      if (p.mengeBereitsKorrigiert && p.menge === 0 && rabatt !== 0) throw new Error('Stornierte Position enthält einen Rabatt.');
+      continue;
+    }
     if (p.preisOffen === true || p.einzelpreis === null) {
       if (p.preisOffen !== true || p.einzelpreis !== null) throw new Error('Widersprüchlicher Preisstatus.');
       offenePreispositionen++;
@@ -64,9 +74,10 @@ export function berechneNaechsteRechnungstranche(
     const einzelpreis = rappen(p.einzelpreis);
     const betrag = einzelpreis * menge;
     if (!Number.isSafeInteger(betrag)) throw new Error('Rechnungsbetrag zu gross.');
-    total += betrag;
+    if (rabatt > betrag) throw new Error('Rabatt übersteigt Rechnungsbetrag.');
+    total += betrag - rabatt;
     if (!Number.isSafeInteger(total)) throw new Error('Rechnungsbetrag zu gross.');
-    tranche.push({ positionsIndex: p.positionsIndex, menge, einzelpreis: einzelpreis / 100, betrag: betrag / 100 });
+    tranche.push({ positionsIndex: p.positionsIndex, menge, einzelpreis: einzelpreis / 100, betrag: betrag / 100, ...(rabatt > 0 ? { rabattRappen: rabatt } : {}) });
   }
   for (const index of abgerechnet.keys()) {
     if (!indices.has(index)) throw new Error('Abgerechnete Position existiert nicht.');
