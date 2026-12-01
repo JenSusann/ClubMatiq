@@ -183,3 +183,56 @@ describe('Teilrechnungen – wiederholte Gutschriften',()=>{
       expect(m.updates).toHaveLength(0);
     });
 });
+
+
+describe('Issue #159 – manuell rabattierte Teilrechnungen',()=>{
+  const setup=()=>{
+    const z={bruttoRappen:10000,regelRabattRappen:0,manuellerRabattRappen:2000};
+    m.verkauf={...sale(),endbetrag:80,rabattTotal:20,zusaetzlicherRabatt:20,positionsRabatte:[{...z}]};
+    m.belege=[{...invoice(),gesamtbetrag:80,bezahltBetrag:80,rabattTotal:20,
+      zusaetzlicherRabatt:20,positionsRabatte:[{...z}]}];
+  };
+  it.each([1,2])('korrigiert %s rabattierte Stücke',async menge=>{
+    setup();
+    const res=await send(menge);
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({gutschriftBetrag:40*menge,rueckerstattungOffen:40*menge});
+    expect(m.gutschriften[0]).toMatchObject({betrag:40*menge,rabattBetrag:10*menge});
+    expect(m.updates[1].update).toMatchObject({$set:{
+      endbetrag:80-40*menge,zwischentotal:100-50*menge,rabattTotal:20-10*menge,
+      positionsRabatte:[{bruttoRappen:10000-5000*menge,manuellerRabattRappen:2000-1000*menge}]
+    }});
+  });
+  it.each(['fehlend','regel','brutto','manuell','retoure','beleg-basis','beleg-rabatt','beleg-menge','beleg-ohne-rabatt'])(
+    'blockiert inkonsistente Rabattzuordnung %s',async fall=>{
+      setup();
+      const v=m.verkauf as any,r=m.belege[0] as any;
+      switch(fall){
+        case 'fehlend':v.positionsRabatte=[];break;
+        case 'regel':v.positionsRabatte[0].regelRabattRappen=1;break;
+        case 'brutto':v.positionsRabatte[0].bruttoRappen=9999;break;
+        case 'manuell':v.positionsRabatte[0].manuellerRabattRappen=1999;break;
+        case 'retoure':v.retouren=[{menge:1}];break;
+        case 'beleg-basis':delete r.positionsRabatte;break;
+        case 'beleg-rabatt':r.rabattTotal=19;break;
+        case 'beleg-menge':r.positionen[0].menge=3;break;
+        case 'beleg-ohne-rabatt':r.rabattTotal=0;r.zusaetzlicherRabatt=0;break;
+      }
+      expect((await send()).status).toBe(409);
+      expect(m.updates).toHaveLength(0);
+      expect(m.gutschriften).toHaveLength(0);
+    });
+  it('korrigiert eine später bepreiste Position ohne Rabattabzug',async()=>{
+    setup();
+    const v=m.verkauf as any;
+    v.positionen.push({...pos(),artikelId:id(),menge:1,positionsbetrag:50,reserviertMenge:0});
+    v.positionsRabatte=[{bruttoRappen:null,regelRabattRappen:0,manuellerRabattRappen:0},
+      {bruttoRappen:5000,regelRabattRappen:0,manuellerRabattRappen:2000}];
+    v.endbetrag=130;v.zwischentotal=150;
+    m.belege=[{...invoice(),bezahltBetrag:100}];
+    const res=await send();
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung.gutschriftBetrag).toBe(50);
+    expect(m.updates[1].update).toMatchObject({$set:{rabattTotal:20,endbetrag:80}});
+  });
+});
