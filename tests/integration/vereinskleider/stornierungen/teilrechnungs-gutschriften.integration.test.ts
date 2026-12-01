@@ -454,6 +454,32 @@ describe('Issue #159 – Regression Rechnung 2026-00017 ohne Rabattabschnitte',(
     expect(res.status).toBe(200);
     expect((await res.json()).stornierung).toMatchObject({gutschriftBetrag:netto,rueckerstattungOffen:netto});
   });
+  it.each(['Riegenrabatt 20,0 %','Riegenrabatt 20.0%'])('akzeptiert dezimale Prozentangabe %s',async name=>{
+    setup();
+    (m.belege[0] as any).rabatte[0].name=name;
+    const res=await send(2);
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung.gutschriftBetrag).toBe(38.13);
+  });
+  it('blockiert fehlende historische Regel trotz vorhandenem Positionsrabatt',async()=>{
+    setup();
+    (m.belege[0] as any).rabatte=[];
+    expect((await send(2)).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+  });
+  it('blockiert abweichenden historischen Rabattbetrag nach einer Teilstornierung',async()=>{
+    setup();
+    const v=m.verkauf as any,r=m.belege[0] as any;
+    v.positionen[0]={...v.positionen[0],menge:2,positionsbetrag:56,storniertMenge:1,reserviertMenge:0};
+    v.positionsRabatte[0]={bruttoRappen:5600,regelRabattRappen:1120,manuellerRabattRappen:666,
+      regelDetails:[{rabattId:'riege',rabattRappen:1120}]};
+    v.stornierungen=[{positionsIndex:0,menge:1,rechnungId}];
+    v.zwischentotal=56;v.endbetrag=38.14;v.rabattTotal=17.86;v.zusaetzlicherRabatt=6.66;v.rabatte[0].betrag=11.2;
+    r.gutgeschriebenBetrag=19.07;
+    m.bisherigeGutschriften=[{betrag:19.07,rueckerstattetBetrag:0}];
+    expect((await send()).status).toBe(409);
+    expect(m.updates).toHaveLength(0);
+  });
   it('storniert die Restmenge nach zwei bereits stornierten Stücken',async()=>{
     setup();
     const v=m.verkauf as any,r=m.belege[0] as any;
