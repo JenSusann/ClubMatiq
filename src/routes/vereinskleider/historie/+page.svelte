@@ -294,8 +294,8 @@
       <p>Alle erfassten Vereinskleiderverkäufe und Bestellungen nachvollziehen.</p>
     </div>
     <div class="kopfaktionen">
-      <button class="sekundaer" onclick={aktualisieren} disabled={laden || exportLaden}>Aktualisieren</button>
-      <button class="sekundaer" onclick={excelExportieren} disabled={laden || exportLaden}>
+      <button class="sekundaer cm-aktion-neutral" onclick={aktualisieren} disabled={laden || exportLaden}>Aktualisieren</button>
+      <button class="sekundaer cm-aktion-excel" onclick={excelExportieren} disabled={laden || exportLaden}>
         {exportLaden ? 'Excel wird erstellt …' : 'Gefilterte Verkäufe als Excel'}
       </button>
     </div>
@@ -331,7 +331,7 @@
       <input type="date" bind:value={bis} min={von || undefined} />
     </label>
     <div class="filteraktionen">
-      <button class="sekundaer" type="submit" disabled={laden}>Filter anwenden</button>
+      <button class="sekundaer cm-aktion-primaer" type="submit" disabled={laden}>Filter anwenden</button>
       <button class="sekundaer" type="button" onclick={filterZuruecksetzen} disabled={laden}>Zurücksetzen</button>
     </div>
   </form>
@@ -382,7 +382,7 @@
                   <div class="details">
                     <div class="detailkopf">
                       <h2>Verkaufsdetails</h2>
-                      <button class="sekundaer" type="button" disabled={exportLaden || laden || !v.positionen?.length} onclick={() => void einzelExcel(v)}>Verkauf als Excel</button>
+                      <button class="sekundaer cm-aktion-excel" type="button" disabled={exportLaden || laden || !v.positionen?.length} onclick={() => void einzelExcel(v)}>Verkauf als Excel</button>
                     </div>
                     <div class="belege">
                       <h3>Rechnungen und Gutschriften</h3>

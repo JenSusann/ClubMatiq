@@ -213,13 +213,13 @@
 </svelte:head>
 
 <main>
+  <a class="cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
   <div class="kopf">
     <div>
       <h1>Materialausleihe</h1>
       <p>Erfasse, wer welches Vereinsmaterial ausgeliehen hat.</p>
     </div>
 
-    <a href="/" class="zurueck">← Zur Startseite</a>
   </div>
 
   {#if !darfAusleihenVerwalten}
@@ -380,7 +380,7 @@
         <button
           type="submit"
           disabled={wirdGespeichert || !ausgewaehlterArtikel}
-        >
+         class="cm-aktion-primaer">
           {wirdGespeichert
             ? 'Wird gespeichert ...'
             : 'Ausleihe erfassen'}
@@ -419,7 +419,6 @@
     margin: 0;
   }
 
-  .zurueck,
   .abbrechen {
     color: #64748b;
     text-decoration: none;

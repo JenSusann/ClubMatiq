@@ -162,7 +162,7 @@
 
 <main>
   <a href="/stammdaten" class="zurueck">
-    ← Zurück zur Stammdatenverwaltung
+    ← Zurück zu Stammdaten
   </a>
 
   <h1>Lagerortverwaltung</h1>
@@ -183,7 +183,7 @@
         bind:value={neuerName}
       />
 
-      <button type="submit" disabled={wirdGespeichert}>
+      <button type="submit" disabled={wirdGespeichert} class="cm-aktion-primaer">
         Hinzufügen
       </button>
     </form>
@@ -228,7 +228,7 @@
               <span class="name">{lagerort.name}</span>
 
               <button
-                class="sekundaer"
+                class="sekundaer cm-aktion-primaer"
                 onclick={() => bearbeitenStarten(lagerort)}
                 disabled={wirdGespeichert}
               >
@@ -236,7 +236,7 @@
               </button>
 
               <button
-                class="loeschen"
+                class="loeschen cm-aktion-gefahr"
                 onclick={() => lagerortLoeschen(lagerort)}
                 disabled={wirdGespeichert}
               >
@@ -345,4 +345,5 @@
       flex-basis: 100%;
     }
   }
+.liste { max-height:65dvh; overflow:auto; scrollbar-gutter:stable; padding-right:8px; }
 </style>

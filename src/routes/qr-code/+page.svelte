@@ -152,6 +152,7 @@
 </svelte:head>
 
 <main>
+  <a class="cm-zurueck" href="/dashboard">← Zurück zur Startseite</a>
   <div class="seitenkopf">
     <h1>QR-Code-Verwaltung</h1>
     <p>
