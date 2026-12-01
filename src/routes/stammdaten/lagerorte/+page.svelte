@@ -162,7 +162,7 @@
 
 <main>
   <a href="/stammdaten" class="zurueck">
-    ← Zurück zur Stammdatenverwaltung
+    ← Zurück zu Stammdaten
   </a>
 
   <h1>Lagerortverwaltung</h1>
