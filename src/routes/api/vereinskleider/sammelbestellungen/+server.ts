@@ -31,6 +31,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (daten.bemerkung !== undefined && (typeof daten.bemerkung !== 'string' || daten.bemerkung.length > 2000))
     return json({ fehler: 'Bemerkung ist ungültig.' }, { status: 400 });
 
+  if (daten.lieferantId !== undefined && (daten.nurBestellbedarf !== true || !gueltigeId(daten.lieferantId)))
+    return json({ fehler: 'Ungültiger Lieferant.' }, { status: 400 });
   const positionen: SammelPosition[] = [];
   const verwendet = new Set<string>();
   for (const roh of daten.positionen) {
@@ -78,6 +80,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       p.lagerreserveMenge = p.menge - p.kundenbedarfMenge;
     }
     if (!lieferantId) return json({ fehler: 'Kein gültiger Lieferant ermittelt.' }, { status: 400 });
+    if (typeof daten.lieferantId === 'string') {
+      const alternativ = await db.collection('lieferanten').findOne({ vereinId, _id: new ObjectId(daten.lieferantId) }, { session });
+      if (!alternativ) return json({ fehler: 'Lieferant nicht gefunden.' }, { status: 409 });
+      lieferantId = alternativ._id.toString();
+      lieferantName = String(alternativ.name ?? '');
+    }
     const jetzt = new Date();
     const ergebnis = await db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen').insertOne({
       vereinId, lieferantId, lieferantName, status: 'entwurf', positionen,
