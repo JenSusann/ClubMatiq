@@ -1114,3 +1114,15 @@ Manuelle Abnahme gemäss zusammenfassender Anwenderbestätigung.
 | ST-170-20 | Programmhilfe | Bestanden |
 
 **Ergebnis: 20/20 gemäss Anwenderbestätigung.** Navigation und Positionsauswahl nach UI-Korrektur de548af erneut erfolgreich geprüft. CI #1187 (b186b01) erfolgreich, alle vier kombinierten Coverage-Kennzahlen mindestens 95 %. Abschliessende CI nach UI- und Dokumentationsänderungen ausstehend. Ein separater automatisierter Parallelitätstest gegen eine echte MongoDB-Instanz ist nicht nachgewiesen. Keine produktive Abnahme.
+
+
+## Issues #158 und #160 – Einheitliche Darstellung und Tabellensteuerung
+
+| Test-ID | Prüffall | Ergebnis |
+|---|---|---|
+| ST-158-01 | Schriftgrössen und Lesbarkeit | Anwenderbestätigung |
+| ST-158-02 | Navigation, Aktionsbuttons und Dialoge | Visuelle Rückmeldungen eingearbeitet |
+| ST-160-01 | Horizontales und vertikales Scrollen | Anwenderbestätigung |
+| ST-160-02 | Kleinere Fenster und erhöhter Browserzoom | Anwenderbestätigung |
+
+Lokaler Svelte-Check ohne Fehler gemäss Anwender; CI #1237 auf d9ef4a8 erfolgreich. Keine unabhängige vollständige Browserprüfung aller Seiten oder automatisierte visuelle Regression nachgewiesen. Finale CI nach Dokumentationscommit ausstehend.
