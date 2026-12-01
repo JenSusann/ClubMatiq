@@ -104,15 +104,15 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const verkauf = await verkaeufe.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Retourenfehler('Verkauf nicht gefunden.', 404);
       const rabattiert = (verkauf.rabattTotal ?? 0) !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0;
-      const manuellZuordenbar = rabattiert && Array.isArray(verkauf.positionsRabatte) &&
-        !(verkauf.rabatte ?? []).length && !(verkauf.erstbezugsIds ?? []).length;
+      const rabattZuordenbar = rabattiert && Array.isArray(verkauf.positionsRabatte) &&
+        !(verkauf.erstbezugsIds ?? []).length;
       let einzelpreisRappen: number;
       try {
         ({ einzelpreisRappen } = pruefeRetourenmenge({
           positionen: verkauf.positionen, uebergaben: verkauf.uebergaben,
-          retouren: verkauf.retouren, rabatte: verkauf.rabatte,
-          rabattTotal: manuellZuordenbar ? 0 : verkauf.rabattTotal,
-          zusaetzlicherRabatt: manuellZuordenbar ? 0 : verkauf.zusaetzlicherRabatt
+          retouren: verkauf.retouren, rabatte: rabattZuordenbar ? [] : verkauf.rabatte,
+          rabattTotal: rabattZuordenbar ? 0 : verkauf.rabattTotal,
+          zusaetzlicherRabatt: rabattZuordenbar ? 0 : verkauf.zusaetzlicherRabatt
         }, index, menge));
       } catch (e) {
         throw new Retourenfehler(e instanceof Error ? e.message : 'Retourenmenge ungültig.');
@@ -144,7 +144,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           trancheIds.length > 0 ? bp.positionsIndex === index :
           bp.positionsIndex === index ||
           (bp.artikelId === p.artikelId && bp.groesseId === p.groesseId))
-        .map((bp: { menge?: number; einzelpreis?: number }) => ({ beleg, bp })));
+        .map((bp: { menge?: number; einzelpreis?: number; storniertMenge?: number }) => ({ beleg, bp })));
       if (passende.length !== 1) {
         throw new Retourenfehler('Rechnungsposition ist nicht eindeutig zugeordnet.');
       }
@@ -170,7 +170,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           (bp.storniertMenge ?? 0) === (p.storniertMenge ?? 0) &&
           bp.menge === p.menge &&
           verkauf.rabattUrsprungsbasis?.[index]?.ursprungsMenge === p.menge + (p.storniertMenge ?? 0);
-        if (!manuellZuordenbar || (!stornoVorVerrechnung && (
+        if (!rabattZuordenbar || (!stornoVorVerrechnung && (
             (p.storniertMenge ?? 0) !== 0 ||
             (rechnung.positionen ?? []).some((q: { storniertMenge?: number }) => (q.storniertMenge ?? 0) !== 0))) ||
             (verkauf.retouren ?? []).some((r: { positionsIndex?: number; rechnungId?: string }) =>
