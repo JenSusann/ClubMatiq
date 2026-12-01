@@ -441,7 +441,7 @@
         <label>Datum der Verbuchung <input type="date" required bind:value={clubdeskDatum} /></label>
         <label>Buchungsreferenz (optional) <input type="text" maxlength="120" bind:value={clubdeskReferenz} /></label>
         <div class="formularaktionen">
-          <button type="submit" disabled={clubdeskSpeichern}>{clubdeskSpeichern ? 'Speichern …' : 'Verbuchung bestätigen'}</button>
+          <button type="submit" disabled={clubdeskSpeichern} class="cm-aktion-primaer">{clubdeskSpeichern ? 'Speichern …' : 'Verbuchung bestätigen'}</button>
           <button type="button" class="sekundaer" disabled={clubdeskSpeichern} onclick={() => clubdeskAuswahl = null}>Abbrechen</button>
         </div>
       </form>
@@ -472,7 +472,7 @@
     <label for="suche">Suche
       <input id="suche" type="search" placeholder="Mitglied, Riege oder Rechnungsnummer" bind:value={suche} />
     </label>
-    <button type="button" onclick={neuLaden} disabled={laden || erstellenId !== null || zahlungSpeichern}>Aktualisieren</button>
+    <button type="button" onclick={neuLaden} disabled={laden || erstellenId !== null || zahlungSpeichern} class="cm-aktion-neutral">Aktualisieren</button>
     <a href="/api/vereinskleider/verrechnung/export" download="ClubMatiq_Rechnungsabgleich.csv">Rechnungsabgleich (CSV)</a>
     <a href="/api/vereinskleider/gutschriften/export" download="ClubMatiq_Gutschriftenabgleich.csv">Gutschriftenabgleich (CSV)</a>
   </div>
@@ -630,7 +630,7 @@
       <section id="gutschrift-formular" class="karte zahlungsformular" aria-label="Gutschrift bearbeiten">
         <div class="abschnittskopf">
           <h2>Gutschrift bearbeiten – {aktiveGutschrift.gutschriftnummer}</h2>
-          <button type="button" class="sekundaer" onclick={gutschriftSchliessen} disabled={gutschriftSpeichern !== null}>Schliessen</button>
+          <button type="button" class="sekundaer cm-aktion-neutral" onclick={gutschriftSchliessen} disabled={gutschriftSpeichern !== null}>Schliessen</button>
         </div>
         <p class="hinweis">Rechnung {aktiveGutschriftRechnung.rechnungsnummer} · Gutschrift: {chf(aktiveGutschrift.betrag)} · Noch offene Rückerstattung der Rechnung: <strong>{chf(rueckerstattung(aktiveGutschriftRechnung))}</strong></p>
         {#if rueckFehler}<p class="meldung fehler" role="alert">{rueckFehler}</p>{/if}
@@ -663,10 +663,10 @@
             <p class="hinweis">Es ist keine Auszahlung mehr offen. Die Gutschrift kann als erledigt markiert werden.</p>
           {/if}
           <div class="formularaktionen">
-            <button type="submit" disabled={gutschriftSpeichern !== null}>
+            <button type="submit" disabled={gutschriftSpeichern !== null} class="cm-aktion-primaer">
               {gutschriftSpeichern ? 'Wird gespeichert ...' : rueckerstattung(aktiveGutschriftRechnung) > 0 ? 'Rückerstattung bestätigen' : 'Als erledigt markieren'}
             </button>
-            <button type="button" class="sekundaer" onclick={gutschriftSchliessen} disabled={gutschriftSpeichern !== null}>Abbrechen</button>
+            <button type="button" class="sekundaer cm-aktion-neutral" onclick={gutschriftSchliessen} disabled={gutschriftSpeichern !== null}>Abbrechen</button>
           </div>
         </form>
       </section>
@@ -676,7 +676,7 @@
       <section class="karte zahlungsformular" aria-label="Zahlung erfassen">
         <div class="abschnittskopf">
           <h2>Zahlung erfassen – {zahlungRechnung.rechnungsnummer}</h2>
-          <button type="button" class="sekundaer" onclick={zahlungSchliessen} disabled={zahlungSpeichern}>Schliessen</button>
+          <button type="button" class="sekundaer cm-aktion-neutral" onclick={zahlungSchliessen} disabled={zahlungSpeichern}>Schliessen</button>
         </div>
         <p class="hinweis">{zahlungRechnung.empfaenger} · Offener Betrag: <strong>{chf(offenerBetrag(zahlungRechnung))}</strong></p>
         <form onsubmit={(ereignis) => { ereignis.preventDefault(); void zahlungErfassen(); }}>
@@ -696,8 +696,8 @@
             </label>
           </div>
           <div class="formularaktionen">
-            <button type="submit" disabled={zahlungSpeichern}>{zahlungSpeichern ? 'Wird gespeichert ...' : 'Zahlung speichern'}</button>
-            <button type="button" class="sekundaer" onclick={zahlungSchliessen} disabled={zahlungSpeichern}>Abbrechen</button>
+            <button type="submit" disabled={zahlungSpeichern} class="cm-aktion-primaer">{zahlungSpeichern ? 'Wird gespeichert ...' : 'Zahlung speichern'}</button>
+            <button type="button" class="sekundaer cm-aktion-neutral" onclick={zahlungSchliessen} disabled={zahlungSpeichern}>Abbrechen</button>
           </div>
         </form>
       </section>
