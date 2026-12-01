@@ -286,7 +286,7 @@
       </div>
       {#if historisch}
         <p><strong>Inventarwert: CHF {chf(historischerWert)}</strong> – {historisch.zeilen.filter(z => z.menge > 0 && z.einzelwert === null).length} Positionen ohne Preis</p>
-        <a class="export-button" href={'/api/inventarbewertung/stichtage/' + historisch._id + '?format=csv'}>Historischen CSV exportieren</a>
+        <a class="export-button historischer-export" href={'/api/inventarbewertung/stichtage/' + historisch._id + '?format=csv'}>Historischen CSV exportieren</a>
         <div class="tabelle-scroll">
           <table>
             <thead><tr><th>Artikel</th><th>Grösse</th><th>Kategorie</th><th>Lagerort</th><th>Bestand</th><th>Einzelwert</th><th>Gesamtwert</th></tr></thead>
@@ -538,4 +538,5 @@
     .filter .feld:first-child { grid-column:auto; }
     .bereich { padding:14px; }
   }
+.historischer-export { display:inline-block; margin:0 0 16px; white-space:normal; }
 </style>
