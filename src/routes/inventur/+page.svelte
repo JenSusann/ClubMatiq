@@ -225,7 +225,7 @@
 
         <button
           type="submit"
-          class="primaer"
+          class="primaer cm-aktion-primaer"
           disabled={speichern}
         >
           {speichern ? 'Wird erstellt ...' : 'Inventur erstellen'}
