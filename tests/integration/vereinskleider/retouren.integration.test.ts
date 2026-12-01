@@ -362,7 +362,7 @@ describe('Issue #159 – manuell rabattierte Retouren', () => {
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ betrag: menge * 15 });
     expect(mock.insertOne).toHaveBeenCalledWith(expect.objectContaining({
-      betrag: menge * 15, rabattKorrektur: menge * 5, menge
+      betrag: menge * 15, rabattBetrag: menge * 5, menge
     }), expect.anything());
     expect(mock.updateOne.mock.calls[0][1].$set).toMatchObject({
       gutgeschriebenBetrag: menge * 15, rueckerstattungOffen: menge * 15
@@ -404,6 +404,17 @@ describe('Issue #159 – manuell rabattierte Retouren', () => {
       gutgeschriebenBetrag:15,rueckerstattungOffen:0,
       status:bezahltBetrag===30?'bezahlt':bezahltBetrag?'teilweise_bezahlt':'offen'
     });
+  });
+  it('retourniert eine nicht rabattierte spätere Teilrechnung ohne erneuten Rabatt', async () => {
+    mock.findOne.mockResolvedValue({...sale,trancheRechnungIds:[id]});
+    mock.find.mockImplementation((filter: {rechnungId?:string})=>({
+      toArray:async()=>filter.rechnungId?[]:[{...invoice,positionsRabatte:undefined,
+        rabattTotal:0,zusaetzlicherRabatt:0,gesamtbetrag:60,bezahltBetrag:60}]
+    }));
+    const res=await POST(request({}));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({betrag:20});
+    expect(mock.insertOne).toHaveBeenCalledWith(expect.objectContaining({betrag:20}),expect.anything());
   });
   it('verweigert fehlende Rabattbasis auf dem Beleg', async () => {
     mock.find.mockReturnValue({ toArray: async () => [{ ...invoice, positionsRabatte: undefined }] });
