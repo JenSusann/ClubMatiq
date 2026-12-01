@@ -3,6 +3,8 @@
   --schrift-kompakt: 0.9375rem;
   --schrift-hinweis: 0.875rem;
   --schrift-titel: 1.75rem;
+  --schrift-abschnitt: 1.25rem;
+  --schrift-untertitel: 1.125rem;
 }
 html { font-size: 100%; }
 body { font-size: var(--schrift-text); line-height: 1.5; }
@@ -14,7 +16,8 @@ body button, body input:not([type="checkbox"]):not([type="radio"]), body select,
 }
 body table, body td, body th { font-size: var(--schrift-kompakt) !important; line-height: 1.45; }
 body label, body small { font-size: var(--schrift-hinweis) !important; line-height: 1.45; }
-body main p, body main a { font-size: max(0.9375rem, 1em); }
+body main p { font-size: var(--schrift-text); }
+body main a { font-size: inherit; }
 body main h1 { font-size: var(--schrift-titel); overflow-wrap: anywhere; }
 body main p, body main label { overflow-wrap: anywhere; }
 body main, body .content { min-width: 0; }
@@ -92,3 +95,14 @@ body :is(button,a)[class*="cm-aktion-"]:hover:not(:disabled) { filter:brightness
 body button[class*="cm-aktion-"]:disabled { opacity:.5; cursor:not-allowed; }
 body .aktionsmenue :is(button,a).cm-aktion-primaer { background:#eff6ff !important; color:#1d4ed8 !important; }
 body .aktionsmenue :is(button,a).cm-aktion-excel { background:#f0fdf4 !important; color:#166534 !important; }
+
+/* Typografische Hierarchie hat Vorrang vor älteren lokalen Seitengrössen. */
+body h1 { font-size: var(--schrift-titel) !important; }
+body h2 { font-size: var(--schrift-abschnitt) !important; }
+body h3 { font-size: var(--schrift-untertitel) !important; }
+body :is(main, [role="dialog"], [role="alertdialog"], dialog) p { font-size: var(--schrift-text) !important; }
+body :is(.hinweis,.beschreibung,.untertitel,.tabellen-info,.zeichen,.foto-hinweis,.foto-dateiname,.karten-info,.datum,.anzahl,.bestandswarnung) { font-size: var(--schrift-hinweis) !important; }
+body :is(.status,.badge,.kennzahl > span:first-child) { font-size: var(--schrift-hinweis) !important; }
+body :is(td,th) :is(a,span,strong):not(.status):not(.badge):not(.hinweis):not(.bestandswarnung) { font-size: inherit; }
+body :is(a.cm-aktion-primaer,a.cm-aktion-neutral,a.cm-aktion-gefahr,a.cm-aktion-erfolg,a.cm-aktion-excel,a.export-button,a.details-button,a.bearbeiten-button) { font-size: var(--schrift-text) !important; }
+body .kennzahl strong { font-size: 1.625rem !important; }
