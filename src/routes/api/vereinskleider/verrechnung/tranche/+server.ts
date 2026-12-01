@@ -74,12 +74,22 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           positionsIndex: p.positionsIndex, menge: p.menge
         }))
       );
+      // Die Rabatt-Stornierung speichert bereits reduzierte Mengen und Rabatte.
+      // Nur eindeutig belegte, noch nie verrechnete Positionen so behandeln.
+      const korrigierteMengen = verkauf.positionen.map((p, i) => {
+        const basis = verkauf.rabattUrsprungsbasis?.[i];
+        const storniert = p.storniertMenge ?? 0;
+        return storniert > 0 && Number.isSafeInteger(storniert) &&
+          Number.isSafeInteger(p.menge) && basis?.ursprungsMenge === p.menge + storniert &&
+          !abgerechnet.some(a => a.positionsIndex === i);
+      });
       let tranche;
       try {
         tranche = berechneNaechsteRechnungstranche(
           verkauf.positionen.map((p, positionsIndex) => ({
             positionsIndex, rabattRappen: rabattRappen[positionsIndex], menge: p.menge as number, einzelpreis: p.einzelpreis as number | null,
-            preisOffen: p.preisOffen === true, storniertMenge: p.storniertMenge as number | undefined
+            preisOffen: p.preisOffen === true, storniertMenge: p.storniertMenge as number | undefined,
+            mengeBereitsKorrigiert: korrigierteMengen[positionsIndex]
           })), abgerechnet
         );
       } catch (e) {
