@@ -322,7 +322,7 @@
       <button
         type="submit"
         disabled={wirdGespeichert}
-      >
+       class="cm-aktion-primaer">
         {wirdGespeichert
           ? 'Verein wird erstellt ...'
           : 'Verein registrieren'}
