@@ -183,7 +183,7 @@
         bind:value={neuerName}
       />
 
-      <button type="submit" disabled={wirdGespeichert}>
+      <button type="submit" disabled={wirdGespeichert} class="cm-aktion-primaer">
         Hinzufügen
       </button>
     </form>
@@ -228,7 +228,7 @@
               <span class="name">{lagerort.name}</span>
 
               <button
-                class="sekundaer"
+                class="sekundaer cm-aktion-primaer"
                 onclick={() => bearbeitenStarten(lagerort)}
                 disabled={wirdGespeichert}
               >
