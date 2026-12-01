@@ -66,24 +66,49 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         }
       }
       const vorherige = await rechnungen.find({ vereinId, verkaufId, rechnungstranche: true }, { session }).toArray();
-      if (vorherige.some((r) => !Array.isArray(r.positionen) || r.status === 'storniert')) {
+      if (vorherige.some((r) => !Array.isArray(r.positionen))) {
         throw new TrancheFehler('Bereits erstellte Rechnungen müssen zuerst geklärt werden.');
       }
-      const abgerechnet = vorherige.flatMap((r) =>
+      const historischAbgerechnet = vorherige.flatMap((r) =>
         (r.positionen as { positionsIndex: number; menge: number }[]).map((p) => ({
           positionsIndex: p.positionsIndex, menge: p.menge
         }))
       );
-      // Die Rabatt-Stornierung speichert bereits reduzierte Mengen und Rabatte.
-      // Eindeutig belegte Restmengen auch bei späteren Tranchen beibehalten.
-      // Bereits verrechnete Mengen oberhalb der Restmenge bleiben gesperrt.
+      // Rechnungen bleiben unverändert; belegbezogene Stornos reduzieren nur
+      // die für weitere Tranchen anzurechnende historische Menge.
+      const abgerechnet = historischAbgerechnet.map(a => ({...a}));
       const korrigierteMengen = verkauf.positionen.map((p, i) => {
         const basis = verkauf.rabattUrsprungsbasis?.[i];
         const storniert = p.storniertMenge ?? 0;
-        return storniert > 0 && Number.isSafeInteger(storniert) &&
-          Number.isSafeInteger(p.menge) && basis?.ursprungsMenge === p.menge + storniert &&
-          abgerechnet.filter(a => a.positionsIndex === i).reduce((sum, a) => sum + a.menge, 0) <= p.menge;
+        if (!(storniert > 0 && Number.isSafeInteger(storniert) &&
+          Number.isSafeInteger(p.menge) && basis?.ursprungsMenge === p.menge + storniert)) return false;
+        const historie = (verkauf.stornierungen ?? []).filter((s: { positionsIndex: number }) => s.positionsIndex === i);
+        const belegStornos = historie.filter((s: { rechnungId?: string }) => s.rechnungId);
+        for (const s of belegStornos) {
+          const beleg = vorherige.find(r => r._id.toString() === s.rechnungId);
+          if (!beleg || !Number.isSafeInteger(s.menge) || s.menge <= 0 ||
+              !beleg.positionen.some((bp: { positionsIndex: number }) => bp.positionsIndex === i)) {
+            throw new TrancheFehler('Stornierung ist keiner Teilrechnung eindeutig zugeordnet.');
+          }
+        }
+        const abzug = belegStornos.reduce((sum: number, s: { menge: number }) => sum + s.menge, 0);
+        const eintraege = abgerechnet.filter(a => a.positionsIndex === i);
+        const schon = eintraege.reduce((sum, a) => sum + a.menge, 0);
+        if (abzug > storniert || abzug > schon || schon - abzug > p.menge) {
+          throw new TrancheFehler('Stornierte Rechnungsmenge ist inkonsistent.');
+        }
+        let rest = abzug;
+        for (const a of eintraege) {
+          const teil = Math.min(rest, a.menge);
+          a.menge -= teil;
+          rest -= teil;
+        }
+        return true;
       });
+      if (vorherige.some(r => r.status === 'storniert' &&
+          r.positionen.some((p: { positionsIndex: number }) => !korrigierteMengen[p.positionsIndex]))) {
+        throw new TrancheFehler('Bereits erstellte Rechnungen müssen zuerst geklärt werden.');
+      }
       let tranche;
       try {
         tranche = berechneNaechsteRechnungstranche(
@@ -91,7 +116,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
             positionsIndex, rabattRappen: rabattRappen[positionsIndex], menge: p.menge as number, einzelpreis: p.einzelpreis as number | null,
             preisOffen: p.preisOffen === true, storniertMenge: p.storniertMenge as number | undefined,
             mengeBereitsKorrigiert: korrigierteMengen[positionsIndex]
-          })), abgerechnet
+          })), abgerechnet.filter(a => a.menge > 0)
         );
       } catch (e) {
         throw new TrancheFehler(e instanceof Error ? e.message : 'Ungültige Bestellpositionen.');
