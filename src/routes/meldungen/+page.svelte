@@ -467,7 +467,7 @@
           <button
             type="submit"
             disabled={wirdGespeichert || artikel.length === 0}
-          >
+           class="cm-aktion-primaer">
             {wirdGespeichert
               ? 'Wird gespeichert ...'
               : 'Schaden melden'}
