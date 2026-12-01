@@ -285,3 +285,61 @@ describe('Issue #159 – vollständig rabattierte Teilpositionen', () => {
     expect(m.gutschriften).toHaveLength(0);
   });
 });
+
+
+describe('Issue #159 – kombinierte Rabatte und separate Teilbelege', () => {
+  const setup = () => {
+    const z = {bruttoRappen:2800,regelRabattRappen:560,manuellerRabattRappen:200,
+      regelDetails:[{rabattId:'riege',rabattRappen:560}]};
+    const p = {...pos(),menge:1,einzelpreis:28,positionsbetrag:28};
+    const jacke = {...pos(),artikelId:id(),menge:1,positionsbetrag:50};
+    const j = {bruttoRappen:null,regelRabattRappen:0,manuellerRabattRappen:0,regelDetails:[]};
+    const zweite = id();
+    const regeln = [{rabattId:'riege',betrag:5.6}];
+    m.verkauf = {...sale(),positionen:[p,jacke],zwischentotal:78,endbetrag:70.4,
+      rabattTotal:7.6,zusaetzlicherRabatt:2,rabatte:structuredClone(regeln),
+      positionsRabatte:[structuredClone(z),j],trancheRechnungIds:[rechnungId,zweite],
+      rabattAbschnitte:[{positionsIndex:0,abStueck:0,menge:1,rabattRappen:560,regelId:'riege'}]};
+    m.belege = [{...invoice(),positionen:[{...p,positionsIndex:0}],gesamtbetrag:20.4,bezahltBetrag:20.4,
+      rabattTotal:7.6,zusaetzlicherRabatt:2,rabatte:structuredClone(regeln),positionsRabatte:[structuredClone(z)]},
+      {...invoice(),_id:new ObjectId(zweite),positionen:[{...jacke,positionsIndex:1}],gesamtbetrag:50,bezahltBetrag:50}];
+  };
+  it('korrigiert Riegenrabatt und manuellen Rabatt getrennt',async()=>{
+    setup();
+    const res=await send();
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({gutschriftBetrag:20.4,rueckerstattungOffen:20.4});
+    expect(m.updates[1].update).toMatchObject({$set:{endbetrag:50,rabattTotal:0,zusaetzlicherRabatt:0,rabatte:[],rabattAbschnitte:[]}});
+  });
+  it('storniert die separat verrechnete Jacke ohne Rabattkorrektur',async()=>{
+    setup();
+    const res=await POST({locals:{benutzer:{id:id(),vereinId,rolle:'admin'}},
+      request:new Request('http://localhost/api/vereinskleider/stornierungen',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({verkaufId,positionsIndex:1,menge:1,grund:'Nicht benötigt'})})} as never);
+    expect(res.status).toBe(200);
+    expect((await res.json()).stornierung).toMatchObject({gutschriftBetrag:50,rueckerstattungOffen:50});
+    expect(m.updates[1].update).toMatchObject({$set:{endbetrag:20.4}});
+  });
+  it.each(['beleg-fehlt','brutto','regel','manuell','details','regelbetrag','regel-id','abschnitt','gesamt','zusatz','erstbezug','retoure'])(
+    'blockiert inkonsistente kombinierte Rabattbasis: %s',async fall=>{
+      setup();
+      const v=m.verkauf as any,r=m.belege[0] as any;
+      switch(fall){
+        case 'beleg-fehlt':delete r.positionsRabatte;break;
+        case 'brutto':r.positionsRabatte[0].bruttoRappen=2700;break;
+        case 'regel':r.positionsRabatte[0].regelRabattRappen=500;break;
+        case 'manuell':r.positionsRabatte[0].manuellerRabattRappen=100;break;
+        case 'details':delete r.positionsRabatte[0].regelDetails;break;
+        case 'regelbetrag':v.rabatte[0].betrag=1;break;
+        case 'regel-id':v.rabatte[0].rabattId='fremd';break;
+        case 'abschnitt':v.rabattAbschnitte[0].rabattRappen=500;break;
+        case 'gesamt':v.rabattTotal=1;break;
+        case 'zusatz':v.zusaetzlicherRabatt=1;break;
+        case 'erstbezug':v.erstbezugsIds=[id()];break;
+        case 'retoure':v.retouren=[{menge:1}];break;
+      }
+      expect((await send()).status).toBe(409);
+      expect(m.updates).toHaveLength(0);
+      expect(m.gutschriften).toHaveLength(0);
+    });
+});
