@@ -10,6 +10,7 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 - #165: Nachträgliche Rabattkorrektur mit Korrekturbeleg; #166: Korrektur falsch erfasster Zahlungen mit nachvollziehbarer Historie.
 - Sechs zusätzliche Integrationstests für Verrechnungskorrekturen; PR #191 erfolgreich geprüft und gemergt. Neun manuelle Prüfungen bestätigt.
 - Security-Fix #197: cross-spawn 7.1.2; PR-CI #1301 erfolgreich. Finale Audits, Datensicherungen, Schemaprüfungen sowie Main- und Tag-CI gemäss Anwenderbestätigung erfolgreich.
+- Release-CI [46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202): 6'071 Tests bestanden; kombinierte Coverage 97,80 % / 95,09 % / 95,22 % / 98,78 % (Statements / Branches / Functions / Lines). [Qualitätsnachweise](../testing/Qualitaetsnachweise-V1.md).
 - Demo und Produktion am 02.12.2026 veröffentlicht; 13/13 Demo- und 15/15 Produktivprüfungen bestanden. Siehe [System-Abnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md).
 
 ## [0.9.3] – Inventur-Hotfix (produktive Abnahme 30.11.2026)
