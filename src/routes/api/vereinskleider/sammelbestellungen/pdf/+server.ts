@@ -86,7 +86,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       (groessenNamen.get(a.groesseId ?? '') ?? '').localeCompare(groessenNamen.get(b.groesseId ?? '') ?? '', 'de-CH'));
 
     const pdf = await PDFDocument.create();
-    pdf.setTitle(`Bestellübersicht - ${vereinsname} - ${lieferantName}`);
+    pdf.setTitle(`Lieferantenbestellungen - ${vereinsname} - ${lieferantName}`);
     pdf.setCreator('ClubMatiq');
     const normal = await pdf.embedFont(StandardFonts.Helvetica);
     const fett = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -103,7 +103,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       if (!ersteSeite) seite = pdf.addPage([breite, hoehe]);
       ersteSeite = false;
       y = hoehe - 52;
-      seite.drawText('ClubMatiq  |  BESTELLÜBERSICHT', { x: rand, y, size: 10, font: fett, color: blau });
+      seite.drawText('ClubMatiq  |  LIEFERANTENBESTELLUNGEN', { x: rand, y, size: 10, font: fett, color: blau });
       y -= 17;
       seite.drawLine({ start: { x: rand, y }, end: { x: breite - rand, y }, thickness: 1, color: linie });
       y -= 32;
@@ -143,7 +143,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       y -= 17;
     }
     neueSeite();
-    textzeile('Bestellübersicht', true, 22);
+    textzeile('Lieferantenbestellungen', true, 22);
     textzeile(`Verein: ${vereinsname}`, true);
     textzeile(`Lieferant: ${lieferantName}`, true);
     textzeile(`Enthaltene Bestellungen: ${eindeutig.map((id) => id.slice(-8).toUpperCase()).join(', ')}`);

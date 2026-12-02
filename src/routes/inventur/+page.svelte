@@ -1,5 +1,6 @@
 
 <script lang="ts">
+  import { zurEingabemaske } from '../../lib/zurEingabemaske';
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
 
@@ -155,6 +156,7 @@
       class="primaer"
       onclick={() => {
         formularAnzeigen = !formularAnzeigen;
+        if (formularAnzeigen) void zurEingabemaske('inventur-neu');
         fehler = '';
         erfolg = '';
       }}
@@ -168,7 +170,7 @@
   
 
   {#if formularAnzeigen}
-    <section class="karte">
+    <section id="inventur-neu" class="karte" aria-label="Neue Inventur erstellen">
       <h2>Neue Inventur erstellen</h2>
 
       <form onsubmit={(event) => {

@@ -152,7 +152,7 @@ describe('Vereinskleider Sammelbestellungen GET', () => {
     failCollection = 'artikel';
     const response = await GET(getEvent());
     expect(response.status).toBe(500);
-    expect(await json(response)).toEqual({ fehler: 'Sammelbestellungen konnten nicht geladen werden.' });
+    expect(await json(response)).toEqual({ fehler: 'Lieferantenbestellungen konnten nicht geladen werden.' });
   });
 });
 
@@ -235,7 +235,7 @@ describe('Vereinskleider Sammelbestellungen POST', () => {
     insertOne.mockRejectedValue(new Error('DB offline'));
     const response = await POST(postEvent({ positionen: [validPosition()] }));
     expect(response.status).toBe(500);
-    expect(await json(response)).toEqual({ fehler: 'Sammelbestellung konnte nicht erstellt werden.' });
+    expect(await json(response)).toEqual({ fehler: 'Lieferantenbestellung konnte nicht erstellt werden.' });
   });
 });
 
