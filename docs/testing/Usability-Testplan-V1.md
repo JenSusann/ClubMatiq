@@ -1,4 +1,4 @@
-# Usability-Testplan V1.0.0
+# Usability-Evaluation V1.0.0 – Testplan und Auswertung
 
 Stand 02.12.2026. Geplante Evaluation, keine erhobenen Resultate. Grundlage README 3.5, Issues #23–26 und [Persona-Journeys](../konzeption/Nutzerzentrierung-Journeys.md).
 
@@ -30,7 +30,7 @@ Aufgaben je Rolle auswählen; U01 entspricht UX-02, U07 UX-01, U08 UX-03. Konkre
 | Beobachtung und anonymisierte Aussage | offen |
 | Verbesserungsidee / Issue | offen |
 
-## Auswertung
+## Auswertungsmethode
 
 Selbstständige Erfolgsquote = selbstständig gelöste / tatsächlich begonnene Usability-Aufgaben. Unterstützte Lösungen separat ausweisen. Dauer je Aufgabe und Stichprobengrösse berichten; keine statistische Repräsentativität behaupten. Feedback-Raster: positiv, Kritik, Fragen, Ideen. Befunde nach Schweregrad 0 (kein Problem) bis 4 (blockierend/kritisch) und beobachteter Häufigkeit priorisieren. Folgeissue, Korrekturcommit und Nachprüfung verknüpfen. Optional standardisierten SUS-Fragebogen separat einsetzen; keine erfundenen Antworten oder Scores.
 
@@ -41,23 +41,23 @@ Alle Aufgaben und Messfelder sind vorbereitet, nicht ausgeführt. Ergebnisse fol
 
 ## Auswertungsvorlage Nutzerevaluation V1.0.0
 
-Stand 02.12.2026. Vorbereitung für #24–26, keine erhobenen Daten. Bezug: [Testplan](Usability-Testplan-V1.md).
+Stand 02.12.2026. Vorbereitung für #24–26, keine erhobenen Daten. Bezug: [Testmethode](#methode).
 
-## Feedback-Raster
+### Feedback-Raster
 | Positiv | Kritik | Fragen | Ideen |
 |---|---|---|---|
 | offen | offen | offen | offen |
 
 Je Eintrag anonymisiertes Personenkürzel, Aufgabe und Beobachtung ergänzen; Aussagen und Interpretation trennen.
 
-## Issue Map
+### Issue Map
 | Befund-ID | Aufgabe | Beobachtung | Häufigkeit / Anzahl getesteter Personen | Schweregrad | Massnahme | GitHub Issue | Nachprüfung |
 |---|---|---|---|---|---|---|---|
 | offen | offen | offen | offen | offen | offen | offen | offen |
 
 Schweregrad: 0 kein Problem, 1 kosmetisch, 2 gering, 3 erheblich, 4 blockierend. Häufigkeit separat erfassen. Priorisierung fachlich begründen; Sicherheitsbefunde getrennt behandeln.
 
-## Kennzahlen
+### Kennzahlen
 | Aufgabe | Begonnen | Selbstständig | Mit Hilfe | Nicht erreicht | Median Dauer | Fehler / Rückfragen |
 |---|---|---|---|---|---|---|
 | U01 | offen | offen | offen | offen | offen | offen |
@@ -71,10 +71,10 @@ Schweregrad: 0 kein Problem, 1 kosmetisch, 2 gering, 3 erheblich, 4 blockierend.
 
 U06 separat als technische Kontrollaufgabe auswerten. Keine Quote ohne Nenner; Abbrüche dokumentieren.
 
-## SUS (optional)
+### SUS (optional)
 Standardisierten System Usability Scale nach Brooke (1996) mit zehn Items und fünfstufiger Antwortskala verwenden. Einheitliche validierte deutsche Fassung vor Durchführung festlegen; diese Vorlage enthält bewusst keine umformulierten Items. Ungerade Items: Antwort minus 1; gerade Items: 5 minus Antwort. Summe mal 2,5 ergibt 0–100 Punkte, keine Prozentzahl. Nur vollständige Fragebögen auswerten; Stichprobe und Streuung berichten. Noch keine Antworten.
 
-## Nachprüfung
+### Nachprüfung
 Ursprüngliche Aufgabe mit vergleichbaren Daten und Rolle wiederholen; Version, Korrekturcommit, Ergebnis und verbleibende Probleme festhalten. Keine Wirksamkeit ohne Nachprüfung behaupten.
 
 
