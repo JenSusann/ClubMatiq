@@ -265,6 +265,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
   *Verkaufsoberfläche für Vereinskleider.*
 
+**Ergänzung V1.0.0:** Der Excel-Export für Mitgliederbestellungen und Verkaufshistorie (#169) unterstützt die gefilterte Weiterverarbeitung. [Export-API](src/routes/api/vereinskleider/bestellungen/excel) · [Integrationstest](tests/integration/vereinskleider-excel.integration.test.ts) · [Abnahmeprotokoll](docs/testing/System-Abnahmetestprotokoll.md): ST-169-01–14 bestanden, einschliesslich neun Nachprüfungen zu ST-169-14.
+
 - **Bezug zur Evaluation:** Nein; die Funktion wurde im Rahmen der fachlichen Erweiterung entwickelt, ohne hier nachgewiesenen Evaluationstest.
 
 #### 4.1.3 Lieferantenbestellungen und PDF-Export
@@ -276,6 +278,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
   ![Übersicht der Lieferantenbestellungen](docs/images/lieferantenbestellungen.png)
 
   *Übersicht der Lieferantenbestellungen.*
+
+**Ergänzung V1.0.0:** Lieferantenbestellungen können zusätzlich als Excel exportiert werden (#168, ST-168-01–11 bestanden). Die Bestellbedarfsübersicht (#170) vergleicht offene Mengen je Artikel und Grösse mit Lagerdeckung und ausstehenden Lieferungen; ausgewählte Fehlmengen können als Bestellentwurf übernommen werden. ST-170-01–20 bestanden; separater automatisierter MongoDB-Parallelitätstest nicht nachgewiesen. [Excel-API](src/routes/api/vereinskleider/sammelbestellungen/excel) · [Bestellbedarf](src/routes/vereinskleider/bestellbedarf) · [Berechnungslogik](src/lib/server/bestellbedarf.ts) · [Abnahmeprotokoll](docs/testing/System-Abnahmetestprotokoll.md).
 
 - **Bezug zur Evaluation:** Nein; kein entsprechender Testnachweis vorhanden.
 
@@ -293,6 +297,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 ![Historie der Vereinskleiderverkäufe](docs/images/verkaufshistorie.png)
 
 *Historie der Vereinskleiderverkäufe.*
+
+**Ergänzung V1.0.0:** Nachträgliche Rabatt- und Zahlungskorrekturen (#165/#166) ermöglichen nachvollziehbare Berichtigungen bereits verrechneter Verkäufe. [Rabattkorrektur](src/routes/api/vereinskleider/verrechnung/%5Bid%5D/rabattkorrektur) · [Zahlungskorrektur](src/routes/api/vereinskleider/verrechnung/%5Bid%5D/zahlungskorrektur) · [Rabattkorrekturtests](tests/unit/vereinskleider/rabattkorrektur.test.ts) · [Abnahmeprotokoll](docs/testing/System-Abnahmetestprotokoll.md): neun gemeinsame manuelle Prüffälle bestanden, einschliesslich PDF, Saldo, Historie, Doppelkorrektur und unverändertem Lagerbestand.
 
 - **Bezug zur Evaluation:** Nein; kein entsprechender Testnachweis vorhanden.
 
