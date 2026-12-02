@@ -38,14 +38,14 @@
   let wirdAbgemeldet = $state(false);
   let logoutFehler = $state('');
   const rollenNamen: Record<Rolle, string> = {
-    admin:'Administrator', materialverantwortlich:'Materialverantwortliche', leiter:'Leiter/in', mitglied:'Mitglied'
+    admin:'Administrator', materialverantwortlich:'Materialverantwortliche', leiter:'Leiter/in', mitglied:'Mitglied', kassier:'Kassier/in'
   };
   const echteRolle = $derived(data.benutzer?.rolle ?? 'mitglied');
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
   const vorschauAktiv = $derived(echteRolle === 'admin' && angezeigteRolle !== 'admin');
   const navigation: { titel:string; link:string; rollen:Rolle[] }[] = [
-    { titel:'Dashboard', link:'/dashboard', rollen:['admin','materialverantwortlich','leiter','mitglied'] },
-    { titel:'Inventar', link:'/inventar', rollen:['admin','materialverantwortlich','leiter','mitglied'] },
+    { titel:'Dashboard', link:'/dashboard', rollen:['admin','materialverantwortlich','leiter','mitglied', 'kassier'] },
+    { titel:'Inventar', link:'/inventar', rollen:['admin','materialverantwortlich','leiter','mitglied', 'kassier'] },
     { titel:'QR-Code', link:'/qr-code', rollen:['admin','materialverantwortlich','leiter','mitglied'] },
     { titel:'Ausleihen', link:'/ausleihen', rollen:['admin','materialverantwortlich','leiter'] },
     { titel:'Vereinskleider', link:'/vereinskleider', rollen:['admin','materialverantwortlich'] },
@@ -161,7 +161,7 @@
         <div class="public-links"><a href="/#funktionen">Funktionen</a><a href="/docs">Dokumentation</a>{#if data.benutzer}<a class="login" href="/dashboard">Dashboard →</a>{:else}<a href="/anmelden">Anmelden</a><a class="login" href="/registrieren">Registrieren →</a>{/if}</div>
       {:else if data.benutzer}
         <a class="hilfe-link" href="/docs">❔ Hilfe</a>
-        {#if echteRolle === 'admin'}<div class="rollenwechsel"><label for="rollen-auswahl">👁️ Rollenansicht</label><select id="rollen-auswahl" value={angezeigteRolle} onchange={rolleWechseln}><option value="admin">Administrator</option><option value="materialverantwortlich">Materialverantwortliche</option><option value="leiter">Leiter/in</option><option value="mitglied">Mitglied</option></select></div>{/if}
+        {#if echteRolle === 'admin'}<div class="rollenwechsel"><label for="rollen-auswahl">👁️ Rollenansicht</label><select id="rollen-auswahl" value={angezeigteRolle} onchange={rolleWechseln}><option value="admin">Administrator</option><option value="materialverantwortlich">Materialverantwortliche</option><option value="leiter">Leiter/in</option><option value="mitglied">Mitglied</option><option value="kassier">Kassier/in</option></select></div>{/if}
         <div class="benutzer-info"><span class="benutzer-name">{data.benutzer.vorname} {data.benutzer.nachname}</span><span class="benutzer-rolle">{rollenNamen[echteRolle]}</span></div>
         <button class="logout-button" onclick={abmelden} disabled={wirdAbgemeldet}>{wirdAbgemeldet?'Abmelden ...':'Abmelden'}</button>
       {/if}
