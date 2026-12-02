@@ -40,3 +40,10 @@ ClubMatiq ist eine mandantenfähige Webanwendung zur Material-, Inventar- und Ve
 - KI-Beiträge, konkrete Fehler, Korrekturen und menschliche Entscheidungen für Kapitel 6 der README nachvollziehbar dokumentieren.
 - Lokale Ausführung, Live-Deployment und fachliche Freigabe nicht ohne Nachweis behaupten.
 - Diese Regeln wurden am 27.11.2026 aus der bisherigen dokumentierten Arbeitsweise abgeleitet und gelten als Leitlinien für die weitere Entwicklung; sie sind kein Nachweis einer bereits früher vorhandenen AGENTS.md.
+
+## Abgabephase ab V1.0.0 (02.12.2026)
+- Dokumentationsänderungen auf `docs/55-user-story-mapping` für PR #174 bündeln; keine ungefragten Funktionsänderungen oder Deployments.
+- Retrospektive Artefakte datieren und von ursprünglichen Entwürfen sowie empirischen Ergebnissen unterscheiden.
+- Vorhandene Testnachweise mit konkreten IDs referenzieren; Teilabdeckung und offene Kriterien sichtbar lassen.
+- Bei Dokumentationsänderungen Dateipfade, Links und fachliche Aussagen prüfen; keine CI- oder lokale Testausführung ohne tatsächlichen Nachweis behaupten.
+- Projektinterne Arbeitsanleitungen unter `docs/agent-skills/` bei passenden Aufgaben explizit lesen und die Anwendung im Arbeitsnachweis dokumentieren. Diese Markdown-Anleitungen sind nicht automatisch registrierte Laufzeit-Skills.

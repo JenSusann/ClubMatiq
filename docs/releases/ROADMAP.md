@@ -1,10 +1,10 @@
 # ClubMatiq – Produkt-Roadmap
 
-Stand: 02.12.2026 (v1.0.0 veröffentlicht). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](docs/releases/Release-Management.md).
+Stand: 02.12.2026 (v1.0.0 veröffentlicht). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
 
 ## Evaluation und Abgabe
 
-- v0.9.x: Pilot- und Evaluationsphase. Produktive Abnahme v0.9.2 und separater Demo-Stand sind im [Pilotbetrieb](docs/testing/Pilotbetrieb.md) und [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) dokumentiert.
+- v0.9.x: Pilot- und Evaluationsphase. Produktive Abnahme v0.9.2 und separater Demo-Stand sind im [Pilotbetrieb](../testing/Pilotbetrieb.md) und [Demo-Betrieb](../betrieb/Demo-Betrieb.md) dokumentiert.
 - v1.0.0: ZHAW-Abgabe; Erste stabile Version am 02.12.2026 veröffentlicht; Demo-Abnahme 13/13 und Produktivabnahme 15/15 gemäss Anwenderbestätigung bestanden. Methodische Dokumentation (#55, PR #174) folgt separat nach dem Release.
 
 ## Entwicklungsreihenfolge und Veröffentlichung
@@ -20,11 +20,11 @@ Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Rei
 
 ## Priorisierte Zielversionen
 
-Die 24 priorisierten Issues werden in der angegebenen Reihenfolge geplant. Die GitHub-Meilensteine und Release-Labels müssen noch mit dieser Einteilung synchronisiert werden. Die bisherigen Zielversionen v1.1.0 und v1.2.0 werden nicht als zusätzliche Pflichtreleases vorausgesetzt. Die übrigen Erweiterungen bleiben im Backlog; ihre neue Zielversion ist offen.
+Die 25 priorisierten Issues (einschliesslich #145) werden in der angegebenen Reihenfolge geplant. Stand 02.12.2026: 2 Ready for Release, 23 offen; kein neuer Release freigegeben. Die GitHub-Meilensteine und Release-Labels müssen noch mit dieser Einteilung synchronisiert werden. Die bisherigen Zielversionen v1.1.0 und v1.2.0 werden nicht als zusätzliche Pflichtreleases vorausgesetzt. Die übrigen Erweiterungen bleiben im Backlog; ihre neue Zielversion ist offen.
 
 | Zielversion | Schwerpunkt | Issues |
 | --- | --- | ---: |
-| v2.0.0 | Vereins- und Benutzerverwaltung | 7 |
+| v2.0.0 | Vereins- und Benutzerverwaltung | 8 |
 | v2.1.0 | Inventarverwaltung | 4 |
 | v2.2.0 | Ausleihen und QR-Codes | 5 |
 | v2.3.0 | Vereinskleider und Finanzen | 5 |
@@ -115,7 +115,7 @@ Die 24 priorisierten Issues werden in der angegebenen Reihenfolge geplant. Die G
 - #108/#90 vor #96; #79/#95 vor Finanzautomatisierung; #104 vor #114 und #139; #139 und #114 gemeinsam abstimmen.
 - Major-Nummern sind Produktplanungsziele; bei strikt kompatiblen Änderungen wird die tatsächliche SemVer-Nummer vor Freigabe angepasst.
 - Bestehende Projektmeilensteine M1–M5 bleiben erhalten. Die priorisierten Issues sind gemäss obigem Plan neu zuzuordnen; GitHub erlaubt nur einen Meilenstein pro Issue. Statuslabels ergänzen die Versionszuordnung, ersetzen sie aber nicht.
-- Keine geplante Funktion gilt ohne Umsetzung, Testnachweis und manuelle Abnahme als bereit zur Veröffentlichung. Der Issue-Abschluss erfolgt erst bei Veröffentlichung der Zielversion gemäss Release-Strategie.
+- Keine geplante Funktion gilt ohne Umsetzung, Testnachweis und manuelle Abnahme als bereit zur Veröffentlichung. Der Issue-Abschluss erfolgt nach Abnahme und Merge in den Zielbranch; erst bei Veröffentlichung wechselt das Statuslabel auf Released.
 
 - Vor Umsetzung insbesondere #105 für Freigabeprozesse, #110 für Materialsets und #90 für Abschreibungen prüfen. Diese nicht priorisierten Issues werden nicht automatisch vorgezogen.
 - Die Liste weiterer Erweiterungen übernimmt den bisherigen Roadmap-Bestand; neue, dort noch nicht erfasste GitHub-Issues bleiben unverändert bestehen.
