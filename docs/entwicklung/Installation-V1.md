@@ -142,3 +142,189 @@ Stand 02.12.2026. Übernommen aus README 10.2 und ergänzt anhand geschlossener 
 - [#170](https://github.com/JenSusann/ClubMatiq/issues/170): Bestellbedarf mit Bestandsabgleich
 
 Weitere Nachweise: [Story Map](../requirements/User-Story-Map.md), [Systemabnahme](../testing/System-Abnahmetestprotokoll.md), [Qualitätsnachweise](../testing/Qualitaetsnachweise-V1.md). Keine vollständige neue Funktionsabnahme.
+
+## Ergänzende technische Nachweise aus der bisherigen README
+
+Die folgenden Abschnitte übernehmen den bisherigen Dokumentationsstand; historische Angaben bleiben als solche erhalten.
+
+### Inventur anlegen, zählen und verwalten
+
+Historischer Funktionsstand vom 11.11.2026.
+
+- Inventurtypen: Gesamtinventur oder Inventur für einen bestimmten Lagerort.
+- Inventurpositionen enthalten Artikel, optionale Grösse, Soll-Bestand, Ist-Bestand, Differenz und Bemerkung.
+- Suche und Filter nach offenen, gezählten oder abweichenden Positionen; Fortschrittsanzeige und Kennzahlen.
+- Ist-Mengen werden positionsweise gespeichert; Eingaben müssen ganze Zahlen ab null sein oder für eine noch offene Zählung `null`.
+- Offene Zählungen können zurückgesetzt werden, ohne die eigentlichen Lagerbestände zu verändern.
+- Abschluss erst, wenn alle Positionen gezählt und gespeichert sind. Bestandsdifferenzen werden bei Abschluss ins Inventar übernommen.
+
+### Abschluss, Korrekturen und Stornierung
+
+- **Abschluss:** Verbindliche Übernahme der Differenzen, Statuswechsel auf `abgeschlossen`, Protokollierung des Vorgangs.
+- **Nachträgliche Korrektur:** Bei abgeschlossenen Inventuren kann eine gezählte Menge mit Begründung korrigiert werden. Nur die zusätzliche Bestandsdifferenz wird gebucht; ursprüngliche Werte bleiben über das Protokoll nachvollziehbar.
+- **Stornierung:** Offene oder abgeschlossene Inventuren können mit Begründung storniert werden. Bei abgeschlossenen Inventuren werden die durch die Inventur gebuchten Differenzen unter den serverseitigen Sicherheitsprüfungen rückgebucht. Spätere unabhängige Ausleihen und Rückgaben sollen bestehen bleiben.
+- **Schutz vor konkurrierenden Änderungen:** Inventuren führen eine `version`. Vor kritischen Aktionen werden Status und Version erneut geprüft; Transaktionen halten zusammengehörige Datenbankänderungen konsistent.
+- **Protokollierung:** In `inventurprotokoll` werden insbesondere Abschlüsse, nachträgliche Korrekturen und Stornierungen mit Zeitstempel und Benutzerreferenz dokumentiert. Für ältere Inventuren können einzelne historische Angaben fehlen.
+
+### Inventurverlauf und Korrekturhistorie
+
+Die Detailseite zeigt einen chronologischen **Inventurverlauf** (unter anderem Erstellung, Abschluss, Korrektur, Stornierung) sowie eine separate Tabelle **Nachträgliche Korrekturen**. Die Historie enthält Artikel/Grösse, vorherige und neue Menge, Buchungsdifferenz, Begründung, Zeitpunkt und – soweit auflösbar – den Namen der bearbeitenden Person. Die ursprünglichen Abschlusszählungen sind im Verlauf einsehbar. Historie und Verlauf können aktualisiert werden.
+
+### Inventurbericht als PDF
+
+- Bibliothek: `pdf-lib` (über npm installiert).
+- Serverroute: `GET /api/inventuren/[id]/pdf`.
+- Zugriff aus der Inventurdetailseite über **«Inventurbericht als PDF herunterladen»**.
+- Bericht mit Inventurinformationen, Positionen und Soll-/Ist-/Differenzvergleich sowie Informationen zu Abschluss, nachträglichen Korrekturen und gegebenenfalls Stornierung.
+- Die Unterscheidung zwischen ursprünglichem Abschlussbestand und späteren Korrekturen ist für die Nachvollziehbarkeit wesentlich.
+- **Bekannte Einschränkung:** Im ersten PDF-Stand können Grössen als IDs statt als lesbare Bezeichnungen erscheinen. Dies sollte vor der Abgabe verbessert und mit verschiedenen Inventurtypen getestet werden.
+
+### Wichtige Dateien und API-Routen
+
+| Datei / Route | Aufgabe |
+|---|---|
+| `src/routes/inventur/[id]/+page.svelte` | Detailansicht, Zählung, Abschluss, Korrektur, Stornierung, Verlauf und PDF-Button |
+| `src/routes/api/inventuren/[id]/+server.ts` | `GET` Inventur und Positionen; `PATCH` einzelne Zählposition speichern |
+| `src/routes/api/inventuren/[id]/abschliessen/+server.ts` | Inventur abschliessen und Bestandsdifferenzen übernehmen |
+| `src/routes/api/inventuren/[id]/zuruecksetzen/+server.ts` | Zählung einer offenen Inventur zurücksetzen |
+| `src/routes/api/inventuren/[id]/korrigieren/+server.ts` | Nachträgliche Bestandskorrektur mit Begründung |
+| `src/routes/api/inventuren/[id]/stornieren/+server.ts` | Inventur stornieren, gegebenenfalls Rückbuchungen |
+| `src/routes/api/inventuren/[id]/korrekturhistorie/+server.ts` | Korrekturhistorie und chronologischen Verlauf liefern |
+| `src/routes/api/inventuren/[id]/pdf/+server.ts` | PDF-Bericht aus MongoDB-Daten erstellen |
+| `src/lib/server/mongodb.ts` | MongoDB-Verbindung und Client für Transaktionen |
+| `src/lib/server/berechtigungen.ts` | Zentrale Berechtigungsprüfung |
+
+Die Route für den PDF-Bericht wird separat von der bestehenden Inventur-`GET`/`PATCH`-API geführt. Dadurch muss der bereits funktionierende Datenabruf nicht für die PDF-Ausgabe umgebaut werden.
+
+### Relevante Datenbank-Collections
+
+| Collection | Zweck |
+|---|---|
+| `inventuren` | Inventurkopf mit Name, Typ, Lagerort, Status, Version und Zeitstempeln |
+| `inventurpositionen` | Einzelne Zählpositionen mit Soll-/Ist-Bestand, Bemerkungen und Artikelbezug |
+| `inventurprotokoll` | Historische Aktionen und nachträgliche Korrekturen |
+| `artikel`, `artikelvarianten` | Tatsächliche Artikelbestände und grössenabhängige Bestände |
+| `groessen`, `lagerorte`, `kategorien` | Stammdaten |
+| `vereine`, `benutzer`, `sessions` | Mandantentrennung, Benutzer und Anmeldung |
+| `ausleihen` | Ausleihen und Rückgaben |
+
+**Mandantentrennung:** Inventurdaten werden mit der `vereinId` des angemeldeten Benutzers abgefragt und verändert. Der API-Zugriff muss zusätzlich anhand der erforderlichen Berechtigung geprüft werden (z. B. `inventur:lesen`, `inventur:zaehlen`, `inventur:abschliessen`). Die vollständige Rechteabdeckung aller Endpunkte ist weiterhin zu testen.
+
+
+
+**Technische Dokumentation V1.0.0:** [Installationsanleitung](../../docs/entwicklung/Installation-V1.md) und [System- und Umgebungsübersicht](../../docs/entwicklung/Installation-V1.md). Statischer Abgleich mit Konfiguration und Skripten; unabhängige Installation und praktische Restore-Abnahme bleiben offen.
+
+### Voraussetzungen
+
+- Node.js und npm
+- Zugriff auf die konfigurierte MongoDB-Instanz
+- Lokale Umgebungsvariablen in `.env` gemäss Projektkonfiguration; **niemals Zugangsdaten ins Git-Repository übernehmen**
+
+```bash
+npm install
+npm run dev
+```
+
+Die lokale Anwendung ist üblicherweise unter `http://localhost:5173` erreichbar, sofern Vite keinen anderen Port meldet.
+
+### Architektur und technische Entscheidungen
+
+ClubMatiq ist eine webbasierte, mandantenfähige Vereinsverwaltung. SvelteKit verbindet die Benutzeroberfläche mit serverseitigen API-Endpunkten; MongoDB dient als gemeinsame Datenbasis. Die fachlichen Module greifen auf gemeinsame Stammdaten und Berechtigungen zu.
+
+| Technologie | Verwendung und Begründung |
+|---|---|
+| Svelte 5 / SvelteKit | Reaktive Oberfläche, Routing und serverseitige API |
+| TypeScript | Typisierte Datenstrukturen und statische Qualitätsprüfung |
+| Node.js / Vite | Entwicklungs- und Laufzeitumgebung |
+| MongoDB | Dokumentenorientierte Speicherung, flexible Artikelvarianten und vereinsbezogene Daten |
+| Argon2 | Bibliothek für Passwort-Hashing |
+| pdf-lib | Serverseitige PDF-Erstellung |
+| ExcelJS | Excel-Exporte |
+| qrcode | QR-Code-Erstellung |
+| Nodemailer | SMTP-Mailversand |
+| Vitest / V8 | Automatisierte Tests und Coverage |
+| GitHub | Versionsverwaltung, Issues und nachvollziehbare Änderungen |
+| Netlify | Bereitstellung der Webanwendung |
+
+Die Architektur verwendet vereinsbezogene Datenfilter, serverseitige Berechtigungsprüfungen, Eingabevalidierungen sowie Transaktionen und Versionskontrollen in dafür vorgesehenen Geschäftsprozessen. Historien und Lagerbewegungen unterstützen die Nachvollziehbarkeit. Eine flächendeckende atomare Verarbeitung sämtlicher Endpunkte ist damit nicht automatisch nachgewiesen.
+
+**Technische Grundlagen:** [package.json](../../package.json) · [Servermodule](../../src/lib/server) · [API-Routen](../../src/routes/api) · [ER-Diagramm](../../docs/images/ER-Diagram_ClubMatiq.png)
+
+### Funktionsübersicht und Modulverknüpfungen
+
+Die folgende Übersicht beschreibt den im Repository vorhandenen Funktionsumfang anhand der Oberflächen, API-Routen und Servermodule. Sie ist keine vollständige Abnahme sämtlicher Funktionen.
+
+| Modul | Funktionsumfang | Technische Einbindung |
+|---|---|---|
+| Dashboard | Zentraler Einstieg und Übersicht | [Dashboard](../../src/routes/dashboard) |
+| Inventar | Artikelanlage, Bearbeitung, Suche, Bestände, Grössenvarianten, Archivierung | [Inventar](../../src/routes/inventar), [Artikel-API](../../src/routes/api/artikel) |
+| QR-Code | QR-gestützter Artikelzugriff | [QR-Code](../../src/routes/qr-code) |
+| Ausleihen | Ausleihen und Rückgaben, Mengen- und Bestandsprüfung | [Ausleihen](../../src/routes/ausleihen), [API](../../src/routes/api/ausleihen) |
+| Inventur | Anlegen, Zählen, Abschluss, Korrektur, Zurücksetzen, Stornierung, Korrekturhistorie und PDF | [Inventur](../../src/routes/inventur), [API](../../src/routes/api/inventuren) |
+| Inventarbewertung | Übersicht der Inventarwerte und Inventarexport | [Inventarbewertung](../../src/routes/inventarbewertung), [Export](../../src/routes/api/export/inventar) |
+| Lagerjournal | Artikelbezogene und übergreifende Lagerbewegungen, Historie und Export | [Lagerjournal](../../src/routes/inventar/lagerbewegungen), [Servermodul](../../src/lib/server/lagerbewegungen.ts), [Export](../../src/routes/api/export/lagerbewegungen) |
+| Schadensmeldungen | Meldungen mit Bildanhängen und Bearbeitung | [Meldungen](../../src/routes/meldungen), [Upload](../../src/routes/api/upload) |
+| Stammdaten | Kategorien, Lagerorte, Grössen, Lieferanten, Mitglieder und Rabatte | [Stammdaten](../../src/routes/stammdaten) |
+| Vereinskleiderbestand | Bestände nach Artikel und Grösse | [Bestand](../../src/routes/vereinskleider/bestand) |
+| Vereinskleiderverkauf | Verkauf, Preis- und Rabattverwaltung, Zahlungsarten | [Verkauf](../../src/routes/vereinskleider/verkauf), [API](../../src/routes/api/vereinskleider) |
+| Bestellungen | Offene Bestellungen, Preisfestlegung, Teilzahlungen, Übergaben, Stornierungen und Historien | [Bestellungen](../../src/routes/vereinskleider/bestellungen), [API](../../src/routes/api/vereinskleider/bestellungen) |
+| Lieferantenbestellungen | Lieferantenbezogene Bestellungen, Wareneingänge und PDF-Ausgabe | [Lieferantenbestellungen](../../src/routes/vereinskleider/sammelbestellungen), [API](../../src/routes/api/vereinskleider/sammelbestellungen) |
+| Verrechnung | Rechnungen, Teilrechnungen, Zahlungsverwaltung, PDF- und Datenexporte | [Verrechnung](../../src/routes/vereinskleider/verrechnung), [API](../../src/routes/api/vereinskleider/verrechnung) |
+| Retouren und Gutschriften | Retourenerfassung, Rückerstattungsstatus, Gutschriftenexport und Historie | [Retouren](../../src/routes/vereinskleider/retouren), [Retouren-API](../../src/routes/api/vereinskleider/retouren), [Gutschriften-API](../../src/routes/api/vereinskleider/gutschriften) |
+| Verkaufshistorie | Nachvollziehbarkeit vergangener Verkäufe und zugehöriger Vorgänge | [Historie](../../src/routes/vereinskleider/historie) |
+| Benutzer und Vereine | Registrierung, Anmeldung, Abmeldung, Passwortänderung, Benutzeranlage, Einladungen, Rollen, Statuswechsel und Session-Verwaltung | [Benutzerverwaltung](../../src/routes/benutzer), [Benutzer-API](../../src/routes/api/benutzer), [Session-API](../../src/routes/api/session) |
+| Mail-Einstellungen | Vereinsbezogene Versandkonfiguration und Testversand | [Mail-Einstellungen](../../src/routes/mail-einstellungen), [API](../../src/routes/api/mail-einstellungen) |
+| Dokumentation | In die Anwendung eingebundene Dokumentationsseiten | [Dokumentationsbereich](../../src/routes/docs) |
+
+**Modulübergreifende Abläufe:** Stammdaten bilden die Grundlage für Inventar und Vereinskleider. Ausleihen, Rückgaben, Verkäufe, Wareneingänge, Retouren und Inventuren können Bestände verändern; das Lagerjournal dient der Nachvollziehbarkeit. Bestellungen verbinden Bedarf, Beschaffung, Übergabe und Verrechnung. Rechnungen, Teilzahlungen, Gutschriften und Rückerstattungen bilden die finanzielle Abwicklung innerhalb des Prototyps ab. Die vollständige Finanzbuchhaltung bleibt ausserhalb von ClubMatiq.
+
+### Externe Dienste und Schnittstellen
+
+| Dienst | Einbindung | Abgrenzung |
+|---|---|---|
+| MongoDB / Atlas | [Datenbankverbindung](../../src/lib/server/mongodb.ts), Speicherung der Vereins- und Geschäftsdaten | Konfiguration und Betriebsnachweis separat prüfen |
+| Netlify | Hosting der [Webanwendung](https://clubmatiq.netlify.app) | Deployment des finalen Abgabestands verifizieren |
+| Cloudinary | [Bild-Upload](../../src/routes/api/upload) für Schadensmeldungen; vereinsbezogene Bildreferenzen in MongoDB | Zugriffsschutz, Aufbewahrung und Löschung im Betrieb prüfen |
+| Resend | HTTP-API für Einladungs-E-Mails; Standardmethode ohne individuelle Versandkonfiguration | Versandannahme ist kein Zustellnachweis |
+| SMTP | Vereinsbezogener Versand über Nodemailer und TLS | Benötigt gültige SMTP-Konfiguration |
+| Microsoft 365 | Microsoft Graph sendMail mit OAuth-Client-Credentials und Zertifikatsauthentifizierung | Benötigt Entra-App, passende Berechtigungen und gültige vereinsbezogene Zertifikate |
+| ClubDesk | CSV-basierter Mitgliederdatenaustausch und manuelle Buchungsbestätigung für Rechnungen und Gutschriften | Keine direkte ClubDesk-API-Synchronisation |
+| TWINT | Abbildung der Zahlungsart im Verkaufs- und Verrechnungsprozess | Keine hier nachgewiesene direkte Zahlungsanbieter-API oder automatische Zahlungsbestätigung |
+
+**ClubDesk:** [Testmitglieder-CSV](../../docs/testdaten/ClubMatiq_ClubDesk_Testmitglieder.csv) · [Mitgliederverwaltung](../../src/routes/stammdaten/mitglieder) · [Buchungsabgleich](../../src/routes/api/vereinskleider/clubdesk-abgleich). Der Buchungsabgleich speichert Datum, Referenz und erfassende Person; er löst keine Zahlung und keine externe Buchung aus.
+
+**Riegen und Erstbezug (#71):** Beim CSV-Import werden ClubDesk-Gruppen und Gruppenfunktionen übernommen. Vereinsbezogene [Riegenstammdaten](../../src/routes/stammdaten/riegen) erlauben die Zuordnung zu Jugend- und Aktivbereichen sowie Mehrfachmitgliedschaften. Die [Zuordnungslogik](../../src/lib/server/riegenzuordnung.ts) berücksichtigt Gruppenfunktionen und aktive Riegen. Im Verkauf werden die aktuellen Riegen über eine [berechtigungsbeschränkte Mitgliedersuche](../../src/routes/api/vereinskleider/mitglieder) übernommen; die Erstbezugsberechtigung wird serverseitig erneut geprüft. Gemeinsame Erstbezugsansprüche können artikelübergreifend konfiguriert werden. Es erfolgt keine direkte ClubDesk-Synchronisation.
+
+**Erstbezugsstornierungen (#34):** Positionsbezogene Rabattzuordnungen ermöglichen die Korrektur unverrechneter und verrechneter Bestellmengen. Reguläre Stücke werden zuerst storniert; der Anspruch wird erst bei vollständiger Stornierung der begünstigten Position freigegeben. Die [Stornierungs-API](../../src/routes/api/vereinskleider/stornierungen) erstellt Nettogutschriften und merkt Rückerstattungen vor. Rabattierte Verkäufe mit mehreren Teilrechnungen bleiben geschützt. Die manuelle Abnahme umfasst 20 bestandene Fälle inklusive Gutschriften-PDF.
+
+**Dateiaustausch:** PDF-Berichte für Inventuren, Lieferantenbestellungen und Rechnungen sowie Excel-/Datenexporte für Inventar, Lagerjournal und finanzielle Vorgänge unterstützen die Weiterverarbeitung ausserhalb der Anwendung.
+
+### E-Mail-Versand und Konfiguration
+
+Administratoren können die Versandmethode vereinsbezogen konfigurieren. Der Einladungsprozess unterstützt Resend, SMTP und Microsoft 365. Einladungen können erneut versendet und widerrufen werden. Die E-Mail-Konfigurationsanleitung beschreibt alle drei Versandmethoden.
+
+- [E-Mail-Versand](../../src/lib/server/email.ts)
+- [Microsoft-365-Anbindung](../../src/lib/server/microsoft365.ts)
+- [Mail-Konfiguration und Verschlüsselung](../../src/lib/server/mail-einstellungen.ts)
+- [Einladungs-API](../../src/routes/api/benutzer/einladen)
+- [E-Mail-Hilfe im System](../../src/routes/docs)
+
+SMTP-Geheimnisse und Microsoft-365-Zertifikatsdaten werden serverseitig mit AES-256-GCM geschützt. Microsoft 365 verwendet vereinsbezogene Zertifikate und private Schlüssel ohne globalen Zertifikats-Fallback. Die Implementierung prüft Gültigkeitszeitraum und Übereinstimmung des Schlüssels mit dem Zertifikat. Der tatsächliche Versand über alle Anbieter muss mit geeigneten Testkonfigurationen separat nachgewiesen werden.
+
+| Umgebungsvariable | Zweck |
+|---|---|
+| `MONGODB_URI` | Datenbankverbindung |
+| `PUBLIC_APP_URL` | Basis-URL für Einladungslinks |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Resend-Versand |
+| `MAIL_ENCRYPTION_KEY` | Schlüssel zur Verschlüsselung der Mail-Zugangsdaten (32 Byte, hexadezimal) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Bildspeicher |
+
+Diese Übersicht enthält keine geheimen Werte und ist keine abschliessende Liste aller Laufzeit- und Testvariablen.
+
+### Abgrenzung zur Produktivsetzung und Weiterentwicklung
+
+Für den laufenden produktiven Einsatz sind insbesondere Datenschutz, Aufbewahrungs- und Löschkonzepte, Backup und Wiederherstellung, Monitoring, Missbrauchsschutz, Schlüsselrotation, Zertifikatserneuerung sowie Betriebsverantwortlichkeiten zu klären. Zustellstatus und Bounces bei Resend benötigen gegebenenfalls Webhooks. Echte Last- und Parallelitätstests sind gesondert zu planen.
+
+Eine direkte ClubDesk-Synchronisation oder TWINT-Zahlungsintegration ist nicht als umgesetzt nachgewiesen. Solche Erweiterungen benötigen eine separate technische und fachliche Prüfung. Der Prototyp bleibt auch ohne direkte Anbindung an eine externe Vereinsbuchhaltung nutzbar.
+
+> **Dokumentationsregel:** Implementierung, bestätigte Testergebnisse und geplante Erweiterungen getrennt ausweisen. Änderungen über Issues, Commits und Testprotokoll nachvollziehbar halten.
