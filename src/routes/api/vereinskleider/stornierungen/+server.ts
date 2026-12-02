@@ -95,6 +95,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const verkauf = await sammlung.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Stornierungsfehler('Verkauf nicht gefunden.', 404);
       if (verkauf.status === 'storniert') throw new Stornierungsfehler('Der Verkauf ist bereits storniert.', 409);
+      if (verkauf.hatNachtraeglicheRabattkorrektur === true) {
+        throw new Stornierungsfehler('Stornierung nach nachträglicher Rabattkorrektur benötigt eine eindeutige Rabattzuordnung.', 409);
+      }
       // Historische vollständig manuell rabattierte Einzelbestellung ohne Rabattbasis.
       const altPosition = verkauf.positionen?.[0];
       if (!verkauf.positionsRabatte && !verkauf.rabattUrsprungsbasis &&
