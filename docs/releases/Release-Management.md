@@ -8,7 +8,6 @@ Semantic Versioning: MAJOR für inkompatible Änderungen, MINOR für kompatible 
 
 ## Branch- und Statusstrategie
 
-
 ### Branches
 
 - `main`: stabiler, produktiv einsetzbarer Stand.
