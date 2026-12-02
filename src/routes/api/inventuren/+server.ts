@@ -27,10 +27,18 @@ export const GET: RequestHandler = async ({ locals }) => {
       .sort({ erstelltAm: -1 })
       .toArray();
 
+    const gezaehlteInventuren = await db.collection('inventurpositionen').distinct('inventurId', {
+      vereinId,
+      inventurId: { $in: inventuren.filter(i => i.status === 'offen').map(i => i._id.toString()) },
+      $or: [{ istBestand: { $ne: null } }, { kontrolliertAm: { $ne: null } }]
+    });
+    const begonnen = new Set(gezaehlteInventuren);
+
     return json(
       inventuren.map((inventur) => ({
         ...inventur,
-        _id: inventur._id.toString()
+        _id: inventur._id.toString(),
+        loeschbar: inventur.status === 'offen' && !begonnen.has(inventur._id.toString())
       }))
     );
   } catch (error) {
