@@ -926,6 +926,8 @@ Integrationstests sind mit der vorgesehenen Testdatenbank und Testkonfiguration 
 
 [Technische Qualitätsnachweise und Restprüfungen](docs/testing/Qualitaetsnachweise-V1.md)
 
+[Technischer Abnahmeplan V1.0.0](docs/testing/Technischer-Abnahmeplan-V1.md) · [Sicherheitsreview V1.0.0](docs/testing/Sicherheitsreview-V1.md). Die geplanten Abnahmen sind noch nicht ausgeführt; Sicherheitskorrekturen erfolgen separat.
+
 **CI-Nachweis vom 26.11.2026 (Version 0.9.0, [Commit 2767612](https://github.com/JenSusann/ClubMatiq/commit/27676128d882fe431967ece1eca8dd3aa92d143b), [Workflow-Lauf 45735645776](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776)):** 2'423 Unit-Tests und 2'590 Integrationstests erfolgreich (5'013 Tests in 159 Dateien, keine Fehler). Kombinierte Coverage: 98,22 % Statements, 95,05 % Branches, 96,42 % Functions, 98,94 % Lines. Das Quality Gate von mindestens 95 % je Kennzahl ist bestanden.
 
 | Testart | Dateien | Bestanden | Fehlgeschlagen |
