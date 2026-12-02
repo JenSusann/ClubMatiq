@@ -2,7 +2,7 @@
 
 [![ClubMatiq CI](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml)
 
-> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in Kapitel 9.4. Demo 13/13 und Produktion 15/15 gemäss Projektleitung bestanden; unabhängige erneute Online-Prüfung separat offen.
+> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md). Demo 13/13 und Produktion 15/15 gemäss Projektleitung bestanden; unabhängige erneute Online-Prüfung separat offen.
 
 ## Projektübersicht & Zugänge
 
@@ -20,56 +20,6 @@
 > **Zugriff:** Vor der Abgabe sicherstellen, dass die Dozierenden auf Repository, App und verlinkte Artefakte zugreifen können.
 
 > **Testzugänge:** Keine persönlichen Passwörter, API-Schlüssel oder MongoDB-Zugangsdaten im Repository veröffentlichen. Testkonten gegebenenfalls separat bereitstellen.
-
-## Dokumentenverzeichnis
-
-Alle ergänzenden Dokumente an einer Stelle. Retrospektive Artefakte und Prüfvorlagen sind keine ausgeführten Tests.
-
-### Anforderungen
-
-- [User Stories](docs/requirements/User-Stories.md) – Story-Katalog, INVEST, Akzeptanzkriterien.
-- [User Story Map](docs/requirements/User-Story-Map.md) – Epics, Release-Schnitte, MoSCoW, Methodenbegründung.
-- [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) – Anforderungen, Tests und Pilotfeedback.
-- [ZHAW-Bewertungsnachweise](docs/requirements/ZHAW-Bewertungsnachweise.md) – Bewertungskriterien und Restarbeit.
-
-### Konzeption
-
-- [Nutzerzentrierung](docs/konzeption/Nutzerzentrierung-Journeys.md) – Personas, Journeys, Szenarien und Wettbewerbsanalyse.
-- [Entwurf und Prozesse](docs/konzeption/Mockup-V1-Vergleich.md) – Mockup-Vergleich und Aktivitätsdiagramme.
-
-### Entwicklung
-
-- [Installation und Systemübersicht](docs/entwicklung/Installation-V1.md) – Einrichtung, Architektur, Datenbanken und Funktionen.
-- [Architekturentscheidungen](docs/entwicklung/Architekturentscheidungen.md) – ADR und Risiken.
-- [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) – Agentic Coding, Skills und Fallreflexion.
-- [Definition of Done](docs/entwicklung/Definition-of-Done.md) – Qualitätsregeln und Lessons Learned.
-
-### Qualität und Evaluation
-
-- [Technische Qualitätsnachweise](docs/testing/Qualitaetsnachweise-V1.md) – CI, Coverage und Sicherheitsreview.
-- [Technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan-V1.md) – geplante technische Prüfungen.
-- [Usability-Evaluation](docs/testing/Usability-Testplan-V1.md) – Aufgaben, Auswertung, SUS und Heuristik.
-- [System-Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) – tatsächliche dokumentierte Abnahmen.
-- [Pilotbetrieb](docs/testing/Pilotbetrieb.md) – Betriebsabnahmen und Backup-Nachweis.
-
-### Betrieb und Releases
-
-- [Roadmap](docs/releases/ROADMAP.md) – geplante Funktionen.
-- [Changelog](docs/releases/CHANGELOG.md) – veröffentlichte Änderungen.
-- [Release-Management](docs/releases/Release-Management.md) – Entwicklungs- und Freigabeprozess.
-- [Release-Checkliste](docs/releases/Release-Checkliste.md) – Freigabekriterien.
-- [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) – Demo-Umgebung.
-
-### Agentenanweisungen
-
-- [AGENTS.md](AGENTS.md) – Projektregeln.
-- [Dokumentationspflege](docs/agent-skills/dokumentation-pflegen/SKILL.md)
-- [Issue-Bearbeitung](docs/agent-skills/issue-bearbeiten/SKILL.md)
-- [Release-Vorbereitung](docs/agent-skills/release-vorbereiten/SKILL.md)
-- [Security-Review](docs/agent-skills/security-review/SKILL.md)
-- [Systemabnahme](docs/agent-skills/system-abnahme/SKILL.md)
-
-Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verzeichnis umfasst die ergänzenden Markdown-Dokumente des Repositorys.
 
 ## Inhaltsverzeichnis
 
@@ -132,32 +82,6 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
 - [7. Anhang \[Optional\]](#7-anhang-optional)
     - [Projektartefakte](#projektartefakte)
     - [Quellen und Urheberrecht](#quellen-und-urheberrecht)
-- [8. Inventurverwaltung – technischer Funktionsstand](#8-inventurverwaltung--technischer-funktionsstand)
-    - [8.1 Inventur anlegen, zählen und verwalten](#81-inventur-anlegen-zählen-und-verwalten)
-    - [8.2 Abschluss, Korrekturen und Stornierung](#82-abschluss-korrekturen-und-stornierung)
-    - [8.3 Inventurverlauf und Korrekturhistorie](#83-inventurverlauf-und-korrekturhistorie)
-    - [8.4 Inventurbericht als PDF](#84-inventurbericht-als-pdf)
-    - [8.5 Wichtige Dateien und API-Routen](#85-wichtige-dateien-und-api-routen)
-    - [8.6 Relevante Datenbank-Collections](#86-relevante-datenbank-collections)
-- [9. Lokale Installation und Tests](#9-lokale-installation-und-tests)
-    - [9.1 Voraussetzungen](#91-voraussetzungen)
-    - [9.2 Qualitätskontrolle](#92-qualitätskontrolle)
-    - [9.3 Automatisierte Tests](#93-automatisierte-tests)
-    - [9.4 Code Coverage und Qualitätsziel](#94-code-coverage-und-qualitätsziel)
-    - [9.5 Manuelle System- und Abnahmetests](#95-manuelle-system--und-abnahmetests)
-    - [9.6 Usability-Tests und Evaluation](#96-usability-tests-und-evaluation)
-    - [9.7 Test- und Abnahmeprozess](#97-test--und-abnahmeprozess)
-- [10. Technische Architektur, Integrationen und Entwicklungsstand](#10-technische-architektur-integrationen-und-entwicklungsstand)
-    - [10.1 Architektur und technische Entscheidungen](#101-architektur-und-technische-entscheidungen)
-    - [10.2 Funktionsübersicht und Modulverknüpfungen](#102-funktionsübersicht-und-modulverknüpfungen)
-    - [10.3 Externe Dienste und Schnittstellen](#103-externe-dienste-und-schnittstellen)
-    - [10.4 E-Mail-Versand und Konfiguration](#104-e-mail-versand-und-konfiguration)
-    - [10.5 Sicherheit, Datenintegrität und Nachvollziehbarkeit](#105-sicherheit-datenintegrität-und-nachvollziehbarkeit)
-    - [10.6 Entwicklungsstand und Qualitätssicherung](#106-entwicklungsstand-und-qualitätssicherung)
-    - [10.7 Offene Aufgaben bis zur Abgabe](#107-offene-aufgaben-bis-zur-abgabe)
-    - [10.8 Abgrenzung zur Produktivsetzung und Weiterentwicklung](#108-abgrenzung-zur-produktivsetzung-und-weiterentwicklung)
-
-
 ## 1. Ausgangslage
 
 - **Problem:** In ehrenamtlich geführten Vereinen werden Inventar, Lagerorte, Materialausleihen und Vereinskleider oft in separaten Listen oder durch persönliche Absprachen verwaltet. Informationen zu Beständen, Verfügbarkeit, Verantwortlichkeiten und finanziellen Werten sind dadurch nicht zentral verfügbar. Besonders bei Kleiderverkäufen, Nachbestellungen und Inventuren entstehen zusätzliche manuelle Arbeitsschritte.
@@ -285,8 +209,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 - [Kapitel 4.2.3 – Datenmodell](#423-datenmodell-und-schema-referenz)
 - [Kapitel 6 – KI-Deklaration](#6-ki-deklaration)
-- [Kapitel 9 – Lokale Installation und Tests](#9-lokale-installation-und-tests)
-- [Kapitel 10 – Technische Architektur, Integrationen und Entwicklungsstand](#10-technische-architektur-integrationen-und-entwicklungsstand)
+- [Lokale Installation und Tests](docs/entwicklung/Installation-V1.md)
+- [Technische Architektur und Integrationen](docs/entwicklung/Installation-V1.md)
 - [Aktuelle Webanwendung](https://clubmatiq.netlify.app)
 
 ### 3.5 Validate
@@ -848,9 +772,9 @@ KI-generierter Code wird anhand statischer Prüfungen, automatisierter Unit- und
 
 Manuelle Tests werden durch die entwickelnde Person ausgeführt. Die Ergebnisse werden erst nach entsprechender Rückmeldung als bestanden dokumentiert. Historisch rekonstruierte Testbeschreibungen werden gekennzeichnet. Die unabhängige Usability-Evaluation ergänzt diese funktionalen Prüfungen.
 
-Die Übersicht im System- und Abnahmetestprotokoll weist 463/463 quantifizierte manuelle Prüfungen aus (eingesehen am 27.11.2026). Die Übersicht ist keine abschliessende Gesamtzählung; Demo-Prüfungen (32/32) und technische Nachprüfungen werden separat ausgewiesen. Der aktuelle automatisierte Nachweis vom 02.12.2026 umfasst 6'071 bestandene Tests und ist in Kapitel 9.4 dokumentiert.
+Die Übersicht im System- und Abnahmetestprotokoll weist 463/463 quantifizierte manuelle Prüfungen aus (eingesehen am 27.11.2026). Die Übersicht ist keine abschliessende Gesamtzählung; Demo-Prüfungen (32/32) und technische Nachprüfungen werden separat ausgewiesen. Der aktuelle automatisierte Nachweis vom 02.12.2026 umfasst 6'071 bestandene Tests und ist in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md) dokumentiert.
 
-**Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Kapitel 9](#9-lokale-installation-und-tests)
+**Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Installation und Tests](docs/entwicklung/Installation-V1.md)
 
 ### 6.6 Datenschutz, Sicherheit und Urheberrecht
 
@@ -865,6 +789,57 @@ Die KI-Nutzung wird durch die vorliegende Deklaration, die GitHub-Historie, die 
 Die entwickelnde Person trägt die Verantwortung für die fachliche Richtigkeit, die Auswahl und Übernahme der KI-Vorschläge, die Prüfung der Abgabeartefakte sowie die Einhaltung der geltenden Hochschulvorgaben. Vor der Abgabe sind die Deklaration, allfällige weitere eingesetzte KI-Werkzeuge und die formalen Anforderungen der ZHAW abschliessend abzugleichen.
 
 ## 7. Anhang [Optional]
+
+### Dokumentenverzeichnis
+
+Alle ergänzenden Dokumente an einer Stelle. Retrospektive Artefakte und Prüfvorlagen sind keine ausgeführten Tests.
+
+#### Anforderungen
+
+- [User Stories](docs/requirements/User-Stories.md) – Story-Katalog, INVEST, Akzeptanzkriterien.
+- [User Story Map](docs/requirements/User-Story-Map.md) – Epics, Release-Schnitte, MoSCoW, Methodenbegründung.
+- [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) – Anforderungen, Tests und Pilotfeedback.
+- [ZHAW-Bewertungsnachweise](docs/requirements/ZHAW-Bewertungsnachweise.md) – Bewertungskriterien und Restarbeit.
+
+#### Konzeption
+
+- [Nutzerzentrierung](docs/konzeption/Nutzerzentrierung-Journeys.md) – Personas, Journeys, Szenarien und Wettbewerbsanalyse.
+- [Entwurf und Prozesse](docs/konzeption/Mockup-V1-Vergleich.md) – Mockup-Vergleich und Aktivitätsdiagramme.
+
+#### Entwicklung
+
+- [Installation und Systemübersicht](docs/entwicklung/Installation-V1.md) – Einrichtung, Architektur, Datenbanken und Funktionen.
+- [Architekturentscheidungen](docs/entwicklung/Architekturentscheidungen.md) – ADR und Risiken.
+- [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) – Agentic Coding, Skills und Fallreflexion.
+- [Definition of Done](docs/entwicklung/Definition-of-Done.md) – Qualitätsregeln und Lessons Learned.
+
+#### Qualität und Evaluation
+
+- [Technische Qualitätsnachweise](docs/testing/Qualitaetsnachweise-V1.md) – CI, Coverage und Sicherheitsreview.
+- [Technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan-V1.md) – geplante technische Prüfungen.
+- [Usability-Evaluation](docs/testing/Usability-Testplan-V1.md) – Aufgaben, Auswertung, SUS und Heuristik.
+- [System-Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) – tatsächliche dokumentierte Abnahmen.
+- [Pilotbetrieb](docs/testing/Pilotbetrieb.md) – Betriebsabnahmen und Backup-Nachweis.
+
+#### Betrieb und Releases
+
+- [Roadmap](docs/releases/ROADMAP.md) – geplante Funktionen.
+- [Changelog](docs/releases/CHANGELOG.md) – veröffentlichte Änderungen.
+- [Release-Management](docs/releases/Release-Management.md) – Entwicklungs- und Freigabeprozess.
+- [Release-Checkliste](docs/releases/Release-Checkliste.md) – Freigabekriterien.
+- [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) – Demo-Umgebung.
+
+#### Agentenanweisungen
+
+- [AGENTS.md](AGENTS.md) – Projektregeln.
+- [Dokumentationspflege](docs/agent-skills/dokumentation-pflegen/SKILL.md)
+- [Issue-Bearbeitung](docs/agent-skills/issue-bearbeiten/SKILL.md)
+- [Release-Vorbereitung](docs/agent-skills/release-vorbereiten/SKILL.md)
+- [Security-Review](docs/agent-skills/security-review/SKILL.md)
+- [Systemabnahme](docs/agent-skills/system-abnahme/SKILL.md)
+
+Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verzeichnis umfasst die ergänzenden Markdown-Dokumente des Repositorys.
+
 
 ### Projektartefakte
 
@@ -892,338 +867,3 @@ Die entwickelnde Person trägt die Verantwortung für die fachliche Richtigkeit,
 - [Cloudinary](https://cloudinary.com/) – Cloud-Dienst/SDK; Nutzungsbedingungen und Konfiguration prüfen.
 - **Noch ergänzen:** konkret verwendete fremde Bilder, Icons, Texte, Codefragmente oder Designvorlagen mit jeweiliger Quelle und Lizenz. Ein Paket im `package.json` belegt nicht automatisch dessen tatsächliche Verwendung in jedem Modul.
 
-## 8. Inventurverwaltung – technischer Funktionsstand
-
-**Stand: 11. November 2026.** Die nachfolgenden Funktionen wurden im Projekt schrittweise ergänzt und lokal geprüft. Die Dokumentation beschreibt den bekannten Implementierungsstand, keine produktive Sicherheitszertifizierung.
-
-### 8.1 Inventur anlegen, zählen und verwalten
-
-- Inventurtypen: Gesamtinventur oder Inventur für einen bestimmten Lagerort.
-- Inventurpositionen enthalten Artikel, optionale Grösse, Soll-Bestand, Ist-Bestand, Differenz und Bemerkung.
-- Suche und Filter nach offenen, gezählten oder abweichenden Positionen; Fortschrittsanzeige und Kennzahlen.
-- Ist-Mengen werden positionsweise gespeichert; Eingaben müssen ganze Zahlen ab null sein oder für eine noch offene Zählung `null`.
-- Offene Zählungen können zurückgesetzt werden, ohne die eigentlichen Lagerbestände zu verändern.
-- Abschluss erst, wenn alle Positionen gezählt und gespeichert sind. Bestandsdifferenzen werden bei Abschluss ins Inventar übernommen.
-
-### 8.2 Abschluss, Korrekturen und Stornierung
-
-- **Abschluss:** Verbindliche Übernahme der Differenzen, Statuswechsel auf `abgeschlossen`, Protokollierung des Vorgangs.
-- **Nachträgliche Korrektur:** Bei abgeschlossenen Inventuren kann eine gezählte Menge mit Begründung korrigiert werden. Nur die zusätzliche Bestandsdifferenz wird gebucht; ursprüngliche Werte bleiben über das Protokoll nachvollziehbar.
-- **Stornierung:** Offene oder abgeschlossene Inventuren können mit Begründung storniert werden. Bei abgeschlossenen Inventuren werden die durch die Inventur gebuchten Differenzen unter den serverseitigen Sicherheitsprüfungen rückgebucht. Spätere unabhängige Ausleihen und Rückgaben sollen bestehen bleiben.
-- **Schutz vor konkurrierenden Änderungen:** Inventuren führen eine `version`. Vor kritischen Aktionen werden Status und Version erneut geprüft; Transaktionen halten zusammengehörige Datenbankänderungen konsistent.
-- **Protokollierung:** In `inventurprotokoll` werden insbesondere Abschlüsse, nachträgliche Korrekturen und Stornierungen mit Zeitstempel und Benutzerreferenz dokumentiert. Für ältere Inventuren können einzelne historische Angaben fehlen.
-
-### 8.3 Inventurverlauf und Korrekturhistorie
-
-Die Detailseite zeigt einen chronologischen **Inventurverlauf** (unter anderem Erstellung, Abschluss, Korrektur, Stornierung) sowie eine separate Tabelle **Nachträgliche Korrekturen**. Die Historie enthält Artikel/Grösse, vorherige und neue Menge, Buchungsdifferenz, Begründung, Zeitpunkt und – soweit auflösbar – den Namen der bearbeitenden Person. Die ursprünglichen Abschlusszählungen sind im Verlauf einsehbar. Historie und Verlauf können aktualisiert werden.
-
-### 8.4 Inventurbericht als PDF
-
-- Bibliothek: `pdf-lib` (über npm installiert).
-- Serverroute: `GET /api/inventuren/[id]/pdf`.
-- Zugriff aus der Inventurdetailseite über **«Inventurbericht als PDF herunterladen»**.
-- Bericht mit Inventurinformationen, Positionen und Soll-/Ist-/Differenzvergleich sowie Informationen zu Abschluss, nachträglichen Korrekturen und gegebenenfalls Stornierung.
-- Die Unterscheidung zwischen ursprünglichem Abschlussbestand und späteren Korrekturen ist für die Nachvollziehbarkeit wesentlich.
-- **Bekannte Einschränkung:** Im ersten PDF-Stand können Grössen als IDs statt als lesbare Bezeichnungen erscheinen. Dies sollte vor der Abgabe verbessert und mit verschiedenen Inventurtypen getestet werden.
-
-### 8.5 Wichtige Dateien und API-Routen
-
-| Datei / Route | Aufgabe |
-|---|---|
-| `src/routes/inventur/[id]/+page.svelte` | Detailansicht, Zählung, Abschluss, Korrektur, Stornierung, Verlauf und PDF-Button |
-| `src/routes/api/inventuren/[id]/+server.ts` | `GET` Inventur und Positionen; `PATCH` einzelne Zählposition speichern |
-| `src/routes/api/inventuren/[id]/abschliessen/+server.ts` | Inventur abschliessen und Bestandsdifferenzen übernehmen |
-| `src/routes/api/inventuren/[id]/zuruecksetzen/+server.ts` | Zählung einer offenen Inventur zurücksetzen |
-| `src/routes/api/inventuren/[id]/korrigieren/+server.ts` | Nachträgliche Bestandskorrektur mit Begründung |
-| `src/routes/api/inventuren/[id]/stornieren/+server.ts` | Inventur stornieren, gegebenenfalls Rückbuchungen |
-| `src/routes/api/inventuren/[id]/korrekturhistorie/+server.ts` | Korrekturhistorie und chronologischen Verlauf liefern |
-| `src/routes/api/inventuren/[id]/pdf/+server.ts` | PDF-Bericht aus MongoDB-Daten erstellen |
-| `src/lib/server/mongodb.ts` | MongoDB-Verbindung und Client für Transaktionen |
-| `src/lib/server/berechtigungen.ts` | Zentrale Berechtigungsprüfung |
-
-Die Route für den PDF-Bericht wird separat von der bestehenden Inventur-`GET`/`PATCH`-API geführt. Dadurch muss der bereits funktionierende Datenabruf nicht für die PDF-Ausgabe umgebaut werden.
-
-### 8.6 Relevante Datenbank-Collections
-
-| Collection | Zweck |
-|---|---|
-| `inventuren` | Inventurkopf mit Name, Typ, Lagerort, Status, Version und Zeitstempeln |
-| `inventurpositionen` | Einzelne Zählpositionen mit Soll-/Ist-Bestand, Bemerkungen und Artikelbezug |
-| `inventurprotokoll` | Historische Aktionen und nachträgliche Korrekturen |
-| `artikel`, `artikelvarianten` | Tatsächliche Artikelbestände und grössenabhängige Bestände |
-| `groessen`, `lagerorte`, `kategorien` | Stammdaten |
-| `vereine`, `benutzer`, `sessions` | Mandantentrennung, Benutzer und Anmeldung |
-| `ausleihen` | Ausleihen und Rückgaben |
-
-**Mandantentrennung:** Inventurdaten werden mit der `vereinId` des angemeldeten Benutzers abgefragt und verändert. Der API-Zugriff muss zusätzlich anhand der erforderlichen Berechtigung geprüft werden (z. B. `inventur:lesen`, `inventur:zaehlen`, `inventur:abschliessen`). Die vollständige Rechteabdeckung aller Endpunkte ist weiterhin zu testen.
-
-## 9. Lokale Installation und Tests
-
-**Technische Dokumentation V1.0.0:** [Installationsanleitung](docs/entwicklung/Installation-V1.md) und [System- und Umgebungsübersicht](docs/entwicklung/Installation-V1.md). Statischer Abgleich mit Konfiguration und Skripten; unabhängige Installation und praktische Restore-Abnahme bleiben offen.
-
-### 9.1 Voraussetzungen
-
-- Node.js und npm
-- Zugriff auf die konfigurierte MongoDB-Instanz
-- Lokale Umgebungsvariablen in `.env` gemäss Projektkonfiguration; **niemals Zugangsdaten ins Git-Repository übernehmen**
-
-```bash
-npm install
-npm run dev
-```
-
-Die lokale Anwendung ist üblicherweise unter `http://localhost:5173` erreichbar, sofern Vite keinen anderen Port meldet.
-
-### 9.2 Qualitätskontrolle
-
-Die Qualitätssicherung erfolgt entwicklungsbegleitend. Änderungen werden anhand der Anforderungen und Akzeptanzkriterien der GitHub-Issues geprüft. Automatisierte Tests, manuelle System- und Abnahmetests sowie die unabhängige Usability-Evaluation ergänzen sich.
-
-```bash
-npm run check
-```
-
-Der Befehl führt die SvelteKit-Synchronisierung sowie TypeScript- und Svelte-Prüfungen aus. Ein fehlerfreier Check ersetzt keine funktionalen Tests.
-
-### 9.3 Automatisierte Tests
-
-ClubMatiq verwendet Vitest mit V8-Coverage. Unit-Tests prüfen isolierte Geschäftslogik, Validierungen, API-Verhalten und Berechtigungen. Integrationstests prüfen das Zusammenspiel von Komponenten und API-Endpunkten mit der Datenbank, insbesondere Datenpersistenz, Vereinsisolation, Bestandsänderungen und fachliche Abläufe.
-
-| Testart | Ablage | Ausführung |
-|---|---|---|
-| Unit-Tests | `tests/unit/` | `npm run test` |
-| Unit-Tests mit Coverage | `tests/unit/` | `npm run test:coverage` |
-| Integrationstests mit Coverage | `tests/integration/` | `npm run test:integration` |
-| Kombinierte Coverage und Quality Gate | `coverage/combined/` | `npm run coverage:merge` |
-| Vollständiger Testlauf | Unit, Integration, kombinierte Coverage | `npm run test:all` |
-
-Integrationstests sind mit der vorgesehenen Testdatenbank und Testkonfiguration auszuführen, nicht mit produktiven Vereinsdaten. Die separate Konfiguration befindet sich in `vitest.integration.config.ts`.
-
-### 9.4 Code Coverage und Qualitätsziel
-
-**CI-Nachweis V1.0.0 vom 02.12.2026:** [Commit 0250cc6](https://github.com/JenSusann/ClubMatiq/commit/0250cc6fc6df50f87cc22644619be6cec2d1b9ac), [Workflow 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202). 2'936 Unit-Tests (82 Dateien), 3'135 Integrationstests (106 Dateien), insgesamt 6'071 bestanden. Svelte-Check 0 Fehler / 0 Warnungen. Kombinierte Coverage: Statements 97,80 %, Branches 95,09 %, Functions 95,22 %, Lines 98,78 %. Alle vier CI-Jobs inklusive Release-Publikation erfolgreich. Werte direkt aus den Job-Logs; keine neue Testausführung. Browser-, Deployment- und Usability-Abnahme bleiben separat.
-
-[Technische Qualitätsnachweise und Restprüfungen](docs/testing/Qualitaetsnachweise-V1.md)
-
-[Technischer Abnahmeplan V1.0.0](docs/testing/Technischer-Abnahmeplan-V1.md) · [Sicherheitsreview V1.0.0](docs/testing/Qualitaetsnachweise-V1.md). Die geplanten Abnahmen sind noch nicht ausgeführt; Sicherheitskorrekturen erfolgen separat.
-
-**CI-Nachweis vom 26.11.2026 (Version 0.9.0, [Commit 2767612](https://github.com/JenSusann/ClubMatiq/commit/27676128d882fe431967ece1eca8dd3aa92d143b), [Workflow-Lauf 45735645776](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776)):** 2'423 Unit-Tests und 2'590 Integrationstests erfolgreich (5'013 Tests in 159 Dateien, keine Fehler). Kombinierte Coverage: 98,22 % Statements, 95,05 % Branches, 96,42 % Functions, 98,94 % Lines. Das Quality Gate von mindestens 95 % je Kennzahl ist bestanden.
-
-| Testart | Dateien | Bestanden | Fehlgeschlagen |
-|---|---:|---:|---:|
-| Unit | 59 | 2'423 | 0 |
-| Integration | 100 | 2'590 | 0 |
-| Gesamt | 159 | 5'013 | 0 |
-
-| Kennzahl | Unit | Kombiniert | Abgedeckt | Ziel |
-|---|---:|---:|---:|---:|
-| Statements | 92,30 % | 98,22 % | 5'413 / 5'511 | ≥ 95 % |
-| Branches | 86,34 % | 95,05 % | 5'137 / 5'404 | ≥ 95 % |
-| Functions | 85,55 % | 96,42 % | 621 / 644 | ≥ 95 % |
-| Lines | 93,35 % | 98,94 % | 4'764 / 4'815 | ≥ 95 % |
-
-Die Istanbul-Coverage-Maps der beiden Testläufe werden durch [merge-coverage.mjs](scripts/merge-coverage.mjs) zusammengeführt, nicht gemittelt. Der Messumfang umfasst TypeScript-Dateien in src/routes/api und src/lib sowie src/hooks.server.ts; die Svelte-Oberflächen sind nicht vollständig Bestandteil dieser Messung. Die Berichte liegen unter coverage/unit, coverage/integration und coverage/combined und werden als separate CI-Artefakte bereitgestellt. Das Quality Gate prüft die exakten Zähler aller vier Kennzahlen und beendet den Lauf bei Unterschreitung mit einem Fehler. Ein Release über den CI-Workflow setzt erfolgreiche Prüfungen voraus. Die Release-Publikation V1.0.0 ist durch den oben genannten CI-Lauf nachgewiesen; das Hosting-Deployment wird separat abgenommen.
-
-**GitHub-Issue:** [#38 – Automatisierte Tests für zentrale Funktionen implementieren](https://github.com/JenSusann/ClubMatiq/issues/38)
-
-### 9.5 Manuelle System- und Abnahmetests
-
-Vor dem Abschluss eines Issues werden relevante Funktionen anhand konkreter manueller Testfälle aus Benutzersicht geprüft. Dabei werden reguläre Geschäftsprozesse, Fehlerfälle, Berechtigungen und unzulässige Aktionen berücksichtigt.
-
-Die laufende Dokumentation enthält pro Issue Test-IDs, Aufgaben, erwartete Ergebnisse, bestätigte Resultate, Fehlerkorrekturen und Nachtests sowie verfügbare technische Nachweise.
-
-**Artefakt:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md)
-
-Historischer Auszug vom 25.11.2026 (nicht der aktuelle Gesamtstand):
-
-| Issue | Prüfbereich | Abschliessend bestanden |
-|---|---|---:|
-| [#14](https://github.com/JenSusann/ClubMatiq/issues/14) | Session-Verwaltung | 8/8 |
-| [#15](https://github.com/JenSusann/ClubMatiq/issues/15) | Benutzerverwaltung (erneute Abnahme) | 21/21 |
-| [#16](https://github.com/JenSusann/ClubMatiq/issues/16) | Rollenbasierte Berechtigungen | 10/10 |
-| [#21](https://github.com/JenSusann/ClubMatiq/issues/21) | PDF-Inventurbericht | 9/9 |
-| [#22](https://github.com/JenSusann/ClubMatiq/issues/22) | Bestandskonsistenz | 10/10 |
-| [#71](https://github.com/JenSusann/ClubMatiq/issues/71) | ClubDesk-Gruppenzuordnung und Riegenverwaltung | 20/20 |
-| [#34](https://github.com/JenSusann/ClubMatiq/issues/34) | Vereinskleider, Erstbezüge und Stornierungen | 20/20 |
-| **Gesamt** | | **98/98** |
-
-Die Ergebnisse beziehen sich auf die jeweiligen dokumentierten Abnahmen, nicht auf eine vollständige Prüfung des aktuellen Gesamtstands. Der zunächst festgestellte Grössenfehler bei #21 wurde korrigiert und erfolgreich nachgeprüft. Historisch rekonstruierte Aufgaben sind im Protokoll gekennzeichnet. Weitere 56 Regressionstestfälle sind dort als geplant erfasst und nicht in der Erfolgsquote enthalten. Massgeblich für den laufenden Stand ist das verlinkte Protokoll. Dessen Übersicht weist bei Einsicht am 27.11.2026 463/463 quantifizierte Prüfungen aus; Demo-Prüfungen (32/32) und technische Nachprüfungen sind separat aufgeführt.
-
-### 9.6 Usability-Tests und Evaluation
-
-Die Usability-Evaluation gemäss [Kapitel 3.5 Validate](#35-validate) ergänzt die funktionale Qualitätssicherung durch unabhängige Testpersonen. Im Vordergrund stehen Verständlichkeit, Erlernbarkeit, Effizienz und Benutzerfreundlichkeit. Erfolgreiche funktionale Abnahmen ersetzen diese Evaluation nicht. Die Ergebnisse werden separat nach Durchführung dokumentiert.
-
-### 9.7 Test- und Abnahmeprozess
-
-1. Anforderungen und Akzeptanzkriterien des Issues prüfen.
-2. Änderungen implementieren und statische Prüfungen durchführen.
-3. Unit- und Integrationstests ergänzen und ausführen.
-4. Manuelle Abnahmetests definieren und durchführen.
-5. Abweichungen korrigieren und betroffene Tests wiederholen.
-6. Tatsächliche Ergebnisse im System- und Abnahmetestprotokoll und im Issue dokumentieren.
-7. Issue nach erfolgreicher Abnahme abschliessen; verbleibende Einschränkungen transparent festhalten.
-
-Vor der Abgabe werden die finalen automatisierten Testergebnisse und Coverage-Werte für den festgelegten Abgabestand erhoben. Das laufende Abnahmetestprotokoll wird zentral als [Markdown im Repository](docs/testing/System-Abnahmetestprotokoll.md) gepflegt.
-
-
-## 10. Technische Architektur, Integrationen und Entwicklungsstand
-
-### 10.1 Architektur und technische Entscheidungen
-
-ClubMatiq ist eine webbasierte, mandantenfähige Vereinsverwaltung. SvelteKit verbindet die Benutzeroberfläche mit serverseitigen API-Endpunkten; MongoDB dient als gemeinsame Datenbasis. Die fachlichen Module greifen auf gemeinsame Stammdaten und Berechtigungen zu.
-
-| Technologie | Verwendung und Begründung |
-|---|---|
-| Svelte 5 / SvelteKit | Reaktive Oberfläche, Routing und serverseitige API |
-| TypeScript | Typisierte Datenstrukturen und statische Qualitätsprüfung |
-| Node.js / Vite | Entwicklungs- und Laufzeitumgebung |
-| MongoDB | Dokumentenorientierte Speicherung, flexible Artikelvarianten und vereinsbezogene Daten |
-| Argon2 | Bibliothek für Passwort-Hashing |
-| pdf-lib | Serverseitige PDF-Erstellung |
-| ExcelJS | Excel-Exporte |
-| qrcode | QR-Code-Erstellung |
-| Nodemailer | SMTP-Mailversand |
-| Vitest / V8 | Automatisierte Tests und Coverage |
-| GitHub | Versionsverwaltung, Issues und nachvollziehbare Änderungen |
-| Netlify | Bereitstellung der Webanwendung |
-
-Die Architektur verwendet vereinsbezogene Datenfilter, serverseitige Berechtigungsprüfungen, Eingabevalidierungen sowie Transaktionen und Versionskontrollen in dafür vorgesehenen Geschäftsprozessen. Historien und Lagerbewegungen unterstützen die Nachvollziehbarkeit. Eine flächendeckende atomare Verarbeitung sämtlicher Endpunkte ist damit nicht automatisch nachgewiesen.
-
-**Technische Grundlagen:** [package.json](package.json) · [Servermodule](src/lib/server) · [API-Routen](src/routes/api) · [ER-Diagramm](docs/images/ER-Diagram_ClubMatiq.png)
-
-### 10.2 Funktionsübersicht und Modulverknüpfungen
-
-Die folgende Übersicht beschreibt den im Repository vorhandenen Funktionsumfang anhand der Oberflächen, API-Routen und Servermodule. Sie ist keine vollständige Abnahme sämtlicher Funktionen.
-
-| Modul | Funktionsumfang | Technische Einbindung |
-|---|---|---|
-| Dashboard | Zentraler Einstieg und Übersicht | [Dashboard](src/routes/dashboard) |
-| Inventar | Artikelanlage, Bearbeitung, Suche, Bestände, Grössenvarianten, Archivierung | [Inventar](src/routes/inventar), [Artikel-API](src/routes/api/artikel) |
-| QR-Code | QR-gestützter Artikelzugriff | [QR-Code](src/routes/qr-code) |
-| Ausleihen | Ausleihen und Rückgaben, Mengen- und Bestandsprüfung | [Ausleihen](src/routes/ausleihen), [API](src/routes/api/ausleihen) |
-| Inventur | Anlegen, Zählen, Abschluss, Korrektur, Zurücksetzen, Stornierung, Korrekturhistorie und PDF | [Inventur](src/routes/inventur), [API](src/routes/api/inventuren) |
-| Inventarbewertung | Übersicht der Inventarwerte und Inventarexport | [Inventarbewertung](src/routes/inventarbewertung), [Export](src/routes/api/export/inventar) |
-| Lagerjournal | Artikelbezogene und übergreifende Lagerbewegungen, Historie und Export | [Lagerjournal](src/routes/inventar/lagerbewegungen), [Servermodul](src/lib/server/lagerbewegungen.ts), [Export](src/routes/api/export/lagerbewegungen) |
-| Schadensmeldungen | Meldungen mit Bildanhängen und Bearbeitung | [Meldungen](src/routes/meldungen), [Upload](src/routes/api/upload) |
-| Stammdaten | Kategorien, Lagerorte, Grössen, Lieferanten, Mitglieder und Rabatte | [Stammdaten](src/routes/stammdaten) |
-| Vereinskleiderbestand | Bestände nach Artikel und Grösse | [Bestand](src/routes/vereinskleider/bestand) |
-| Vereinskleiderverkauf | Verkauf, Preis- und Rabattverwaltung, Zahlungsarten | [Verkauf](src/routes/vereinskleider/verkauf), [API](src/routes/api/vereinskleider) |
-| Bestellungen | Offene Bestellungen, Preisfestlegung, Teilzahlungen, Übergaben, Stornierungen und Historien | [Bestellungen](src/routes/vereinskleider/bestellungen), [API](src/routes/api/vereinskleider/bestellungen) |
-| Lieferantenbestellungen | Lieferantenbezogene Bestellungen, Wareneingänge und PDF-Ausgabe | [Lieferantenbestellungen](src/routes/vereinskleider/sammelbestellungen), [API](src/routes/api/vereinskleider/sammelbestellungen) |
-| Verrechnung | Rechnungen, Teilrechnungen, Zahlungsverwaltung, PDF- und Datenexporte | [Verrechnung](src/routes/vereinskleider/verrechnung), [API](src/routes/api/vereinskleider/verrechnung) |
-| Retouren und Gutschriften | Retourenerfassung, Rückerstattungsstatus, Gutschriftenexport und Historie | [Retouren](src/routes/vereinskleider/retouren), [Retouren-API](src/routes/api/vereinskleider/retouren), [Gutschriften-API](src/routes/api/vereinskleider/gutschriften) |
-| Verkaufshistorie | Nachvollziehbarkeit vergangener Verkäufe und zugehöriger Vorgänge | [Historie](src/routes/vereinskleider/historie) |
-| Benutzer und Vereine | Registrierung, Anmeldung, Abmeldung, Passwortänderung, Benutzeranlage, Einladungen, Rollen, Statuswechsel und Session-Verwaltung | [Benutzerverwaltung](src/routes/benutzer), [Benutzer-API](src/routes/api/benutzer), [Session-API](src/routes/api/session) |
-| Mail-Einstellungen | Vereinsbezogene Versandkonfiguration und Testversand | [Mail-Einstellungen](src/routes/mail-einstellungen), [API](src/routes/api/mail-einstellungen) |
-| Dokumentation | In die Anwendung eingebundene Dokumentationsseiten | [Dokumentationsbereich](src/routes/docs) |
-
-**Modulübergreifende Abläufe:** Stammdaten bilden die Grundlage für Inventar und Vereinskleider. Ausleihen, Rückgaben, Verkäufe, Wareneingänge, Retouren und Inventuren können Bestände verändern; das Lagerjournal dient der Nachvollziehbarkeit. Bestellungen verbinden Bedarf, Beschaffung, Übergabe und Verrechnung. Rechnungen, Teilzahlungen, Gutschriften und Rückerstattungen bilden die finanzielle Abwicklung innerhalb des Prototyps ab. Die vollständige Finanzbuchhaltung bleibt ausserhalb von ClubMatiq.
-
-### 10.3 Externe Dienste und Schnittstellen
-
-| Dienst | Einbindung | Abgrenzung |
-|---|---|---|
-| MongoDB / Atlas | [Datenbankverbindung](src/lib/server/mongodb.ts), Speicherung der Vereins- und Geschäftsdaten | Konfiguration und Betriebsnachweis separat prüfen |
-| Netlify | Hosting der [Webanwendung](https://clubmatiq.netlify.app) | Deployment des finalen Abgabestands verifizieren |
-| Cloudinary | [Bild-Upload](src/routes/api/upload) für Schadensmeldungen; vereinsbezogene Bildreferenzen in MongoDB | Zugriffsschutz, Aufbewahrung und Löschung im Betrieb prüfen |
-| Resend | HTTP-API für Einladungs-E-Mails; Standardmethode ohne individuelle Versandkonfiguration | Versandannahme ist kein Zustellnachweis |
-| SMTP | Vereinsbezogener Versand über Nodemailer und TLS | Benötigt gültige SMTP-Konfiguration |
-| Microsoft 365 | Microsoft Graph sendMail mit OAuth-Client-Credentials und Zertifikatsauthentifizierung | Benötigt Entra-App, passende Berechtigungen und gültige vereinsbezogene Zertifikate |
-| ClubDesk | CSV-basierter Mitgliederdatenaustausch und manuelle Buchungsbestätigung für Rechnungen und Gutschriften | Keine direkte ClubDesk-API-Synchronisation |
-| TWINT | Abbildung der Zahlungsart im Verkaufs- und Verrechnungsprozess | Keine hier nachgewiesene direkte Zahlungsanbieter-API oder automatische Zahlungsbestätigung |
-
-**ClubDesk:** [Testmitglieder-CSV](docs/testdaten/ClubMatiq_ClubDesk_Testmitglieder.csv) · [Mitgliederverwaltung](src/routes/stammdaten/mitglieder) · [Buchungsabgleich](src/routes/api/vereinskleider/clubdesk-abgleich). Der Buchungsabgleich speichert Datum, Referenz und erfassende Person; er löst keine Zahlung und keine externe Buchung aus.
-
-**Riegen und Erstbezug (#71):** Beim CSV-Import werden ClubDesk-Gruppen und Gruppenfunktionen übernommen. Vereinsbezogene [Riegenstammdaten](src/routes/stammdaten/riegen) erlauben die Zuordnung zu Jugend- und Aktivbereichen sowie Mehrfachmitgliedschaften. Die [Zuordnungslogik](src/lib/server/riegenzuordnung.ts) berücksichtigt Gruppenfunktionen und aktive Riegen. Im Verkauf werden die aktuellen Riegen über eine [berechtigungsbeschränkte Mitgliedersuche](src/routes/api/vereinskleider/mitglieder) übernommen; die Erstbezugsberechtigung wird serverseitig erneut geprüft. Gemeinsame Erstbezugsansprüche können artikelübergreifend konfiguriert werden. Es erfolgt keine direkte ClubDesk-Synchronisation.
-
-**Erstbezugsstornierungen (#34):** Positionsbezogene Rabattzuordnungen ermöglichen die Korrektur unverrechneter und verrechneter Bestellmengen. Reguläre Stücke werden zuerst storniert; der Anspruch wird erst bei vollständiger Stornierung der begünstigten Position freigegeben. Die [Stornierungs-API](src/routes/api/vereinskleider/stornierungen) erstellt Nettogutschriften und merkt Rückerstattungen vor. Rabattierte Verkäufe mit mehreren Teilrechnungen bleiben geschützt. Die manuelle Abnahme umfasst 20 bestandene Fälle inklusive Gutschriften-PDF.
-
-**Dateiaustausch:** PDF-Berichte für Inventuren, Lieferantenbestellungen und Rechnungen sowie Excel-/Datenexporte für Inventar, Lagerjournal und finanzielle Vorgänge unterstützen die Weiterverarbeitung ausserhalb der Anwendung.
-
-### 10.4 E-Mail-Versand und Konfiguration
-
-Administratoren können die Versandmethode vereinsbezogen konfigurieren. Der Einladungsprozess unterstützt Resend, SMTP und Microsoft 365. Einladungen können erneut versendet und widerrufen werden. Die E-Mail-Konfigurationsanleitung beschreibt alle drei Versandmethoden.
-
-- [E-Mail-Versand](src/lib/server/email.ts)
-- [Microsoft-365-Anbindung](src/lib/server/microsoft365.ts)
-- [Mail-Konfiguration und Verschlüsselung](src/lib/server/mail-einstellungen.ts)
-- [Einladungs-API](src/routes/api/benutzer/einladen)
-- [E-Mail-Hilfe im System](src/routes/docs)
-
-SMTP-Geheimnisse und Microsoft-365-Zertifikatsdaten werden serverseitig mit AES-256-GCM geschützt. Microsoft 365 verwendet vereinsbezogene Zertifikate und private Schlüssel ohne globalen Zertifikats-Fallback. Die Implementierung prüft Gültigkeitszeitraum und Übereinstimmung des Schlüssels mit dem Zertifikat. Der tatsächliche Versand über alle Anbieter muss mit geeigneten Testkonfigurationen separat nachgewiesen werden.
-
-| Umgebungsvariable | Zweck |
-|---|---|
-| `MONGODB_URI` | Datenbankverbindung |
-| `PUBLIC_APP_URL` | Basis-URL für Einladungslinks |
-| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Resend-Versand |
-| `MAIL_ENCRYPTION_KEY` | Schlüssel zur Verschlüsselung der Mail-Zugangsdaten (32 Byte, hexadezimal) |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Bildspeicher |
-
-Diese Übersicht enthält keine geheimen Werte und ist keine abschliessende Liste aller Laufzeit- und Testvariablen.
-
-### 10.5 Sicherheit, Datenintegrität und Nachvollziehbarkeit
-
-- Rollenbasierte Zugriffe für Administratoren, Materialverantwortliche, Leitende und Mitglieder; serverseitige Prüfung unabhängig von der sichtbaren Navigation.
-- Vereinsbezogene Datenfilter und Prüfung der Zugehörigkeit bei Zugriffen.
-- Session-Verwaltung mit Inaktivitätswarnung, automatischer Abmeldung und Invalidierung bei Rollenwechsel oder Deaktivierung.
-- Schutz vor Selbstdeaktivierung und Verlust der letzten aktiven Administratorberechtigung.
-- Validierung von IDs, Mengen, E-Mail-Adressen und fachlichen Eingaben.
-- Bestätigungsdialoge bei kritischen Aktionen sowie Historien für Bestandsänderungen, Übergaben, Stornierungen und Retouren.
-- Transaktionen und Versionskontrollen in ausgewählten bestandsverändernden Abläufen.
-- Bild-Upload mit Anmeldung, Dateityp- und Signaturprüfung, maximal 5 MB sowie Registrierung der Bildreferenz in MongoDB.
-- Geheimnisse ausschliesslich serverseitig konfigurieren; keine produktiven Zugangsdaten oder persönlichen Testdaten veröffentlichen.
-
-**Nachweise:** [Berechtigungsmodul](src/lib/server/berechtigungen.ts) · [Testprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Kapitel 9](#9-lokale-installation-und-tests)
-
-Die dokumentierten Massnahmen ersetzen keinen vollständigen Sicherheits-, Datenschutz- oder Lasttest.
-
-### 10.6 Entwicklungsstand und Qualitätssicherung
-
-Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitung produktiv. Die Funktionsübersicht basiert auf dem Repository-Baum, ausgewählten Implementierungsdateien und abgeschlossenen Issues. Release-Abnahme gemäss Projektleitung: Demo 13/13 und Produktion 15/15; unabhängige erneute Online-Prüfung und formale Nutzerevaluation bleiben offen.
-
-| Bereich | Dokumentierter Stand |
-|---|---|
-| Fachliche Module | Oberflächen und API-Routen gemäss Kapitel 10.2 vorhanden |
-| Externe Dienste | Implementierungen gemäss Kapitel 10.3 und 10.4 vorhanden; Live-Nachweise je Dienst separat erforderlich |
-| Automatisierte Tests | 6'071/6'071 bestanden; kombiniertes 95-%-Quality-Gate bestanden (02.12.2026, Kapitel 9.4) |
-| Manuelle Abnahmen | 463/463 quantifizierte Prüfungen gemäss Übersicht im Testprotokoll (eingesehen am 27.11.2026); Demo-Prüfungen (32/32) separat dokumentiert |
-| Regressionstests | Weitere 56 Fälle geplant; laufende Issue-Abnahmen ergänzen den Katalog |
-| Usability | Unabhängige Evaluation noch durchzuführen bzw. auszuwerten |
-| Abgabedokumentation | Laufende Pflege; finaler Abgabestand noch festzulegen |
-
-Die detaillierte Änderungshistorie wird über [GitHub-Commits](https://github.com/JenSusann/ClubMatiq/commits/main/) und [GitHub-Issues](https://github.com/JenSusann/ClubMatiq/issues) geführt. Das [Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) ist die zentrale Quelle für manuelle Testresultate. Der Grössenfehler im Inventur-PDF wurde im Rahmen von #21 korrigiert und erfolgreich nachgeprüft.
-
-### 10.7 Offene Aufgaben bis zur Abgabe
-
-#### Abgleich mit der ZHAW-Aufgabenstellung (historischer Stand 27.11.2026)
-
-Aktualisierte Zuordnung aller neun Bewertungskriterien: [ZHAW-Bewertungsnachweise](docs/requirements/ZHAW-Bewertungsnachweise.md).
-
-| Kriterium | Stand und verbleibender Nachweis |
-|---|---|
-| Kernfunktionalität & technische Qualität (15 P.) | Kernworkflow implementiert; Code und technische Abnahmen vorhanden. Vollständiger Abgleich mit sämtlichen verbindlichen Wochenübungen noch offen. |
-| Nutzerzentrierung & Bedienbarkeit (15 P.) | Referenz-Mockup und User Journey vorhanden; Screenshots der fertigen App eingebunden; Nutzernachweise ergänzen. |
-| Vorgehen (15 P.) | Phasen 3.1–3.4 dokumentiert; Artefakte und Entscheidungen vor Abgabe gegen Übungen prüfen. |
-| Evaluation (10 P.) | Separate Demo technisch abgenommen; tatsächliche Nutzerevaluation, Stichprobe, Beobachtungen und Auswertung noch offen. |
-| Dokumentation & Video (5 P.) | README, Screenshot-Referenzen und KI-Deklaration vorhanden; selbst gesprochener Walkthrough (ca. 5, maximal 10 Minuten) offen. |
-| Erweiterungen (40 P. insgesamt) | Kapitel 4 dokumentierte am damaligen Stichtag 25 Erweiterungen; Bilddateien abschliessend verifizieren und Pilotabnahme ergänzen. Keine vorweggenommene Punktevergabe. |
-
-Die Aufgabenstellung verlangt ausserdem Repository-URL und ZIP, Zugang für Dozierende, Einhaltung rechtlicher Vorgaben und transparente KI-Deklaration. Moodle-Fristen und konkrete Wochenübungen sind verbindlich; die vorliegende Übersicht ersetzt deren Prüfung nicht.
-
-- [ ] Verbleibende Issues und bekannte Fehler bearbeiten; Abnahmen und Regressionstests dokumentieren.
-- [ ] Finale Unit- und Integrationstestläufe, Coverage und statische Prüfungen mit Commit und Datum dokumentieren.
-- [ ] Noch offene Sicherheits-, Mandantentrennungs-, Transaktions- und Parallelitätsfälle gezielt prüfen.
-- [ ] Externe Versandwege, Bildspeicher und Deployment mit geeigneten Testkonten und Konfigurationen überprüfen.
-- [ ] Usability-Evaluation durchführen, auswerten und Verbesserungen nachvollziehbar umsetzen.
-- [ ] Moodle-Anforderungen, Anforderungsabdeckung und Artefakte abgleichen.
-- [ ] Projektübersicht, Referenz-Mockup, Screenshot-Dateien, Testzugänge und finale Testversion abschliessend verifizieren.
-- [ ] Abnahmetestprotokoll im Repository vervollständigen und verlinken; verbindliche README-Vorlage gemäss Moodle verwenden. Keine Word-/PDF-Ersatzabgabe.
-- [ ] Finalen Abgabestand versionieren und Zugänglichkeit aller Links prüfen.
-
-### 10.8 Abgrenzung zur Produktivsetzung und Weiterentwicklung
-
-Für den laufenden produktiven Einsatz sind insbesondere Datenschutz, Aufbewahrungs- und Löschkonzepte, Backup und Wiederherstellung, Monitoring, Missbrauchsschutz, Schlüsselrotation, Zertifikatserneuerung sowie Betriebsverantwortlichkeiten zu klären. Zustellstatus und Bounces bei Resend benötigen gegebenenfalls Webhooks. Echte Last- und Parallelitätstests sind gesondert zu planen.
-
-Eine direkte ClubDesk-Synchronisation oder TWINT-Zahlungsintegration ist nicht als umgesetzt nachgewiesen. Solche Erweiterungen benötigen eine separate technische und fachliche Prüfung. Der Prototyp bleibt auch ohne direkte Anbindung an eine externe Vereinsbuchhaltung nutzbar.
-
-> **Dokumentationsregel:** Implementierung, bestätigte Testergebnisse und geplante Erweiterungen getrennt ausweisen. Änderungen über Issues, Commits und Testprotokoll nachvollziehbar halten.
