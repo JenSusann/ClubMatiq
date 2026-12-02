@@ -62,6 +62,18 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
       });
       if (basis.reduce((s, n) => s + n, 0) !== gesamt) throw new Rabattfehler('Positionswerte stimmen nicht mit dem Beleg überein.');
       for (const g of alle) {
+        if (g.typ !== 'rabattkorrektur') {
+          // Historische Warenkorrekturen referenzieren den Verkaufsindex.
+          // Bei Teilrechnungen ist der lokale Belegindex nicht zwingend identisch.
+          const kandidaten = r.positionen.map((p: { positionsIndex?: number; artikelId?: string; groesseId?: string }, i: number) => ({ p, i }))
+            .filter(({ p, i }: { p: { positionsIndex?: number; artikelId?: string; groesseId?: string }; i: number }) =>
+              (p.positionsIndex ?? i) === g.positionsIndex &&
+              p.artikelId === g.artikelId && (p.groesseId ?? null) === (g.groesseId ?? null));
+          if (!Number.isSafeInteger(g.positionsIndex) || !g.artikelId || kandidaten.length !== 1)
+            throw new Rabattfehler('Bestehende Gutschrift kann noch nicht eindeutig auf Positionen verteilt werden.');
+          basis[kandidaten[0].i] -= korrekturRappen(g.betrag);
+          continue;
+        }
         if (g.typ !== 'rabattkorrektur' || !Array.isArray(g.positionsKorrekturen) || g.positionsKorrekturen.length !== basis.length ||
             g.positionsKorrekturen.some((n: unknown) => typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0) ||
             g.positionsKorrekturen.reduce((s: number, n: number) => s + n, 0) !== korrekturRappen(g.betrag)) {
