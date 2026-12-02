@@ -46,8 +46,8 @@ Stand 02.12.2026. Einstieg über [README](../README.md). Ergänzende Artefakte s
 
 ## Betrieb und Release
 
-- [Roadmap](../ROADMAP.md)
+- [Roadmap](releases/ROADMAP.md)
 - [AGENTS](../AGENTS.md)
-- [Changelog](../CHANGELOG.md)
+- [Changelog](releases/CHANGELOG.md)
 - [Release-Management](releases/Release-Management.md)
 - [Demo-Betrieb](betrieb/Demo-Betrieb.md)
