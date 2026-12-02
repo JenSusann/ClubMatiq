@@ -1317,3 +1317,35 @@ Manuelle Abnahme gemäss zusammenfassender Anwenderbestätigung.
 | ST-160-02 | Kleinere Fenster und erhöhter Browserzoom | Anwenderbestätigung |
 
 Lokaler Svelte-Check ohne Fehler gemäss Anwender; CI #1237 auf d9ef4a8 erfolgreich. Keine unabhängige vollständige Browserprüfung aller Seiten oder automatisierte visuelle Regression nachgewiesen. Finale CI nach Dokumentationscommit ausstehend.
+
+
+## Issues #161 und #162 – Formularnavigation und Lieferantenbestellungen (02.12.2026)
+
+Manuelle Abnahme gemäss expliziter Anwenderbestätigung; Nummerierung der erweiterten Abnahmecheckliste, nicht identisch mit den ursprünglichen Issue-Kriterien.
+
+### #161
+
+| Test-ID (Abnahmecheckliste) | Prüffall | Ergebnis |
+|---|---|---|
+| ST-161-01 | Zahlung erfassen | Bestanden |
+| ST-161-02 | Gutschrift / Rückerstattung erfassen | Bestanden |
+| ST-161-03 | Benutzer bearbeiten | Bestanden |
+| ST-161-04 | Wareneingang erfassen | Bestanden |
+| ST-161-05 | Vereinskleiderretoure erfassen | Bestanden |
+| ST-161-06 | Neue Inventur erstellen | Bestanden |
+| ST-161-07 | Inventurposition korrigieren | Bestanden |
+| ST-161-08 | Erneutes Öffnen und Wechseln des Datensatzes | Bestanden |
+| ST-161-09 | Mobile Ansicht und Tastaturbedienung | Bestanden |
+| ST-161-10 | Kein unbeabsichtigtes Scrollen bei Filtern, Dialogen oder Seitenaufrufen | Bestanden |
+
+### #162
+
+| Test-ID (Abnahmecheckliste) | Prüffall | Ergebnis |
+|---|---|---|
+| ST-162-01 | Navigation und Kacheln | Bestanden |
+| ST-162-02 | Überschriften, Aktionen und Meldungen | Bestanden |
+| ST-162-03 | Einzel-PDF und Gesamt-PDF | Bestanden |
+| ST-162-04 | Integrierte Hilfedokumentation | Bestanden |
+| ST-162-05 | Bestehende Bestellungen und Links funktionieren | Bestanden |
+
+**Ergebnis: 15/15 bestätigt.** CI [#1254](https://github.com/JenSusann/ClubMatiq/actions/runs/46859092416) auf ddc167f erfolgreich. Vier neue Unit-Tests zur Formularnavigation. Separater Nachweis aller Seiten, aller Dokumentationsstellen sowie der einzelnen Abbruch-/Validierungsfälle und der visuellen Prüfung reduzierter Bewegung fehlt; reduzierte Bewegung automatisiert geprüft. Keine produktive Abnahme. PR #182 offen.

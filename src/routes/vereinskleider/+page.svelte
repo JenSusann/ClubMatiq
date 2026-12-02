@@ -38,7 +38,7 @@
       pfad: '/vereinskleider/bestellbedarf'
     },
     {
-      titel: 'Sammelbestellungen',
+      titel: 'Lieferantenbestellungen',
       beschreibung: 'Nachbestellungen bündeln und definitive Preise festlegen.',
       icon: '📦',
       pfad: '/vereinskleider/sammelbestellungen'
