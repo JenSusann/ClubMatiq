@@ -1349,3 +1349,36 @@ Manuelle Abnahme gemäss expliziter Anwenderbestätigung; Nummerierung der erwei
 | ST-162-05 | Bestehende Bestellungen und Links funktionieren | Bestanden |
 
 **Ergebnis: 15/15 bestätigt.** CI [#1254](https://github.com/JenSusann/ClubMatiq/actions/runs/46859092416) auf ddc167f erfolgreich. Vier neue Unit-Tests zur Formularnavigation. Separater Nachweis aller Seiten, aller Dokumentationsstellen sowie der einzelnen Abbruch-/Validierungsfälle und der visuellen Prüfung reduzierter Bewegung fehlt; reduzierte Bewegung automatisiert geprüft. Keine produktive Abnahme. PR #182 offen.
+
+
+## Issues #163 und #148 – Inventurvariantensperre und Löschen unbegonnener Inventuren (02.12.2026)
+
+Manuelle Abnahme gemäss expliziter Anwenderbestätigung. Nummerierung gemäss Abnahmecheckliste, nicht identisch mit allen ursprünglichen Issue-Kriterien.
+
+### #163 – Artikelgrössen sperren
+
+| Test-ID (Abnahmecheckliste) | Prüffall | Ergebnis |
+|---|---|---|
+| ST-163-01 | Grösse bei unbegonnener Inventur gesperrt | Bestanden |
+| ST-163-02 | Grösse bei begonnener Inventur gesperrt | Bestanden |
+| ST-163-03 | Verständlicher Hinweis beim Bearbeiten | Bestanden |
+| ST-163-04 | Entfernen nach Inventurabschluss möglich | Bestanden |
+| ST-163-05 | Entfernen nach Stornierung möglich | Bestanden |
+| ST-163-06 | Nicht betroffene Artikelgrössen weiterhin bearbeitbar | Bestanden |
+| ST-163-07 | Sperre bleibt bei mehreren offenen Inventuren bestehen | Bestanden |
+
+### #148 – Inventur löschen
+
+| Test-ID (Abnahmecheckliste) | Prüffall | Ergebnis |
+|---|---|---|
+| ST-148-01 | Unbegonnene Inventur löschen | Bestanden |
+| ST-148-02 | Löschbestätigung abbrechen | Bestanden |
+| ST-148-03 | Begonnene Inventur nicht löschbar (auch Zählwert 0) | Bestanden |
+| ST-148-04 | Abgeschlossene und stornierte Inventuren nicht löschbar | Bestanden |
+| ST-148-05 | Berechtigungen werden berücksichtigt | Bestanden |
+| ST-148-06 | Zurückgesetzte Zählung verhindert Löschung | Bestanden |
+| ST-148-07 | Lagerbestand und Lagerjournal bleiben unverändert | Bestanden |
+
+**Ergebnis: 14/14 bestätigt.** Lokaler Svelte-Check ohne Fehler und Warnungen sowie 2’812/2’812 Unit-Tests gemäss Anwenderbestätigung; darunter neun neue Tests zu #148 und vier zu #163. CI [#1263](https://github.com/JenSusann/ClubMatiq/actions/runs/46869432225) auf 6c13f4c erfolgreich. Separater Nachweis tatsächlicher konkurrierender MongoDB-Operationen und transaktionaler Rollbacks gegen eine echte Datenbank sowie vollständiger Abdeckung aller Mutationspfade steht noch aus. Keine produktive Abnahme. PR #187 offen.
+
+**Automatisierter Datenbanknachweis (02.12.2026):** CI [#1265](https://github.com/JenSusann/ClubMatiq/actions/runs/46871283594), Commit 4192de9: 3/3 neue Tests in `inventur-parallelitaet.integration.test.ts` gegen das echte MongoDB Replica Set bestanden; 105/105 Integrationstestdateien erfolgreich. Gleichzeitiges Zählen/Löschen (fünf Durchläufe), Rollback der Kopflöschung bei gezählter Altposition und parallele Inventurerstellung/Variantenentfernung geprüft. Damit ist der zuvor offene gezielte Parallelitäts- und Rollback-Nachweis für diese Szenarien erbracht. Keine exhaustive Prüfung sämtlicher möglicher Ablaufreihenfolgen oder Mutationspfade; keine produktive Abnahme.

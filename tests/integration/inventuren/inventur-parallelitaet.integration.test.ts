@@ -1,0 +1,94 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { ObjectId } from 'mongodb';
+import { db } from '../../../src/lib/server/mongodb';
+import { POST } from '../../../src/routes/api/inventuren/+server';
+import { PATCH as zaehlen, DELETE as loeschen } from '../../../src/routes/api/inventuren/[id]/+server';
+import { PATCH as artikelBearbeiten } from '../../../src/routes/api/artikel/[id]/+server';
+
+const vereine: string[] = [];
+const collections = ['inventuren', 'inventurpositionen', 'artikel', 'artikelvarianten', 'kategorien', 'lagerorte', 'groessen', 'lagerbewegungen'];
+function fixture() {
+  if (db.databaseName !== 'clubmatiq_test') throw new Error('Nur Testdatenbank erlaubt');
+  const vereinId = new ObjectId().toHexString();
+  vereine.push(vereinId);
+  const benutzer = { id: new ObjectId().toHexString(), vereinId, rolle: 'admin' };
+  const ctx = (method: string, id: string, data?: unknown) => ({
+    params: { id }, locals: { benutzer },
+    request: new Request('http://localhost/api/test', {
+      method, ...(data === undefined ? {} : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) })
+    })
+  }) as never;
+  return { vereinId, ctx };
+}
+afterEach(async () => {
+  for (const vereinId of vereine.splice(0)) {
+    for (const name of collections) await db.collection(name).deleteMany({ vereinId });
+  }
+});
+async function inventur(vereinId: string, gezaehlt = false) {
+  const id = new ObjectId(), position = new ObjectId();
+  await db.collection('inventuren').insertOne({ _id: id, vereinId, status: 'offen', version: 0 });
+  await db.collection('inventurpositionen').insertOne({
+    _id: position, vereinId, inventurId: id.toHexString(), sollBestand: 0,
+    istBestand: gezaehlt ? 0 : null, kontrolliertAm: gezaehlt ? new Date() : null
+  });
+  return { id, position };
+}
+describe('Inventurtransaktionen mit echter MongoDB', () => {
+  it('Zählen und Löschen können nicht beide erfolgreich sein', async () => {
+    const { vereinId, ctx } = fixture();
+    for (let i = 0; i < 5; i++) {
+      const { id, position } = await inventur(vereinId);
+      const [a, b] = await Promise.all([
+        zaehlen(ctx('PATCH', id.toHexString(), { positionId: position.toHexString(), istBestand: 0 })),
+        loeschen(ctx('DELETE', id.toHexString()))
+      ]);
+      expect([a.status, b.status].filter(s => s === 200)).toHaveLength(1);
+      const kopf = await db.collection('inventuren').findOne({ _id: id, vereinId });
+      const pos = await db.collection('inventurpositionen').findOne({ _id: position, vereinId });
+      if (a.status === 200) {
+        expect(b.status).toBe(409);
+        expect(kopf?.zaehlungBegonnen).toBe(true);
+        expect(pos?.istBestand).toBe(0);
+      } else {
+        expect(a.status).toBe(409);
+        expect(kopf).toBeNull();
+        expect(pos).toBeNull();
+      }
+    }
+  }, 30000);
+  it('rollt bereits ausgeführte Kopflöschung bei gezählter Altposition zurück', async () => {
+    const { vereinId, ctx } = fixture();
+    const { id, position } = await inventur(vereinId, true);
+    const vorher = await db.collection('inventuren').findOne({ _id: id, vereinId });
+    const posVorher = await db.collection('inventurpositionen').findOne({ _id: position, vereinId });
+    expect((await loeschen(ctx('DELETE', id.toHexString()))).status).toBe(409);
+    expect(await db.collection('inventuren').findOne({ _id: id, vereinId })).toEqual(vorher);
+    expect(await db.collection('inventurpositionen').findOne({ _id: position, vereinId })).toEqual(posVorher);
+  });
+  it('Inventurerstellung und Variantenentfernung hinterlassen keine inaktive Snapshotgrösse', async () => {
+    const { vereinId, ctx } = fixture();
+    const artikel = new ObjectId(), kategorie = new ObjectId(), lagerort = new ObjectId();
+    const behalten = new ObjectId(), entfernen = new ObjectId();
+    const artikelId = artikel.toHexString(), kategorieId = kategorie.toHexString(), lagerortId = lagerort.toHexString();
+    await db.collection('kategorien').insertOne({ _id: kategorie, vereinId, name: 'Test' });
+    await db.collection('lagerorte').insertOne({ _id: lagerort, vereinId, name: 'Test' });
+    await db.collection('groessen').insertMany([behalten, entfernen].map(_id => ({ _id, vereinId, name: _id.toHexString() })));
+    await db.collection('artikel').insertOne({ _id: artikel, vereinId, name: 'Testshirt', kategorieId, lagerortId, hatGroessen: true, menge: 0, einzelwert: 0, mindestbestand: 0 });
+    await db.collection('artikelvarianten').insertMany([behalten, entfernen].map(g => ({
+      vereinId, artikelId, groesseId: g.toHexString(), menge: 0, einzelwert: 0, mindestbestand: 0, aktiv: true
+    })));
+    const [a, b] = await Promise.all([
+      POST(ctx('POST', '', { name: 'Paralleltest', typ: 'gesamt' })),
+      artikelBearbeiten(ctx('PATCH', artikelId, { name: 'Testshirt', kategorieId, lagerortId, hatGroessen: true, einzelwert: 0, mindestbestand: 0, varianten: [{ groesseId: behalten.toHexString(), menge: 0, einzelwert: 0, mindestbestand: 0 }] }))
+    ]);
+    expect(a.status).toBe(201);
+    expect([200, 409]).toContain(b.status);
+    const { inventurId } = await a.json();
+    const pos = await db.collection('inventurpositionen').find({ vereinId, inventurId }).toArray();
+    const variante = await db.collection('artikelvarianten').findOne({ vereinId, artikelId, groesseId: entfernen.toHexString() });
+    expect(pos.some(p => p.groesseId === behalten.toHexString())).toBe(true);
+    expect(pos.some(p => p.groesseId === entfernen.toHexString())).toBe(b.status === 409);
+    expect(variante?.aktiv).toBe(b.status === 409);
+  }, 30000);
+});

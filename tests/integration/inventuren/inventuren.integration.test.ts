@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
-const m = vi.hoisted(() => ({ collection: vi.fn(), findOne: vi.fn(), find: vi.fn(), sort: vi.fn(), toArray: vi.fn(), countDocuments: vi.fn(), updateOne: vi.fn(), insertOne: vi.fn(), insertMany: vi.fn(), deleteOne: vi.fn(), deleteMany: vi.fn(), withTransaction: vi.fn(), endSession: vi.fn(), startSession: vi.fn() }));
+const m = vi.hoisted(() => ({ collection: vi.fn(), findOne: vi.fn(), find: vi.fn(), sort: vi.fn(), toArray: vi.fn(), countDocuments: vi.fn(), distinct: vi.fn(), updateMany: vi.fn(), updateOne: vi.fn(), insertOne: vi.fn(), insertMany: vi.fn(), deleteOne: vi.fn(), deleteMany: vi.fn(), withTransaction: vi.fn(), endSession: vi.fn(), startSession: vi.fn() }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: m.collection }, client: { startSession: m.startSession } }));
 const id = new ObjectId().toHexString();
 const id2 = new ObjectId().toHexString();
@@ -10,10 +10,11 @@ const ctx = (method: string, data?: unknown, itemId=id) => ({ params: { id: item
 beforeEach(() => {
  vi.resetAllMocks(); vi.spyOn(console, 'error').mockImplementation(() => {});
  m.collection.mockReturnValue(m); m.find.mockReturnValue(m); m.sort.mockReturnValue(m); m.toArray.mockResolvedValue([]);
+ m.distinct.mockResolvedValue([]); m.updateMany.mockResolvedValue({ matchedCount: 1, modifiedCount: 1 });
  m.findOne.mockResolvedValue(null); m.countDocuments.mockResolvedValue(0); m.updateOne.mockResolvedValue({ matchedCount: 1, modifiedCount: 1 });
  m.insertOne.mockResolvedValue({ insertedId: new ObjectId() }); m.insertMany.mockResolvedValue({ insertedCount: 1 });
  m.deleteOne.mockResolvedValue({ deletedCount: 1 }); m.deleteMany.mockResolvedValue({ deletedCount: 1 });
- m.withTransaction.mockImplementation(async (cb: () => Promise<void>) => { await cb(); });
+ m.withTransaction.mockImplementation(async (cb: () => Promise<unknown>) => cb());
  m.startSession.mockReturnValue({ withTransaction: m.withTransaction, endSession: m.endSession });
 });
 import { GET, POST } from '../../../src/routes/api/inventuren/+server';

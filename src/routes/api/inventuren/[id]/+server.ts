@@ -262,7 +262,7 @@ export const PATCH: RequestHandler = async ({
           },
           {
             $inc: { version: 1 },
-            $set: { zuletztBearbeitetAm: jetzt }
+            $set: { zuletztBearbeitetAm: jetzt, ...(istBestand !== null ? { zaehlungBegonnen: true } : {}) }
           },
           { session }
         );
@@ -349,3 +349,62 @@ export const PATCH: RequestHandler = async ({
     await session.endSession();
   }
 };
+
+
+// DELETE: Ausschliesslich offene, noch nicht gezählte Inventuren löschen.
+export const DELETE: RequestHandler = async ({ params, locals }) => {
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:erstellen');
+  if (berechtigungsfehler) return berechtigungsfehler;
+  const vereinId = locals.benutzer!.vereinId;
+  const inventurId = params.id;
+  if (!ObjectId.isValid(inventurId)) {
+    return json({ fehler: 'Ungültige Inventur-ID.' }, { status: 400 });
+  }
+  const filter = { _id: new ObjectId(inventurId), vereinId };
+  const session = client.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const inventur = await db.collection('inventuren').findOne(filter, { session });
+      if (!inventur) throw new InventurLoeschfehler('Inventur nicht gefunden.', 404);
+      if (inventur.zaehlungBegonnen === true) {
+        throw new InventurLoeschfehler('Begonnene Inventuren können nur storniert werden.', 409);
+      }
+      if (inventur.status !== 'offen') {
+        throw new InventurLoeschfehler('Nur offene Inventuren können gelöscht werden.', 409);
+      }
+      // Gemeinsames Dokument mit Zählung und Abschluss schreiben:
+      // konkurrierende Transaktionen müssen erneut prüfen.
+      const geloescht = await db.collection('inventuren').deleteOne(
+        { ...filter, status: 'offen' }, { session }
+      );
+      if (geloescht.deletedCount !== 1) {
+        throw new InventurLoeschfehler('Die Inventur wurde zwischenzeitlich verändert.', 409);
+      }
+      const gezaehlt = await db.collection('inventurpositionen').findOne(
+        { inventurId, vereinId, $or: [
+          { istBestand: { $ne: null } },
+          { kontrolliertAm: { $ne: null } }
+        ] }, { session }
+      );
+      if (gezaehlt) {
+        throw new InventurLoeschfehler('Begonnene Inventuren können nur storniert werden.', 409);
+      }
+      await db.collection('inventurpositionen').deleteMany({ inventurId, vereinId }, { session });
+    });
+    return json({ erfolg: true });
+  } catch (error) {
+    if (error instanceof InventurLoeschfehler) {
+      return json({ fehler: error.message }, { status: error.status });
+    }
+    console.error('Fehler beim Löschen der Inventur:', error);
+    return json({ fehler: 'Inventur konnte nicht gelöscht werden.' }, { status: 500 });
+  } finally {
+    await session.endSession();
+  }
+};
+
+class InventurLoeschfehler extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
