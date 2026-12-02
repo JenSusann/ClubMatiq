@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { zurEingabemaske } from '../../../lib/zurEingabemaske';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { verwendeBestaetigung } from '../../../lib/bestaetigung';
   const bestaetigen = verwendeBestaetigung();
@@ -271,7 +272,7 @@
       ]);
       if (!antwort.ok) {
         const daten = await antwort.json().catch(() => ({})) as { fehler?: string };
-        throw new Error(daten.fehler ?? 'Sammelbestellungen konnten nicht geladen werden.');
+        throw new Error(daten.fehler ?? 'Lieferantenbestellungen konnten nicht geladen werden.');
       }
       const daten = await antwort.json() as Uebersicht;
       bedarf = Array.isArray(daten.bedarf) ? daten.bedarf : [];
@@ -340,7 +341,7 @@
       if (!antwort.ok || daten.erfolg !== true) throw new Error(daten.fehler ?? 'Entwurf konnte nicht gespeichert werden.');
       mengen = {};
       bemerkung = '';
-      erfolg = 'Sammelbestellung wurde als Entwurf gespeichert.';
+      erfolg = 'Lieferantenbestellung wurde als Entwurf gespeichert.';
       await datenLaden();
     } catch (e) {
       fehler = e instanceof Error ? e.message : 'Unbekannter Fehler beim Speichern.';
@@ -364,11 +365,12 @@
     eingangsMengen = Object.fromEntries(s.positionen.map((p) => [schluessel(p), 0]));
     fehler = '';
     erfolg = '';
+    void zurEingabemaske(`wareneingang-${s._id}`);
   }
 
   async function alsBestelltMarkieren(s: Sammelbestellung): Promise<void> {
     if (bearbeitungId || speichern || aktualisieren || s.status !== 'entwurf') return;
-    if (!(await bestaetigen(`Sammelbestellung #${s._id.slice(-8)} als beim Lieferanten bestellt markieren?`, 'Als bestellt markieren'))) return;
+    if (!(await bestaetigen(`Lieferantenbestellung #${s._id.slice(-8)} als beim Lieferanten bestellt markieren?`, 'Als bestellt markieren'))) return;
     bearbeitungId = s._id;
     fehler = '';
     erfolg = '';
@@ -381,7 +383,7 @@
       const daten = await antwort.json().catch(() => ({})) as { erfolg?: boolean; fehler?: string };
       if (!antwort.ok || daten.erfolg !== true) throw new Error(daten.fehler ?? 'Statuswechsel fehlgeschlagen.');
       await datenLaden();
-      erfolg = 'Sammelbestellung wurde als bestellt markiert.';
+      erfolg = 'Lieferantenbestellung wurde als bestellt markiert.';
     } catch (e) {
       fehler = e instanceof Error ? e.message : 'Statuswechsel fehlgeschlagen.';
     } finally {
@@ -431,13 +433,13 @@
 </script>
 <Aktionsmeldung fehler={fehler} erfolg={erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
 
-<svelte:head><title>Sammelbestellungen – ClubMatiq</title></svelte:head>
+<svelte:head><title>Lieferantenbestellungen – ClubMatiq</title></svelte:head>
 
 <main>
   <a class="zurueck" href="/vereinskleider">← Zurück zu Vereinskleider</a>
   <header>
     <div>
-      <h1>Sammelbestellungen</h1>
+      <h1>Lieferantenbestellungen</h1>
       <p>Kundenbedarf decken oder zusätzliche Lagerreserven beim Lieferanten bestellen.</p>
     </div>
     <button class="primaer" type="button" onclick={() => void datenLaden()} disabled={aktualisieren || speichern || bearbeitungId !== null}>
@@ -450,18 +452,18 @@
   {#if groessenFehler}<p class="warnung" role="status">{groessenFehler}</p>{/if}
 
   {#if laden}
-    <section class="karte">Sammelbestellungen werden geladen ...</section>
+    <section class="karte">Lieferantenbestellungen werden geladen ...</section>
   {:else}
     <div class="kennzahlen">
       <div class="kennzahl"><span>Offene Kundenbestellungen</span><strong>{offenGesamt} Stk.</strong></div>
       <div class="kennzahl"><span>Aktueller Nachbestellbedarf</span><strong>{nachbestellenGesamt} Stk.</strong></div>
       <div class="kennzahl"><span>Ausgewählt für neuen Entwurf</span><strong>{ausgewaehlteStueck} Stk.</strong><small>Davon {zusaetzlicheReserve} Stk. zusätzliche Reserve</small></div>
-      <div class="kennzahl"><span>Sammelbestellungen</span><strong>{sammelbestellungen.length}</strong></div>
+      <div class="kennzahl"><span>Lieferantenbestellungen</span><strong>{sammelbestellungen.length}</strong></div>
     </div>
 
     <section class="karte">
       <div class="abschnitt-kopf">
-        <div><h2>Neue Sammelbestellung</h2><p class="dezent">Kundenbedarf und Lagerreserven können in einem Entwurf kombiniert werden.</p></div>
+        <div><h2>Neue Lieferantenbestellung</h2><p class="dezent">Kundenbedarf und Lagerreserven können in einem Entwurf kombiniert werden.</p></div>
         <div class="aktionen">
           <button class="sekundaer" type="button" onclick={alleVorschlagen} disabled={aktualisieren || speichern || bearbeitungId !== null}>Bedarf übernehmen</button>
           <button class="sekundaer" type="button" onclick={auswahlLeeren} disabled={aktualisieren || speichern || bearbeitungId !== null}>Auswahl leeren</button>
@@ -474,7 +476,7 @@
       {#if bedarfOhneLieferantGruppen.length > 0}
         <div class="lieferant-hinweis" role="status">
           <strong>Nachbestellbedarf ohne Standardlieferanten</strong>
-          <p>Für die folgenden Artikel liegt Kundenbedarf vor, aber es ist kein gültiger Standardlieferant hinterlegt. Ordne den Lieferanten im Inventar zu, damit du den Bedarf als Sammelbestellung übernehmen kannst.</p>
+          <p>Für die folgenden Artikel liegt Kundenbedarf vor, aber es ist kein gültiger Standardlieferant hinterlegt. Ordne den Lieferanten im Inventar zu, damit du den Bedarf als Lieferantenbestellung übernehmen kannst.</p>
           <ul>
             {#each bedarfOhneLieferantGruppen as eintrag (eintrag.artikelId)}
               <li><span>{eintrag.artikelname} · {eintrag.menge} Stk.</span><a href={`/inventar/${eintrag.artikelId}/bearbeiten`}>Lieferant zuordnen</a></li>
@@ -544,7 +546,7 @@
 
     <section class="karte">
       <div class="abschnitt-kopf">
-        <div><h2>Bestehende Sammelbestellungen</h2><p class="dezent">Bestellungen filtern, gruppieren und als PDF oder Excel exportieren.</p></div>
+        <div><h2>Bestehende Lieferantenbestellungen</h2><p class="dezent">Bestellungen filtern, gruppieren und als PDF oder Excel exportieren.</p></div>
       </div>
       <div class="bestell-filter">
         <div><label for="gruppenfilter">Gruppieren nach</label><select id="gruppenfilter" bind:value={gruppierung}><option value="lieferant">Lieferant</option><option value="datum">Erstellungsdatum</option></select></div>
@@ -572,7 +574,7 @@
         <button class="primaer" type="button" onclick={() => void gesamtPdfHerunterladen()} disabled={pdfExportLaeuft || ausgewaehlteBestellungen.length === 0 || aktualisieren || speichern || bearbeitungId !== null}>{pdfExportLaeuft ? 'PDF wird erstellt ...' : '↓ Gesamt-PDF herunterladen'}</button></div>
       </div>
       {#if sichtbareSammelbestellungen.length === 0}
-        <p class="dezent leer">Keine Sammelbestellungen für diese Filter gefunden.</p>
+        <p class="dezent leer">Keine Lieferantenbestellungen für diese Filter gefunden.</p>
       {:else}
         <div class="bestellgruppen">
           {#each bestellGruppen as gruppe (gruppe.id)}
@@ -588,7 +590,7 @@
                 <div><strong>#{s._id.slice(-8)}</strong><small>{s.lieferantName || (s.lieferantId ? 'Lieferant nicht mehr verfügbar' : 'Alte Bestellung ohne Lieferant')}</small><small>Erstellt: {formatDatum(s.erstelltAm)}</small><small>{bestellartName(s)}</small></div>
                 <span class:entwurf={s.status === 'entwurf'} class:bestellt={s.status === 'bestellt'} class:geliefert={s.status === 'geliefert'} class="status">{statusName(s.status)}</span>
                 <strong>{s.positionen.reduce((summe, p) => summe + p.menge, 0)} Stück</strong>
-                <a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Sammelbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>
+                <a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Lieferantenbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>
                 <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>
                 {#if s.status === 'entwurf'}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void alsBestelltMarkieren(s)}>{bearbeitungId === s._id ? 'Wird gespeichert ...' : 'Als bestellt markieren'}</button>
@@ -600,7 +602,7 @@
                 </button>
               </div>
               {#if offeneDetails.includes(s._id)}
-                <div class="details">
+                <div class="details" id={`wareneingang-${s._id}`}>
                   <div class="tabellen-scroll"><table><thead><tr><th>Artikel</th><th>Grösse</th><th class="zahl">Kundenbedarf</th><th class="zahl">Lagerreserve</th><th class="zahl">Bestellt</th><th class="zahl">Geliefert</th><th class="zahl">Offen</th>{#if wareneingangOffen === s._id && s.status === 'bestellt'}<th>Jetzt geliefert</th>{/if}</tr></thead>
                     <tbody>{#each s.positionen as p, i (`${s._id}:${i}`)}<tr><td>{p.artikelname}</td><td>{groesseName(p.groesseId)}</td><td class="zahl">{p.kundenbedarfMenge ?? "–"}</td><td class="zahl">{p.lagerreserveMenge ?? "–"}</td><td class="zahl">{p.menge}</td><td class="zahl">{p.geliefertMenge ?? 0}</td><td class="zahl">{restmenge(p)}</td>{#if wareneingangOffen === s._id && s.status === 'bestellt'}<td><label class="nur-screenreader" for={`eingang-${s._id}-${i}`}>Jetzt gelieferte Menge: {p.artikelname}, {groesseName(p.groesseId)}</label><input id={`eingang-${s._id}-${i}`} class="mengenfeld" type="number" min="0" max={restmenge(p)} step="1" value={eingangsMengen[schluessel(p)] ?? 0} disabled={restmenge(p) === 0 || bearbeitungId !== null} oninput={(e) => { eingangsMengen[schluessel(p)] = e.currentTarget.value === '' ? 0 : Number(e.currentTarget.value); }} /></td>{/if}</tr>{/each}</tbody>
                   </table></div>
@@ -623,7 +625,7 @@
       <p class="dezent">Die Gesamt-PDF fasst nur ausgewählte Bestellungen desselben Lieferanten zusammen. Sie ist eine Bestellübersicht und erstellt keine neue Bestellung. Einzel-PDFs bleiben verfügbar.</p>
     </section>
 
-    <section class="karte hinweis"><h2>Wichtig</h2><p>Entwürfe können als bestellt markiert werden. Bei bestellten Sammelbestellungen kannst du Teil- oder Vollwareneingänge erfassen und direkt ins Lager buchen.</p><p>Entwürfe und bestellte Mengen werden bereits vom Nachbestellbedarf abgezogen. Ein Entwurf ist noch keine tatsächliche Bestellung beim Lieferanten. Bereits eingegangene Mengen werden nicht erneut als unterwegs gezählt.</p></section>
+    <section class="karte hinweis"><h2>Wichtig</h2><p>Entwürfe können als bestellt markiert werden. Bei bestellten Lieferantenbestellungen kannst du Teil- oder Vollwareneingänge erfassen und direkt ins Lager buchen.</p><p>Entwürfe und bestellte Mengen werden bereits vom Nachbestellbedarf abgezogen. Ein Entwurf ist noch keine tatsächliche Bestellung beim Lieferanten. Bereits eingegangene Mengen werden nicht erneut als unterwegs gezählt.</p></section>
   {/if}
 </main>
 
