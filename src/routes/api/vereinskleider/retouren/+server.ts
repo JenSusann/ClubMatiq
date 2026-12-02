@@ -103,6 +103,9 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const rechnungen = db.collection('vereinskleider_rechnungen');
       const verkauf = await verkaeufe.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Retourenfehler('Verkauf nicht gefunden.', 404);
+      if (verkauf.hatNachtraeglicheRabattkorrektur === true) {
+        throw new Retourenfehler('Retoure nach nachträglicher Rabattkorrektur benötigt eine eindeutige Rabattzuordnung.', 409);
+      }
       const rabattiert = (verkauf.rabattTotal ?? 0) !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0;
       // Andere Positionen dürfen retourniert werden, sofern sämtliche
       // Erstbezugsansprüche eindeutig einer anderen Position zugeordnet sind.
