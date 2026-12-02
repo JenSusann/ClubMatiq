@@ -887,6 +887,8 @@ Die Route für den PDF-Bericht wird separat von der bestehenden Inventur-`GET`/`
 
 ## 9. Lokale Installation und Tests
 
+**Technische Dokumentation V1.0.0:** [Installationsanleitung](docs/entwicklung/Installation-V1.md) und [System- und Umgebungsübersicht](docs/entwicklung/Systemuebersicht-V1.md). Statischer Abgleich mit Konfiguration und Skripten; unabhängige Installation und praktische Restore-Abnahme bleiben offen.
+
 ### 9.1 Voraussetzungen
 
 - Node.js und npm
