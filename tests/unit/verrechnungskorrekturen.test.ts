@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { verteileKorrekturrabatt, korrekturrabattRetoure } from '../../src/lib/server/verrechnungskorrekturen';
+import { verteileKorrekturrabatt, korrekturrabattRetoure, korrekturSaldo, korrekturRappen, korrekturGrund } from '../../src/lib/server/verrechnungskorrekturen';
 
 describe('Nachträgliche Rabattverteilung', () => {
   it('verteilt CHF 136 auf CHF 226 rappengenau', () => {
@@ -36,4 +36,40 @@ describe('Rabattanteile bei Teilretouren', () => {
   it('verwirft Überretouren', () => {
     expect(() => korrekturrabattRetoure(100, 3, 2, 2)).toThrow();
   });
+});
+
+describe('Korrigierter Rechnungssaldo', () => {
+  it('Pilotfall: nach Rabatt und Zahlungskorrektur vollständig bezahlt', () => {
+    expect(korrekturSaldo(226, 136, 90)).toEqual({
+      nettoBetrag: 90, offenerBetrag: 0, rueckerstattungOffen: 0, status: 'bezahlt'
+    });
+  });
+  it('zeigt vor Zahlungskorrektur eine Überzahlung ohne fingierte Auszahlung', () => {
+    expect(korrekturSaldo(226, 136, 226).rueckerstattungOffen).toBe(136);
+  });
+  it('berücksichtigt tatsächlich erfolgte Rückerstattung', () => {
+    expect(korrekturSaldo(226, 136, 226, 136).rueckerstattungOffen).toBe(0);
+  });
+  it('berechnet offene Teilzahlung', () => {
+    expect(korrekturSaldo(226, 136, 40)).toEqual({
+      nettoBetrag: 90, offenerBetrag: 50, rueckerstattungOffen: 0, status: 'teilweise_bezahlt'
+    });
+  });
+  it('berechnet unbezahlte Forderung', () => {
+    expect(korrekturSaldo(226, 136, 0).offenerBetrag).toBe(90);
+  });
+  it('verwirft überhöhte Gutschrift', () => {
+    expect(() => korrekturSaldo(226, 227, 0)).toThrow();
+  });
+  it('verwirft Rückerstattung über Zahlung', () => {
+    expect(() => korrekturSaldo(226, 136, 90, 91)).toThrow();
+  });
+  it.each([-1, 0.001, Infinity, NaN, '90', null])('verwirft ungültigen Geldbetrag %s', wert => {
+    expect(() => korrekturRappen(wert)).toThrow();
+  });
+  it('akzeptiert gültige Rappen', () => expect(korrekturRappen(90.01)).toBe(9001));
+  it.each(['', '   ', null, 'x'.repeat(1001)])('verwirft ungültigen Grund', grund => {
+    expect(() => korrekturGrund(grund)).toThrow();
+  });
+  it('normalisiert Begründung', () => expect(korrekturGrund('  Korrektur  ')).toBe('Korrektur'));
 });
