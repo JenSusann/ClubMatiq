@@ -19,7 +19,7 @@ const geld = (v: unknown): number => {
 
 /** Dokumentiert eine bereits ausgeführte Auszahlung – führt selbst keine Zahlung aus. */
 export const PATCH: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
   if (zugriff) return zugriff;
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || Array.isArray(body) || !idGueltig(body.gutschriftId) ||

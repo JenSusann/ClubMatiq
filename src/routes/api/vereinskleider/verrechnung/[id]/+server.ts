@@ -41,7 +41,7 @@ function zahlungsdatum(wert: unknown): Date | null {
 // Bereits ausgestellte Gutschriften reduzieren die noch zulässigen Zahlungseingänge.
 // Rückerstattungen werden bewusst NICHT als negative Zahlung erfasst.
 export const PATCH: RequestHandler = async ({ locals, params, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
   if (zugriff) return zugriff;
 
   if (!/^[0-9a-fA-F]{24}$/.test(params.id)) {

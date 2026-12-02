@@ -11,7 +11,7 @@ const gueltigesDatum = (v: unknown): v is string => typeof v === 'string' &&
 
 /** Manuelle Buchungsbestätigung, keine ClubDesk-Schnittstelle und keine Zahlung. */
 export const PATCH: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'buchhaltungsabgleich:verwalten');
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe)) {
