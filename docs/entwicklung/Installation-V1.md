@@ -301,7 +301,7 @@ Die folgende Übersicht beschreibt den im Repository vorhandenen Funktionsumfang
 
 ### E-Mail-Versand und Konfiguration
 
-Administratoren können die Versandmethode vereinsbezogen konfigurieren. Der Einladungsprozess unterstützt Resend, SMTP und Microsoft 365. Einladungen können erneut versendet und widerrufen werden. Die E-Mail-Konfigurationsanleitung beschreibt alle drei Versandmethoden.
+Administratoren können die Versandmethode vereinsbezogen konfigurieren. Der Einladungsprozess unterstützt Resend, SMTP und Microsoft 365. Einladungen können erneut versendet und widerrufen werden. Die integrierte Programmhilfe beschreibt die drei Versandmethoden.
 
 - [E-Mail-Versand](../../src/lib/server/email.ts)
 - [Microsoft-365-Anbindung](../../src/lib/server/microsoft365.ts)
@@ -321,9 +321,9 @@ SMTP-Geheimnisse und Microsoft-365-Zertifikatsdaten werden serverseitig mit AES-
 
 Diese Übersicht enthält keine geheimen Werte und ist keine abschliessende Liste aller Laufzeit- und Testvariablen.
 
-### Abgrenzung zur Produktivsetzung und Weiterentwicklung
+### Betriebsgrenzen und Weiterentwicklung
 
-Für den laufenden produktiven Einsatz sind insbesondere Datenschutz, Aufbewahrungs- und Löschkonzepte, Backup und Wiederherstellung, Monitoring, Missbrauchsschutz, Schlüsselrotation, Zertifikatserneuerung sowie Betriebsverantwortlichkeiten zu klären. Zustellstatus und Bounces bei Resend benötigen gegebenenfalls Webhooks. Echte Last- und Parallelitätstests sind gesondert zu planen.
+V1.0.0 ist gemäss Projektleitung produktiv veröffentlicht. Für den weiteren Betrieb sind insbesondere Datenschutz, Aufbewahrungs- und Löschkonzepte, Backup und Wiederherstellung, Monitoring, Missbrauchsschutz, Schlüsselrotation, Zertifikatserneuerung sowie Betriebsverantwortlichkeiten zu klären. Zustellstatus und Bounces bei Resend benötigen gegebenenfalls Webhooks. Echte Last- und Parallelitätstests sind gesondert zu planen.
 
 Eine direkte ClubDesk-Synchronisation oder TWINT-Zahlungsintegration ist nicht als umgesetzt nachgewiesen. Solche Erweiterungen benötigen eine separate technische und fachliche Prüfung. Der Prototyp bleibt auch ohne direkte Anbindung an eine externe Vereinsbuchhaltung nutzbar.
 
