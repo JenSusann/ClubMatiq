@@ -1,5 +1,6 @@
 
 <script lang="ts">
+  import { zurEingabemaske } from '../../lib/zurEingabemaske';
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
 
@@ -292,6 +293,7 @@
     bearbeitung = { vorname: person.vorname, nachname: person.nachname, email: person.email, rolle: person.rolle };
     fehlermeldung = '';
     erfolgsmeldung = '';
+    void zurEingabemaske('benutzer-bearbeitung');
   }
 
   async function bearbeitungSichern() {
@@ -582,7 +584,7 @@
       </div>
 
       {#if bearbeitenId}
-        <form class="bearbeitungsformular" onsubmit={(event) => { event.preventDefault(); void bearbeitungSichern(); }}>
+        <form id="benutzer-bearbeitung" class="bearbeitungsformular" onsubmit={(event) => { event.preventDefault(); void bearbeitungSichern(); }}>
           <h3>Benutzer bearbeiten</h3>
           <div class="formular-raster">
             <label>Vorname <input type="text" bind:value={bearbeitung.vorname} maxlength="100" required /></label>

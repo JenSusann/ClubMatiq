@@ -1,7 +1,8 @@
 <script lang="ts">
   import TabellenScroll from '../../../lib/TabellenScroll.svelte';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
-  import { onMount, tick } from 'svelte';
+  import { onMount } from 'svelte';
+  import { zurEingabemaske } from '../../../lib/zurEingabemaske';
 
   type ClubDeskVerbuchung = { datum: string; referenz: string; erfasstVonName: string; erfasstAm: string };
 
@@ -106,10 +107,6 @@
   let rueckBestaetigt = $state(false);
   let rueckFehler = $state('');
 
-  async function zumRueckFormular(): Promise<void> {
-    await tick();
-    document.getElementById('gutschrift-formular')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }
 
   function gutschriftOeffnen(g: Gutschrift, rechnung: Rechnung): void {
     if (gutschriftSpeichern) return;
@@ -124,7 +121,7 @@
     rueckFehler = '';
     fehler = '';
     erfolg = '';
-    void zumRueckFormular();
+    void zurEingabemaske('gutschrift-formular');
   }
 
   function gutschriftSchliessen(): void {
@@ -238,6 +235,7 @@
     zahlungId = null;
     fehler = '';
     erfolg = '';
+    void zurEingabemaske('zahlung-formular');
   }
 
   function zahlungSchliessen(): void {
@@ -673,7 +671,7 @@
     {/if}
 
     {#if zahlungRechnung}
-      <section class="karte zahlungsformular" aria-label="Zahlung erfassen">
+      <section id="zahlung-formular" class="karte zahlungsformular" aria-label="Zahlung erfassen">
         <div class="abschnittskopf">
           <h2>Zahlung erfassen – {zahlungRechnung.rechnungsnummer}</h2>
           <button type="button" class="sekundaer cm-aktion-neutral" onclick={zahlungSchliessen} disabled={zahlungSpeichern}>Schliessen</button>
