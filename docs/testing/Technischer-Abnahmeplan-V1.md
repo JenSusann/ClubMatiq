@@ -33,4 +33,4 @@ Separate Demo mit fiktiven Daten verwenden; vor Beginn tatsächlich bereitgestel
 | Status (bestanden / fehlgeschlagen / blockiert) | nicht ausgeführt |
 | Screenshot oder Log / Folgeissue / Nachprüfung | offen |
 
-Alle 13 Fälle sind geplant, nicht ausgeführt. SEC-01 und weitere Sicherheitskorrekturen werden separat bearbeitet; siehe [Sicherheitsreview](Sicherheitsreview-V1.md). Historische Demo-Abnahme vom 27.11.2026 ist kein neuer V1-Nachweis.
+Alle 13 Fälle sind geplant, nicht ausgeführt. SEC-01 und weitere Sicherheitskorrekturen werden separat bearbeitet; siehe [Sicherheitsreview](Qualitaetsnachweise-V1.md). Historische Demo-Abnahme vom 27.11.2026 ist kein neuer V1-Nachweis.

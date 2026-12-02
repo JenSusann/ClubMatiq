@@ -962,7 +962,7 @@ Zusätzliche Integrationstests für Sammelbestellungen, Gesamt-PDF und Excel-Exp
 
 Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss Anwenderbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. PR-, Main- und Tag-CI erfolgreich; Main-CI nach Wiederholung des fehlgeschlagenen MongoDB-Containerstarts. Produktive Abnahme am 30.11.2026: ST-146-01 Inventurabschluss mit 172 Positionen bestanden; Status abgeschlossen im Screenshot ersichtlich. Bestandskorrekturen, Lagerjournal und PDF-Export zusammenfassend durch Anwenderin bestätigt. Doppelabschluss automatisiert geprüft, produktiv nicht separat bestätigt. Backup nach Hotfix zusammenfassend bestätigt, ohne separaten Archiv- oder Integritätsnachweis. Produktive Laufzeit nicht gemessen.
 
-Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf und Integritätsprüfung](nachweise/Backup-Hotfix-146.md).
+Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf und Integritätsprüfung](Pilotbetrieb.md).
 
 
 ## Issue #149 – Erweiterte Bestellfilter

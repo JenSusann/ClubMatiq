@@ -23,7 +23,7 @@
 
 ## Dokumentenverzeichnis
 
-[**Vollständigerer Index der Abgabeartefakte**](docs/INDEX.md) · [Funktionsübersicht V1.0.0](docs/entwicklung/Funktionsuebersicht-V1.md)
+[**Vollständigerer Index der Abgabeartefakte**](docs/INDEX.md) · [Funktionsübersicht V1.0.0](docs/entwicklung/Installation-V1.md)
 
 | Bereich | Dokument | Zweck |
 |---|---|---|
@@ -177,7 +177,7 @@ Das Projekt folgt dem phasenorientierten Prototyping-Prozess. Die nachfolgenden 
 
 **Nachweis:** [Entscheidungsreflexion, Seite 6](docs/konzeption/sketch-personas-entscheidung.pdf#page=6)
 
-**Methodische Vertiefung nach V1.0.0 (02.12.2026):** Die [Wettbewerbsanalyse](docs/konzeption/Wettbewerbsanalyse.md) grenzt ClubMatiq anhand öffentlicher Anbieterangaben ab. Der [Mockup-V1-Vergleich](docs/konzeption/Mockup-V1-Vergleich.md) dokumentiert die funktionale Weiterentwicklung anhand vorhandener Projektnachweise; ein neuer visueller Vergleich steht aus. Die [Aktivitätsdiagramme](docs/konzeption/Aktivitaetsdiagramme.md) modellieren Inventur, Ausleihe und Beschaffung als fachliche Soll-Abläufe. Diese Ergänzungen sind retrospektiv und KI-gestützt erstellt, keine ursprünglichen Forschungs- oder Nutzertestnachweise.
+**Methodische Vertiefung nach V1.0.0 (02.12.2026):** Die [Wettbewerbsanalyse](docs/konzeption/Nutzerzentrierung-Journeys.md) grenzt ClubMatiq anhand öffentlicher Anbieterangaben ab. Der [Mockup-V1-Vergleich](docs/konzeption/Mockup-V1-Vergleich.md) dokumentiert die funktionale Weiterentwicklung anhand vorhandener Projektnachweise; ein neuer visueller Vergleich steht aus. Die [Aktivitätsdiagramme](docs/konzeption/Mockup-V1-Vergleich.md) modellieren Inventur, Ausleihe und Beschaffung als fachliche Soll-Abläufe. Diese Ergänzungen sind retrospektiv und KI-gestützt erstellt, keine ursprünglichen Forschungs- oder Nutzertestnachweise.
 
 ![User Journey Map](docs/images/user-journey.png)
 
@@ -254,7 +254,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 ### 3.5 Validate
 
-**Auswertungsvorbereitung:** [Feedback-Raster, Issue Map und SUS-Auswertung](docs/testing/Evaluationsauswertung-V1.md) · [Heuristischer Prüfplan](docs/testing/Heuristik-Pruefplan.md) · [Lessons Learned – Zwischenreflexion](docs/entwicklung/Lessons-Learned.md). Vorlagen und Reflexionsentwurf, keine neuen empirischen Ergebnisse.
+**Auswertungsvorbereitung:** [Feedback-Raster, Issue Map und SUS-Auswertung](docs/testing/Usability-Testplan-V1.md) · [Heuristischer Prüfplan](docs/testing/Usability-Testplan-V1.md) · [Lessons Learned – Zwischenreflexion](docs/entwicklung/Definition-of-Done.md). Vorlagen und Reflexionsentwurf, keine neuen empirischen Ergebnisse.
 
 **Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan-V1.md) mit acht Aufgaben, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
 
@@ -563,9 +563,9 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Bezug zur Evaluation:** Nein.
 
-**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/Methodenbegruendung.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Der [formale INVEST-Einzelabgleich](docs/requirements/INVEST-Pruefung.md) und die [Pilotfeedback-Zuordnung](docs/requirements/Pilotfeedback-Traceability.md) ergänzen die Nachweise. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen. Der [ZHAW-Bewertungsabgleich](docs/requirements/ZHAW-Bewertungsnachweise.md) führt die offiziellen Kriterien, Bestehensvoraussetzungen und verbleibenden Nachweislücken separat auf.
+**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/User-Story-Map.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Der [formale INVEST-Einzelabgleich](docs/requirements/User-Stories.md) und die [Pilotfeedback-Zuordnung](docs/requirements/Requirements-Traceability-Matrix.md) ergänzen die Nachweise. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen. Der [ZHAW-Bewertungsabgleich](docs/requirements/ZHAW-Bewertungsnachweise.md) führt die offiziellen Kriterien, Bestehensvoraussetzungen und verbleibenden Nachweislücken separat auf.
 
-**Ergänzung nach V1.0.0 (02.12.2026):** Die Story Map gruppiert 95 Stories in elf Epics. Die [Akzeptanzkriterien](docs/requirements/Akzeptanzkriterien.md) konkretisieren 25 ausgewählte Soll-Szenarien im Given–When–Then-Format. Die [MoSCoW-Priorisierung](docs/requirements/MoSCoW-Priorisierung.md) dokumentiert einen retrospektiven, noch fachlich zu bestätigenden Abgabefokus. Die Rückverfolgungsmatrix verknüpft 17 dieser Szenarien mit vorhandenen Protokollreferenzen, teilweise nur als Teilnachweis. Neue Testausführungen werden nicht behauptet; offene Einzelkriterien bleiben sichtbar.
+**Ergänzung nach V1.0.0 (02.12.2026):** Die Story Map gruppiert 95 Stories in elf Epics. Die [Akzeptanzkriterien](docs/requirements/User-Stories.md) konkretisieren 25 ausgewählte Soll-Szenarien im Given–When–Then-Format. Die [MoSCoW-Priorisierung](docs/requirements/User-Story-Map.md) dokumentiert einen retrospektiven, noch fachlich zu bestätigenden Abgabefokus. Die Rückverfolgungsmatrix verknüpft 17 dieser Szenarien mit vorhandenen Protokollreferenzen, teilweise nur als Teilnachweis. Neue Testausführungen werden nicht behauptet; offene Einzelkriterien bleiben sichtbar.
 
 #### 4.2.6 Rollenbasiertes Berechtigungskonzept
 
@@ -715,7 +715,7 @@ KI-Unterstützung wurde für die Strukturierung des Problemraums, die Entwicklun
 
 **Abgabephase (02.12.2026):** [KI-Arbeitsprozess und Arbeitsanleitungen](docs/entwicklung/KI-Arbeitsprozess.md) dokumentiert die erweiterten AGENTS-Regeln, fünf projektinterne Skills, den Soll-Workflow und drei explizite Anwendungsnachweise (Dokumentationspflege, Sicherheitsreview und Abnahmeplanung). GitHub-Connector-Nutzung ist von einer eigenen MCP-Server-Konfiguration zu unterscheiden.
 
-**Weitere methodische Erweiterungen:** [Architekturentscheidungen (ADR)](docs/entwicklung/Architekturentscheidungen.md), [Definition of Done](docs/entwicklung/Definition-of-Done.md), [Risikomatrix](docs/entwicklung/Risikomatrix.md) und [KI-Fallreflexion](docs/entwicklung/KI-Fallreflexion.md). Die ADRs und Risikoeinschätzungen sind retrospektiv; die Definition of Done ist ein Vorschlag für zukünftige Freigaben. Historische KI-Beiträge und offene Testnachweise bedürfen der fachlichen Bestätigung.
+**Weitere methodische Erweiterungen:** [Architekturentscheidungen (ADR)](docs/entwicklung/Architekturentscheidungen.md), [Definition of Done](docs/entwicklung/Definition-of-Done.md), [Risikomatrix](docs/entwicklung/Architekturentscheidungen.md) und [KI-Fallreflexion](docs/entwicklung/KI-Arbeitsprozess.md). Die ADRs und Risikoeinschätzungen sind retrospektiv; die Definition of Done ist ein Vorschlag für zukünftige Freigaben. Historische KI-Beiträge und offene Testnachweise bedürfen der fachlichen Bestätigung.
 
 #### 6.2.2 Implementierung und Fehlersuche
 
@@ -753,7 +753,7 @@ Seit dem 27.11.2026 bündelt die [AGENTS.md](AGENTS.md) die aus der bisherigen Z
 
 ### 6.3 Reflexion
 
-**Konkrete Agentic-Coding-Erfahrungen in der Abgabephase:** Die KI las Repository-Dateien und CI-Logs über den GitHub-Connector, erstellte Dokumentationscommits auf einem separaten Branch und ergänzte Issues. Der Sicherheitsreview identifizierte SEC-01; die Projektleitung priorisierte zunächst die Dokumentation statt einer Codekorrektur. Ein Abruf eines angenommenen Konfigurationspfads scheiterte (404); die KI darf daraus nicht auf das Fehlen der Konfiguration schliessen. Drei von fünf projektinternen Arbeitsanleitungen wurden explizit angewendet, zwei sind noch ohne separaten Anwendungsnachweis. [Konkrete Fallreflexion](docs/entwicklung/KI-Fallreflexion.md) und [Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) dokumentieren Erfolg, Fehler und Grenzen. Keine lokale Agent-Laufzeit oder eigener MCP-Server nachgewiesen. Die finale persönliche Reflexion und historische Modellangaben sind durch die Projektleitung zu bestätigen.
+**Konkrete Agentic-Coding-Erfahrungen in der Abgabephase:** Die KI las Repository-Dateien und CI-Logs über den GitHub-Connector, erstellte Dokumentationscommits auf einem separaten Branch und ergänzte Issues. Der Sicherheitsreview identifizierte SEC-01; die Projektleitung priorisierte zunächst die Dokumentation statt einer Codekorrektur. Ein Abruf eines angenommenen Konfigurationspfads scheiterte (404); die KI darf daraus nicht auf das Fehlen der Konfiguration schliessen. Drei von fünf projektinternen Arbeitsanleitungen wurden explizit angewendet, zwei sind noch ohne separaten Anwendungsnachweis. [Konkrete Fallreflexion](docs/entwicklung/KI-Arbeitsprozess.md) und [Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) dokumentieren Erfolg, Fehler und Grenzen. Keine lokale Agent-Laufzeit oder eigener MCP-Server nachgewiesen. Die finale persönliche Reflexion und historische Modellangaben sind durch die Projektleitung zu bestätigen.
 
 Die KI-Unterstützung ermöglichte eine schnelle Einarbeitung in den technischen Stack und die Umsetzung eines umfangreichen, fachlich zusammenhängenden Prototyps. Besonders hilfreich waren die iterative Fehlersuche, die Übersetzung fachlicher Anforderungen in technische Lösungsansätze und die Ergänzung von Testfällen.
 
@@ -890,7 +890,7 @@ Die Route für den PDF-Bericht wird separat von der bestehenden Inventur-`GET`/`
 
 ## 9. Lokale Installation und Tests
 
-**Technische Dokumentation V1.0.0:** [Installationsanleitung](docs/entwicklung/Installation-V1.md) und [System- und Umgebungsübersicht](docs/entwicklung/Systemuebersicht-V1.md). Statischer Abgleich mit Konfiguration und Skripten; unabhängige Installation und praktische Restore-Abnahme bleiben offen.
+**Technische Dokumentation V1.0.0:** [Installationsanleitung](docs/entwicklung/Installation-V1.md) und [System- und Umgebungsübersicht](docs/entwicklung/Installation-V1.md). Statischer Abgleich mit Konfiguration und Skripten; unabhängige Installation und praktische Restore-Abnahme bleiben offen.
 
 ### 9.1 Voraussetzungen
 
@@ -935,7 +935,7 @@ Integrationstests sind mit der vorgesehenen Testdatenbank und Testkonfiguration 
 
 [Technische Qualitätsnachweise und Restprüfungen](docs/testing/Qualitaetsnachweise-V1.md)
 
-[Technischer Abnahmeplan V1.0.0](docs/testing/Technischer-Abnahmeplan-V1.md) · [Sicherheitsreview V1.0.0](docs/testing/Sicherheitsreview-V1.md). Die geplanten Abnahmen sind noch nicht ausgeführt; Sicherheitskorrekturen erfolgen separat.
+[Technischer Abnahmeplan V1.0.0](docs/testing/Technischer-Abnahmeplan-V1.md) · [Sicherheitsreview V1.0.0](docs/testing/Qualitaetsnachweise-V1.md). Die geplanten Abnahmen sind noch nicht ausgeführt; Sicherheitskorrekturen erfolgen separat.
 
 **CI-Nachweis vom 26.11.2026 (Version 0.9.0, [Commit 2767612](https://github.com/JenSusann/ClubMatiq/commit/27676128d882fe431967ece1eca8dd3aa92d143b), [Workflow-Lauf 45735645776](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776)):** 2'423 Unit-Tests und 2'590 Integrationstests erfolgreich (5'013 Tests in 159 Dateien, keine Fehler). Kombinierte Coverage: 98,22 % Statements, 95,05 % Branches, 96,42 % Functions, 98,94 % Lines. Das Quality Gate von mindestens 95 % je Kennzahl ist bestanden.
 
