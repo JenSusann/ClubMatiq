@@ -206,7 +206,7 @@ Die [Matrix](Requirements-Traceability-Matrix.md) verbindet Stories mit Issues u
 
 ## Quellen
 
-ZHAW, Prototyping – Vorlesung 12, Weitere Tools und Methoden, Folien 7–10 und 19–20; [INVEST](https://xp123.com/articles/invest-in-good-stories-and-smart-tasks/); [Projekt-Roadmap](../../ROADMAP.md); [README](../../README.md).
+ZHAW, Prototyping – Vorlesung 12, Weitere Tools und Methoden, Folien 7–10 und 19–20; [INVEST](https://xp123.com/articles/invest-in-good-stories-and-smart-tasks/); [Projekt-Roadmap](../releases/ROADMAP.md); [README](../../README.md).
 
 ## INVEST – exemplarische Prüfung
 
