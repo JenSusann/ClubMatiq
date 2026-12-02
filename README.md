@@ -708,6 +708,8 @@ Die Entwicklung erfolgte dialogbasiert und iterativ. Ausgangspunkt waren die fac
 
 KI-Unterstützung wurde für die Strukturierung des Problemraums, die Entwicklung von Personas, Ideenvarianten, Crazy-8s, User Journeys, Entscheidungsreflexionen und Entwurfsartefakten genutzt. Auch Vorschläge für Mockups und deren Aufbereitung wurden KI-gestützt erstellt. Die Auswahl des Problems, die fachlichen Vereinsabläufe, die Priorisierung und die Entscheidung für die umzusetzende Lösung lagen bei der entwickelnden Person.
 
+**Abgabephase (02.12.2026):** [KI-Arbeitsprozess und Arbeitsanleitungen](docs/entwicklung/KI-Arbeitsprozess.md) dokumentiert die erweiterten AGENTS-Regeln, fünf projektinterne Skills, den Soll-Workflow und einen ersten expliziten Anwendungsnachweis. GitHub-Connector-Nutzung ist von einer eigenen MCP-Server-Konfiguration zu unterscheiden.
+
 #### 6.2.2 Implementierung und Fehlersuche
 
 ChatGPT erstellte und überarbeitete umfangreiche Teile des TypeScript- und SvelteKit-Codes, darunter Benutzeroberflächen, API-Endpunkte, Datenbankzugriffe, Validierungen, Berechtigungsprüfungen und fachliche Geschäftslogik. Je nach Aufgabe wurden einzelne Änderungen oder vollständige Dateiimplementierungen vorgeschlagen.
