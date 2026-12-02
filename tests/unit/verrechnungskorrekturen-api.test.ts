@@ -82,3 +82,66 @@ describe('Korrektur-API', () => {
     expect((await zahlung(event(ersatz))).status).toBe(409);
   });
 });
+
+describe('Korrektur-API Grenzfälle', () => {
+  it.each([{ betrag: 0 }, { korrekturId: 'falsch' }, { grund: '' }])('Rabatt: ungültige Eingabe %j', async patch => {
+    expect((await rabatt(event({ ...basis, ...patch }))).status).toBe(400);
+  });
+  it.each([{ index: -1 }, { korrekturId: 'falsch' }, { original: null }, { zahlungsart: 'unbekannt' }, { datum: 'falsch' }, { datum: '2026-02-30' }])('Zahlung: ungültige Eingabe %j', async patch => {
+    expect((await zahlung(event({ ...ersatz, ...patch }))).status).toBe(400);
+  });
+  it.each([{ verkaufId: null }, { positionen: [] }, { rabattTotal: 10 }, { positionen: [{ positionsbetrag: 225 }] },
+    { positionsRabatte: [{ regelRabattRappen: -1, manuellerRabattRappen: 0 }] },
+    { gutgeschriebenBetrag: 1 }, { bezahltBetrag: 227 }])('Rabatt: inkonsistente Rechnung %j', async patch => {
+    m.findOne.mockResolvedValue({ ...rechnung(), ...patch });
+    expect((await rabatt(event(basis))).status).toBe(409);
+  });
+  it('Rabatt: fehlender Verkauf', async () => {
+    m.saleUpdate.mockResolvedValue({ matchedCount: 0 });
+    expect((await rabatt(event(basis))).status).toBe(409);
+  });
+  it('Rabatt: zweite Korrektur', async () => {
+    m.findOne.mockResolvedValue({ ...rechnung(), gutgeschriebenBetrag: 10 });
+    m.credits.mockResolvedValue([{ typ: 'rabattkorrektur', betrag: 10, positionsKorrekturen: [1000] }]);
+    expect((await rabatt(event(basis))).status).toBe(201);
+    expect(m.insert).toHaveBeenCalledWith(expect.objectContaining({ nettoVorher: 216, nettoNachher: 80 }), expect.anything());
+  });
+  it.each([{ typ: 'retoure' }, { typ: 'rabattkorrektur', positionsKorrekturen: [999] },
+    { typ: 'rabattkorrektur', positionsKorrekturen: [-1] }])('Rabatt: unklare Gutschrift %j', async patch => {
+    m.findOne.mockResolvedValue({ ...rechnung(), gutgeschriebenBetrag: 10 });
+    m.credits.mockResolvedValue([{ betrag: 10, ...patch }]);
+    expect((await rabatt(event(basis))).status).toBe(409);
+  });
+  it.each([{ zahlungskorrekturen: {} }, { zahlungen: null }, { bezahltBetrag: 225 },
+    { zahlungen: [{ ...original, betrag: 0 }] }])('Zahlung: inkonsistente Historie %j', async patch => {
+    m.findOne.mockResolvedValue({ ...rechnung(), ...patch });
+    expect((await zahlung(event(ersatz))).status).toBe(409);
+  });
+  it.each([{ betrag: 225 }, { zahlungsart: 'bar' }, { zahlungId: 'abweichend' }, { datum: '2026-11-30' }])('Zahlung: veraltete Referenz %j', async patch => {
+    expect((await zahlung(event({ ...ersatz, original: { ...original, ...patch } }))).status).toBe(409);
+  });
+  it('Zahlung: reine Gegenbuchung', async () => {
+    const response = await zahlung(event({ ...ersatz, betrag: 0 }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ bezahltBetrag: 0, offenerBetrag: 226 });
+  });
+  it('Zahlung: bereits ausgezahlte Rückerstattung schützen', async () => {
+    m.findOne.mockResolvedValue({ ...rechnung(), gutgeschriebenBetrag: 136 });
+    m.credits.mockResolvedValue([{ betrag: 136, rueckerstattetBetrag: 10 }]);
+    expect((await zahlung(event(ersatz))).status).toBe(409);
+  });
+  it.each([rabatt, zahlung])('Schreibkonflikt', async handler => {
+    m.updateOne.mockResolvedValue({ modifiedCount: 0 });
+    expect((await handler(event(ersatz))).status).toBe(409);
+  });
+  it.each([rabatt, zahlung])('Datenbankfehler', async handler => {
+    m.findOne.mockRejectedValue(new Error('DB'));
+    expect((await handler(event(ersatz))).status).toBe(500);
+    expect(m.end).toHaveBeenCalled();
+  });
+  it.each([rabatt, zahlung])('Ungültiges JSON', async handler => {
+    const e = event(basis);
+    e.request = new Request('http://localhost', { method: 'POST', body: '{' });
+    expect((await handler(e)).status).toBe(400);
+  });
+});
