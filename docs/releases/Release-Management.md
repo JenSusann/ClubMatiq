@@ -54,7 +54,7 @@ Lokale Entwicklung, Preview, separat eingefrorene Evaluation mit getrennten Test
 
 ## Planung
 
-[Roadmap](../../ROADMAP.md), [Changelog](../../CHANGELOG.md), [Freigabecheckliste](Release-Checkliste.md). Projektmeilensteine M1–M5 und Release-Meilensteine getrennt nutzen. v1.0.0 verweist organisatorisch auf M1–M5. Die bestätigte Roadmap vom 27.11.2026 priorisiert 24 Issues für v2.0.0 (7), v2.1.0 (4), v2.2.0 (5), v2.3.0 (5) und v3.0.0 (3). Weitere Erweiterungen bleiben im Backlog ohne neu bestätigte Zielversion. Die bisherigen v1.1.0 und v1.2.0 sind keine Pflichtreleases mehr. GitHub-Meilensteine und Zielversionslabels sind noch mit dem neuen Plan zu synchronisieren. Zielversionen bleiben Planungswerte; tatsächliche Versionsnummern folgen der SemVer-Prüfung vor Freigabe.
+[Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md), [Freigabecheckliste](Release-Checkliste.md). Projektmeilensteine M1–M5 und Release-Meilensteine getrennt nutzen. v1.0.0 verweist organisatorisch auf M1–M5. Die bestätigte Roadmap vom 27.11.2026 priorisiert 24 Issues für v2.0.0 (7), v2.1.0 (4), v2.2.0 (5), v2.3.0 (5) und v3.0.0 (3). Weitere Erweiterungen bleiben im Backlog ohne neu bestätigte Zielversion. Die bisherigen v1.1.0 und v1.2.0 sind keine Pflichtreleases mehr. GitHub-Meilensteine und Zielversionslabels sind noch mit dem neuen Plan zu synchronisieren. Zielversionen bleiben Planungswerte; tatsächliche Versionsnummern folgen der SemVer-Prüfung vor Freigabe.
 
 ## Automatisierung
 
