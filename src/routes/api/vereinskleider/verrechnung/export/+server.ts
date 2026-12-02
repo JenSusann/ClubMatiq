@@ -34,7 +34,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     const zeilen = [[
       'Rechnungsnummer', 'Verkaufs-ID', 'Rechnungs-ID', 'Teilrechnung',
       'Datum', 'Empfaenger', 'Status', 'Original CHF', 'Gutschriften CHF',
-      'Netto CHF', 'Bezahlt CHF', 'Offen CHF', 'Rueckerstattung offen CHF', 'Rueckerstattet CHF', 'In ClubDesk verbucht', 'ClubDesk Buchungsdatum', 'ClubDesk Referenz', 'Erfasst von'
+      'Netto CHF', 'Bezahlt CHF', 'Offen CHF', 'Rueckerstattung offen CHF', 'Rueckerstattet CHF', 'In ClubDesk verbucht', 'ClubDesk Buchungsdatum', 'ClubDesk Referenz', 'Erfasst von', 'Zahlungskorrekturen Anzahl', 'Gegenbuchungen CHF', 'Ersatzzahlungen CHF'
     ].map(feld).join(';')];
     for (const r of rechnungen) {
       const gesamt = geld(r.gesamtbetrag);
@@ -47,6 +47,9 @@ export const GET: RequestHandler = async ({ locals }) => {
       if (Number.isNaN(erstellt.getTime())) throw new Error('Ungültiges Rechnungsdatum.');
       const rueckerstattungOffen = geld(r.rueckerstattungOffen ?? Math.max(0, bezahlt - netto) / 100);
       if (rueckerstattungOffen > Math.max(0, bezahlt - netto)) throw new Error('Inkonsistente Rückerstattung.');
+      const korrekturen = Array.isArray(r.zahlungskorrekturen) ? r.zahlungskorrekturen : [];
+      const gegenbuchungen = korrekturen.reduce((summe, k) => summe + geld(k.original.betrag), 0);
+      const ersatz = korrekturen.reduce((summe, k) => summe + geld(k.ersatz?.betrag ?? 0), 0);
       zeilen.push([
         r.rechnungsnummer, r.verkaufId, r._id.toString(),
         r.rechnungstranche === true ? 'Ja' : 'Nein', erstellt.toISOString().slice(0, 10),
@@ -54,7 +57,7 @@ export const GET: RequestHandler = async ({ locals }) => {
         euro(netto), euro(bezahlt), euro(Math.max(0, netto - bezahlt)),
         euro(rueckerstattungOffen), euro(Math.max(0, bezahlt - netto) - rueckerstattungOffen),
         r.clubdeskVerbuchung ? 'Ja' : 'Nein', r.clubdeskVerbuchung?.datum ?? '',
-        r.clubdeskVerbuchung?.referenz ?? '', r.clubdeskVerbuchung?.erfasstVonName ?? ''
+        r.clubdeskVerbuchung?.referenz ?? '', r.clubdeskVerbuchung?.erfasstVonName ?? '', korrekturen.length, euro(gegenbuchungen), euro(ersatz)
       ].map(feld).join(';'));
     }
     return new Response('\uFEFF' + zeilen.join('\r\n') + '\r\n', {
