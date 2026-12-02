@@ -14,7 +14,7 @@
 | Aktuelle App | https://clubmatiq.netlify.app |
 | Getestete Version | https://clubmatiq-demo.netlify.app – separate Demo, Online-Abnahme 27.11.2026; veröffentlichter Stand: [`d2c2d1e`](https://github.com/JenSusann/ClubMatiq/commit/d2c2d1e10c8c381e05bb72088b6138160085dda8), 27.11.2026, 16:45 Uhr; finale Nachprüfung 7/7 bestanden; Reset bestätigt |
 | Testzugänge | [12 DEV- und DEMO-Testkonten](docs/entwicklung/Installation-V1.md#testzugänge-für-dev-und-demo); Passwörter separat über geschützte Umgebungskonfiguration bzw. Moodle |
-| Referenz-Mockup (PowerPoint) | [Interaktives Mockup](docs/konzeption/ClubMatiq_Mockup.pptx) · [Design- und Workflow-Dokumentation](docs/konzeption/ui-prototyping.pdf) |
+| Figma / Referenz-Mockup | [Interaktives Mockup](docs/konzeption/ClubMatiq_Mockup.pptx) · [Design- und Workflow-Dokumentation](docs/konzeption/ui-prototyping.pdf) |
 | Weitere Artefakte [Optional] | [Crazy 8s](docs/images/crazy8s.png) · [User Journey Map](docs/images/user-journey.png) · [GitHub Issues](https://github.com/JenSusann/ClubMatiq/issues) |
 
 > **Zugriff:** Vor der Abgabe sicherstellen, dass die Dozierenden auf Repository, App und verlinkte Artefakte zugreifen können.
@@ -163,13 +163,13 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
 - **Problem:** In ehrenamtlich geführten Vereinen werden Inventar, Lagerorte, Materialausleihen und Vereinskleider oft in separaten Listen oder durch persönliche Absprachen verwaltet. Informationen zu Beständen, Verfügbarkeit, Verantwortlichkeiten und finanziellen Werten sind dadurch nicht zentral verfügbar. Besonders bei Kleiderverkäufen, Nachbestellungen und Inventuren entstehen zusätzliche manuelle Arbeitsschritte.
 - **Ziele:** Eine zentrale Webanwendung soll Artikel und Bestände übersichtlich verwalten, Ausleihen und Rückgaben dokumentieren, Inventuren unterstützen und die Verwaltung von Vereinskleidern bis zur Verrechnung nachvollziehbar machen. Die Bedienung soll auch für ehrenamtliche Personen mit wenig IT-Erfahrung verständlich sein.
 - **Primäre Zielgruppe:** Materialverantwortliche, Trainingsleitende und weitere Personen, die Vereinsmaterial verwalten oder ausleihen.
-- **Weitere Stakeholder:** Kassiererin für Inventarbewertung und Verrechnungen, Verantwortliche für Vereinskleider, Vereinsvorstand und Vereinsmitglieder. Der Turnverein Weiningen bildet den praktischen Anwendungskontext.
+- **Weitere Stakeholder [Optional]:** Kassiererin für Inventarbewertung und Verrechnungen, Verantwortliche für Vereinskleider, Vereinsvorstand und Vereinsmitglieder. Der Turnverein Weiningen bildet den praktischen Anwendungskontext.
 
 ## 2. Lösungsidee
 
 - **Kernfunktionalität:** ClubMatiq verbindet Inventarverwaltung, Stammdaten, Materialsuche, QR-Codes, Ausleihen, Inventuren, Inventarbewertung, Meldungen und Vereinskleiderverwaltung in einer SvelteKit-Webanwendung. Artikel werden Kategorien und Lagerorten zugeordnet; Kleidungsartikel können Grössenvarianten und eigene Bestände besitzen. Ausleihen und Rückgaben werden dokumentiert. Die Inventur umfasst Bestandsaufnahme, Abschluss, Korrekturen, Historie und PDF-Ausgabe. Für Vereinskleider bestehen Oberflächen und API-Routen für Verkäufe, Bestellungen, Lieferantenbestellungen, Übergaben, Preisverwaltung, Stornierungen, Verrechnung und Verkaufshistorie. Eine Anmeldung und serverseitige Berechtigungslogik sind im Repository vorhanden.
-- **Annahmen:** Eine gemeinsame Datenbasis verringert doppelte Erfassung und erleichtert die Suche nach Material. Verständliche Abläufe und eine rollenbezogene Darstellung verbessern die Nutzbarkeit. Grössen- und Preisvarianten sind für Vereinskleider erforderlich.
-- **Abgrenzung:** ClubMatiq ist ein Prototyp und kein nachgewiesen produktiv abgesichertes Vereins-ERP. Eine vollständige Finanzbuchhaltung und eine nachgewiesene ClubDesk-Integration gehören nicht zum belegten Umfang. Implementierte Funktionen bedeuten nicht automatisch, dass sämtliche fachlichen Randfälle oder Sicherheitsanforderungen erfolgreich getestet wurden.
+- **Annahmen [Optional]:** Eine gemeinsame Datenbasis verringert doppelte Erfassung und erleichtert die Suche nach Material. Verständliche Abläufe und eine rollenbezogene Darstellung verbessern die Nutzbarkeit. Grössen- und Preisvarianten sind für Vereinskleider erforderlich.
+- **Abgrenzung [Optional]:** ClubMatiq ist ein Prototyp und kein nachgewiesen produktiv abgesichertes Vereins-ERP. Eine vollständige Finanzbuchhaltung und eine nachgewiesene ClubDesk-Integration gehören nicht zum belegten Umfang. Implementierte Funktionen bedeuten nicht automatisch, dass sämtliche fachlichen Randfälle oder Sicherheitsanforderungen erfolgreich getestet wurden.
 
 **Hauptworkflow (Mindestumfang gemäss Übung 11):** Materialartikel erfassen und in der datenbankgestützten Inventarübersicht anzeigen, Material suchen, eine Ausleihe erfassen und durch Rückgabe abschliessen. Die Bestandsänderungen werden persistent gespeichert. Weitere Workflows und zusätzliche Qualitätsmassnahmen sind in Kapitel 4 abgegrenzt. Die Live-Abnahme des konkreten Abgabedeployments ist separat nachzuweisen.
 
@@ -204,7 +204,7 @@ Das Projekt folgt dem phasenorientierten Prototyping-Prozess. Die nachfolgenden 
 
 - **Gewählte Variante & Begründung:** Gewählt wurde eine funktionsorientierte Webanwendung mit einer zentralen Startseite und separaten Bereichen. Das unterstützt unterschiedliche Aufgaben und ermöglicht eine schrittweise Erweiterung. Ein gemeinsamer Artikelbestand dient als Grundlage für Inventar, Ausleihen, Inventur und Vereinskleider.
 - **End-to-End-Ablauf:** Beispiel: Eine Leiterin sucht Material, prüft die Artikeldetails und erfasst eine Ausleihe; bei der Rückgabe wird die Ausleihe aktualisiert. Ein weiterer Ablauf umfasst die Auswahl von Vereinskleidern, die Erfassung einer Bestellung bzw. eines Verkaufs und die spätere Übergabe und Verrechnung. Die frühe [User Journey Map](docs/images/user-journey.png) dokumentiert die Nutzerperspektive; der zweite Ablauf ist eine spätere funktionale Erweiterung.
-- **Mockup:** Das [interaktive PowerPoint-Mockup](docs/konzeption/ClubMatiq_Mockup.pptx) umfasst 21 Bildschirmansichten. Die [Dokumentation zu Aufgabe 10](docs/konzeption/ui-prototyping.pdf) erläutert Toolauswahl, Designentscheidungen und Workflows. Die Navigation erfolgt im Bildschirmpräsentationsmodus über interne Hyperlinks.
+- **Mockup:** Link siehe «Figma / Referenz-Mockup» in der [Projektübersicht](#projektübersicht--zugänge). Das interaktive PowerPoint-Mockup umfasst 21 Bildschirmansichten. Die [Dokumentation zu Aufgabe 10](docs/konzeption/ui-prototyping.pdf) erläutert Toolauswahl, Designentscheidungen und Workflows. Die Navigation erfolgt im Bildschirmpräsentationsmodus über interne Hyperlinks.
 
 **Nachweis:** [Entscheidungsreflexion, Seite 6](docs/konzeption/sketch-personas-entscheidung.pdf#page=6)
 
@@ -247,7 +247,11 @@ Das Projekt folgt dem phasenorientierten Prototyping-Prozess. Die nachfolgenden 
 
 #### 3.4.2. Umsetzung (Technik)
 
-**Technologiewahl:** Für die Umsetzung wurde SvelteKit 3 mit Svelte 5 und TypeScript gewählt. Dadurch lassen sich Benutzeroberfläche und serverseitige API innerhalb eines gemeinsamen Projekts entwickeln. MongoDB ermöglicht die flexible Speicherung von Artikeln, Grössenvarianten und vereinsbezogenen Geschäftsdaten. Als Entwicklungswerkzeuge dienen Visual Studio Code, Node.js/npm, GitHub und ChatGPT. Die Webanwendung wird über Netlify bereitgestellt.
+**Technologie-Stack:** Für die Umsetzung wurde SvelteKit 3 mit Svelte 5 und TypeScript gewählt. Dadurch lassen sich Benutzeroberfläche und serverseitige API innerhalb eines gemeinsamen Projekts entwickeln. MongoDB ermöglicht die flexible Speicherung von Artikeln, Grössenvarianten und vereinsbezogenen Geschäftsdaten. 
+
+**Tooling:** Visual Studio Code, Node.js/npm und GitHub; KI-Einsatz siehe Kapitel 6.
+
+**Deployment:** Netlify; Link siehe «Aktuelle App» in der [Projektübersicht](#projektübersicht--zugänge).
 
 **Vorgehen bei der Implementierung:** Der Prototyp wurde schrittweise aufgebaut und anhand der fachlichen Anforderungen erweitert.
 
@@ -260,7 +264,7 @@ Das Projekt folgt dem phasenorientierten Prototyping-Prozess. Die nachfolgenden 
 
 Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderungen werden konkretisiert, KI-gestützt in technische Lösungen übersetzt und anschliessend lokal integriert und geprüft. Erkenntnisse aus den Prüfungen fliessen in die nächste Entwicklungsiteration ein. Der Ablauf und die Abgrenzung der Eigenleistung sind in [Kapitel 6](#6-ki-deklaration) dokumentiert.
 
-**Projektstruktur:** Die Anwendung trennt Benutzeroberfläche, serverseitige Schnittstellen und gemeinsam verwendete Geschäftslogik.
+**Struktur & Komponenten:** Die Anwendung trennt Benutzeroberfläche, serverseitige Schnittstellen und gemeinsam verwendete Geschäftslogik.
 
 | Bereich | Ablage |
 |---|---|
@@ -271,13 +275,15 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 | Automatisierte Tests | [tests](tests) |
 | Projektartefakte und Testdokumentation | [docs](docs) |
 
-**Zentrale technische Herausforderungen:** Besondere Aufmerksamkeit erforderte die konsistente Bestandsführung über mehrere Module hinweg. Ausleihen, Verkäufe, Wareneingänge, Retouren und Inventuren greifen auf gemeinsame Bestände zu. Weitere Herausforderungen waren die korrekte Zuordnung von Grössenvarianten, Teilrechnungen und Stornierungen sowie die Trennung der Vereinsdaten und rollenbezogenen Zugriffsrechte. Zur Unterstützung dieser Anforderungen wurden unter anderem serverseitige Validierungen, Transaktionen, Versionskontrollen und Historien in den dafür vorgesehenen Prozessen eingesetzt.
+**Daten & Schnittstellen:** MongoDB speichert die fachlichen Daten; serverseitige SvelteKit-API-Routen vermitteln zwischen Oberfläche und Datenbank. Details: [Installation und Systemübersicht](docs/entwicklung/Installation-V1.md).
+
+**Besondere Entscheidungen:** Besondere Aufmerksamkeit erforderte die konsistente Bestandsführung über mehrere Module hinweg. Ausleihen, Verkäufe, Wareneingänge, Retouren und Inventuren greifen auf gemeinsame Bestände zu. Weitere Herausforderungen waren die korrekte Zuordnung von Grössenvarianten, Teilrechnungen und Stornierungen sowie die Trennung der Vereinsdaten und rollenbezogenen Zugriffsrechte. Zur Unterstützung dieser Anforderungen wurden unter anderem serverseitige Validierungen, Transaktionen, Versionskontrollen und Historien in den dafür vorgesehenen Prozessen eingesetzt.
 
 **Ergebnis der Umsetzung:** Aus dem ursprünglichen Entwurf entstand ein funktionsübergreifender Webprototyp, der die Material- und Vereinskleiderverwaltung auf einer gemeinsamen Datenbasis verbindet. Die Anwendung wird weiterhin anhand der definierten Anforderungen und Testergebnisse verbessert.
 
 **Weiterführende technische Dokumentation:**
 
-- [Kapitel 4.2.3 – Datenmodell](#423-datenmodell-und-schema-referenz
+- [Kapitel 4.2.3 – Datenmodell](#423-datenmodell-und-schema-referenz)
 - [Kapitel 6 – KI-Deklaration](#6-ki-deklaration)
 - [Kapitel 9 – Lokale Installation und Tests](#9-lokale-installation-und-tests)
 - [Kapitel 10 – Technische Architektur, Integrationen und Entwicklungsstand](#10-technische-architektur-integrationen-und-entwicklungsstand)
@@ -291,7 +297,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 > Die Evaluation muss mit tatsächlich durchgeführten Tests und anonymisierten Nachweisen ergänzt werden. Die Existenz von Quellcode oder lokalen Fehlermeldungsprüfungen ersetzt keine Nutzerevaluation.
 
-- **Getestete Version:** Separate Demo am 27.11.2026 veröffentlicht und technisch abgenommen; URL und Commit siehe Projektübersicht. Die Nutzerevaluation auf diesem Stand ist noch nicht nachgewiesen.
+- **Getestete Version:** Separate Demo; historische technische Abnahme am 27.11.2026 und Release-Abnahme V1.0.0 am 02.12.2026 (13/13 gemäss Projektleitung). URL siehe Projektübersicht; der tatsächlich evaluierte Commit ist nach der Nutzerevaluation zu ergänzen.
 - **Ziele der Prüfung:** Verständlichkeit der Navigation; korrekte Erfassung und Suche von Inventarartikeln; Ausleihe und Rückgabe; korrekte Bestandsänderungen; Verständlichkeit der Vereinskleiderbestellung und Verrechnung; rollenbezogene Zugriffsbeschränkungen.
 - **Vorgehen:** **Noch dokumentieren:** tatsächlich eingesetzte Testmethode, Testort und Moderation. Als mögliche Vorgehensweise eignet sich ein moderierter aufgabenbasierter Test mit anschliessendem kurzem Feedbackgespräch.
 - **Stichprobe:** **Noch dokumentieren:** Anzahl, Rollenprofil und anonymisierte Angaben der tatsächlichen Testpersonen.
@@ -368,20 +374,20 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 #### 4.1.5 Anmeldung, Benutzerverwaltung und Berechtigungen
 
-**Beschreibung & Nutzen:** ClubMatiq verfügt über eine vereinsbezogene Benutzerverwaltung mit Authentifizierung, rollenbasierten Berechtigungen und E-Mail-Einladungen. Neue Benutzer können durch berechtigte Personen eingeladen werden und ihr Konto selbstständig aktivieren. Dadurch wird die Benutzerverwaltung vereinfacht und der Zugriff auf Vereinsdaten kontrolliert.
+- **Beschreibung & Nutzen:** ClubMatiq verfügt über eine vereinsbezogene Benutzerverwaltung mit Authentifizierung, rollenbasierten Berechtigungen und E-Mail-Einladungen. Neue Benutzer können durch berechtigte Personen eingeladen werden und ihr Konto selbstständig aktivieren. Dadurch wird die Benutzerverwaltung vereinfacht und der Zugriff auf Vereinsdaten kontrolliert.
 
-**Abgrenzung zum Mindestumfang:** Zusätzlich zur fachlichen Materialverwaltung wurden eine zentrale Benutzerverwaltung, serverseitige Berechtigungsprüfungen und ein vollständiger Einladungsprozess mit externem E-Mail-Versand umgesetzt.
+- **Abgrenzung zum Mindestumfang:** Zusätzlich zur fachlichen Materialverwaltung wurden eine zentrale Benutzerverwaltung, serverseitige Berechtigungsprüfungen und ein vollständiger Einladungsprozess mit externem E-Mail-Versand umgesetzt.
 
-**Umsetzung:** Die Authentifizierung erfolgt über SvelteKit-API-Endpunkte und Sessions. Passwörter werden mit Argon2 gehasht. Einladungen werden über Resend, SMTP oder Microsoft 365 versendet und über zeitlich begrenzte Tokens verarbeitet. Die Benutzerrollen und Einzelberechtigungen werden zentral verwaltet und bei geschützten API-Aufrufen geprüft.
+- **Umsetzung:** Die Authentifizierung erfolgt über SvelteKit-API-Endpunkte und Sessions. Passwörter werden mit Argon2 gehasht. Einladungen werden über Resend, SMTP oder Microsoft 365 versendet und über zeitlich begrenzte Tokens verarbeitet. Die Benutzerrollen und Einzelberechtigungen werden zentral verwaltet und bei geschützten API-Aufrufen geprüft.
 
-**Nachweise:** [Benutzerverwaltung](https://github.com/JenSusann/ClubMatiq/tree/main/src/routes/benutzer) · [Berechtigungslogik](https://github.com/JenSusann/ClubMatiq/blob/main/src/lib/server/berechtigungen.ts) · [Integrierte Systemhilfe](src/routes/docs) · [Pull Request #59](https://github.com/JenSusann/ClubMatiq/pull/59)
+- **Nachweise:** [Benutzerverwaltung](https://github.com/JenSusann/ClubMatiq/tree/main/src/routes/benutzer) · [Berechtigungslogik](https://github.com/JenSusann/ClubMatiq/blob/main/src/lib/server/berechtigungen.ts) · [Integrierte Systemhilfe](src/routes/docs) · [Pull Request #59](https://github.com/JenSusann/ClubMatiq/pull/59)
 
 
   ![Benutzerverwaltung für administrative Aufgaben](docs/images/benutzerverwaltung.png)
 
   *Benutzerverwaltung für administrative Aufgaben.*
 
-**Bezug zur Evaluation:** Nein. Technische Prüfungen ersetzen keine Nutzerevaluation.
+- **Bezug zur Evaluation:** Nein. Technische Prüfungen ersetzen keine Nutzerevaluation.
 
 #### 4.1.6 QR-Code, Materialsuche und Inventarbewertung
 - **Beschreibung & Nutzen:** Zusätzliche Funktionen unterstützen den schnellen Zugriff auf Materialinformationen, das Auffinden von Artikeln und die finanzielle Übersicht des Inventars.
@@ -744,6 +750,10 @@ flowchart TD
 
 ### 6.1 KI-Tools
 
+- **Eingesetzte Tools**: ChatGPT (OpenAI), in der aktuellen Dokumentationsphase GPT-6.2, mit GitHub-Anbindung.
+- **Zweck & Umfang**: KI-gestützte Konzeption, Codegenerierung, Tests, Fehleranalyse und Dokumentation; Details nachfolgend.
+- **Eigene Leistung (Abgrenzung):** Fachliche Steuerung, Integration, lokale Prüfung und Freigabe; detaillierte Zuordnung in [Kapitel 6.4](#64-abgrenzung-der-eigenleistung).
+
 Im Projekt ClubMatiq wurde ChatGPT (OpenAI) als zentraler KI-Assistent über mehrere Phasen des Design- und Entwicklungsprozesses eingesetzt. Die Nutzung ging über punktuelle Beratung hinaus: Umfangreiche Codeentwürfe, Testfälle, Dokumentation und einzelne Entwurfsartefakte wurden KI-gestützt erstellt oder überarbeitet.
 
 | Werkzeug | Verwendung |
@@ -755,6 +765,11 @@ Im Projekt ClubMatiq wurde ChatGPT (OpenAI) als zentraler KI-Assistent über meh
 GitHub, Vitest, MongoDB, Netlify und die lokale Entwicklungsumgebung sind technische Werkzeuge des Projekts und werden nicht allein aufgrund ihrer Verwendung als KI-Werkzeuge eingestuft. Weitere KI-Produkte werden nur ergänzt, sofern ihre tatsächliche Verwendung im Projekt bestätigt ist. Die genaue Modellversion sämtlicher historischer KI-Interaktionen wurde nicht durchgehend protokolliert. Bei der Dokumentationsüberarbeitung am 27.11.2026 und in der Abgabephase am 02.12.2026 wurde GPT-6.2 eingesetzt.
 
 ### 6.2 Vorgehen mit KI
+
+- **Arbeitsablauf & Aufgabenverteilung:** Fachliche Anforderungen und Freigaben durch die Projektleitung; KI unterstützt Entwürfe, Implementierung, Analyse und Repository-Änderungen. Details in 6.2.1–6.2.4.
+- **Prompt-Vorgehen & Kontext:** Issue-Referenzen, bestehender Code und tatsächliche Fehlermeldungen; Details in 6.2.3.
+- **Konfiguration & Werkzeuge:** [AGENTS.md](AGENTS.md), [versionierte Arbeitsanleitungen und GitHub-Anbindung](docs/entwicklung/KI-Arbeitsprozess.md).
+- **Prüfung & Überarbeitung:** Lokale Prüfungen, CI und manuelle Abnahmen; [Qualitätssicherung](#65-qualitätssicherung-und-überprüfung-der-ki-ergebnisse) und [Urheberrecht](#66-datenschutz-sicherheit-und-urheberrecht). Vollständige Lizenzprüfung offen.
 
 Die Entwicklung erfolgte dialogbasiert und iterativ. Ausgangspunkt waren die fachlichen Anforderungen der entwickelnden Person aus ihrer praktischen Erfahrung in der Vereinsverwaltung. ChatGPT übersetzte diese Anforderungen in Lösungsvorschläge, Code und Prüfkonzepte. Die Vorschläge wurden lokal integriert, ausgeführt, überprüft und anhand der tatsächlichen Ergebnisse weiterentwickelt.
 
@@ -853,6 +868,9 @@ Die entwickelnde Person trägt die Verantwortung für die fachliche Richtigkeit,
 
 ### Projektartefakte
 
+- **Testskript & Materialien:** [Usability-Testplan](docs/testing/Usability-Testplan-V1.md).
+- **Rohdaten/Auswertung:** Formale Nutzerevaluation noch offen; keine empirischen Rohdaten behauptet.
+
 - [Crazy 8s](docs/images/crazy8s.png)
 - [User Journey Map](docs/images/user-journey.png)
 - [GitHub Issues](https://github.com/JenSusann/ClubMatiq/issues)
@@ -863,6 +881,8 @@ Die entwickelnde Person trägt die Verantwortung für die fachliche Richtigkeit,
 - **Noch ergänzen:** Screenshots des implementierten Prototyps, anonymisierte Testprotokolle, Auswertung und ggf. Demonstrationsvideo.
 
 ### Quellen und Urheberrecht
+
+**Quellen:** Nachfolgende Übersicht; abschliessender Lizenzabgleich bleibt offen.
 
 - [SvelteKit](https://svelte.dev/docs/kit/introduction) – Framework; Lizenz und Bedingungen der eingesetzten Version beachten.
 - [Svelte](https://svelte.dev/docs/svelte/overview) – UI-Framework; Lizenz und Bedingungen der eingesetzten Version beachten.
