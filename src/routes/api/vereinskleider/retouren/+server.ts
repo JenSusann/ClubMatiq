@@ -5,6 +5,7 @@ import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeRetourenmenge } from '../../../../lib/server/vereinskleider-retouren';
 import { berechneRabattretoure } from '../../../../lib/server/vereinskleider-rabattretoure';
+import { nachtraeglicherRetourenrabatt } from '../../../../lib/server/verrechnungskorrekturen';
 import { berechneBelegkorrektur } from '../../../../lib/server/vereinskleider-belegkorrektur';
 import type { RequestHandler } from './$types';
 
@@ -103,9 +104,6 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const rechnungen = db.collection('vereinskleider_rechnungen');
       const verkauf = await verkaeufe.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Retourenfehler('Verkauf nicht gefunden.', 404);
-      if (verkauf.hatNachtraeglicheRabattkorrektur === true) {
-        throw new Retourenfehler('Retoure nach nachträglicher Rabattkorrektur benötigt eine eindeutige Rabattzuordnung.', 409);
-      }
       const rabattiert = (verkauf.rabattTotal ?? 0) !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0;
       // Andere Positionen dürfen retourniert werden, sofern sämtliche
       // Erstbezugsansprüche eindeutig einer anderen Position zugeordnet sind.
@@ -240,6 +238,19 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           rappen(g.betrag) < 0 || !Number.isSafeInteger(rappen(g.rueckerstattetBetrag ?? 0)) ||
           rappen(g.rueckerstattetBetrag ?? 0) < 0 || rappen(g.rueckerstattetBetrag ?? 0) > rappen(g.betrag))) {
         throw new Retourenfehler('Ungültige bestehende Gutschrift.');
+      }
+      if (verkauf.hatNachtraeglicheRabattkorrektur === true) {
+        // Stornierungen verändern die Mengenbasis; diese Kombination bleibt
+        // bis zur gemeinsamen Stornierungsintegration ausdrücklich gesperrt.
+        if ((p.storniertMenge ?? 0) !== 0) throw new Retourenfehler('Retoure nach Rabattkorrektur und Stornierung benötigt eine eindeutige Mengenbasis.');
+        try {
+          const anteil = nachtraeglicherRetourenrabatt(
+            bestehendeGutschriften, rechnung.positionen.indexOf(bp), bp.menge, bisherRetourniert, menge);
+          if (anteil > betrag) throw new Error('Rabatt übersteigt den Retourenwert.');
+          betrag -= anteil;
+        } catch (e) {
+          throw new Retourenfehler(e instanceof Error ? e.message : 'Ungültiger nachträglicher Rabatt.');
+        }
       }
       const belegGutschriften = bestehendeGutschriften.reduce(
         (summe, g) => summe + rappen(g.betrag), 0);
