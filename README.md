@@ -253,6 +253,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 ### 3.5 Validate
 
+**Auswertungsvorbereitung:** [Feedback-Raster, Issue Map und SUS-Auswertung](docs/testing/Evaluationsauswertung-V1.md) · [Heuristischer Prüfplan](docs/testing/Heuristik-Pruefplan.md) · [Lessons Learned – Zwischenreflexion](docs/entwicklung/Lessons-Learned.md). Vorlagen und Reflexionsentwurf, keine neuen empirischen Ergebnisse.
+
 **Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan-V1.md) mit acht Aufgaben, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
 
 > Die Evaluation muss mit tatsächlich durchgeführten Tests und anonymisierten Nachweisen ergänzt werden. Die Existenz von Quellcode oder lokalen Fehlermeldungsprüfungen ersetzt keine Nutzerevaluation.
