@@ -1215,7 +1215,7 @@ Referenz: [PR #191](https://github.com/JenSusann/ClubMatiq/pull/191), [CI #1292]
 
 ## Release-Abnahme v1.0.0 – 02.12.2026
 
-Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und alle folgenden Prüfungen durch Anwender bestätigt. Main- und Tag-CI, Backups, Schemaprüfungen und finale Audits ebenfalls gemäss Anwenderbestätigung erfolgreich. [Security-PR #197](https://github.com/JenSusann/ClubMatiq/pull/197), [PR-CI #1301](https://github.com/JenSusann/ClubMatiq/actions/runs/46918338426) unabhängig bestätigt. Release-Artefakte und finale Coverage-Zahlen nicht unabhängig verifiziert. Produktivprüfungen primär lesend; keine destruktiven Tests dokumentiert.
+Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und alle folgenden Prüfungen durch Anwender bestätigt. Main- und Tag-CI, Backups, Schemaprüfungen und finale Audits ebenfalls gemäss Anwenderbestätigung erfolgreich. [Security-PR #197](https://github.com/JenSusann/ClubMatiq/pull/197), [PR-CI #1301](https://github.com/JenSusann/ClubMatiq/actions/runs/46918338426) unabhängig bestätigt. Zum Zeitpunkt der manuellen Abnahme waren Release-Artefakte und finale Coverage-Zahlen noch nicht unabhängig verifiziert. Nachträglicher Log-Abgleich: [Qualitätsnachweise V1.0.0](Qualitaetsnachweise-V1.md), CI 46919394202 mit 6'071 bestandenen Tests. Produktivprüfungen primär lesend; keine destruktiven Tests dokumentiert.
 
 | Test-ID | Prüfung | Ergebnis |
 |---|---|---|
