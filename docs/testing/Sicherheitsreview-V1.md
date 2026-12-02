@@ -60,3 +60,22 @@ Job 143596307385 (Unit), 143596306661 (Integration). Inventarberechtigungstest n
 - [src/lib/server/mongodb.ts](https://github.com/JenSusann/ClubMatiq/blob/v1.0.0/src/lib/server/mongodb.ts)
 
 Issue #41 bleibt offen: vollständige Mandantenprüfung, Fehler-/Secret-Prüfung, Betriebs- und Browserabnahme fehlen. Keine Produktionsänderung.
+
+## Vertiefung 02.12.2026
+
+Statische Prüfung weiterer Release-Dateien:
+
+- `src/routes/api/benutzer/[id]/+server.ts`: Adminrecht, Vereinsfilter bei Lesen/Ändern/Löschen, Session-Widerruf, Schutz vor Selbstdeaktivierung und Selbstlöschung.
+- `src/routes/api/ausleihen/+server.ts`: Vereinsfilter bei GET und geprüften Bestandsoperationen, Vereins-ID aus locals.
+- `src/routes/api/mail-einstellungen/+server.ts`: Adminrecht, Vereinsfilter, explizite GET-Feldauswahl ohne Passwort oder private Schlüssel, verschlüsselte Speicherung.
+- `src/lib/server/mail-einstellungen.ts`: AES-256-GCM, zufälliger 12-Byte-IV, Authentifizierungstag, Schlüssel aus Umgebung.
+- `src/routes/api/registrieren/+server.ts`: Argon2id.
+- `.gitignore`: .env und .env.* ausgeschlossen, Ausnahmen .env.example und .env.test. Letztere am Release-Pfad nicht abrufbar (404); Beispielkonfiguration nur auf Variablennamen geprüft, kein vollständiger Secret-Scan.
+
+### Befund SEC-01 (Priorität mittel, vorläufig)
+
+POST Ausleihen gibt im catch-Block error.message für beliebige Error-Instanzen als HTTP 400 zurück. Unerwartete Datenbankfehler könnten interne Informationen offenlegen. Keine tatsächliche Offenlegung nachgewiesen. Empfehlung: erwartete fachliche Fehler explizit unterscheiden, unerwartete Fehler generisch als 500 beantworten und serverseitig angemessen protokollieren; Regressionstest mit simuliertem unerwartetem Fehler. Separater Hotfix nach Freigabe, keine Codeänderung im Dokumentationsbranch.
+
+### Restprüfung
+
+Vollständiger Secret-Scan inklusive Git-Historie, Hosting-Schutz gegen Anmeldeversuche, vollständiger API-Routenreview und Online-Abnahme fehlen weiterhin. Keine neue Testausführung. Issue #41 bleibt offen.
