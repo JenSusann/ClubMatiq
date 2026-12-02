@@ -73,3 +73,32 @@ describe('Korrigierter Rechnungssaldo', () => {
   });
   it('normalisiert Begründung', () => expect(korrekturGrund('  Korrektur  ')).toBe('Korrektur'));
 });
+
+import { nachtraeglicherRetourenrabatt } from '../../src/lib/server/verrechnungskorrekturen';
+
+describe('Nachträglicher Retourenrabatt', () => {
+  const g = { typ: 'rabattkorrektur', positionsKorrekturen: [1500], bereitsKorrigierteMengen: [0] };
+  it('verteilt Rabatt auf drei Stück', () => {
+    expect(nachtraeglicherRetourenrabatt([g], 0, 3, 0, 1)).toBe(500);
+  });
+  it('ignoriert gewöhnliche Gutschriften', () => {
+    expect(nachtraeglicherRetourenrabatt([{typ:'retoure'}], 0, 3, 0, 1)).toBe(0);
+  });
+  it('berücksichtigt spätere Rabatte auf Restmengen', () => {
+    expect(nachtraeglicherRetourenrabatt([g, {...g, positionsKorrekturen:[600], bereitsKorrigierteMengen:[1]}],0,3,1,1)).toBe(800);
+  });
+  it('überspringt Nullrabatt', () => {
+    expect(nachtraeglicherRetourenrabatt([{...g, positionsKorrekturen:[0]}],0,3,0,1)).toBe(0);
+  });
+  it.each([{positionsKorrekturen:null},{bereitsKorrigierteMengen:null},{positionsKorrekturen:[-1]},{positionsKorrekturen:[0.5]},{bereitsKorrigierteMengen:[-1]},{bereitsKorrigierteMengen:[0.5]},{bereitsKorrigierteMengen:[1]},{positionsKorrekturen:[]}])('verwirft ungültige Basis %j', patch => {
+    expect(() => nachtraeglicherRetourenrabatt([{...g,...patch}],0,3,0,1)).toThrow();
+  });
+  it('verwirft Überlauf', () => {
+    const gross = {...g,positionsKorrekturen:[Number.MAX_SAFE_INTEGER]};
+    expect(() => nachtraeglicherRetourenrabatt([gross,gross],0,1,0,1)).toThrow();
+  });
+  it('verteilt Rundungsreste vollständig', () => {
+    const klein = {...g,positionsKorrekturen:[100]};
+    expect([0,1,2].map(b=>nachtraeglicherRetourenrabatt([klein],0,3,b,1))).toEqual([33,34,33]);
+  });
+});
