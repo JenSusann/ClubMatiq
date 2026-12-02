@@ -55,7 +55,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     const vereinsname = sauber(verein?.name ?? verein?.vereinsname ?? verein?.bezeichnung) || 'Vereinsname nicht hinterlegt';
 
     const pdf = await PDFDocument.create();
-    pdf.setTitle(`Bestellung ${bestellung._id.toString().slice(-8)} - ${lieferantName}`);
+    pdf.setTitle(`Lieferantenbestellung ${bestellung._id.toString().slice(-8)} - ${lieferantName}`);
     pdf.setCreator('ClubMatiq');
     const normal = await pdf.embedFont(StandardFonts.Helvetica);
     const fett = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -112,7 +112,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     }
 
     neueSeite();
-    zeile('Bestellung', { bold: true, size: 22 });
+    zeile('Lieferantenbestellung', { bold: true, size: 22 });
     zeile(vereinsname, { bold: true, size: 13 });
     y -= 5;
     zeile(`Bestellnummer: ${bestellung._id.toString().slice(-8).toUpperCase()}`);
