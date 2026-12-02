@@ -4,6 +4,8 @@ Stand 02.12.2026. Ergänzung zur README 4.2.5 und Issue #55. Keine neuen Tests d
 
 ## Rückverfolgung der User Stories
 
+Statuskorrektur für #165/#166: beide geschlossen am 02.12.2026. Gemeinsamer zusätzlicher Prüffall ST-165/166-05 bestanden laut Systemabnahmetestprotokoll; nur einmal zählen. Die übrigen Statusangaben wurden in diesem Schritt nicht erneut mit GitHub abgeglichen.
+
 | Story / Issue | GitHub-Status | Direkte Testfall-IDs im Protokoll | Nachweisstatus |
 |---|---|---|---|
 | [US-8](https://github.com/JenSusann/ClubMatiq/issues/8) | closed | – | Issue dokumentiert: Die bisherige Codeprüfung dokumentiert Dashboard, Kennzahlen, rollenabhängige Schnellzugriffe und Leer-/Fehlerzustände. \| Testnachweis \| Identifizierte Fälle \| (Original prüfen; keine direkte ST-ID zugeordnet) |
@@ -96,8 +98,8 @@ Stand 02.12.2026. Ergänzung zur README 4.2.5 und Issue #55. Keine neuen Tests d
 | [US-149](https://github.com/JenSusann/ClubMatiq/issues/149) | closed | ST-149-01, ST-149-02, ST-149-03, ST-149-04, ST-149-05, ST-149-06, ST-149-07, ST-149-08, ST-149-09, ST-149-10, ST-149-11, ST-149-12, ST-149-13, ST-149-14, ST-149-15, ST-149-16, ST-149-17, ST-149-18, ST-149-19, ST-149-20 | 20/20 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen |
 | [US-160](https://github.com/JenSusann/ClubMatiq/issues/160) | open | ST-160-01, ST-160-02 | 0/2 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); abweichende Ergebnisse im Original prüfen |
 | [US-161](https://github.com/JenSusann/ClubMatiq/issues/161) | open | ST-161-01, ST-161-02, ST-161-03, ST-161-04, ST-161-05, ST-161-06, ST-161-07, ST-161-08, ST-161-09, ST-161-10 | 10/10 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen |
-| [US-165](https://github.com/JenSusann/ClubMatiq/issues/165) | open | ST-165-01, ST-165-02, ST-165-03, ST-165-04 | 4/4 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen |
-| [US-166](https://github.com/JenSusann/ClubMatiq/issues/166) | open | ST-166-01, ST-166-02, ST-166-03, ST-166-04 | 4/4 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen |
+| [US-165](https://github.com/JenSusann/ClubMatiq/issues/165) | closed | ST-165-01, ST-165-02, ST-165-03, ST-165-04 | 4/4 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen |
+| [US-166](https://github.com/JenSusann/ClubMatiq/issues/166) | closed | ST-166-01, ST-166-02, ST-166-03, ST-166-04 | 4/4 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen |
 | [US-168](https://github.com/JenSusann/ClubMatiq/issues/168) | closed | ST-168-01, ST-168-02, ST-168-03, ST-168-04, ST-168-05, ST-168-06, ST-168-07, ST-168-08, ST-168-09, ST-168-10, ST-168-11 | 11/11 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen |
 | [US-169](https://github.com/JenSusann/ClubMatiq/issues/169) | closed | ST-169-01, ST-169-02, ST-169-03, ST-169-04, ST-169-05, ST-169-06, ST-169-07, ST-169-08, ST-169-09, ST-169-10, ST-169-11, ST-169-12, ST-169-13, ST-169-14 | 14/14 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen |
 | [US-170](https://github.com/JenSusann/ClubMatiq/issues/170) | closed | ST-170-01, ST-170-02, ST-170-03, ST-170-04, ST-170-05, ST-170-06, ST-170-07, ST-170-08, ST-170-09, ST-170-10, ST-170-11, ST-170-12, ST-170-13, ST-170-14, ST-170-15, ST-170-16, ST-170-17, ST-170-18, ST-170-19, ST-170-20 | 20/20 Protokollfälle mit dokumentiertem Bestehen (inkl. Nachprüfung); fachliche Einzelzuordnung separat prüfen; separater MongoDB-Parallelitätstest nicht nachgewiesen |
@@ -138,7 +140,6 @@ Die folgenden Referenzen belegen Teilaspekte der neuen Soll-Szenarien, nicht aut
 ## Bewertungsabgleich
 
 Das Bewertungsraster und die zugehörigen Nachweise werden zentral in [ZHAW-Bewertungsnachweise](ZHAW-Bewertungsnachweise.md) gepflegt. Keine Punktevergabe.
-
 
 ---
 
