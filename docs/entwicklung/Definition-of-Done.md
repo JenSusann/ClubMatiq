@@ -1,4 +1,4 @@
-# Definition of Done
+# Definition of Done und Lessons Learned
 
 Vorschlag ab 02.12.2026, abgeleitet aus [AGENTS.md](../../AGENTS.md) und [package.json](../../package.json). Nicht rückwirkend als erfüllter Standard ausweisen.
 
@@ -30,10 +30,10 @@ Stand 02.12.2026, V1.0.0. Retrospektiver Entwurf zur persönlichen Bestätigung,
 | KI benötigt überprüfbare Quellen und Freigaben | [KI-Fallreflexion](KI-Arbeitsprozess.md) | Keine erfundenen Testnachweise; Arbeitsanleitungen und Review nutzen |
 | Sicherheit ist ein fortlaufender Prozess | [Sicherheitsreview](../testing/Qualitaetsnachweise-V1.md), SEC-01 | Befunde dokumentieren, Korrekturen getrennt freigeben |
 
-## Zielerreichung und Grenzen
+### Zielerreichung und Grenzen
 
 V1.0.0 ist laut Projektleitung produktiv. Die Release-CI ist erfolgreich dokumentiert. Die Anwendung unterstützt Inventar, Inventur, Ausleihe, Kleiderprozesse, Beschaffung und Verrechnung. Nutzerfreundlichkeit, vollständige Sicherheitsfreigabe und aktuelle Browserabnahme sind noch nicht abschliessend nachgewiesen. Weiterentwicklung gemäss [Roadmap](../releases/ROADMAP.md), ohne neue Releasezusagen.
 
-## Vor finaler Abgabe ergänzen
+### Vor finaler Abgabe ergänzen
 
 Persönliche Reflexion der Projektleitung, tatsächliche Evaluationsergebnisse, priorisierte Verbesserungen und deren Nachprüfung. Keine subjektiven Lernerfahrungen als bestätigt ausgeben, bevor die Projektleitung den Entwurf freigegeben hat.
