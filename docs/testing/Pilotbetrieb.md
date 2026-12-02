@@ -1,6 +1,6 @@
 # Pilotbetrieb – Issue #115
 
-Termin: 28.11.2026. Status: Vorbereitung, keine Go-Live-Freigabe.
+Historischer Pilottermin: 28.11.2026. Die nachfolgenden Einträge dokumentieren den jeweiligen damaligen Stand. V1.0.0 ist gemäss Projektleitung seit 02.12.2026 produktiv; eine erneute Online-Abnahme und die vollständige Auswertung des Pilotverkaufs bleiben offen.
 
 ## Inhaltsverzeichnis
 
@@ -13,6 +13,8 @@ Termin: 28.11.2026. Status: Vorbereitung, keine Go-Live-Freigabe.
 - [Produktive Abnahme v0.9.2 – 27.11.2026](#produktive-abnahme-v092--27112026)
 - [PROD-Backup vor Pilotbetrieb – 27.11.2026](#prod-backup-vor-pilotbetrieb--27112026)
 - [Abschlussabnahme Issue #125 – 27.11.2026](#abschlussabnahme-issue-125--27112026)
+- [Inventur-Hotfix #146](#inventur-hotfix-146--30112026)
+- [Backup-Nachweis](#backup-nachweis--inventur-hotfix-146)
 
 ## Umgebungen
 
@@ -141,7 +143,7 @@ ClubDesk-Gruppenimport korrigiert in PR #124, produktiv seit v0.9.1. ST-125-01 b
 
 Produktiver Inventurabschluss meldete zunächst eine deaktivierte Grössenvariante, danach HTTP 504 nach rund 30 Sekunden. Verschlüsseltes PROD-Backup vor Hotfix: `clubmatiq_2026-11-30T08-25-07-397Z.archive.gz.enc`, 51’412 Bytes; AES-GCM-Authentifizierung und GZIP-Prüfung erfolgreich. Kein vollständiger PROD-Restore. Hotfix basiert auf dem veröffentlichten Commit `0fa4d39`. Release v0.9.3 (Commit `6b05f7f`, PR #147) erstellt; PR-, Main- und Tag-CI erfolgreich. Main-CI nach Wiederholung wegen MongoDB-Containerstart erfolgreich; Tag-CI 46390285361. Produktiver Abschluss der Inventur mit 172 Positionen und Nachprüfungen (Bestandskorrekturen, Lagerjournal, PDF) am 30.11.2026 gemäss Anwenderbestätigung erfolgreich. Backup nach Hotfix zusammenfassend bestätigt; Archivname, Prüfsumme und Integritätsprüfung nicht separat belegt. Produktive API-Laufzeit und Netlify-Commit nicht separat verifiziert.
 
-Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf und Integritätsprüfung](Pilotbetrieb.md).
+Technischer Nachweis des PROD-Backups vor Hotfix: [Backup-Nachweis](#backup-nachweis--inventur-hotfix-146).
 
 
 ---
@@ -150,7 +152,7 @@ Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf u
 
 Datum: 30.11.2026. Umgebung: PROD (`clubmatiq`). Nach Pilotbetrieb, vor Veröffentlichung von v0.9.3.
 
-## Bereinigter Konsolenverlauf
+### Bereinigter Konsolenverlauf
 
 Auszüge aus der tatsächlichen PowerShell-Sitzung. Persönliche Pfade und Schlüsselablage anonymisiert; Tabellenausgaben auf relevante Spalten reduziert. Keine Schlüsselwerte oder Zugangsdaten enthalten.
 
