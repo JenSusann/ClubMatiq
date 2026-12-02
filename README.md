@@ -33,7 +33,6 @@
 | Release | [Release-Management](docs/releases/Release-Management.md) | Branches, Versionierung und Freigabe |
 | Release | [Release-Checkliste](docs/releases/Release-Checkliste.md) | Wiederverwendbare Freigabekriterien |
 | Betrieb | [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) | Demo-Deployment, Daten und Reset |
-| Betrieb | [E-Mail-Konfiguration](docs/betrieb/E-Mail-Konfiguration.md) | Microsoft 365, SMTP und Resend |
 | Qualitätssicherung | [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) | Automatisierte und manuelle Nachweise |
 | Qualitätssicherung | [Pilotbetrieb](docs/testing/Pilotbetrieb.md) | Produktive Abnahmen, Backup und Live-Test |
 
@@ -344,7 +343,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 **Umsetzung:** Die Authentifizierung erfolgt über SvelteKit-API-Endpunkte und Sessions. Passwörter werden mit Argon2 gehasht. Einladungen werden über Resend, SMTP oder Microsoft 365 versendet und über zeitlich begrenzte Tokens verarbeitet. Die Benutzerrollen und Einzelberechtigungen werden zentral verwaltet und bei geschützten API-Aufrufen geprüft.
 
-**Nachweise:** [Benutzerverwaltung](https://github.com/JenSusann/ClubMatiq/tree/main/src/routes/benutzer) · [Berechtigungslogik](https://github.com/JenSusann/ClubMatiq/blob/main/src/lib/server/berechtigungen.ts) · [E-Mail-Konfiguration](docs/betrieb/E-Mail-Konfiguration.md) · [Pull Request #59](https://github.com/JenSusann/ClubMatiq/pull/59)
+**Nachweise:** [Benutzerverwaltung](https://github.com/JenSusann/ClubMatiq/tree/main/src/routes/benutzer) · [Berechtigungslogik](https://github.com/JenSusann/ClubMatiq/blob/main/src/lib/server/berechtigungen.ts) · [Integrierte Systemhilfe](src/routes/docs) · [Pull Request #59](https://github.com/JenSusann/ClubMatiq/pull/59)
 
 
   ![Benutzerverwaltung für administrative Aufgaben](docs/images/benutzerverwaltung.png)
@@ -448,7 +447,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 - **Beschreibung & Nutzen:** Vereine können ihren eigenen Versandweg für Einladungen nutzen.
 - **Abgrenzung zum Mindestumfang:** Zusätzliche konfigurierbare Integration statt fest vorgegebenem Versanddienst.
 - **Umsetzung:** Resend, SMTP mit TLS und Microsoft Graph mit Zertifikat; verschlüsselte Konfiguration und administrativer Testversand. Microsoft-365-Testversand bestätigt; kein vollständiger Zustellnachweis aller Anbieter.
-- **Nachweise:** [Mail-Einstellungen](src/routes/mail-einstellungen) · [Versandlogik](src/lib/server/email.ts) · [Graph](src/lib/server/microsoft365.ts) · [Konfiguration](docs/betrieb/E-Mail-Konfiguration.md) · [Issue #63](https://github.com/JenSusann/ClubMatiq/issues/63).
+- **Nachweise:** [Mail-Einstellungen](src/routes/mail-einstellungen) · [Versandlogik](src/lib/server/email.ts) · [Graph](src/lib/server/microsoft365.ts) · [Integrierte Systemhilfe](src/routes/docs) · [Issue #63](https://github.com/JenSusann/ClubMatiq/issues/63).
 
   ![Vereinsbezogene Versandkonfiguration](docs/images/e-mail_einstellungen.png)
 
@@ -461,7 +460,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 - **Beschreibung & Nutzen:** Anleitungen sind innerhalb der Anwendung erreichbar und unterstützen die selbstständige Bedienung.
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Hilfe für Nutzende neben der technischen Projektdokumentation.
 - **Umsetzung:** Eigener Dokumentationsbereich mit Anleitungen, unter anderem zur E-Mail-Konfiguration.
-- **Nachweise:** [Dokumentationsbereich](src/routes/docs) · [E-Mail-Konfiguration](docs/betrieb/E-Mail-Konfiguration.md).
+- **Nachweise:** [Dokumentationsbereich](src/routes/docs).
 
   ![Integrierte Hilfedokumentation](docs/images/hilfsdokumentation.png)
 
@@ -1079,7 +1078,7 @@ Administratoren können die Versandmethode vereinsbezogen konfigurieren. Der Ein
 - [Microsoft-365-Anbindung](src/lib/server/microsoft365.ts)
 - [Mail-Konfiguration und Verschlüsselung](src/lib/server/mail-einstellungen.ts)
 - [Einladungs-API](src/routes/api/benutzer/einladen)
-- [E-Mail-Konfigurationsanleitung](docs/betrieb/E-Mail-Konfiguration.md)
+- [E-Mail-Hilfe im System](src/routes/docs)
 
 SMTP-Geheimnisse und Microsoft-365-Zertifikatsdaten werden serverseitig mit AES-256-GCM geschützt. Microsoft 365 verwendet vereinsbezogene Zertifikate und private Schlüssel ohne globalen Zertifikats-Fallback. Die Implementierung prüft Gültigkeitszeitraum und Übereinstimmung des Schlüssels mit dem Zertifikat. Der tatsächliche Versand über alle Anbieter muss mit geeigneten Testkonfigurationen separat nachgewiesen werden.
 
