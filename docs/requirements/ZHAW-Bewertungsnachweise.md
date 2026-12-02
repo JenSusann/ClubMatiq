@@ -83,3 +83,37 @@ Die Aufgabenstellung verlangt ausserdem Repository-URL und ZIP, Zugang für Dozi
 - [ ] Projektübersicht, Referenz-Mockup, Screenshot-Dateien, Testzugänge und finale Testversion abschliessend verifizieren.
 - [ ] Abnahmetestprotokoll im Repository vervollständigen und verlinken; verbindliche README-Vorlage gemäss Moodle verwenden. Keine Word-/PDF-Ersatzabgabe.
 - [ ] Finalen Abgabestand versionieren und Zugänglichkeit aller Links prüfen.
+
+## Einzelprüfung der 27 Erweiterungsdeklarationen (02.12.2026)
+
+Vorläufiger redaktioneller Abgleich der README mit den vier Erweiterungskriterien der ZHAW. Die Kategorie ist ein Zuordnungsvorschlag, keine Punktevergabe. Nachweise wurden anhand der README erfasst; keine erneute vollständige Code-, Screenshot- oder Testprüfung. Alle fünf Pflichtfelder sind vorhanden. Unterrichtsabgrenzung bleibt anhand sämtlicher Übungen abschliessend zu bestätigen.
+
+| Kapitel | Erweiterung | Primärer Bewertungsbereich | Vorhandene Nachweise laut README | Restprüfung / Abgrenzung |
+|---|---|---|---|---|
+| 4.1.1 | Inventur | Produkt | Inventur-API, Screenshot | Historischen PDF-Fehler als behoben kennzeichnen; aktuelle Abnahme referenzieren |
+| 4.1.2 | Kleiderverkauf | Produkt | Issue #34, Oberfläche und API | Bestell- und Übergabeabnahme konkret verlinken |
+| 4.1.3 | Lieferantenbestellungen | Produkt | PDF-API, Screenshot | Excel #168 ergänzen |
+| 4.1.4 | Verrechnung | Produkt | API, Commits, Screenshots | Zahlungskorrektur #166 und Rabattkorrektur #165 abgrenzen |
+| 4.1.5 | Benutzerverwaltung | Produkt | Rollenlogik, PR #59 | Grundlegende Anmeldung nicht zusätzlich zählen |
+| 4.1.6 | QR und Bewertung | Produkt | Oberflächen und Screenshots | Materialsuche Mindestworkflow |
+| 4.1.7 | Lagerjournal | Produkt | Issue #51, Export | Konkrete Abnahme referenzieren |
+| 4.1.8 | Schäden | Produkt | Upload und Oberfläche | Demo-Beschränkung beibehalten |
+| 4.1.9 | Mitglieder | Produkt | Import, Zuordnung, Pilot | Keine direkte ClubDesk-API |
+| 4.1.10 | Rabatte | Produkt | Issues #34, #71 | Aktuelle Stornoeinschränkungen prüfen |
+| 4.1.11 | Retouren | Produkt | API und Abnahme | Gutschriftenbild fehlt |
+| 4.1.12 | Mail | Produkt | Issue #63, Provider-Code | Versandkonfiguration statt Einladung doppelt zählen |
+| 4.1.13 | Hilfe | Produkt | Systemhilfe, Screenshot | Nutzbarkeit noch evaluieren |
+| 4.2.1 | Issues | Organisation | Issue #34, PR | Unterrichtsbezug prüfen; Organisation statt Methoden |
+| 4.2.2 | KI-Workflow | Methoden | AGENTS, Ablauf | KI-Deklaration Mindestumfang; konkrete Vertiefung belegen |
+| 4.2.3 | Datenmodell | Methoden | ER-Diagramm, Initialisierung | Schema-Artefakt vom Mindestumfang abgrenzen |
+| 4.2.4 | Tests | Qualität | Release-CI, Protokoll | Keine Usability-Evaluation behaupten |
+| 4.2.5 | Traceability | Methoden | Matrix | Retrospektiv, offene Einzelzuordnungen |
+| 4.2.6 | Rechtekonzept | Methoden | Rollenmatrix | Nicht Softwarefunktion erneut zählen |
+| 4.2.7 | Release | Organisation | Roadmap, Tags | Historische und aktuelle Planung unterscheiden |
+| 4.2.8 | Pipeline | Qualität | Workflow, Release-CI | Automatisierung statt Teststrategie doppelt zählen |
+| 4.2.9 | Umgebungen | Qualität | Seed, Pilotprotokoll | Pflichtdeployment nicht zusätzlich zählen |
+| 4.2.10 | Backup | Qualität | Restore-Protokoll, Skripte | Kein vollständiger PROD-Restore |
+| 4.2.11 | Repo-Hygiene | Organisation | PR #134, #174 | Merge und Linkprüfung offen |
+| 4.2.12 | Pilot | Qualität | Pilotprotokoll | Keine formale Nutzerevaluation |
+| 4.2.13 | Story Map | Methoden | Stories, INVEST, MoSCoW | Unterrichtsmethoden und retrospektive Planung abgrenzen |
+| 4.2.14 | Agentenanleitungen | Methoden | Fünf Skills, drei Anwendungen | Nicht allgemeinen KI-Workflow erneut zählen |
