@@ -33,6 +33,12 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
       const r = await rechnungen.findOne(filter, { session });
       if (!r) throw new Rabattfehler('Rechnung nicht gefunden.', 404);
       if (r.status === 'storniert') throw new Rabattfehler('Stornierte Rechnung.');
+      // Gemeinsamer Schreibkonflikt mit Retouren und Stornierungen.
+      if (typeof r.verkaufId !== 'string' || !/^[a-f0-9]{24}$/i.test(r.verkaufId)) throw new Rabattfehler('Verkaufsreferenz fehlt.');
+      const verkauf = await db.collection('vereinskleider_verkaeufe').updateOne(
+        { _id: new ObjectId(r.verkaufId), vereinId },
+        { $set: { hatNachtraeglicheRabattkorrektur: true }, $inc: { rabattkorrekturVersion: 1 } }, { session });
+      if (verkauf.matchedCount !== 1) throw new Rabattfehler('Verkauf nicht gefunden.');
       const alle = await gutschriften.find({ vereinId, rechnungId: params.id }, { session }).toArray();
       if (alle.some(g => g.korrekturId === body.korrekturId)) throw new Rabattfehler('Korrektur wurde bereits erfasst.');
       const gesamt = korrekturRappen(r.gesamtbetrag);
