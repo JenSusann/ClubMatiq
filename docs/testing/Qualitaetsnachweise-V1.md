@@ -1,4 +1,4 @@
-# Technische Qualitätsnachweise V1.0.0
+# Technische Qualitätsnachweise und Sicherheitsreview V1.0.0
 
 **CI-Nachweis V1.0.0 vom 02.12.2026:** [Commit 0250cc6](https://github.com/JenSusann/ClubMatiq/commit/0250cc6fc6df50f87cc22644619be6cec2d1b9ac), [Workflow 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202). 2'936 Unit-Tests (82 Dateien), 3'135 Integrationstests (106 Dateien), insgesamt 6'071 bestanden. Svelte-Check 0 Fehler / 0 Warnungen. Kombinierte Coverage: Statements 97,80 %, Branches 95,09 %, Functions 95,22 %, Lines 98,78 %. Alle vier CI-Jobs inklusive Release-Publikation erfolgreich. Werte direkt aus den Job-Logs; keine neue Testausführung. Browser-, Deployment- und Usability-Abnahme bleiben separat.
 
@@ -8,7 +8,7 @@
 |---|---|---|
 | Automatisierte Tests #38 | Release-CI, 188 Dateien, 6071 Tests | Finalen Abgabecommit separat prüfen |
 | Online-E2E #30 | Release-Publikation erfolgreich; kein Browsernachweis | Demo: Anmeldung, Artikel, Persistenz, Ausleihe, Rollen |
-| Sicherheit #41 | Historisch 32 Unit- und 9 Integrationstestfälle als Teilzuordnung | Aktueller Code-Review, Session, Fehlerantworten, Fremdmandant |
+| Sicherheit #41 | Historisch 32 Unit- und 9 Integrationstestfälle als Teilzuordnung | Statische Stichprobe siehe Sicherheitsreview unten; Session, Fehlerantworten und Fremdmandant weiter prüfen |
 | Responsive #40 | Historisch CSS-Media-Queries | Smartphone/Tablet, Touch, Überläufe |
 | Accessibility #54 | Historische Codebeispiele | Tastatur, Fokus, Labels, Kontrast, Screenreader |
 | Backup/Restore | README 4.2.10: DEV-Restore bestätigt, PROD offline verifiziert | Aktuellen Nachweis abgleichen; kein PROD-Restore behauptet |
@@ -28,11 +28,11 @@ Keine neuen Tests ausgeführt; offene Issues bleiben offen. Coverage umfasst den
 
 02.12.2026. Statische Stichprobe am Release-Tag v1.0.0 (0250cc6) und Auswertung des [Release-CI-Laufs](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202). Keine neue Testausführung, kein Penetrationstest.
 
-## Skill-Anwendung
+### Skill-Anwendung
 
 Arbeitsanleitung [security-review](../agent-skills/security-review/SKILL.md) explizit gelesen (Blob 30e0002dc6eb95b7f5e1acf486745dd1003ed76d). Hooks, Rollenmatrix, Anmeldung, Abmeldung, Artikel-GET/PATCH (Ausschnitt), Datenbankkonfiguration und Testquellen geprüft. Vier zunächst auf dem Dokumentationsbranch gelesene Dateien anhand identischer Blob-SHAs mit dem Release abgeglichen.
 
-## Befunde
+### Befunde
 
 | Bereich | Befund | Grenze |
 |---|---|---|
@@ -45,7 +45,7 @@ Arbeitsanleitung [security-review](../agent-skills/security-review/SKILL.md) exp
 | Fehler | Generische 500-Antworten in Login, Logout und Artikel-GET | Serverlogs und übrige Antworten nicht vollständig geprüft |
 | Missbrauchsschutz | Im geprüften Login-Handler keine Rate-Limit-Logik sichtbar | Vorgelagerte Schutzmassnahmen und Rate-Limit separat prüfen; keine bestätigte Schwachstelle |
 
-## CI-Teilnachweise
+### CI-Teilnachweise
 
 | Datei | Bestanden |
 |---|---:|
@@ -58,7 +58,7 @@ Arbeitsanleitung [security-review](../agent-skills/security-review/SKILL.md) exp
 
 Job 143596307385 (Unit), 143596306661 (Integration). Inventarberechtigungstest nutzt DB-Mocks; Auth-Session-Test verwendet Testdatenbank. Keine Gleichsetzung mit Browser-E2E. Schadensstatus-Testgruppe anhand CI-Log, nicht einzeln im Code geprüft.
 
-## Rollenmatrix
+### Rollenmatrix
 
 | Recht | Admin | Material | Leiter | Mitglied |
 |---|---|---|---|---|
@@ -76,7 +76,7 @@ Job 143596307385 (Unit), 143596306661 (Integration). Inventarberechtigungstest n
 | verkauf:verwalten | Ja | Ja | Nein | Nein |
 | mitglieder:verwalten | Ja | Nein | Nein | Nein |
 
-## Quellen und Freigabe
+### Quellen und Freigabe
 
 - [src/hooks.server.ts](https://github.com/JenSusann/ClubMatiq/blob/v1.0.0/src/hooks.server.ts)
 - [src/lib/server/berechtigungen.ts](https://github.com/JenSusann/ClubMatiq/blob/v1.0.0/src/lib/server/berechtigungen.ts)
@@ -87,7 +87,7 @@ Job 143596307385 (Unit), 143596306661 (Integration). Inventarberechtigungstest n
 
 Issue #41 bleibt offen: vollständige Mandantenprüfung, Fehler-/Secret-Prüfung, Betriebs- und Browserabnahme fehlen. Keine Produktionsänderung.
 
-## Vertiefung 02.12.2026
+### Vertiefung 02.12.2026
 
 Statische Prüfung weiterer Release-Dateien:
 
@@ -98,10 +98,10 @@ Statische Prüfung weiterer Release-Dateien:
 - `src/routes/api/registrieren/+server.ts`: Argon2id.
 - `.gitignore`: .env und .env.* ausgeschlossen, Ausnahmen .env.example und .env.test. Letztere am Release-Pfad nicht abrufbar (404); Beispielkonfiguration nur auf Variablennamen geprüft, kein vollständiger Secret-Scan.
 
-### Befund SEC-01 (Priorität mittel, vorläufig)
+#### Befund SEC-01 (Priorität mittel, vorläufig)
 
 POST Ausleihen gibt im catch-Block error.message für beliebige Error-Instanzen als HTTP 400 zurück. Unerwartete Datenbankfehler könnten interne Informationen offenlegen. Keine tatsächliche Offenlegung nachgewiesen. Empfehlung: erwartete fachliche Fehler explizit unterscheiden, unerwartete Fehler generisch als 500 beantworten und serverseitig angemessen protokollieren; Regressionstest mit simuliertem unerwartetem Fehler. Separater Hotfix nach Freigabe, keine Codeänderung im Dokumentationsbranch.
 
-### Restprüfung
+#### Restprüfung
 
 Vollständiger Secret-Scan inklusive Git-Historie, Hosting-Schutz gegen Anmeldeversuche, vollständiger API-Routenreview und Online-Abnahme fehlen weiterhin. Keine neue Testausführung. Issue #41 bleibt offen.
