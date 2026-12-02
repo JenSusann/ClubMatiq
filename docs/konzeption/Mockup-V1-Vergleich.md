@@ -1,4 +1,4 @@
-# Referenz-Mockup und V1.0.0 – dokumentierter Funktionsvergleich
+# Referenz-Mockup, Funktionsvergleich und Aktivitätsdiagramme
 
 Stand 02.12.2026. Basis: README 3.3–3.4 und Abschlussnachweis [#6](https://github.com/JenSusann/ClubMatiq/issues/6). Das PowerPoint-Mockup wurde in diesem Schritt nicht erneut geöffnet oder visuell verglichen; die dokumentierten 21 Bildschirmansichten und drei simulierten Workflows dienen als Referenz. Kein pixelgenauer Vergleich, keine neue Usability-Abnahme.
 
@@ -25,7 +25,7 @@ Mockup im Präsentationsmodus und V1-Demo mit identischen Aufgaben öffnen. Je W
 
 Stand 02.12.2026. Fachliche Soll-Modelle aus Issue-Anforderungen; keine aus Quellcode generierten Ausführungstraces. GitHub rendert Mermaid. Fehlerpfade sind vereinfacht; Details in den verlinkten Issues.
 
-## Inventurabschluss – [#12](https://github.com/JenSusann/ClubMatiq/issues/12), [#22](https://github.com/JenSusann/ClubMatiq/issues/22)
+### Inventurabschluss – [#12](https://github.com/JenSusann/ClubMatiq/issues/12), [#22](https://github.com/JenSusann/ClubMatiq/issues/22)
 
 ```mermaid
 flowchart TD
@@ -41,7 +41,7 @@ flowchart TD
 
 Doppelabschluss darf keine weitere Buchung erzeugen.
 
-## Ausleihe und Rückgabe – [#44](https://github.com/JenSusann/ClubMatiq/issues/44)
+### Ausleihe und Rückgabe – [#44](https://github.com/JenSusann/ClubMatiq/issues/44)
 
 ```mermaid
 flowchart TD
@@ -59,7 +59,7 @@ flowchart TD
  I -- Nein --> J([Ende])
 ```
 
-## Kleiderbedarf und Beschaffung – [#170](https://github.com/JenSusann/ClubMatiq/issues/170)
+### Kleiderbedarf und Beschaffung – [#170](https://github.com/JenSusann/ClubMatiq/issues/170)
 
 ```mermaid
 flowchart TD
@@ -79,6 +79,6 @@ flowchart TD
 
 Keine automatische Bestellung aus der Bedarfsberechnung.
 
-## Zweck und Grenzen
+### Zweck und Grenzen
 
 Die Diagramme machen Entscheidungen und Rücksprünge sichtbar und unterstützen die Ableitung neutraler Testaufgaben. Sie ersetzen weder Berechtigungsprüfungen noch Transaktions- und Konkurrenztests. Abgleich mit realer UI und Code bleibt Teil der fachlichen Review.
