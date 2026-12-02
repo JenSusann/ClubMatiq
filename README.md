@@ -300,7 +300,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 - **Beschreibung & Nutzen:** ClubMatiq verfügt über eine vereinsbezogene Benutzerverwaltung mit Authentifizierung, rollenbasierten Berechtigungen und E-Mail-Einladungen. Neue Benutzer können durch berechtigte Personen eingeladen werden und ihr Konto selbstständig aktivieren. Dadurch wird die Benutzerverwaltung vereinfacht und der Zugriff auf Vereinsdaten kontrolliert.
 
-- **Abgrenzung zum Mindestumfang:** Zusätzlich zur fachlichen Materialverwaltung wurden eine zentrale Benutzerverwaltung, serverseitige Berechtigungsprüfungen und ein vollständiger Einladungsprozess mit externem E-Mail-Versand umgesetzt.
+- **Abgrenzung zum Mindestumfang:** Als Vertiefung werden vereinsbezogene Benutzeradministration, differenzierte Rollen und Einladungsverwaltung ausgewiesen, nicht die blosse Anmeldung oder grundlegende Zugriffssicherung. Die konfigurierbaren Versandprovider sind separat in 4.1.12 beschrieben.
 
 - **Umsetzung:** Die Authentifizierung erfolgt über SvelteKit-API-Endpunkte und Sessions. Passwörter werden mit Argon2 gehasht. Einladungen werden über Resend, SMTP oder Microsoft 365 versendet und über zeitlich begrenzte Tokens verarbeitet. Die Benutzerrollen und Einzelberechtigungen werden zentral verwaltet und bei geschützten API-Aufrufen geprüft.
 
@@ -315,7 +315,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 #### 4.1.6 QR-Code, Materialsuche und Inventarbewertung
 - **Beschreibung & Nutzen:** Zusätzliche Funktionen unterstützen den schnellen Zugriff auf Materialinformationen, das Auffinden von Artikeln und die finanzielle Übersicht des Inventars.
-- **Abgrenzung zum Mindestumfang:** Ergänzt die Basisverwaltung um Such-, Identifikations- und Auswertungsfunktionen, sofern diese nicht verbindlich gefordert sind.
+- **Abgrenzung zum Mindestumfang:** Die Materialsuche gehört zum in Kapitel 2 definierten Hauptworkflow und wird nicht zusätzlich beansprucht. QR-gestützter Zugriff und finanzielle Inventarbewertung sind die hier ausgewiesenen Vertiefungen.
 - **Umsetzung:** Eigene Seiten für QR-Code und Inventarbewertung; die Materialsuche ist in die Inventarübersicht integriert; die Abhängigkeit `qrcode` ist im Projekt enthalten.
 - **Nachweise:** [QR-Code](https://github.com/JenSusann/ClubMatiq/blob/main/src/routes/qr-code/%2Bpage.svelte) · [Materialsuche](src/routes/inventar) · [Inventarbewertung](https://github.com/JenSusann/ClubMatiq/blob/main/src/routes/inventarbewertung/%2Bpage.svelte) · Die Materialsuche ist direkt in die Inventarübersicht integriert; siehe [Screenshot der Artikelübersicht](docs/images/artikeluebersicht.png) in Kapitel 3.4.1.
 
@@ -493,9 +493,9 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche technische Teststrategie und messbares Qualitätsziel über die geforderte Nutzerevaluation hinaus.
 
-- **Umsetzung:** Tests nach Modulen strukturieren, positive und negative Fälle prüfen, kombinierte Coverage mit Ziel mindestens 95 % je Kennzahl ermitteln. Historischer CI-Nachweis 26.11.: 5'013 Tests; manuelle Übersicht 463/463, Demo-Prüfungen separat. Keine Gleichsetzung mit Nutzerevaluation.
+- **Umsetzung:** Tests nach Modulen strukturieren, positive und negative Fälle prüfen, kombinierte Coverage mit Ziel mindestens 95 % je Kennzahl ermitteln. Aktueller Release-Nachweis 02.12.: 6'071 bestandene Tests, alle vier kombinierten Coverage-Kennzahlen über 95 %. Historischer CI-Nachweis 26.11.: 5'013 Tests; manuelle Übersicht 463/463, Demo-Prüfungen separat. Keine Gleichsetzung mit Nutzerevaluation.
 
-- **Nachweise:** [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Unit-Tests](tests/unit) · [Integrationstests](tests/integration) · [Coverage-Skript](scripts/merge-coverage.mjs) · [CI-Nachweis](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776). Maschinenlesbare Berichte ergänzen den visuellen Nachweis.
+- **Nachweise:** [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Unit-Tests](tests/unit) · [Integrationstests](tests/integration) · [Coverage-Skript](scripts/merge-coverage.mjs) · [Release-CI V1.0.0](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) · [Qualitätsnachweise](docs/testing/Qualitaetsnachweise-V1.md) · [historischer CI-Nachweis](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776). Maschinenlesbare Berichte ergänzen den visuellen Nachweis.
 
   ![Kombinierter Coverage-Bericht](docs/images/github_kombinierter_coverage_bericht.png)
 
@@ -550,7 +550,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Roadmap, Zielversionen, Statuslabels, Freigabecheckliste und Release-Historie statt alleiniger Git-Versionierung.
 
-- **Umsetzung:** 43 optionale Issues #72–114 wurden fünf Folgeversionen zugeordnet; Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 historisch kurzabgenommen; V1.0.0 am 02.12.2026 veröffentlicht und laut Projektleitung produktiv. Geplante Funktionen zählen nicht als umgesetzt.
+- **Umsetzung:** Historisch wurden 43 optionale Issues #72–114 fünf Folgeversionen zugeordnet; die aktuelle Priorisierung steht in der Roadmap. Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 historisch kurzabgenommen; V1.0.0 am 02.12.2026 veröffentlicht und laut Projektleitung produktiv. Geplante Funktionen zählen nicht als umgesetzt.
 
 - **Nachweise:** [Roadmap](docs/releases/ROADMAP.md) · [Changelog](docs/releases/CHANGELOG.md) · [Release-Management](docs/releases/Release-Management.md) · [Checkliste](docs/releases/Release-Checkliste.md) · [Release v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2).
 
@@ -566,7 +566,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Automatisierte Build-, Test- und Release-Prozesse über die manuelle Prototypprüfung hinaus; getrennt vom Testkonzept in 4.2.4.
 
-- **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Alle abschliessenden CI-Läufe wurden durch die Entwicklerin als erfolgreich bestätigt; der Release-CI-Lauf 46919394202 ist in Kapitel 9.4 mit Original-Log-Nachweisen dokumentiert.
+- **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Alle abschliessenden CI-Läufe wurden durch die Entwicklerin als erfolgreich bestätigt; der [Release-CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) ist in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md) mit Original-Log-Nachweisen dokumentiert.
 
 - **Nachweise:** [Workflow](.github/workflows/check.yml) · [PR #137](https://github.com/JenSusann/ClubMatiq/pull/137) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136) · [Actions](https://github.com/JenSusann/ClubMatiq/actions).
 
@@ -624,9 +624,9 @@ flowchart TD
 
 - **Abgrenzung zum Mindestumfang:** Gezielte Konsolidierung, Linkpflege und Branch-Bereinigung über die reine Repository-Abgabe hinaus.
 
-- **Umsetzung:** Historisch konsolidierte PR #134 zwölf auf zehn Markdown-Dateien und schafft ein zentrales Dokumentenverzeichnis. Sieben alte Branches wurden nach Prüfung entfernt; main und beide Versionsbranches synchronisiert. Die abschliessende CI wurde bestätigt.
+- **Umsetzung:** Historisch konsolidierte PR #134 zwölf auf zehn Markdown-Dateien und schafft ein zentrales Dokumentenverzeichnis. Sieben alte Branches wurden nach Prüfung entfernt; main und beide Versionsbranches synchronisiert. Die damalige CI wurde bestätigt. PR #174 reduziert den später angewachsenen Dokumentationsbestand von 44 auf 27 Markdown-Dateien und richtet die README an der ZHAW-Vorlage aus; Merge noch offen.
 
-- **Nachweise:** [PR #134](https://github.com/JenSusann/ClubMatiq/pull/134) · [Dokumentenverzeichnis](#dokumentenverzeichnis) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136).
+- **Nachweise:** [PR #174](https://github.com/JenSusann/ClubMatiq/pull/174) · [PR #134](https://github.com/JenSusann/ClubMatiq/pull/134) · [Dokumentenverzeichnis](#dokumentenverzeichnis) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136).
 
   ![Bereinigte Branch-Struktur auf GitHub](docs/images/github_branches.png)
 
@@ -640,7 +640,7 @@ flowchart TD
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche betriebliche Erprobung und Risikoplanung neben der vorgeschriebenen Nutzerevaluation.
 
-- **Umsetzung:** Issue #115, Umgebungsprüfungen, Backup-Nachweise und produktive Kurzabnahmen v0.9.2 (7/7) sowie Gruppenimport #125 (10/10) dokumentieren die Vorbereitung. Historische Nachweise sind im Pilotprotokoll datiert. V1.0.0 ist laut Projektleitung produktiv; eine vollständige aktuelle Betriebsabnahme bleibt offen.
+- **Umsetzung:** Issue #115, Umgebungsprüfungen, Backup-Nachweise und produktive Kurzabnahmen v0.9.2 (7/7) sowie Gruppenimport #125 (10/10) dokumentieren die Vorbereitung. Historische Nachweise sind im Pilotprotokoll datiert. V1.0.0 ist laut Projektleitung produktiv; Release-Abnahme DEMO 13/13 und PROD 15/15 bestätigt. Unabhängige erneute Online-Prüfung und Auswertung des realen Pilotbetriebs bleiben offen.
 
 - **Nachweise:** [Pilotbetrieb](docs/testing/Pilotbetrieb.md) · [Issue #115](https://github.com/JenSusann/ClubMatiq/issues/115) · [Release-Checkliste](docs/releases/Release-Checkliste.md). Die tatsächliche Pilotabnahme nach dem Live-Einsatz bleibt offen; keine personenbezogenen Vereinsdaten veröffentlichen.
 
@@ -650,7 +650,7 @@ flowchart TD
 #### 4.2.13 Vertieftes Anforderungsmanagement
 
 - **Beschreibung & Nutzen:** Story Map, INVEST-Abgleich und MoSCoW machen Abhängigkeiten, Nutzen und Abgabefokus nachvollziehbar.
-- **Abgrenzung zum Mindestumfang:** User Stories allein sind Unterrichtsinhalt; als mögliche Vertiefung wird die kombinierte, projektspezifische Priorisierung und systematische Rückverfolgung ausgewiesen, ohne doppelte Beanspruchung von 4.2.5.
+- **Abgrenzung zum Mindestumfang:** User Stories allein sind Unterrichtsinhalt; als mögliche Vertiefung werden die kombinierte Story Map, explizite INVEST-Prüfung und MoSCoW-Priorisierung ausgewiesen. Die Rückverfolgung zu Tests gehört ausschliesslich zu 4.2.5; die nachträgliche Erstellung ist kein Nachweis ursprünglicher Planung.
 - **Umsetzung:** Retrospektiv 95 Stories in elf Epics gruppiert, 25 Akzeptanzszenarien konkretisiert und Priorisierung als fachlich noch zu bestätigenden Vorschlag dokumentiert.
 - **Nachweise:** [User Stories](docs/requirements/User-Stories.md) · [Story Map](docs/requirements/User-Story-Map.md). Die direkt lesbaren Tabellen sind die Artefakte selbst; ein Screenshot derselben Tabellen bietet keinen zusätzlichen Beleg.
 - **Bezug zur Evaluation:** Nein; keine neue Nutzerevaluation durchgeführt.
@@ -658,7 +658,7 @@ flowchart TD
 #### 4.2.14 Versionierte Agentenanleitungen und Fallreflexion
 
 - **Beschreibung & Nutzen:** Wiederverwendbare Arbeitsanleitungen unterstützen konsistente Dokumentation, Sicherheitsreviews und Abnahmeplanung.
-- **Abgrenzung zum Mindestumfang:** Konkretisierung des KI-Arbeitsprozesses aus 4.2.2 durch versionierte projektspezifische Anleitungen; keine doppelte Beanspruchung desselben Workflows.
+- **Abgrenzung zum Mindestumfang:** Der allgemeine KI-Arbeitsprozess gehört zu 4.2.2 und die KI-Deklaration zum Mindestumfang. Hier werden ausschliesslich die projektspezifischen wiederverwendbaren Anleitungen und ihre konkreten Anwendungen als mögliche Vertiefung ausgewiesen.
 - **Umsetzung:** Fünf Anleitungen erstellt; drei Anwendungen (Dokumentationspflege, Sicherheitsreview, Abnahmeplanung) explizit nachgewiesen. Keine automatische Skill-Registrierung behauptet.
 - **Nachweise:** [Agentenregeln](AGENTS.md) · [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) · [Dokumentations-Skill](docs/agent-skills/dokumentation-pflegen/SKILL.md) · [Security-Skill](docs/agent-skills/security-review/SKILL.md) · [Abnahme-Skill](docs/agent-skills/system-abnahme/SKILL.md). Versionierte Textartefakte sind direkt prüfbar; kein zusätzlicher Screenshot erforderlich.
 - **Bezug zur Evaluation:** Nein; Abnahmeplanung ist keine Testdurchführung.
