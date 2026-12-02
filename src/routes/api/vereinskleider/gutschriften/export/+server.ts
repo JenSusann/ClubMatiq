@@ -52,7 +52,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       'Gutschrift-ID', 'Gutschriftnummer', 'Rechnungs-ID', 'Rechnungsnummer',
       'Verkaufs-ID', 'Retouren-ID', 'Datum', 'Artikel', 'Menge', 'Grund',
       'Gutschrift CHF', 'Rueckerstattet CHF', 'Rueckerstattung offen CHF',
-      'ClubDesk Exportstatus', 'In ClubDesk verbucht', 'ClubDesk Buchungsdatum', 'ClubDesk Referenz', 'Erfasst von'
+      'ClubDesk Exportstatus', 'In ClubDesk verbucht', 'ClubDesk Buchungsdatum', 'ClubDesk Referenz', 'Erfasst von', 'Belegtyp', 'Korrektur-ID'
     ].map(feld).join(';')];
     for (const g of gutschriften) {
       const rechnung = nachId.get(g.rechnungId);
@@ -76,10 +76,10 @@ export const GET: RequestHandler = async ({ locals }) => {
       zeilen.push([
         g._id.toString(), g.gutschriftnummer, g.rechnungId, g.rechnungsnummer,
         g.verkaufId, g.retourId ?? '', datum.toISOString().slice(0, 10),
-        g.artikelname, g.menge, g.grund, chf(betrag), chf(ausbezahlt),
+        g.artikelname, g.typ === 'rabattkorrektur' ? '' : g.menge, g.grund, chf(betrag), chf(ausbezahlt),
         chf(offen), g.clubdeskExportStatus ?? 'nicht_exportiert', g.clubdeskVerbuchung ? 'Ja' : 'Nein',
         g.clubdeskVerbuchung?.datum ?? '', g.clubdeskVerbuchung?.referenz ?? '',
-        g.clubdeskVerbuchung?.erfasstVonName ?? ''
+        g.clubdeskVerbuchung?.erfasstVonName ?? '', g.typ === 'rabattkorrektur' ? 'Rabattkorrektur' : 'Gutschrift', g.korrekturId ?? ''
       ].map(feld).join(';'));
     }
     if ([...restNachRechnung.values()].some(rest => rest !== 0)) {

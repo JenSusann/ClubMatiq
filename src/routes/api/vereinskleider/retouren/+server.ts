@@ -5,6 +5,7 @@ import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeRetourenmenge } from '../../../../lib/server/vereinskleider-retouren';
 import { berechneRabattretoure } from '../../../../lib/server/vereinskleider-rabattretoure';
+import { nachtraeglicherRetourenrabatt } from '../../../../lib/server/verrechnungskorrekturen';
 import { berechneBelegkorrektur } from '../../../../lib/server/vereinskleider-belegkorrektur';
 import type { RequestHandler } from './$types';
 
@@ -237,6 +238,22 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           rappen(g.betrag) < 0 || !Number.isSafeInteger(rappen(g.rueckerstattetBetrag ?? 0)) ||
           rappen(g.rueckerstattetBetrag ?? 0) < 0 || rappen(g.rueckerstattetBetrag ?? 0) > rappen(g.betrag))) {
         throw new Retourenfehler('Ungültige bestehende Gutschrift.');
+      }
+      if (verkauf.hatNachtraeglicheRabattkorrektur === true) {
+        // Stornierungen verändern die Mengenbasis; diese Kombination bleibt
+        // bis zur gemeinsamen Stornierungsintegration ausdrücklich gesperrt.
+        if ((p.storniertMenge ?? 0) !== 0) throw new Retourenfehler('Retoure nach Rabattkorrektur und Stornierung benötigt eine eindeutige Mengenbasis.');
+        try {
+          const anteil = nachtraeglicherRetourenrabatt(
+            bestehendeGutschriften.map(g => ({
+              typ: g.typ, positionsKorrekturen: g.positionsKorrekturen,
+              bereitsKorrigierteMengen: g.bereitsKorrigierteMengen
+            })), rechnung.positionen.indexOf(bp), bp.menge, bisherRetourniert, menge);
+          if (anteil > betrag) throw new Error('Rabatt übersteigt den Retourenwert.');
+          betrag -= anteil;
+        } catch (e) {
+          throw new Retourenfehler(e instanceof Error ? e.message : 'Ungültiger nachträglicher Rabatt.');
+        }
       }
       const belegGutschriften = bestehendeGutschriften.reduce(
         (summe, g) => summe + rappen(g.betrag), 0);
