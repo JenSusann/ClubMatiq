@@ -33,3 +33,24 @@ export function korrekturGrund(wert: unknown): string {
   }
   return wert.trim();
 }
+
+/** Verteilt einen zusätzlichen Rabatt proportional auf verbleibende Positionswerte.
+ * Rest-Rappen werden deterministisch nach grösstem Rest und Positionsindex vergeben.
+ */
+export function verteileKorrekturrabatt(betrag: number, restwerte: readonly number[]): number[] {
+  if (!Number.isSafeInteger(betrag) || betrag <= 0 ||
+      !restwerte.every(n => Number.isSafeInteger(n) && n >= 0)) {
+    throw new Error('Ungültige Rabattbasis.');
+  }
+  const total = restwerte.reduce((s, n) => s + n, 0);
+  if (!Number.isSafeInteger(total) || betrag > total) throw new Error('Rabatt übersteigt die berechtigten Positionen.');
+  const basis = BigInt(total);
+  const teile = restwerte.map((wert, index) => {
+    const produkt = BigInt(wert) * BigInt(betrag);
+    return { index, anteil: Number(produkt / basis), rest: produkt % basis };
+  });
+  const offen = betrag - teile.reduce((s, t) => s + t.anteil, 0);
+  const sortiert = [...teile].sort((a, b) => a.rest === b.rest ? a.index - b.index : a.rest > b.rest ? -1 : 1);
+  for (let i = 0; i < offen; i++) sortiert[i].anteil++;
+  return teile.map(t => t.anteil);
+}
