@@ -10,10 +10,12 @@ In der lokalen, nicht versionierten .env müssen MONGODB_DB_NAME und MONGODB_URI
 - DEV_PASSWORD_MUSTERHAUSEN_MATERIALVERANTWORTLICH
 - DEV_PASSWORD_MUSTERHAUSEN_LEITER
 - DEV_PASSWORD_MUSTERHAUSEN_MITGLIED
+- DEV_PASSWORD_MUSTERHAUSEN_KASSIER
 - DEV_PASSWORD_BEISPIELDORF_ADMIN
 - DEV_PASSWORD_BEISPIELDORF_MATERIALVERANTWORTLICH
 - DEV_PASSWORD_BEISPIELDORF_LEITER
 - DEV_PASSWORD_BEISPIELDORF_MITGLIED
+- DEV_PASSWORD_BEISPIELDORF_KASSIER
 
 Keine echten Zugangsdaten versionieren. Die Benutzeradressen folgen dem Muster rolle@vereinskennung.dev.clubmatiq.example. Die ClubDesk-Integration ist deaktiviert.
 
@@ -30,7 +32,7 @@ Vor einem Reset DEV-Backup erstellen und Zieldatenbank kontrollieren. Ein Reset 
 
 ## Vorgesehene Testdaten
 
-Zwei fiktive Vereine (Musterhausen und Beispieldorf), acht Benutzer, 80 Artikel, 200 Artikelvarianten, 80 Mitglieder, Stammdaten, Ausleihen, Verkäufe mit Erstbezug und Rabatten, Teilzahlungen, Retouren, Stornierungen, Gutschriften, Sammelbestellungen, Schadensmeldungen, Lagerjournal, acht Inventuren und Inventarbewertungen. Die Mengen sind Sollwerte, keine bestätigten Ergebnisse eines Datenbanklaufs.
+Zwei fiktive Vereine (Musterhausen und Beispieldorf), zehn Benutzer, 80 Artikel, 200 Artikelvarianten, 80 Mitglieder, Stammdaten, Ausleihen, Verkäufe mit Erstbezug und Rabatten, Teilzahlungen, Retouren, Stornierungen, Gutschriften, Sammelbestellungen, Schadensmeldungen, Lagerjournal, acht Inventuren und Inventarbewertungen. Die Mengen sind Sollwerte, keine bestätigten Ergebnisse eines Datenbanklaufs.
 
 ## Abnahme
 
