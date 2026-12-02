@@ -245,7 +245,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         if ((p.storniertMenge ?? 0) !== 0) throw new Retourenfehler('Retoure nach Rabattkorrektur und Stornierung benötigt eine eindeutige Mengenbasis.');
         try {
           const anteil = nachtraeglicherRetourenrabatt(
-            bestehendeGutschriften, rechnung.positionen.indexOf(bp), bp.menge, bisherRetourniert, menge);
+            bestehendeGutschriften.map(g => ({
+              typ: g.typ, positionsKorrekturen: g.positionsKorrekturen,
+              bereitsKorrigierteMengen: g.bereitsKorrigierteMengen
+            })), rechnung.positionen.indexOf(bp), bp.menge, bisherRetourniert, menge);
           if (anteil > betrag) throw new Error('Rabatt übersteigt den Retourenwert.');
           betrag -= anteil;
         } catch (e) {
