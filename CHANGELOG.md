@@ -4,6 +4,14 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
+## [1.0.0] – Erste stabile Version (02.12.2026)
+
+- Inventar, Ausleihen, Inventur, Vereinskleider, Verrechnung und Stammdaten bilden den funktionalen Umfang der Erstversion.
+- #165: Nachträgliche Rabattkorrektur mit Korrekturbeleg; #166: Korrektur falsch erfasster Zahlungen mit nachvollziehbarer Historie.
+- Sechs zusätzliche Integrationstests für Verrechnungskorrekturen; PR #191 erfolgreich geprüft und gemergt. Neun manuelle Prüfungen bestätigt.
+- Security-Fix #197: cross-spawn 7.1.2; PR-CI #1301 erfolgreich. Finale Audits, Datensicherungen, Schemaprüfungen sowie Main- und Tag-CI gemäss Anwenderbestätigung erfolgreich.
+- Demo und Produktion am 02.12.2026 veröffentlicht; 13/13 Demo- und 15/15 Produktivprüfungen bestanden. Siehe [System-Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md).
+
 ## [0.9.3] – Inventur-Hotfix (produktive Abnahme 30.11.2026)
 
 - #146: Gebündelte Artikel- und Variantenabfragen, Bestandskorrekturen per BulkWrite und Lagerjournal per InsertMany innerhalb derselben Transaktion.
@@ -54,4 +62,4 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ### Freigabestatus
 
-Die Version 0.9.0 wurde für den Pilotbetrieb manuell veröffentlicht (#115); eine stabile Freigabe ist damit nicht verbunden. Die erste stabile Veröffentlichung ist als 1.0.0 geplant.
+Die Version 0.9.0 wurde für den Pilotbetrieb manuell veröffentlicht (#115); eine stabile Freigabe ist damit nicht verbunden. Die erste stabile Veröffentlichung ist als 1.0.0 vorgesehen.

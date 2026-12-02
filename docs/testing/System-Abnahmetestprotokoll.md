@@ -9,6 +9,7 @@ ZHAW · Prototyping HS2026 · Laufende Dokumentation
 | Automatisierte Tests | 5'013/5'013 | CI 26.11., v0.9.0 |
 | Quantifizierte Issue-Abnahmen | 463/463 | Summe der Übersicht unten |
 | Demo-Prüfungen | 32/32 | 27.11., teilweise überlappend |
+| Release-Abnahme v1.0.0 | 13/13 Demo; 15/15 Produktion | 02.12.2026, Anwenderbestätigung |
 | Produktive Abnahmen und Backup | separat | [Pilotbetrieb](Pilotbetrieb.md) |
 
 Keine gemeinsame Gesamtquote über unterschiedliche Testarten oder Softwarestände.
@@ -1191,3 +1192,60 @@ Manuelle Abnahme gemäss expliziter Anwenderbestätigung. Nummerierung gemäss A
 **Ergebnis: 14/14 bestätigt.** Lokaler Svelte-Check ohne Fehler und Warnungen sowie 2’812/2’812 Unit-Tests gemäss Anwenderbestätigung; darunter neun neue Tests zu #148 und vier zu #163. CI [#1263](https://github.com/JenSusann/ClubMatiq/actions/runs/46869432225) auf 6c13f4c erfolgreich. Separater Nachweis tatsächlicher konkurrierender MongoDB-Operationen und transaktionaler Rollbacks gegen eine echte Datenbank sowie vollständiger Abdeckung aller Mutationspfade steht noch aus. Keine produktive Abnahme. PR #187 offen.
 
 **Automatisierter Datenbanknachweis (02.12.2026):** CI [#1265](https://github.com/JenSusann/ClubMatiq/actions/runs/46871283594), Commit 4192de9: 3/3 neue Tests in `inventur-parallelitaet.integration.test.ts` gegen das echte MongoDB Replica Set bestanden; 105/105 Integrationstestdateien erfolgreich. Gleichzeitiges Zählen/Löschen (fünf Durchläufe), Rollback der Kopflöschung bei gezählter Altposition und parallele Inventurerstellung/Variantenentfernung geprüft. Damit ist der zuvor offene gezielte Parallelitäts- und Rollback-Nachweis für diese Szenarien erbracht. Keine exhaustive Prüfung sämtlicher möglicher Ablaufreihenfolgen oder Mutationspfade; keine produktive Abnahme.
+
+
+## Manuelle Abnahme #165 und #166 – 02.12.2026
+
+Nachweis: neun einzeln bestätigte Prüfungen gemäss Anwender-Rückmeldung zu PR #191. Separater Nachweis, nicht in der historischen Summe 463/463 enthalten.
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-165-01 | Rechnung | Bestanden |
+| ST-165-02 | TWINT-Zahlung | Bestanden |
+| ST-165-03 | Rabattkorrektur | Bestanden |
+| ST-165-04 | PDF-Korrekturbeleg | Bestanden |
+| ST-166-01 | Zahlungskorrektur | Bestanden |
+| ST-166-02 | Historie | Bestanden |
+| ST-166-03 | Saldo | Bestanden |
+| ST-166-04 | Doppelkorrektur | Bestanden |
+| ST-165/166-05 | Lagerbestand und Export | Bestanden |
+
+Referenz: [PR #191](https://github.com/JenSusann/ClubMatiq/pull/191), [CI #1292](https://github.com/JenSusann/ClubMatiq/actions/runs/46909838708). Betriebsabnahme siehe nachfolgenden Release-Nachweis; finale Coverage-Zahlen hier nicht verifiziert.
+
+
+## Release-Abnahme v1.0.0 – 02.12.2026
+
+Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und alle folgenden Prüfungen durch Anwender bestätigt. Main- und Tag-CI, Backups, Schemaprüfungen und finale Audits ebenfalls gemäss Anwenderbestätigung erfolgreich. [Security-PR #197](https://github.com/JenSusann/ClubMatiq/pull/197), [PR-CI #1301](https://github.com/JenSusann/ClubMatiq/actions/runs/46918338426) unabhängig bestätigt. Release-Artefakte und finale Coverage-Zahlen nicht unabhängig verifiziert. Produktivprüfungen primär lesend; keine destruktiven Tests dokumentiert.
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| REL-DEMO-01 | Versionsanzeige | Bestanden |
+| REL-DEMO-02 | Vier Demo-Rollen | Bestanden |
+| REL-DEMO-03 | Dashboard und Navigation | Bestanden |
+| REL-DEMO-04 | Inventar und Materialsuche | Bestanden |
+| REL-DEMO-05 | Ausleihe und Rückgabe | Bestanden |
+| REL-DEMO-06 | Inventur | Bestanden |
+| REL-DEMO-07 | Vereinskleiderverkauf | Bestanden |
+| REL-DEMO-08 | Rabattkorrektur | Bestanden |
+| REL-DEMO-09 | Zahlungskorrektur | Bestanden |
+| REL-DEMO-10 | PDF-Belege | Bestanden |
+| REL-DEMO-11 | Lieferantenbestellungen und Excel-Export | Bestanden |
+| REL-DEMO-12 | Berechtigungen und Mandantentrennung | Bestanden |
+| REL-DEMO-13 | Keine Verbindung zur Produktion | Bestanden |
+| REL-PROD-01 | Deployment und Erreichbarkeit | Bestanden |
+| REL-PROD-02 | Versionsanzeige | Bestanden |
+| REL-PROD-03 | Administrator-Anmeldung | Bestanden |
+| REL-PROD-04 | Dashboard und Navigation | Bestanden |
+| REL-PROD-05 | Inventarbestände | Bestanden |
+| REL-PROD-06 | Mitglieder und Riegen | Bestanden |
+| REL-PROD-07 | Ausleihen und Rückgaben | Bestanden |
+| REL-PROD-08 | Verkäufe, Rechnungen und Zahlungen | Bestanden |
+| REL-PROD-09 | Korrekturfunktionen verfügbar | Bestanden |
+| REL-PROD-10 | Bestehende PDF-Belege | Bestanden |
+| REL-PROD-11 | Inventuren und Lagerjournal | Bestanden |
+| REL-PROD-12 | Benutzer und Berechtigungen | Bestanden |
+| REL-PROD-13 | E-Mail-Einstellungen | Bestanden |
+| REL-PROD-14 | Keine Demo-Daten | Bestanden |
+| REL-PROD-15 | Keine erkennbaren Anwendungsfehler | Bestanden |
+
+Ergebnis: Demo 13/13, Produktion 15/15. Separate Release-Prüfungen, nicht zur historischen Issue-Abnahmequote addiert.
