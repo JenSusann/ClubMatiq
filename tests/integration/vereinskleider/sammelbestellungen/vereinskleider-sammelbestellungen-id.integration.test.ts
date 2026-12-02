@@ -27,7 +27,7 @@ import * as route2 from '../../../../src/routes/api/vereinskleider/sammelbestell
 
 // Ursprüngliche Datei: 29-bestellung-bestellen-fehlt.integration.test.ts
 describe('bestellen-fehlt',()=>{beforeEach(reset);it('prüft die Sammelbestellung',async()=>{
-const res=await route2.PATCH(ev({aktion:'bestellen'}) as never);expect(res.status).toBe(404);expect((await res.json()).fehler).toEqual("Sammelbestellung nicht gefunden.");});});
+const res=await route2.PATCH(ev({aktion:'bestellen'}) as never);expect(res.status).toBe(404);expect((await res.json()).fehler).toEqual("Lieferantenbestellung nicht gefunden.");});});
 
 import * as route3 from '../../../../src/routes/api/vereinskleider/sammelbestellungen/[id]/+server';
 
