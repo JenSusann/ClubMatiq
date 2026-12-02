@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { client, db } from '../../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../../lib/server/berechtigungen';
-import { korrekturRappen, korrekturSaldo, korrekturGrund } from '../../../../../../lib/server/verrechnungskorrekturen';
+import { korrekturRappen, korrekturSaldo, korrekturGrund, verteileKorrekturrabatt } from '../../../../../../lib/server/verrechnungskorrekturen';
 import type { RequestHandler } from './$types';
 
 class Rabattfehler extends Error {
@@ -43,6 +43,28 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
       if (summe !== kredit || kredit > gesamt || bezahlt > gesamt ||
           ausbezahlt > Math.max(0, bezahlt - (gesamt - kredit))) throw new Rabattfehler('Inkonsistente Rechnungsbeträge.');
       if (betrag > gesamt - kredit) throw new Rabattfehler('Rabatt übersteigt die verbleibende Forderung.');
+      // Nur eindeutig rekonstruierbare Positionswerte zulassen. Retouren mit
+      // unklarer Zuordnung dürfen nicht zu einer doppelten Gutschrift führen.
+      if (!Array.isArray(r.positionen) || !r.positionen.length) throw new Rabattfehler('Rechnungspositionen fehlen.');
+      const basis: number[] = r.positionen.map((p: { positionsbetrag: number }, i: number) => {
+        const brutto = korrekturRappen(p.positionsbetrag);
+        const z = r.positionsRabatte?.[i];
+        if (!z && (r.rabattTotal ?? 0) !== 0) throw new Rabattfehler('Keine eindeutige Rabattbasis.');
+        const rabatt = z ? z.regelRabattRappen + z.manuellerRabattRappen : 0;
+        if (!Number.isSafeInteger(rabatt) || rabatt < 0 || rabatt > brutto) throw new Rabattfehler('Ungültige Rabattbasis.');
+        return brutto - rabatt;
+      });
+      if (basis.reduce((s, n) => s + n, 0) !== gesamt) throw new Rabattfehler('Positionswerte stimmen nicht mit dem Beleg überein.');
+      for (const g of alle) {
+        if (g.typ !== 'rabattkorrektur' || !Array.isArray(g.positionsKorrekturen) || g.positionsKorrekturen.length !== basis.length ||
+            g.positionsKorrekturen.some((n: unknown) => typeof n !== 'number' || !Number.isSafeInteger(n) || n < 0) ||
+            g.positionsKorrekturen.reduce((s: number, n: number) => s + n, 0) !== korrekturRappen(g.betrag)) {
+          throw new Rabattfehler('Bestehende Gutschrift kann noch nicht eindeutig auf Positionen verteilt werden.');
+        }
+        for (let i = 0; i < basis.length; i++) basis[i] -= g.positionsKorrekturen[i];
+      }
+      if (basis.some(n => n < 0) || basis.reduce((s, n) => s + n, 0) !== gesamt - kredit) throw new Rabattfehler('Inkonsistente Positionsrestwerte.');
+      const positionsKorrekturen = verteileKorrekturrabatt(betrag, basis);
       const saldo = korrekturSaldo(r.gesamtbetrag, (kredit + betrag) / 100, r.bezahltBetrag, ausbezahlt / 100);
       const jetzt = new Date();
       const id = new ObjectId();
@@ -55,7 +77,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
       await gutschriften.insertOne({
         _id: id, vereinId, rechnungId: params.id, verkaufId: r.verkaufId,
         rechnungsnummer: r.rechnungsnummer, gutschriftnummer: nummer,
-        typ: 'rabattkorrektur', korrekturId: body.korrekturId,
+        typ: 'rabattkorrektur', korrekturId: body.korrekturId, positionsKorrekturen,
         artikelname: 'Nachträglicher Rabatt', menge: 1, einzelpreis: betrag / 100,
         betrag: betrag / 100, grund, erstelltAm: jetzt, erstelltVon: locals.benutzer!.id,
         nettoVorher: (gesamt - kredit) / 100, nettoNachher: saldo.nettoBetrag
