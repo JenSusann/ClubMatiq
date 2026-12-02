@@ -61,7 +61,6 @@ Testdaten, Rollen und Sollbeträge vor dem Test festlegen. Keine Klickanleitunge
 
 Die ursprüngliche Laura-Journey bleibt der zeitgenössische Designnachweis. Die Ergänzung erweitert die Perspektiven auf Materialnutzung und Finanzen und macht Annahmen überprüfbar. Die Ist-Hypothesen sind in der Evaluation zu bestätigen oder zu korrigieren; keine empirische Emotionskurve wird vorgetäuscht. KI unterstützte die Strukturierung und Formulierung dieser Ergänzung; fachliche Freigabe steht aus.
 
-
 ---
 
 ## Wettbewerbsanalyse – ergänzende Desk Research
