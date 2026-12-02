@@ -1,6 +1,8 @@
-# User Stories – ClubMatiq
+# User Stories, INVEST und Akzeptanzkriterien – ClubMatiq
 
 Stand: 01.12.2026. Nachträgliche methodische Aufbereitung bestehender Anforderungen; keine Behauptung einer früheren Erhebung. GitHub-Issues bleiben führend. US-Nummer entspricht Issue-Nummer. Rollen sind fachliche Perspektiven, keine Zusage technischer Berechtigungen. Status ist GitHub-Status, nicht Release- oder Testfreigabe.
+
+## Story-Katalog
 
 | ID | Aktivität | User Story | Plan laut Roadmap | Issue-Status |
 |---|---|---|---|---|
@@ -225,7 +227,6 @@ Stand 02.12.2026. Nachträgliche Konkretisierung ausgewählter Kernworkflows anh
 | AC-170-02 / #170 | Bedarf für Grösse S; Überschuss nur in Grösse M | Bedarf berechnen | Überschuss in M deckt Bedarf in S nicht |
 | AC-170-03 / #170 | Gefilterte Bedarfsübersicht | Excel exportieren | Export entspricht gefilterter Übersicht |
 | AC-170-04 / #170 | Ausgewählte Fehlmengen und berechtigte Person | Lieferantenbestellungsentwurf erstellen | Lieferant und Mengen vor Bestätigung prüfbar und anpassbar; keine automatische Bestellung |
-
 | AC-9-01 / [#9](https://github.com/JenSusann/ClubMatiq/issues/9) | Berechtigte Person, gültige Artikeldaten | Artikel speichern und erneut öffnen | Gespeicherte Daten stimmen überein |
 | AC-9-02 / [#9](https://github.com/JenSusann/ClubMatiq/issues/9) | Pflichtfeld fehlt | Artikel speichern | Validierungsfehler; kein ungültiger Artikel gespeichert |
 | AC-15-01 / [#15](https://github.com/JenSusann/ClubMatiq/issues/15) | Admin im Verein A; Benutzer in Verein B | Benutzer aus Verein B bearbeiten | Zugriff abgewiesen; keine Änderung |
@@ -241,6 +242,6 @@ Stand 02.12.2026. Nachträgliche Konkretisierung ausgewählter Kernworkflows anh
 | AC-166-01 / [#166](https://github.com/JenSusann/ClubMatiq/issues/166) | Falsch erfasste Zahlung CHF 50; tatsächlich CHF 40 eingegangen | Gegenbuchung und Ersatzbuchung mit Begründung erfassen | Nettozahlung CHF 40; Original und Historie erhalten; keine automatische Auszahlung |
 | AC-166-02 / [#166](https://github.com/JenSusann/ClubMatiq/issues/166) | Zahlung bereits korrigiert | Dieselbe Korrektur erneut ausführen | Doppelkorrektur verhindert |
 
-## Nachweisführung
+### Nachweisführung
 
 Bestehende Testreferenzen siehe [Requirements Traceability Matrix](Requirements-Traceability-Matrix.md) und [Systemabnahmeprotokoll](../testing/System-Abnahmetestprotokoll.md). Eine genaue Zuordnung jedes neuen AC-Szenarios zu einem bestehenden Testfall bleibt offen, bis Eingaben und erwartete Ergebnisse einzeln abgeglichen wurden. Insbesondere #34 enthält noch nicht abgehakte Originalkriterien; der geschlossene Issue-Status ersetzt diese Prüfung nicht.
