@@ -113,6 +113,8 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
         - [4.2.10 Backup- und Wiederherstellungskonzept](#4210-backup--und-wiederherstellungskonzept)
         - [4.2.11 Repository-Hygiene und Dokumentationsarchitektur](#4211-repository-hygiene-und-dokumentationsarchitektur)
         - [4.2.12 Pilotplanung und gestufte Betriebsabnahme](#4212-pilotplanung-und-gestufte-betriebsabnahme)
+        - [4.2.13 Vertieftes Anforderungsmanagement](#4213-vertieftes-anforderungsmanagement)
+        - [4.2.14 Versionierte Agentenanleitungen und Fallreflexion](#4214-versionierte-agentenanleitungen-und-fallreflexion)
 
 - [5. Projektorganisation \[Optional\]](#5-projektorganisation-optional)
 - [6. KI-Deklaration](#6-ki-deklaration)
@@ -692,7 +694,7 @@ flowchart TD
 
 - **Abgrenzung zum Mindestumfang:** Gezielte Konsolidierung, Linkpflege und Branch-Bereinigung über die reine Repository-Abgabe hinaus.
 
-- **Umsetzung:** PR #134 konsolidiert zwölf auf zehn Markdown-Dateien und schafft ein zentrales Dokumentenverzeichnis. Sieben alte Branches wurden nach Prüfung entfernt; main und beide Versionsbranches synchronisiert. Die abschliessende CI wurde bestätigt.
+- **Umsetzung:** Historisch konsolidierte PR #134 zwölf auf zehn Markdown-Dateien und schafft ein zentrales Dokumentenverzeichnis. Sieben alte Branches wurden nach Prüfung entfernt; main und beide Versionsbranches synchronisiert. Die abschliessende CI wurde bestätigt.
 
 - **Nachweise:** [PR #134](https://github.com/JenSusann/ClubMatiq/pull/134) · [Dokumentenverzeichnis](#dokumentenverzeichnis) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136).
 
@@ -713,6 +715,24 @@ flowchart TD
 - **Nachweise:** [Pilotbetrieb](docs/testing/Pilotbetrieb.md) · [Issue #115](https://github.com/JenSusann/ClubMatiq/issues/115) · [Release-Checkliste](docs/releases/Release-Checkliste.md). Die tatsächliche Pilotabnahme nach dem Live-Einsatz bleibt offen; keine personenbezogenen Vereinsdaten veröffentlichen.
 
 - **Bezug zur Evaluation:** Nein; Pilotvorbereitung ist keine abgeschlossene Nutzerevaluation.
+
+
+#### 4.2.13 Vertieftes Anforderungsmanagement
+
+- **Beschreibung & Nutzen:** Story Map, INVEST-Abgleich und MoSCoW machen Abhängigkeiten, Nutzen und Abgabefokus nachvollziehbar.
+- **Abgrenzung zum Mindestumfang:** User Stories allein sind Unterrichtsinhalt; als mögliche Vertiefung wird die kombinierte, projektspezifische Priorisierung und systematische Rückverfolgung ausgewiesen, ohne doppelte Beanspruchung von 4.2.5.
+- **Umsetzung:** Retrospektiv 95 Stories in elf Epics gruppiert, 25 Akzeptanzszenarien konkretisiert und Priorisierung als fachlich noch zu bestätigenden Vorschlag dokumentiert.
+- **Nachweise:** [User Stories](docs/requirements/User-Stories.md) · [Story Map](docs/requirements/User-Story-Map.md). Die direkt lesbaren Tabellen sind die Artefakte selbst; ein Screenshot derselben Tabellen bietet keinen zusätzlichen Beleg.
+- **Bezug zur Evaluation:** Nein; keine neue Nutzerevaluation durchgeführt.
+
+#### 4.2.14 Versionierte Agentenanleitungen und Fallreflexion
+
+- **Beschreibung & Nutzen:** Wiederverwendbare Arbeitsanleitungen unterstützen konsistente Dokumentation, Sicherheitsreviews und Abnahmeplanung.
+- **Abgrenzung zum Mindestumfang:** Konkretisierung des KI-Arbeitsprozesses aus 4.2.2 durch versionierte projektspezifische Anleitungen; keine doppelte Beanspruchung desselben Workflows.
+- **Umsetzung:** Fünf Anleitungen erstellt; drei Anwendungen (Dokumentationspflege, Sicherheitsreview, Abnahmeplanung) explizit nachgewiesen. Keine automatische Skill-Registrierung behauptet.
+- **Nachweise:** [Agentenregeln](AGENTS.md) · [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) · [Dokumentations-Skill](docs/agent-skills/dokumentation-pflegen/SKILL.md) · [Security-Skill](docs/agent-skills/security-review/SKILL.md) · [Abnahme-Skill](docs/agent-skills/system-abnahme/SKILL.md). Versionierte Textartefakte sind direkt prüfbar; kein zusätzlicher Screenshot erforderlich.
+- **Bezug zur Evaluation:** Nein; Abnahmeplanung ist keine Testdurchführung.
+
 
 ## 5. Projektorganisation [Optional]
 
@@ -1166,7 +1186,7 @@ Aktualisierte Zuordnung aller neun Bewertungskriterien: [ZHAW-Bewertungsnachweis
 | Vorgehen (15 P.) | Phasen 3.1–3.4 dokumentiert; Artefakte und Entscheidungen vor Abgabe gegen Übungen prüfen. |
 | Evaluation (10 P.) | Separate Demo technisch abgenommen; tatsächliche Nutzerevaluation, Stichprobe, Beobachtungen und Auswertung noch offen. |
 | Dokumentation & Video (5 P.) | README, Screenshot-Referenzen und KI-Deklaration vorhanden; selbst gesprochener Walkthrough (ca. 5, maximal 10 Minuten) offen. |
-| Erweiterungen (40 P. insgesamt) | Kapitel 4 dokumentiert 25 Erweiterungen; Bilddateien abschliessend verifizieren und Pilotabnahme ergänzen. Keine vorweggenommene Punktevergabe. |
+| Erweiterungen (40 P. insgesamt) | Kapitel 4 dokumentierte am damaligen Stichtag 25 Erweiterungen; Bilddateien abschliessend verifizieren und Pilotabnahme ergänzen. Keine vorweggenommene Punktevergabe. |
 
 Die Aufgabenstellung verlangt ausserdem Repository-URL und ZIP, Zugang für Dozierende, Einhaltung rechtlicher Vorgaben und transparente KI-Deklaration. Moodle-Fristen und konkrete Wochenübungen sind verbindlich; die vorliegende Übersicht ersetzt deren Prüfung nicht.
 
