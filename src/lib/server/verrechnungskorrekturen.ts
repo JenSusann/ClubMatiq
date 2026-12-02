@@ -1,0 +1,35 @@
+// Geldbeträge intern ausschliesslich in ganzzahligen Rappen verarbeiten.
+export function korrekturRappen(wert: unknown): number {
+  if (typeof wert !== 'number' || !Number.isFinite(wert) || wert < 0) {
+    throw new Error('Ungültiger Geldbetrag.');
+  }
+  const rappen = Math.round(wert * 100);
+  if (!Number.isSafeInteger(rappen) || Math.abs(wert * 100 - rappen) >= 0.000001) {
+    throw new Error('Geldbeträge müssen auf Rappen genau sein.');
+  }
+  return rappen;
+}
+
+export function korrekturSaldo(gesamt: number, gutschriften: number, bezahlt: number, rueckerstattet = 0) {
+  const brutto = korrekturRappen(gesamt);
+  const kredit = korrekturRappen(gutschriften);
+  const zahlungen = korrekturRappen(bezahlt);
+  const auszahlungen = korrekturRappen(rueckerstattet);
+  if (kredit > brutto || auszahlungen > zahlungen) throw new Error('Inkonsistente Rechnungsbeträge.');
+  const netto = brutto - kredit;
+  const effektiv = zahlungen - auszahlungen;
+  const status = effektiv >= netto ? 'bezahlt' : effektiv > 0 ? 'teilweise_bezahlt' : 'offen';
+  return {
+    nettoBetrag: netto / 100,
+    offenerBetrag: Math.max(0, netto - effektiv) / 100,
+    rueckerstattungOffen: Math.max(0, effektiv - netto) / 100,
+    status
+  };
+}
+
+export function korrekturGrund(wert: unknown): string {
+  if (typeof wert !== 'string' || !wert.trim() || wert.trim().length > 1000) {
+    throw new Error('Bitte eine Begründung mit höchstens 1000 Zeichen eingeben.');
+  }
+  return wert.trim();
+}
