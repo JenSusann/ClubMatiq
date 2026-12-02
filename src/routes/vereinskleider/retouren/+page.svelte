@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { zurEingabemaske } from '../../../lib/zurEingabemaske';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   type Position = { verkaufsart?: string; menge?: number; artikelname?: string; groesseId?: string | null; einzelpreis?: number };
@@ -96,6 +97,7 @@
     datum = new Date().toLocaleDateString('sv-SE');
     fehler = '';
     erfolg = '';
+    void zurEingabemaske('retoure-formular');
   }
   async function erfassen(): Promise<void> {
     if (!ausgewaehlterVerkauf || speichern) return;
@@ -187,7 +189,7 @@
   </section>
 
   {#if ausgewaehlterVerkauf}
-    <section class="karte formular">
+    <section id="retoure-formular" class="karte formular" aria-label="Retoure erfassen">
       <h2>Retoure: {ausgewaehlterVerkauf.positionen?.[positionsIndex]?.artikelname ?? 'Artikel'}</h2>
       <p>{ausgewaehlterVerkauf.kaeufer} · Maximal {maximal(ausgewaehlterVerkauf, positionsIndex)} Stück</p>
       <form novalidate onsubmit={(e) => { e.preventDefault(); void erfassen(); }}>
