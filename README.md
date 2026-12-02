@@ -253,6 +253,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 ### 3.5 Validate
 
+**Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan-V1.md) mit acht Aufgaben, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
+
 > Die Evaluation muss mit tatsächlich durchgeführten Tests und anonymisierten Nachweisen ergänzt werden. Die Existenz von Quellcode oder lokalen Fehlermeldungsprüfungen ersetzt keine Nutzerevaluation.
 
 - **Getestete Version:** Separate Demo am 27.11.2026 veröffentlicht und technisch abgenommen; URL und Commit siehe Projektübersicht. Die Nutzerevaluation auf diesem Stand ist noch nicht nachgewiesen.
