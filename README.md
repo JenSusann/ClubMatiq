@@ -13,7 +13,7 @@
 | GitHub-Repository | https://github.com/JenSusann/ClubMatiq |
 | Aktuelle App | https://clubmatiq.netlify.app |
 | Getestete Version | https://clubmatiq-demo.netlify.app – separate Demo, Online-Abnahme 27.11.2026; veröffentlichter Stand: [`d2c2d1e`](https://github.com/JenSusann/ClubMatiq/commit/d2c2d1e10c8c381e05bb72088b6138160085dda8), 27.11.2026, 16:45 Uhr; finale Nachprüfung 7/7 bestanden; Reset bestätigt |
-| Testzugänge | Vier Demo-Rollen; Zugangsdaten separat über Moodle, keine Passwörter im Repository |
+| Testzugänge | [12 DEV- und DEMO-Testkonten](docs/entwicklung/Installation-V1.md#testzugänge-für-dev-und-demo); Passwörter separat über geschützte Umgebungskonfiguration bzw. Moodle |
 | Referenz-Mockup (PowerPoint) | [Interaktives Mockup](docs/konzeption/ClubMatiq_Mockup.pptx) · [Design- und Workflow-Dokumentation](docs/konzeption/ui-prototyping.pdf) |
 | Weitere Artefakte [Optional] | [Crazy 8s](docs/images/crazy8s.png) · [User Journey Map](docs/images/user-journey.png) · [GitHub Issues](https://github.com/JenSusann/ClubMatiq/issues) |
 
@@ -89,7 +89,7 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
     - [4.1 Software-Erweiterungen](#41-software-erweiterungen)
         - [4.1.1 Digitale Inventur mit Korrekturhistorie und PDF](#411-digitale-inventur-mit-korrekturhistorie-und-pdf)
         - [4.1.2 Vereinskleiderverkauf und Bestellabwicklung](#412-vereinskleiderverkauf-und-bestellabwicklung)
-        - [4.1.3 Sammelbestellungen und PDF-Export](#413-sammelbestellungen-und-pdf-export)
+        - [4.1.3 Lieferantenbestellungen und PDF-Export](#413-lieferantenbestellungen-und-pdf-export)
         - [4.1.4 Verrechnung, Stornierung und Verkaufshistorie](#414-verrechnung-stornierung-und-verkaufshistorie)
         - [4.1.5 Anmeldung, Benutzerverwaltung und Berechtigungen](#415-anmeldung-benutzerverwaltung-und-berechtigungen)
         - [4.1.6 QR-Code, Materialsuche und Inventarbewertung](#416-qr-code-materialsuche-und-inventarbewertung)
@@ -113,12 +113,6 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
         - [4.2.10 Backup- und Wiederherstellungskonzept](#4210-backup--und-wiederherstellungskonzept)
         - [4.2.11 Repository-Hygiene und Dokumentationsarchitektur](#4211-repository-hygiene-und-dokumentationsarchitektur)
         - [4.2.12 Pilotplanung und gestufte Betriebsabnahme](#4212-pilotplanung-und-gestufte-betriebsabnahme)
-
-
-
-
-
-
 
 - [5. Projektorganisation \[Optional\]](#5-projektorganisation-optional)
 - [6. KI-Deklaration](#6-ki-deklaration)
@@ -171,7 +165,7 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
 
 ## 2. Lösungsidee
 
-- **Kernfunktionalität:** ClubMatiq verbindet Inventarverwaltung, Stammdaten, Materialsuche, QR-Codes, Ausleihen, Inventuren, Inventarbewertung, Meldungen und Vereinskleiderverwaltung in einer SvelteKit-Webanwendung. Artikel werden Kategorien und Lagerorten zugeordnet; Kleidungsartikel können Grössenvarianten und eigene Bestände besitzen. Ausleihen und Rückgaben werden dokumentiert. Die Inventur umfasst Bestandsaufnahme, Abschluss, Korrekturen, Historie und PDF-Ausgabe. Für Vereinskleider bestehen Oberflächen und API-Routen für Verkäufe, Bestellungen, Sammelbestellungen, Übergaben, Preisverwaltung, Stornierungen, Verrechnung und Verkaufshistorie. Eine Anmeldung und serverseitige Berechtigungslogik sind im Repository vorhanden.
+- **Kernfunktionalität:** ClubMatiq verbindet Inventarverwaltung, Stammdaten, Materialsuche, QR-Codes, Ausleihen, Inventuren, Inventarbewertung, Meldungen und Vereinskleiderverwaltung in einer SvelteKit-Webanwendung. Artikel werden Kategorien und Lagerorten zugeordnet; Kleidungsartikel können Grössenvarianten und eigene Bestände besitzen. Ausleihen und Rückgaben werden dokumentiert. Die Inventur umfasst Bestandsaufnahme, Abschluss, Korrekturen, Historie und PDF-Ausgabe. Für Vereinskleider bestehen Oberflächen und API-Routen für Verkäufe, Bestellungen, Lieferantenbestellungen, Übergaben, Preisverwaltung, Stornierungen, Verrechnung und Verkaufshistorie. Eine Anmeldung und serverseitige Berechtigungslogik sind im Repository vorhanden.
 - **Annahmen:** Eine gemeinsame Datenbasis verringert doppelte Erfassung und erleichtert die Suche nach Material. Verständliche Abläufe und eine rollenbezogene Darstellung verbessern die Nutzbarkeit. Grössen- und Preisvarianten sind für Vereinskleider erforderlich.
 - **Abgrenzung:** ClubMatiq ist ein Prototyp und kein nachgewiesen produktiv abgesichertes Vereins-ERP. Eine vollständige Finanzbuchhaltung und eine nachgewiesene ClubDesk-Integration gehören nicht zum belegten Umfang. Implementierte Funktionen bedeuten nicht automatisch, dass sämtliche fachlichen Randfälle oder Sicherheitsanforderungen erfolgreich getestet wurden.
 
@@ -222,7 +216,7 @@ Das Projekt folgt dem phasenorientierten Prototyping-Prozess. Die nachfolgenden 
 
 #### 3.4.1. Entwurf (Design)
 
-- **Informationsarchitektur:** Die Startseite dient als Einstieg in die Module. Die Anwendung ist nach Aufgabenbereichen strukturiert: Inventar, QR-Code, Ausleihen, Vereinskleider, Inventur, Inventarbewertung, Meldungen, Materialsuche und Stammdaten. Die Vereinskleiderverwaltung ist zusätzlich in Bestand, Verkauf, Bestellungen, Sammelbestellungen, Verrechnung und Historie gegliedert.
+- **Informationsarchitektur:** Die Startseite dient als Einstieg in die Module. Die Anwendung ist nach Aufgabenbereichen strukturiert: Inventar, QR-Code, Ausleihen, Vereinskleider, Inventur, Inventarbewertung, Meldungen, Materialsuche und Stammdaten. Die Vereinskleiderverwaltung ist zusätzlich in Bestand, Verkauf, Bestellungen, Lieferantenbestellungen, Verrechnung und Historie gegliedert.
 - **User Interface Design:** Die Benutzeroberfläche nutzt getrennte Listen-, Detail- und Formularseiten. Inventarartikel können über eigene Seiten angelegt, bearbeitet und angezeigt werden. Für Vereinskleider stehen eigene Arbeitsoberflächen für Bestandsverwaltung, Verkauf und Folgeprozesse zur Verfügung.
 
   ![Dashboard als Einstieg in die Aufgabenbereiche](docs/images/dashboard_navigation.png)
@@ -341,7 +335,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 - **Bezug zur Evaluation:** Nein; die Funktion wurde im Rahmen der fachlichen Erweiterung entwickelt, ohne hier nachgewiesenen Evaluationstest.
 
-#### 4.1.3 Sammelbestellungen und PDF-Export
+#### 4.1.3 Lieferantenbestellungen und PDF-Export
 - **Beschreibung & Nutzen:** Mehrere Bestellungen können für eine gemeinsame Beschaffung aufbereitet werden. Eine PDF-Ausgabe unterstützt die Weitergabe der Bestellinformationen.
 - **Abgrenzung zum Mindestumfang:** Ergänzt die Einzelbestellung um einen zusammengefassten Beschaffungsprozess.
 - **Umsetzung:** Eigene Sammelbestellungsseiten und API-Endpunkte für einzelne und gemeinsame PDF-Ausgaben.
@@ -1074,7 +1068,7 @@ Die folgende Übersicht beschreibt den im Repository vorhandenen Funktionsumfang
 | Vereinskleiderbestand | Bestände nach Artikel und Grösse | [Bestand](src/routes/vereinskleider/bestand) |
 | Vereinskleiderverkauf | Verkauf, Preis- und Rabattverwaltung, Zahlungsarten | [Verkauf](src/routes/vereinskleider/verkauf), [API](src/routes/api/vereinskleider) |
 | Bestellungen | Offene Bestellungen, Preisfestlegung, Teilzahlungen, Übergaben, Stornierungen und Historien | [Bestellungen](src/routes/vereinskleider/bestellungen), [API](src/routes/api/vereinskleider/bestellungen) |
-| Lieferantenbestellungen | Lieferantenbezogene Bestellungen, Wareneingänge und PDF-Ausgabe | [Sammelbestellungen](src/routes/vereinskleider/sammelbestellungen), [API](src/routes/api/vereinskleider/sammelbestellungen) |
+| Lieferantenbestellungen | Lieferantenbezogene Bestellungen, Wareneingänge und PDF-Ausgabe | [Lieferantenbestellungen](src/routes/vereinskleider/sammelbestellungen), [API](src/routes/api/vereinskleider/sammelbestellungen) |
 | Verrechnung | Rechnungen, Teilrechnungen, Zahlungsverwaltung, PDF- und Datenexporte | [Verrechnung](src/routes/vereinskleider/verrechnung), [API](src/routes/api/vereinskleider/verrechnung) |
 | Retouren und Gutschriften | Retourenerfassung, Rückerstattungsstatus, Gutschriftenexport und Historie | [Retouren](src/routes/vereinskleider/retouren), [Retouren-API](src/routes/api/vereinskleider/retouren), [Gutschriften-API](src/routes/api/vereinskleider/gutschriften) |
 | Verkaufshistorie | Nachvollziehbarkeit vergangener Verkäufe und zugehöriger Vorgänge | [Historie](src/routes/vereinskleider/historie) |
@@ -1103,7 +1097,7 @@ Die folgende Übersicht beschreibt den im Repository vorhandenen Funktionsumfang
 
 **Erstbezugsstornierungen (#34):** Positionsbezogene Rabattzuordnungen ermöglichen die Korrektur unverrechneter und verrechneter Bestellmengen. Reguläre Stücke werden zuerst storniert; der Anspruch wird erst bei vollständiger Stornierung der begünstigten Position freigegeben. Die [Stornierungs-API](src/routes/api/vereinskleider/stornierungen) erstellt Nettogutschriften und merkt Rückerstattungen vor. Rabattierte Verkäufe mit mehreren Teilrechnungen bleiben geschützt. Die manuelle Abnahme umfasst 20 bestandene Fälle inklusive Gutschriften-PDF.
 
-**Dateiaustausch:** PDF-Berichte für Inventuren, Sammelbestellungen und Rechnungen sowie Excel-/Datenexporte für Inventar, Lagerjournal und finanzielle Vorgänge unterstützen die Weiterverarbeitung ausserhalb der Anwendung.
+**Dateiaustausch:** PDF-Berichte für Inventuren, Lieferantenbestellungen und Rechnungen sowie Excel-/Datenexporte für Inventar, Lagerjournal und finanzielle Vorgänge unterstützen die Weiterverarbeitung ausserhalb der Anwendung.
 
 ### 10.4 E-Mail-Versand und Konfiguration
 
