@@ -13,9 +13,9 @@
     { titel: 'Inventar-Dashboard', beschreibung: 'Bestände, Materialien und Lagerorte suchen und verwalten', icon: '📦', link: '/inventar', rollen: ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'] },
     { titel: 'QR-Code', beschreibung: 'Material über QR-Code aufrufen', icon: '📱', link: '/qr-code', rollen: ['admin', 'materialverantwortlich', 'leiter', 'mitglied'] },
     { titel: 'Materialausleihe', beschreibung: 'Material ausleihen und zurückgeben', icon: '🔄', link: '/ausleihen', rollen: ['admin', 'materialverantwortlich', 'leiter'] },
-    { titel: 'Vereinskleider', beschreibung: 'Kleiderverkäufe und Rechnungen verwalten', icon: '👕', link: '/vereinskleider', rollen: ['admin', 'materialverantwortlich'] },
+    { titel: 'Vereinskleider', beschreibung: 'Kleiderverkäufe und Rechnungen verwalten', icon: '👕', link: '/vereinskleider', rollen: ['admin', 'materialverantwortlich', 'kassier'] },
     { titel: 'Inventur', beschreibung: 'Bestände kontrollieren und korrigieren', icon: '📋', link: '/inventur', rollen: ['admin', 'materialverantwortlich'] },
-    { titel: 'Inventarbewertung', beschreibung: 'Inventarwerte für die Buchhaltung berechnen', icon: '💰', link: '/inventarbewertung', rollen: ['admin', 'materialverantwortlich'] },
+    { titel: 'Inventarbewertung', beschreibung: 'Inventarwerte für die Buchhaltung berechnen', icon: '💰', link: '/inventarbewertung', rollen: ['admin', 'materialverantwortlich', 'kassier'] },
     { titel: 'Schadensmeldungen', beschreibung: 'Schäden und Materialbedarf melden', icon: '🔧', link: '/meldungen', rollen: ['admin', 'materialverantwortlich', 'leiter', 'mitglied'] },
     { titel: 'Benutzerverwaltung', beschreibung: 'Benutzer einladen und Vereinsmitglieder verwalten', icon: '👥', link: '/benutzer', rollen: ['admin'] }
   ];

@@ -18,7 +18,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 
   const vereinId = benutzer.vereinId;
   const darfVerwalten = rolle === 'admin' || rolle === 'materialverantwortlich';
-  const darfAusleihenSehen = rolle !== 'mitglied';
+  const darfAusleihenSehen = rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'leiter';
 
   try {
     const [artikel, varianten, ausleihen, meldungen, verkaufe] = await Promise.all([

@@ -48,9 +48,9 @@
     { titel:'Inventar', link:'/inventar', rollen:['admin','materialverantwortlich','leiter','mitglied', 'kassier'] },
     { titel:'QR-Code', link:'/qr-code', rollen:['admin','materialverantwortlich','leiter','mitglied'] },
     { titel:'Ausleihen', link:'/ausleihen', rollen:['admin','materialverantwortlich','leiter'] },
-    { titel:'Vereinskleider', link:'/vereinskleider', rollen:['admin','materialverantwortlich'] },
+    { titel:'Vereinskleider', link:'/vereinskleider', rollen:['admin','materialverantwortlich', 'kassier'] },
     { titel:'Inventur', link:'/inventur', rollen:['admin','materialverantwortlich'] },
-    { titel:'Inventarbewertung', link:'/inventarbewertung', rollen:['admin','materialverantwortlich'] },
+    { titel:'Inventarbewertung', link:'/inventarbewertung', rollen:['admin','materialverantwortlich', 'kassier'] },
     { titel:'Schadensmeldungen', link:'/meldungen', rollen:['admin','materialverantwortlich','leiter','mitglied'] },
     { titel:'Stammdaten', link:'/stammdaten', rollen:['admin','materialverantwortlich'] },
     { titel:'Administration', link:'/administration', rollen:['admin'] }
