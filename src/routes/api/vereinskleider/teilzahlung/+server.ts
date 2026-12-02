@@ -14,7 +14,7 @@ class Zahlungsfehler extends Error {
 }
 
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
   if (zugriff) return zugriff;
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || Array.isArray(body) || !gueltigeId(body.verkaufId) ||

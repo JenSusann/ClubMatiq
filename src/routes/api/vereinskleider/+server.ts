@@ -570,7 +570,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 // Verkaufshistorie: serverseitige Suche und Filter, ohne die Verkaufslogik zu verändern.
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const vereinId = locals.benutzer!.vereinId;
