@@ -2,7 +2,7 @@
 
 [![ClubMatiq CI](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml)
 
-> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in Kapitel 9.4. Produktivsetzung gemäss Projektleitung; aktuelle Online-Abnahme separat offen.
+> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in Kapitel 9.4. Demo 13/13 und Produktion 15/15 gemäss Projektleitung bestanden; unabhängige erneute Online-Prüfung separat offen.
 
 ## Projektübersicht & Zugänge
 
@@ -1022,7 +1022,7 @@ Die Usability-Evaluation gemäss [Kapitel 3.5 Validate](#35-validate) ergänzt d
 6. Tatsächliche Ergebnisse im System- und Abnahmetestprotokoll und im Issue dokumentieren.
 7. Issue nach erfolgreicher Abnahme abschliessen; verbleibende Einschränkungen transparent festhalten.
 
-Vor der Abgabe werden die finalen automatisierten Testergebnisse und Coverage-Werte für den festgelegten Abgabestand erhoben. Das laufende Abnahmetestprotokoll wird als Word-Dokument aufbereitet und als PDF exportiert.
+Vor der Abgabe werden die finalen automatisierten Testergebnisse und Coverage-Werte für den festgelegten Abgabestand erhoben. Das laufende Abnahmetestprotokoll wird zentral als [Markdown im Repository](docs/testing/System-Abnahmetestprotokoll.md) gepflegt.
 
 
 ## 10. Technische Architektur, Integrationen und Entwicklungsstand
@@ -1139,7 +1139,7 @@ Die dokumentierten Massnahmen ersetzen keinen vollständigen Sicherheits-, Daten
 
 ### 10.6 Entwicklungsstand und Qualitätssicherung
 
-Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitung produktiv. Die Funktionsübersicht basiert auf dem Repository-Baum, ausgewählten Implementierungsdateien und abgeschlossenen Issues. Aktuelle Online-Abnahme und Nutzerevaluation bleiben offen.
+Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitung produktiv. Die Funktionsübersicht basiert auf dem Repository-Baum, ausgewählten Implementierungsdateien und abgeschlossenen Issues. Release-Abnahme gemäss Projektleitung: Demo 13/13 und Produktion 15/15; unabhängige erneute Online-Prüfung und formale Nutzerevaluation bleiben offen.
 
 | Bereich | Dokumentierter Stand |
 |---|---|
