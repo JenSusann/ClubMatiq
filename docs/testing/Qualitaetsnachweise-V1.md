@@ -105,3 +105,129 @@ POST Ausleihen gibt im catch-Block error.message für beliebige Error-Instanzen 
 #### Restprüfung
 
 Vollständiger Secret-Scan inklusive Git-Historie, Hosting-Schutz gegen Anmeldeversuche, vollständiger API-Routenreview und Online-Abnahme fehlen weiterhin. Keine neue Testausführung. Issue #41 bleibt offen.
+
+## Ergänzende technische Nachweise aus der bisherigen README
+
+Die folgenden Abschnitte übernehmen den bisherigen Dokumentationsstand; historische Angaben bleiben als solche erhalten.
+
+### Qualitätskontrolle
+
+Die Qualitätssicherung erfolgt entwicklungsbegleitend. Änderungen werden anhand der Anforderungen und Akzeptanzkriterien der GitHub-Issues geprüft. Automatisierte Tests, manuelle System- und Abnahmetests sowie die unabhängige Usability-Evaluation ergänzen sich.
+
+```bash
+npm run check
+```
+
+Der Befehl führt die SvelteKit-Synchronisierung sowie TypeScript- und Svelte-Prüfungen aus. Ein fehlerfreier Check ersetzt keine funktionalen Tests.
+
+### Automatisierte Tests
+
+ClubMatiq verwendet Vitest mit V8-Coverage. Unit-Tests prüfen isolierte Geschäftslogik, Validierungen, API-Verhalten und Berechtigungen. Integrationstests prüfen das Zusammenspiel von Komponenten und API-Endpunkten mit der Datenbank, insbesondere Datenpersistenz, Vereinsisolation, Bestandsänderungen und fachliche Abläufe.
+
+| Testart | Ablage | Ausführung |
+|---|---|---|
+| Unit-Tests | `tests/unit/` | `npm run test` |
+| Unit-Tests mit Coverage | `tests/unit/` | `npm run test:coverage` |
+| Integrationstests mit Coverage | `tests/integration/` | `npm run test:integration` |
+| Kombinierte Coverage und Quality Gate | `coverage/combined/` | `npm run coverage:merge` |
+| Vollständiger Testlauf | Unit, Integration, kombinierte Coverage | `npm run test:all` |
+
+Integrationstests sind mit der vorgesehenen Testdatenbank und Testkonfiguration auszuführen, nicht mit produktiven Vereinsdaten. Die separate Konfiguration befindet sich in `vitest.integration.config.ts`.
+
+### Code Coverage und Qualitätsziel
+
+**CI-Nachweis V1.0.0 vom 02.12.2026:** [Commit 0250cc6](https://github.com/JenSusann/ClubMatiq/commit/0250cc6fc6df50f87cc22644619be6cec2d1b9ac), [Workflow 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202). 2'936 Unit-Tests (82 Dateien), 3'135 Integrationstests (106 Dateien), insgesamt 6'071 bestanden. Svelte-Check 0 Fehler / 0 Warnungen. Kombinierte Coverage: Statements 97,80 %, Branches 95,09 %, Functions 95,22 %, Lines 98,78 %. Alle vier CI-Jobs inklusive Release-Publikation erfolgreich. Werte direkt aus den Job-Logs; keine neue Testausführung. Browser-, Deployment- und Usability-Abnahme bleiben separat.
+
+[Technische Qualitätsnachweise und Restprüfungen](../../docs/testing/Qualitaetsnachweise-V1.md)
+
+[Technischer Abnahmeplan V1.0.0](../../docs/testing/Technischer-Abnahmeplan-V1.md) · [Sicherheitsreview V1.0.0](../../docs/testing/Qualitaetsnachweise-V1.md). Die geplanten Abnahmen sind noch nicht ausgeführt; Sicherheitskorrekturen erfolgen separat.
+
+**CI-Nachweis vom 26.11.2026 (Version 0.9.0, [Commit 2767612](https://github.com/JenSusann/ClubMatiq/commit/27676128d882fe431967ece1eca8dd3aa92d143b), [Workflow-Lauf 45735645776](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776)):** 2'423 Unit-Tests und 2'590 Integrationstests erfolgreich (5'013 Tests in 159 Dateien, keine Fehler). Kombinierte Coverage: 98,22 % Statements, 95,05 % Branches, 96,42 % Functions, 98,94 % Lines. Das Quality Gate von mindestens 95 % je Kennzahl ist bestanden.
+
+| Testart | Dateien | Bestanden | Fehlgeschlagen |
+|---|---:|---:|---:|
+| Unit | 59 | 2'423 | 0 |
+| Integration | 100 | 2'590 | 0 |
+| Gesamt | 159 | 5'013 | 0 |
+
+| Kennzahl | Unit | Kombiniert | Abgedeckt | Ziel |
+|---|---:|---:|---:|---:|
+| Statements | 92,30 % | 98,22 % | 5'413 / 5'511 | ≥ 95 % |
+| Branches | 86,34 % | 95,05 % | 5'137 / 5'404 | ≥ 95 % |
+| Functions | 85,55 % | 96,42 % | 621 / 644 | ≥ 95 % |
+| Lines | 93,35 % | 98,94 % | 4'764 / 4'815 | ≥ 95 % |
+
+Die Istanbul-Coverage-Maps der beiden Testläufe werden durch [merge-coverage.mjs](../../scripts/merge-coverage.mjs) zusammengeführt, nicht gemittelt. Der Messumfang umfasst TypeScript-Dateien in src/routes/api und src/lib sowie src/hooks.server.ts; die Svelte-Oberflächen sind nicht vollständig Bestandteil dieser Messung. Die Berichte liegen unter coverage/unit, coverage/integration und coverage/combined und werden als separate CI-Artefakte bereitgestellt. Das Quality Gate prüft die exakten Zähler aller vier Kennzahlen und beendet den Lauf bei Unterschreitung mit einem Fehler. Ein Release über den CI-Workflow setzt erfolgreiche Prüfungen voraus. Die Release-Publikation V1.0.0 ist durch den oben genannten CI-Lauf nachgewiesen; das Hosting-Deployment wird separat abgenommen.
+
+**GitHub-Issue:** [#38 – Automatisierte Tests für zentrale Funktionen implementieren](https://github.com/JenSusann/ClubMatiq/issues/38)
+
+### Manuelle System- und Abnahmetests
+
+Vor dem Abschluss eines Issues werden relevante Funktionen anhand konkreter manueller Testfälle aus Benutzersicht geprüft. Dabei werden reguläre Geschäftsprozesse, Fehlerfälle, Berechtigungen und unzulässige Aktionen berücksichtigt.
+
+Die laufende Dokumentation enthält pro Issue Test-IDs, Aufgaben, erwartete Ergebnisse, bestätigte Resultate, Fehlerkorrekturen und Nachtests sowie verfügbare technische Nachweise.
+
+**Artefakt:** [System- und Abnahmetestprotokoll](../../docs/testing/System-Abnahmetestprotokoll.md)
+
+Historischer Auszug vom 25.11.2026 (nicht der aktuelle Gesamtstand):
+
+| Issue | Prüfbereich | Abschliessend bestanden |
+|---|---|---:|
+| [#14](https://github.com/JenSusann/ClubMatiq/issues/14) | Session-Verwaltung | 8/8 |
+| [#15](https://github.com/JenSusann/ClubMatiq/issues/15) | Benutzerverwaltung (erneute Abnahme) | 21/21 |
+| [#16](https://github.com/JenSusann/ClubMatiq/issues/16) | Rollenbasierte Berechtigungen | 10/10 |
+| [#21](https://github.com/JenSusann/ClubMatiq/issues/21) | PDF-Inventurbericht | 9/9 |
+| [#22](https://github.com/JenSusann/ClubMatiq/issues/22) | Bestandskonsistenz | 10/10 |
+| [#71](https://github.com/JenSusann/ClubMatiq/issues/71) | ClubDesk-Gruppenzuordnung und Riegenverwaltung | 20/20 |
+| [#34](https://github.com/JenSusann/ClubMatiq/issues/34) | Vereinskleider, Erstbezüge und Stornierungen | 20/20 |
+| **Gesamt** | | **98/98** |
+
+Die Ergebnisse beziehen sich auf die jeweiligen dokumentierten Abnahmen, nicht auf eine vollständige Prüfung des aktuellen Gesamtstands. Der zunächst festgestellte Grössenfehler bei #21 wurde korrigiert und erfolgreich nachgeprüft. Historisch rekonstruierte Aufgaben sind im Protokoll gekennzeichnet. Weitere 56 Regressionstestfälle sind dort als geplant erfasst und nicht in der Erfolgsquote enthalten. Massgeblich für den laufenden Stand ist das verlinkte Protokoll. Dessen Übersicht weist bei Einsicht am 27.11.2026 463/463 quantifizierte Prüfungen aus; Demo-Prüfungen (32/32) und technische Nachprüfungen sind separat aufgeführt.
+
+### Usability-Tests und Evaluation
+
+Die Usability-Evaluation gemäss [Kapitel 3.5 Validate](../../README.md#35-validate) ergänzt die funktionale Qualitätssicherung durch unabhängige Testpersonen. Im Vordergrund stehen Verständlichkeit, Erlernbarkeit, Effizienz und Benutzerfreundlichkeit. Erfolgreiche funktionale Abnahmen ersetzen diese Evaluation nicht. Die Ergebnisse werden separat nach Durchführung dokumentiert.
+
+### Test- und Abnahmeprozess
+
+1. Anforderungen und Akzeptanzkriterien des Issues prüfen.
+2. Änderungen implementieren und statische Prüfungen durchführen.
+3. Unit- und Integrationstests ergänzen und ausführen.
+4. Manuelle Abnahmetests definieren und durchführen.
+5. Abweichungen korrigieren und betroffene Tests wiederholen.
+6. Tatsächliche Ergebnisse im System- und Abnahmetestprotokoll und im Issue dokumentieren.
+7. Issue nach erfolgreicher Abnahme abschliessen; verbleibende Einschränkungen transparent festhalten.
+
+Vor der Abgabe werden die finalen automatisierten Testergebnisse und Coverage-Werte für den festgelegten Abgabestand erhoben. Das laufende Abnahmetestprotokoll wird zentral als [Markdown im Repository](../../docs/testing/System-Abnahmetestprotokoll.md) gepflegt.
+
+### Sicherheit, Datenintegrität und Nachvollziehbarkeit
+
+- Rollenbasierte Zugriffe für Administratoren, Materialverantwortliche, Leitende und Mitglieder; serverseitige Prüfung unabhängig von der sichtbaren Navigation.
+- Vereinsbezogene Datenfilter und Prüfung der Zugehörigkeit bei Zugriffen.
+- Session-Verwaltung mit Inaktivitätswarnung, automatischer Abmeldung und Invalidierung bei Rollenwechsel oder Deaktivierung.
+- Schutz vor Selbstdeaktivierung und Verlust der letzten aktiven Administratorberechtigung.
+- Validierung von IDs, Mengen, E-Mail-Adressen und fachlichen Eingaben.
+- Bestätigungsdialoge bei kritischen Aktionen sowie Historien für Bestandsänderungen, Übergaben, Stornierungen und Retouren.
+- Transaktionen und Versionskontrollen in ausgewählten bestandsverändernden Abläufen.
+- Bild-Upload mit Anmeldung, Dateityp- und Signaturprüfung, maximal 5 MB sowie Registrierung der Bildreferenz in MongoDB.
+- Geheimnisse ausschliesslich serverseitig konfigurieren; keine produktiven Zugangsdaten oder persönlichen Testdaten veröffentlichen.
+
+**Nachweise:** [Berechtigungsmodul](../../src/lib/server/berechtigungen.ts) · [Testprotokoll](../../docs/testing/System-Abnahmetestprotokoll.md) · [Kapitel 9](../../docs/entwicklung/Installation-V1.md)
+
+Die dokumentierten Massnahmen ersetzen keinen vollständigen Sicherheits-, Datenschutz- oder Lasttest.
+
+### Entwicklungsstand und Qualitätssicherung
+
+Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitung produktiv. Die Funktionsübersicht basiert auf dem Repository-Baum, ausgewählten Implementierungsdateien und abgeschlossenen Issues. Release-Abnahme gemäss Projektleitung: Demo 13/13 und Produktion 15/15; unabhängige erneute Online-Prüfung und formale Nutzerevaluation bleiben offen.
+
+| Bereich | Dokumentierter Stand |
+|---|---|
+| Fachliche Module | Oberflächen und API-Routen gemäss Kapitel 10.2 vorhanden |
+| Externe Dienste | Implementierungen gemäss Kapitel 10.3 und 10.4 vorhanden; Live-Nachweise je Dienst separat erforderlich |
+| Automatisierte Tests | 6'071/6'071 bestanden; kombiniertes 95-%-Quality-Gate bestanden (02.12.2026, Kapitel 9.4) |
+| Manuelle Abnahmen | 463/463 quantifizierte Prüfungen gemäss Übersicht im Testprotokoll (eingesehen am 27.11.2026); Demo-Prüfungen (32/32) separat dokumentiert |
+| Regressionstests | Weitere 56 Fälle geplant; laufende Issue-Abnahmen ergänzen den Katalog |
+| Usability | Unabhängige Evaluation noch durchzuführen bzw. auszuwerten |
+| Abgabedokumentation | Laufende Pflege; finaler Abgabestand noch festzulegen |
+
+Die detaillierte Änderungshistorie wird über [GitHub-Commits](https://github.com/JenSusann/ClubMatiq/commits/main/) und [GitHub-Issues](https://github.com/JenSusann/ClubMatiq/issues) geführt. Das [Abnahmetestprotokoll](../../docs/testing/System-Abnahmetestprotokoll.md) ist die zentrale Quelle für manuelle Testresultate. Der Grössenfehler im Inventur-PDF wurde im Rahmen von #21 korrigiert und erfolgreich nachgeprüft.
