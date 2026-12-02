@@ -64,6 +64,16 @@ export const GET: RequestHandler = async ({
           .toArray()
       : [];
 
+    const offeneInventuren = artikel.hatGroessen
+      ? await db.collection('inventuren').find({ vereinId, status: 'offen' }).toArray()
+      : [];
+    const gesperrteGroessen = new Set(offeneInventuren.length
+      ? await db.collection('inventurpositionen').distinct('groesseId', {
+          vereinId, artikelId,
+          inventurId: { $in: offeneInventuren.map(i => i._id.toString()) }
+        })
+      : []);
+
     return json({
       ...artikel,
       _id: artikel._id.toString(),
@@ -74,6 +84,7 @@ export const GET: RequestHandler = async ({
         menge: variante.menge,
         einzelwert: variante.einzelwert ?? null,
         mindestbestand: variante.mindestbestand ?? 0,
+        inventurGesperrt: gesperrteGroessen.has(variante.groesseId),
         aktiv: variante.aktiv !== false
       }))
     });
