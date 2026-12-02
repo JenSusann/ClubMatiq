@@ -32,10 +32,9 @@ Aufgaben je Rolle auswählen; U01 entspricht UX-02, U07 UX-01, U08 UX-03. Konkre
 
 ## Auswertungsmethode
 
-Selbstständige Erfolgsquote = selbstständig gelöste / tatsächlich begonnene Usability-Aufgaben. Unterstützte Lösungen separat ausweisen. Dauer je Aufgabe und Stichprobengrösse berichten; keine statistische Repräsentativität behaupten. Feedback-Raster: positiv, Kritik, Fragen, Ideen. Befunde nach Schweregrad 0 (kein Problem) bis 4 (blockierend/kritisch) und beobachteter Häufigkeit priorisieren. Folgeissue, Korrekturcommit und Nachprüfung verknüpfen. Optional standardisierten SUS-Fragebogen separat einsetzen; keine erfundenen Antworten oder Scores.
+Selbstständige Erfolgsquote = selbstständig gelöste / tatsächlich begonnene Usability-Aufgaben. Unterstützte Lösungen separat ausweisen. Dauer je Aufgabe und Stichprobengrösse berichten; keine statistische Repräsentativität behaupten. Feedback und Befunde anhand der nachfolgenden Auswertungsvorlage erfassen und priorisieren. Folgeissue, Korrekturcommit und Nachprüfung verknüpfen. Optional standardisierten SUS-Fragebogen separat einsetzen; keine erfundenen Antworten oder Scores.
 
 Alle Aufgaben und Messfelder sind vorbereitet, nicht ausgeführt. Ergebnisse folgen in #24–26.
-
 
 ---
 
@@ -69,14 +68,13 @@ Schweregrad: 0 kein Problem, 1 kosmetisch, 2 gering, 3 erheblich, 4 blockierend.
 | U07 | offen | offen | offen | offen | offen | offen |
 | U08 | offen | offen | offen | offen | offen | offen |
 
-U06 separat als technische Kontrollaufgabe auswerten. Keine Quote ohne Nenner; Abbrüche dokumentieren.
+Für die Erfolgsquote gelten die Regeln im Abschnitt [Auswertungsmethode](#auswertungsmethode). Abbrüche dokumentieren.
 
 ### SUS (optional)
 Standardisierten System Usability Scale nach Brooke (1996) mit zehn Items und fünfstufiger Antwortskala verwenden. Einheitliche validierte deutsche Fassung vor Durchführung festlegen; diese Vorlage enthält bewusst keine umformulierten Items. Ungerade Items: Antwort minus 1; gerade Items: 5 minus Antwort. Summe mal 2,5 ergibt 0–100 Punkte, keine Prozentzahl. Nur vollständige Fragebögen auswerten; Stichprobe und Streuung berichten. Noch keine Antworten.
 
 ### Nachprüfung
 Ursprüngliche Aufgabe mit vergleichbaren Daten und Rolle wiederholen; Version, Korrekturcommit, Ergebnis und verbleibende Probleme festhalten. Keine Wirksamkeit ohne Nachprüfung behaupten.
-
 
 ---
 
