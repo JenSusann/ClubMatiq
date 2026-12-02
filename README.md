@@ -178,6 +178,8 @@ Das Projekt folgt dem phasenorientierten Prototyping-Prozess. Die nachfolgenden 
 
 ![User Journey Map](docs/images/user-journey.png)
 
+**Retrospektive Vertiefung (02.12.2026):** Die [Ist-/Soll-Journeys und Anwendungsszenarien](docs/konzeption/Nutzerzentrierung-Journeys.md) ergänzen die ursprüngliche Laura-Journey um die Perspektiven von Nathalie und Jennifer. Die drei Proto-Personas werden mit konkreten Anforderungen und neutralen Evaluationsaufgaben verbunden. Ist-Abläufe und gewünschte Emotionen sind Hypothesen bzw. Designziele, keine empirisch erhobenen Ergebnisse.
+
 ### 3.4 Prototype
 
 #### 3.4.1. Entwurf (Design)
