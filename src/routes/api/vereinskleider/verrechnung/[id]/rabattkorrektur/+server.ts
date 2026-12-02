@@ -73,8 +73,10 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
           if (!Number.isSafeInteger(g.positionsIndex) || !g.artikelId || kandidaten.length !== 1)
             throw new Rabattfehler('Bestehende Gutschrift kann noch nicht eindeutig auf Positionen verteilt werden.');
           basis[kandidaten[0].i] -= korrekturRappen(g.betrag);
-          if (Number.isSafeInteger(g.menge) && g.menge > 0) bereitsKorrigierteMengen[kandidaten[0].i] += g.menge;
-          else bereitsKorrigierteMengen[kandidaten[0].i] = -1;
+          if (!Number.isSafeInteger(g.menge) || g.menge <= 0) throw new Rabattfehler('Bestehende Warenkorrektur hat keine gültige Mengenbasis.');
+          const index = kandidaten[0].i;
+          bereitsKorrigierteMengen[index] += g.menge;
+          if (!Number.isSafeInteger(r.positionen[index].menge) || bereitsKorrigierteMengen[index] > r.positionen[index].menge) throw new Rabattfehler('Warenkorrekturen übersteigen die Belegmenge.');
           continue;
         }
         if (g.typ !== 'rabattkorrektur' || !Array.isArray(g.positionsKorrekturen) || g.positionsKorrekturen.length !== basis.length ||
