@@ -29,9 +29,9 @@ export const GET: RequestHandler = async ({ params, locals }) => {
   try {
     const bestellung = await db.collection<Bestellung>('vereinskleider_sammelbestellungen')
       .findOne({ _id: new ObjectId(params.id), vereinId });
-    if (!bestellung) throw error(404, 'Sammelbestellung nicht gefunden.');
+    if (!bestellung) throw error(404, 'Lieferantenbestellung nicht gefunden.');
     if (!Array.isArray(bestellung.positionen) || bestellung.positionen.length === 0) {
-      throw error(409, 'Diese Sammelbestellung enthält keine Positionen.');
+      throw error(409, 'Diese Lieferantenbestellung enthält keine Positionen.');
     }
 
     const groesseIds = [...new Set(bestellung.positionen.map((p) => p.groesseId)
