@@ -55,7 +55,7 @@ Separater Nachweis, nicht Bestandteil der manuellen Abnahmequote.
 | Functions | 96,42 % | ≥ 95 % |
 | Lines | 98,94 % | ≥ 95 % |
 
-Quality Gate bestanden. Nachweis anhand der CI-Ausgabe und des erfolgreichen Workflow-Status. Ausführung lokal mit `npm run test:all`; kombinierter Bericht unter `coverage/combined/`. Details und Messumfang: [README, Kapitel 9.4](../../README.md#94-code-coverage-und-qualitätsziel). Keine zusätzliche manuelle Abnahme oder vollständige UI-Abdeckung daraus ableitbar.
+Quality Gate bestanden. Nachweis anhand der CI-Ausgabe und des erfolgreichen Workflow-Status. Ausführung lokal mit `npm run test:all`; kombinierter Bericht unter `coverage/combined/`. Details und Messumfang: [README, Kapitel 9.4](Qualitaetsnachweise-V1.md). Keine zusätzliche manuelle Abnahme oder vollständige UI-Abdeckung daraus ableitbar.
 
 ## 2. Bisherige Abnahmen
 
