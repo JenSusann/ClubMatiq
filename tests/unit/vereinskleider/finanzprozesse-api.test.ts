@@ -445,3 +445,38 @@ describe('Preisfestlegung – offene Bestellpositionen', () => {
     m.session.withTransaction.mockRejectedValueOnce(error);expect((await call(postPreisfestlegung,input)).status).toBe(status);expect(m.session.endSession).toHaveBeenCalled();
   });
 });
+
+describe('Stornierung nach nachträglichem Rabatt (#165)', () => {
+  const rabatt = { typ: 'rabattkorrektur', betrag: 15, positionsKorrekturen: [1500], bereitsKorrigierteMengen: [0] };
+  beforeEach(() => {
+    m.collections.vereinskleider_verkaeufe.findOne.mockResolvedValue(verkauf({ rechnungId: RID, hatNachtraeglicheRabattkorrektur: true }));
+    m.collections.vereinskleider_rechnungen.findOne.mockResolvedValue(rechnung({ gutgeschriebenBetrag: 15 }));
+    m.collections.vereinskleider_gutschriften.find.mockReturnValue({ toArray: async () => [rabatt] });
+  });
+  it('gutschreibt nur den rabattierten Warenwert', async () => {
+    const r = await response(await call(postStorno, cancel()));
+    expect(r.status).toBe(200);
+    expect(r.body.stornierung.gutschriftBetrag).toBe(5);
+    expect(m.collections.vereinskleider_gutschriften.insertOne).toHaveBeenCalledWith(expect.objectContaining({ betrag: 5, rabattBetrag: 5 }), expect.anything());
+    expect(m.collections.vereinskleider_rechnungen.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ gutgeschriebenBetrag: 20 }) }), expect.anything());
+  });
+  it.each([{rechnungId:undefined},{trancheRechnungIds:[RID]},{rabattTotal:1},{zusaetzlicherRabatt:1},{rabatte:[{betrag:1}]},{erstbezugsIds:['a']},{retouren:[{menge:1}]}])('schützt noch nicht integrierte Kombination %j', async patch => {
+    m.collections.vereinskleider_verkaeufe.findOne.mockResolvedValue(verkauf({ rechnungId: RID, hatNachtraeglicheRabattkorrektur: true, ...patch }));
+    expect((await call(postStorno,cancel())).status).toBe(409);
+    expect(m.collections.vereinskleider_rechnungen.updateOne).not.toHaveBeenCalled();
+  });
+  it('verwirft abweichende Belegmenge', async () => {
+    m.collections.vereinskleider_rechnungen.findOne.mockResolvedValue(rechnung({ gutgeschriebenBetrag:15, positionen:[pos({menge:4})] }));
+    expect((await call(postStorno,cancel())).status).toBe(409);
+  });
+  it.each([{bereitsKorrigierteMengen:null},{positionsKorrekturen:[6000]}])('verwirft fehlerhafte Rabattbasis %j', async patch => {
+    m.collections.vereinskleider_gutschriften.find.mockReturnValue({toArray:async()=>[{...rabatt,...patch}]});
+    expect((await call(postStorno,cancel())).status).toBe(409);
+    expect(m.collections.vereinskleider_gutschriften.insertOne).not.toHaveBeenCalled();
+  });
+  it('storniert den gesamten verbleibenden Nettowert', async () => {
+    const r = await response(await call(postStorno,cancel({menge:3})));
+    expect(r.status).toBe(200);
+    expect(r.body.stornierung.gutschriftBetrag).toBe(15);
+  });
+});

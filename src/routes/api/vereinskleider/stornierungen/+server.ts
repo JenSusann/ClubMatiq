@@ -1,3 +1,4 @@
+import { nachtraeglicherRetourenrabatt } from '../../../../lib/server/verrechnungskorrekturen';
 import { berechneBelegkorrektur } from '../../../../lib/server/vereinskleider-belegkorrektur';
 import { berechneRabattretoure } from '../../../../lib/server/vereinskleider-rabattretoure';
 import { berechneAnteiligStorno } from '../../../../lib/rabattkorrektur';
@@ -95,6 +96,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const verkauf = await sammlung.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Stornierungsfehler('Verkauf nicht gefunden.', 404);
       if (verkauf.status === 'storniert') throw new Stornierungsfehler('Der Verkauf ist bereits storniert.', 409);
+      if (verkauf.hatNachtraeglicheRabattkorrektur === true && (!verkauf.rechnungId || (verkauf.trancheRechnungIds ?? []).length > 0 || verkauf.rabattTotal !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0 || (verkauf.rabatte ?? []).length > 0 || (verkauf.erstbezugsIds ?? []).length > 0 || (verkauf.retouren ?? []).length > 0)) {
+        throw new Stornierungsfehler('Stornierung nach nachträglicher Rabattkorrektur benötigt eine eindeutige Rabattzuordnung.', 409);
+      }
       // Historische vollständig manuell rabattierte Einzelbestellung ohne Rabattbasis.
       const altPosition = verkauf.positionen?.[0];
       if (!verkauf.positionsRabatte && !verkauf.rabattUrsprungsbasis &&
@@ -823,6 +827,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const neuerPositionsbetrag = rappen(position.einzelpreis) * (position.menge - menge);
       const alterPositionsbetrag = rappen(position.positionsbetrag);
       const differenz = alterPositionsbetrag - neuerPositionsbetrag;
+      let gutschriftBetrag = differenz;
       if (differenz < 0 || !Number.isSafeInteger(differenz) ||
           rappen(verkauf.endbetrag) < differenz || rappen(verkauf.zwischentotal) < differenz) {
         throw new Stornierungsfehler('Der Verkaufsbetrag ist inkonsistent.', 409);
@@ -848,7 +853,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         bezahlt = rappen(rechnung.bezahltBetrag);
         gutgeschriebenVorher = rappen(rechnung.gutgeschriebenBetrag ?? 0);
         if (bezahlt > gesamt || gutgeschriebenVorher > gesamt ||
-            differenz > gesamt - gutgeschriebenVorher) {
+            (verkauf.hatNachtraeglicheRabattkorrektur !== true && differenz > gesamt - gutgeschriebenVorher)) {
           throw new Stornierungsfehler('Gutschrift übersteigt den verbleibenden Rechnungsbetrag.', 409);
         }
         const belegPosition = rechnung.positionen?.[index];
@@ -878,9 +883,21 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         if (summeGutschriften !== gutgeschriebenVorher) {
           throw new Stornierungsfehler('Gutschriften stimmen nicht mit der Rechnung überein.', 409);
         }
+        if (verkauf.hatNachtraeglicheRabattkorrektur === true) {
+          const bp = rechnung.positionen[index];
+          const bisher = position.storniertMenge ?? 0;
+          if (bp.menge !== position.menge + bisher) throw new Stornierungsfehler('Inkonsistente Mengenbasis.', 409);
+          try {
+            const anteil = nachtraeglicherRetourenrabatt(bisherigeGutschriften.map(g => ({
+              typ: g.typ, positionsKorrekturen: g.positionsKorrekturen, bereitsKorrigierteMengen: g.bereitsKorrigierteMengen
+            })), index, bp.menge, bisher, menge);
+            if (anteil > differenz) throw new Error('Rabatt übersteigt Warenwert.');
+            gutschriftBetrag -= anteil;
+          } catch { throw new Stornierungsfehler('Ungültige nachträgliche Rabattbasis.', 409); }
+        }
         let korrektur;
         try {
-          korrektur = berechneBelegkorrektur(gesamt, bezahlt, gutgeschriebenVorher, differenz, bisherRueckerstattet);
+          korrektur = berechneBelegkorrektur(gesamt, bezahlt, gutgeschriebenVorher, gutschriftBetrag, bisherRueckerstattet);
         } catch {
           throw new Stornierungsfehler('Belegkorrektur ist inkonsistent.', 409);
         }
@@ -899,6 +916,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         if (aktualisierteRechnung.modifiedCount !== 1) {
           throw new Stornierungsfehler('Die Rechnung wurde zwischenzeitlich geändert. Bitte neu laden.', 409);
         }
+        if (gutschriftBetrag > 0) {
         const gutschrift = new ObjectId();
         gutschriftId = gutschrift.toString();
         await db.collection('vereinskleider_gutschriften').insertOne({
@@ -907,10 +925,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           gutschriftnummer: `GS-${gutschrift.toString().slice(-12).toUpperCase()}`,
           positionsIndex: index, artikelId: position.artikelId,
           groesseId: position.groesseId, artikelname: position.artikelname ?? '',
-          menge, einzelpreis: position.einzelpreis, betrag: differenz / 100,
+          menge, einzelpreis: position.einzelpreis, betrag: gutschriftBetrag / 100,
+          ...(gutschriftBetrag !== differenz ? { rabattBetrag: (differenz - gutschriftBetrag) / 100 } : {}),
           grund, erstelltAm: jetzt, status: 'erstellt',
           pdfStatus: 'ausstehend', clubdeskExportStatus: 'nicht_exportiert'
         }, { session });
+        }
       }
       const neuePositionen = verkauf.positionen.map((p, i) => i === index ? {
         ...p,
@@ -941,7 +961,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       );
       if (aktualisiert.modifiedCount !== 1) throw new Stornierungsfehler('Verkauf wurde zwischenzeitlich geändert. Bitte neu laden.', 409);
       return { verkaufId: eingabe.verkaufId, positionsIndex: index, storniert: menge,
-        freigegebeneReserve, gutschriftId, gutschriftBetrag: gutschriftId ? differenz / 100 : 0,
+        freigegebeneReserve, gutschriftId, gutschriftBetrag: gutschriftId ? gutschriftBetrag / 100 : 0,
         rueckerstattungOffen, status: allesStorniert ? 'storniert' : nochOffen ? 'offen' : 'abgeschlossen' };
     });
     return json({ erfolg: true, stornierung: ergebnis });
