@@ -5,6 +5,8 @@ import { ObjectId } from 'mongodb';
 const mocks = vi.hoisted(() => ({
   findOne: vi.fn(),
   find: vi.fn(),
+  inventurFind: vi.fn(),
+  distinct: vi.fn(),
   countDocuments: vi.fn(),
   updateOne: vi.fn(),
   journal: vi.fn(),
@@ -19,7 +21,8 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
   db: {
     collection: vi.fn((name: string) => ({
       findOne: (...args: unknown[]) => mocks.findOne(name, ...args),
-      find: (...args: unknown[]) => mocks.find(name, ...args),
+      find: (...args: unknown[]) => name === 'inventuren' ? mocks.inventurFind(name, ...args) : mocks.find(name, ...args),
+      distinct: mocks.distinct,
       countDocuments: mocks.countDocuments,
       updateOne: (...args: unknown[]) => mocks.updateOne(name, ...args),
       updateMany: mocks.updateMany,
@@ -104,6 +107,8 @@ beforeEach(() => {
     toArray: vi.fn().mockResolvedValue([])
   });
 
+  mocks.inventurFind.mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) });
+  mocks.distinct.mockResolvedValue([]);
   mocks.journal.mockResolvedValue({ acknowledged: true });
   mocks.countDocuments.mockResolvedValue(1);
   mocks.updateOne.mockResolvedValue({ matchedCount: 1 });
