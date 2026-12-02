@@ -704,7 +704,7 @@ Im Projekt ClubMatiq wurde ChatGPT (OpenAI) als zentraler KI-Assistent über meh
 | GitHub-Anbindung in ChatGPT | Einsicht in Repository-Dateien, Analyse von Issues und Commits sowie direkte Aktualisierung ausgewählter Dokumentationsdateien |
 | Projektbezogener ChatGPT-Kontext | Fortführung des Entwicklungsprozesses über mehrere Gespräche mit gemeinsamen Anforderungen, Entscheidungen und Testergebnissen |
 
-GitHub, Vitest, MongoDB, Netlify und die lokale Entwicklungsumgebung sind technische Werkzeuge des Projekts und werden nicht allein aufgrund ihrer Verwendung als KI-Werkzeuge eingestuft. Weitere KI-Produkte werden nur ergänzt, sofern ihre tatsächliche Verwendung im Projekt bestätigt ist. Die genaue Modellversion sämtlicher historischer KI-Interaktionen wurde nicht durchgehend protokolliert. Bei der Dokumentationsüberarbeitung am 27.11.2026 wurde GPT-6.2 eingesetzt.
+GitHub, Vitest, MongoDB, Netlify und die lokale Entwicklungsumgebung sind technische Werkzeuge des Projekts und werden nicht allein aufgrund ihrer Verwendung als KI-Werkzeuge eingestuft. Weitere KI-Produkte werden nur ergänzt, sofern ihre tatsächliche Verwendung im Projekt bestätigt ist. Die genaue Modellversion sämtlicher historischer KI-Interaktionen wurde nicht durchgehend protokolliert. Bei der Dokumentationsüberarbeitung am 27.11.2026 und in der Abgabephase am 02.12.2026 wurde GPT-6.2 eingesetzt.
 
 ### 6.2 Vorgehen mit KI
 
@@ -714,7 +714,7 @@ Die Entwicklung erfolgte dialogbasiert und iterativ. Ausgangspunkt waren die fac
 
 KI-Unterstützung wurde für die Strukturierung des Problemraums, die Entwicklung von Personas, Ideenvarianten, Crazy-8s, User Journeys, Entscheidungsreflexionen und Entwurfsartefakten genutzt. Auch Vorschläge für Mockups und deren Aufbereitung wurden KI-gestützt erstellt. Die Auswahl des Problems, die fachlichen Vereinsabläufe, die Priorisierung und die Entscheidung für die umzusetzende Lösung lagen bei der entwickelnden Person.
 
-**Abgabephase (02.12.2026):** [KI-Arbeitsprozess und Arbeitsanleitungen](docs/entwicklung/KI-Arbeitsprozess.md) dokumentiert die erweiterten AGENTS-Regeln, fünf projektinterne Skills, den Soll-Workflow und einen ersten expliziten Anwendungsnachweis. GitHub-Connector-Nutzung ist von einer eigenen MCP-Server-Konfiguration zu unterscheiden.
+**Abgabephase (02.12.2026):** [KI-Arbeitsprozess und Arbeitsanleitungen](docs/entwicklung/KI-Arbeitsprozess.md) dokumentiert die erweiterten AGENTS-Regeln, fünf projektinterne Skills, den Soll-Workflow und drei explizite Anwendungsnachweise (Dokumentationspflege, Sicherheitsreview und Abnahmeplanung). GitHub-Connector-Nutzung ist von einer eigenen MCP-Server-Konfiguration zu unterscheiden.
 
 **Weitere methodische Erweiterungen:** [Architekturentscheidungen (ADR)](docs/entwicklung/Architekturentscheidungen.md), [Definition of Done](docs/entwicklung/Definition-of-Done.md), [Risikomatrix](docs/entwicklung/Risikomatrix.md) und [KI-Fallreflexion](docs/entwicklung/KI-Fallreflexion.md). Die ADRs und Risikoeinschätzungen sind retrospektiv; die Definition of Done ist ein Vorschlag für zukünftige Freigaben. Historische KI-Beiträge und offene Testnachweise bedürfen der fachlichen Bestätigung.
 
@@ -754,6 +754,8 @@ Seit dem 27.11.2026 bündelt die [AGENTS.md](AGENTS.md) die aus der bisherigen Z
 
 ### 6.3 Reflexion
 
+**Konkrete Agentic-Coding-Erfahrungen in der Abgabephase:** Die KI las Repository-Dateien und CI-Logs über den GitHub-Connector, erstellte Dokumentationscommits auf einem separaten Branch und ergänzte Issues. Der Sicherheitsreview identifizierte SEC-01; die Projektleitung priorisierte zunächst die Dokumentation statt einer Codekorrektur. Ein Abruf eines angenommenen Konfigurationspfads scheiterte (404); die KI darf daraus nicht auf das Fehlen der Konfiguration schliessen. Drei von fünf projektinternen Arbeitsanleitungen wurden explizit angewendet, zwei sind noch ohne separaten Anwendungsnachweis. [Konkrete Fallreflexion](docs/entwicklung/KI-Fallreflexion.md) und [Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) dokumentieren Erfolg, Fehler und Grenzen. Keine lokale Agent-Laufzeit oder eigener MCP-Server nachgewiesen. Die finale persönliche Reflexion und historische Modellangaben sind durch die Projektleitung zu bestätigen.
+
 Die KI-Unterstützung ermöglichte eine schnelle Einarbeitung in den technischen Stack und die Umsetzung eines umfangreichen, fachlich zusammenhängenden Prototyps. Besonders hilfreich waren die iterative Fehlersuche, die Übersetzung fachlicher Anforderungen in technische Lösungsansätze und die Ergänzung von Testfällen.
 
 Gleichzeitig zeigte sich, dass KI-generierte Vorschläge nicht automatisch korrekt, vollständig oder sicher sind. Änderungen können bestehende Abläufe beeinträchtigen, Randfälle übersehen oder nicht zum aktuellen Repository-Stand passen. Auch bei der Dokumentation besteht das Risiko, geplante Funktionen mit implementierten oder getesteten Funktionen zu verwechseln.
@@ -783,7 +785,7 @@ KI-generierter Code wird anhand statischer Prüfungen, automatisierter Unit- und
 
 Manuelle Tests werden durch die entwickelnde Person ausgeführt. Die Ergebnisse werden erst nach entsprechender Rückmeldung als bestanden dokumentiert. Historisch rekonstruierte Testbeschreibungen werden gekennzeichnet. Die unabhängige Usability-Evaluation ergänzt diese funktionalen Prüfungen.
 
-Die Übersicht im System- und Abnahmetestprotokoll weist 463/463 quantifizierte manuelle Prüfungen aus (eingesehen am 27.11.2026). Die Übersicht ist keine abschliessende Gesamtzählung; Demo-Prüfungen (32/32) und technische Nachprüfungen werden separat ausgewiesen. Der aktuelle automatisierte Nachweis vom 26.11.2026 ist in Kapitel 9.4 dokumentiert.
+Die Übersicht im System- und Abnahmetestprotokoll weist 463/463 quantifizierte manuelle Prüfungen aus (eingesehen am 27.11.2026). Die Übersicht ist keine abschliessende Gesamtzählung; Demo-Prüfungen (32/32) und technische Nachprüfungen werden separat ausgewiesen. Der aktuelle automatisierte Nachweis vom 02.12.2026 umfasst 6'071 bestandene Tests und ist in Kapitel 9.4 dokumentiert.
 
 **Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Kapitel 9](#9-lokale-installation-und-tests)
 
