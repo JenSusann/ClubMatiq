@@ -2,7 +2,7 @@
 
 ## Zweck und Zugang
 
-Separate Umgebung für die ZHAW-Zwischen- und Schlussabgabe: https://clubmatiq-demo.netlify.app. Ausschliesslich fiktive Daten des Turnvereins Musterhausen. Zugangsdaten separat über Moodle, niemals im Repository.
+Separate Umgebung für die ZHAW-Zwischen- und Schlussabgabe: https://clubmatiq-demo.netlify.app. Ausschliesslich fiktive Daten des Turnvereins Musterhausen. Die öffentlichen Testkonto-Adressen stehen in der [Installationsanleitung](../entwicklung/Installation-V1.md#testzugänge-für-dev-und-demo). Passwörter ausschliesslich geschützt konfigurieren und separat über Moodle bereitstellen, niemals im Repository.
 
 ## Umgebungen
 
@@ -39,7 +39,9 @@ Eigenes Projekt clubmatiq-demo, Repository JenSusann/ClubMatiq, Branch main, Bui
 
 ## Abnahme und Freigabe
 
-Lokale Abnahme 10/10, Online-Abnahme 15/15 gemäss Anwenderbestätigung am 27.11.2026, siehe [Systemabnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md). Foto-Upload und E-Mail-Einstellungen gesperrt; vorgesehene Isolationsprüfungen gemäss Anwenderbestätigung bestanden; kein unabhängiger Penetrationstest.
+**Release V1.0.0 (02.12.2026):** Demo veröffentlicht, 13/13 Release-Abnahmetests gemäss Projektleitung bestanden. Keine erneute unabhängige Online-Prüfung in dieser Dokumentationsiteration. Die nachfolgenden Nachweise betreffen den früheren Stand vom 27.11.2026.
+
+Historische lokale Abnahme 10/10, Online-Abnahme 15/15 gemäss Anwenderbestätigung am 27.11.2026, siehe [Systemabnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md). Foto-Upload und E-Mail-Einstellungen gesperrt; vorgesehene Isolationsprüfungen gemäss Anwenderbestätigung bestanden; kein unabhängiger Penetrationstest.
 
 - [x] Automatische Builds gestoppt (Screenshot 27.11.2026).
 - [x] Stand d2c2d1e am 27.11.2026 um 16:45 Uhr veröffentlicht (Netlify-Screenshot); interne Deployment-ID nicht erfasst.

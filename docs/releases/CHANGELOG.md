@@ -10,7 +10,8 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 - #165: Nachträgliche Rabattkorrektur mit Korrekturbeleg; #166: Korrektur falsch erfasster Zahlungen mit nachvollziehbarer Historie.
 - Sechs zusätzliche Integrationstests für Verrechnungskorrekturen; PR #191 erfolgreich geprüft und gemergt. Neun manuelle Prüfungen bestätigt.
 - Security-Fix #197: cross-spawn 7.1.2; PR-CI #1301 erfolgreich. Finale Audits, Datensicherungen, Schemaprüfungen sowie Main- und Tag-CI gemäss Anwenderbestätigung erfolgreich.
-- Demo und Produktion am 02.12.2026 veröffentlicht; 13/13 Demo- und 15/15 Produktivprüfungen bestanden. Siehe [System-Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md).
+- Release-CI [46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202): 6'071 Tests bestanden; kombinierte Coverage 97,80 % / 95,09 % / 95,22 % / 98,78 % (Statements / Branches / Functions / Lines). [Qualitätsnachweise](../testing/Qualitaetsnachweise-V1.md).
+- Demo und Produktion am 02.12.2026 veröffentlicht; 13/13 Demo- und 15/15 Produktivprüfungen bestanden. Siehe [System-Abnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md).
 
 ## [0.9.3] – Inventur-Hotfix (produktive Abnahme 30.11.2026)
 
@@ -18,7 +19,7 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 - Verständliche Meldungen bei HTTP 504 und ungültigen Abschlussantworten; Statusprüfung vor erneutem Versuch.
 - Lokaler Nachweis vom 30.11.2026: Svelte-Check 0 Fehler/0 Warnungen, 30 Unit-Tests und 49 unterschiedliche Integrationstests bestanden (48 im vollständigen Dateilauf, fünf im anschliessenden gefilterten Lauf inklusive eines neuen Grössenlasttests).
 - Gemessene API-Laufzeiten ohne Grössenvarianten: 100 Positionen 2,483 s; 500 Positionen 5,204 s; 1000 Positionen 10,416 s. Ziel unter 10 s bei 1000 Positionen knapp verfehlt. Grössenlasttest mit 1000 Positionen und reaktivierten Nullbeständen: gesamter Testfall 20,397 s, reine API-Laufzeit noch nicht dokumentiert.
-- Rollback bei Protokollfehler, Doppelabschluss und 900 Grössenkorrekturen erfolgreich geprüft. PR-, Main- und Tag-CI erfolgreich (Main-CI nach Wiederholung wegen MongoDB-Containerstart). Produktiver Abschluss mit 172 Positionen und Nachprüfungen gemäss Anwenderbestätigung erfolgreich. Siehe [Pilotbetrieb](docs/testing/Pilotbetrieb.md).
+- Rollback bei Protokollfehler, Doppelabschluss und 900 Grössenkorrekturen erfolgreich geprüft. PR-, Main- und Tag-CI erfolgreich (Main-CI nach Wiederholung wegen MongoDB-Containerstart). Produktiver Abschluss mit 172 Positionen und Nachprüfungen gemäss Anwenderbestätigung erfolgreich. Siehe [Pilotbetrieb](../testing/Pilotbetrieb.md).
 
 
 ## [0.9.2] – Pilot-Hotfix (produktive Abnahme 27.11.2026)
@@ -27,7 +28,7 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 - #127: Navigation bei neuer Artikelanlage korrigiert.
 - #128: Verkaufspreise aktiver Grössen gemeinsam bearbeiten.
 - Lokale Regression fehlerfrei gemeldet; manuelle Abnahme #130: 13/13 bestanden. #127 und #128 positiv zusammenfassend bestätigt.
-- Stornierungen bezahlter Verkäufe ohne Beleg, rabattierter Teilrechnungen und zusätzlicher manueller Rabatte bleiben gesperrt. Produktive Kurzabnahme 7/7 und PR-, Main- und Tag-CI erfolgreich; siehe [Pilotbetrieb](docs/testing/Pilotbetrieb.md).
+- Stornierungen bezahlter Verkäufe ohne Beleg, rabattierter Teilrechnungen und zusätzlicher manueller Rabatte bleiben gesperrt. Produktive Kurzabnahme 7/7 und PR-, Main- und Tag-CI erfolgreich; siehe [Pilotbetrieb](../testing/Pilotbetrieb.md).
 
 ## [0.9.1] – Hotfix (produktiv veröffentlicht)
 
@@ -40,7 +41,7 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 - PR #124, CI-Lauf 45989603629: 5 erfolgreich, 3 übersprungen, 0 fehlgeschlagen.
 - Kombinierte Coverage: Statements 98.45 %, Branches 95.51 %, Functions 96.39 %, Lines 99.10 %.
-- Produktiver Gruppenimport am 27.11.2026 mit 10/10 Prüfungen abgenommen; siehe [Pilotbetrieb](docs/testing/Pilotbetrieb.md).
+- Produktiver Gruppenimport am 27.11.2026 mit 10/10 Prüfungen abgenommen; siehe [Pilotbetrieb](../testing/Pilotbetrieb.md).
 
 ## [0.9.0] – Pilotversion
 
