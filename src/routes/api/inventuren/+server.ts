@@ -27,10 +27,18 @@ export const GET: RequestHandler = async ({ locals }) => {
       .sort({ erstelltAm: -1 })
       .toArray();
 
+    const gezaehlteInventuren = await db.collection('inventurpositionen').distinct('inventurId', {
+      vereinId,
+      inventurId: { $in: inventuren.filter(i => i.status === 'offen').map(i => i._id.toString()) },
+      $or: [{ istBestand: { $ne: null } }, { kontrolliertAm: { $ne: null } }]
+    });
+    const begonnen = new Set(gezaehlteInventuren);
+
     return json(
       inventuren.map((inventur) => ({
         ...inventur,
-        _id: inventur._id.toString()
+        _id: inventur._id.toString(),
+        loeschbar: inventur.status === 'offen' && inventur.zaehlungBegonnen !== true && !begonnen.has(inventur._id.toString()) && !pruefeBerechtigung(locals.benutzer, 'inventur:erstellen')
       }))
     );
   } catch (error) {
@@ -92,7 +100,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     );
   }
 
+  const session = client.startSession();
   try {
+    const antwort = await session.withTransaction(async () => {
     let ausgewaehlterLagerortId: string | null = null;
     let lagerortName: string | null = null;
 
@@ -132,7 +142,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
     const artikel = await db
       .collection('artikel')
-      .find(artikelFilter)
+      .find(artikelFilter, { session })
       .sort({ name: 1 })
       .toArray();
 
@@ -142,6 +152,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         { status: 400 }
       );
     }
+
+    // Artikel als gemeinsamer Schreibkonflikt mit der Variantenbearbeitung.
+    await db.collection('artikel').updateMany(
+      { vereinId, _id: { $in: artikel.map(a => a._id) } },
+      { $inc: { inventurSnapshotVersion: 1 } },
+      { session }
+    );
 
     // ========================================
     // Nur aktive Grössenvarianten laden
@@ -159,7 +176,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             artikelId: { $in: artikelIdsMitGroessen },
             // Alte Datensätze ohne aktiv-Feld gelten als aktiv.
             aktiv: { $ne: false }
-          })
+          }, { session })
           .toArray()
       : [];
 
@@ -238,10 +255,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     // Inventur und Positionen speichern
     // ========================================
 
-    const session = client.startSession();
-
-    try {
-      await session.withTransaction(async () => {
         await db.collection('inventuren').insertOne(inventur, { session });
 
         await db.collection('inventurpositionen').insertMany(
@@ -252,11 +265,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           })),
           { session }
         );
-      });
-    } finally {
-      await session.endSession();
-    }
-
     return json(
       {
         erfolg: true,
@@ -266,6 +274,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       },
       { status: 201 }
     );
+    });
+    return antwort;
   } catch (error) {
     console.error('Fehler beim Erstellen der Inventur:', error);
 
@@ -273,5 +283,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       { fehler: 'Inventur konnte nicht erstellt werden.' },
       { status: 500 }
     );
+  } finally {
+    await session.endSession();
   }
 };
