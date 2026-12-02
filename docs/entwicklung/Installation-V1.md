@@ -30,6 +30,23 @@ npm run build
 
 Integrationstests erst nach Prüfung der isolierten Testkonfiguration mit npm run test:integration starten; npm run test:all kombiniert Unit-, Integrationstests und Coverage. Optionale Mail-, Bild- und Backup-Konfiguration separat gemäss README und Skripten prüfen. Die vier Variablen entsprechen der Beispieldatei, nicht einer vollständigen Liste aller optionalen Dienste.
 
+## Testzugänge für DEV und DEMO
+
+Die folgenden DEMO-Konten werden durch [seed-demo.mjs](../../scripts/seed-demo.mjs) angelegt. Passwörter werden ausschliesslich über die jeweilige geschützte Umgebungskonfiguration bereitgestellt.
+
+| Rolle | DEMO-E-Mail | Passwortvariable |
+|---|---|---|
+| Administrator | admin@clubmatiq.example | `DEMO_PASSWORD_ADMIN` |
+| Materialverantwortliche | materialverantwortlich@clubmatiq.example | `DEMO_PASSWORD_MATERIALVERANTWORTLICH` |
+| Leiter/in | leiter@clubmatiq.example | `DEMO_PASSWORD_LEITER` |
+| Mitglied | mitglied@clubmatiq.example | `DEMO_PASSWORD_MITGLIED` |
+
+DEMO: https://clubmatiq-demo.netlify.app. Die Konten sind für die separate Demo-Datenbank vorgesehen.
+
+**DEV:** Die konkreten E-Mail-Adressen und Namen der Passwortvariablen sind noch anhand der lokalen DEV-Seed-Konfiguration zu bestätigen. Im aktuellen Repository-Stand ist `scripts/seed-dev.mjs` nicht vorhanden. Keine DEMO-Zugangsdaten ungeprüft für DEV übernehmen.
+
+Keine Passwortwerte, produktiven Konten oder .env-Dateien veröffentlichen. Die Zugangsdaten für die Hochschulabnahme separat bereitstellen.
+
 ## Projektstruktur
 src/routes: UI und API; src/lib/server: serverseitige Logik; tests/unit und tests/integration: Tests; scripts: Datenbank- und Coverage-Werkzeuge; docs: Projektartefakte.
 
