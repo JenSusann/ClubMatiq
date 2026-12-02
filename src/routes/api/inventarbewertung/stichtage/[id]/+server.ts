@@ -12,7 +12,7 @@ const geld = (wert: number | null) => wert === null ? '' : wert.toFixed(2).repla
 
 export const GET: RequestHandler = async ({ locals, params, url }) => {
   if (!locals.benutzer) return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  if (!['admin', 'materialverantwortlich'].includes(locals.benutzer.rolle))
+  if (!['admin', 'materialverantwortlich', 'kassier'].includes(locals.benutzer.rolle))
     return json({ fehler: 'Keine Berechtigung für die Inventarbewertung.' }, { status: 403 });
   if (!/^[a-f0-9]{24}$/i.test(params.id)) return json({ fehler: 'Ungültige Aufnahme-ID.' }, { status: 400 });
   try {

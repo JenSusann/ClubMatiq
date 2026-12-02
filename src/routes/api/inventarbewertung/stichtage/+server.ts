@@ -6,7 +6,7 @@ import { bewertungSpeichern, type Aufnahme } from '../../../../lib/server/invent
 
 const zugriff = (benutzer: App.Locals['benutzer']) =>
   !benutzer ? json({ fehler: 'Nicht angemeldet.' }, { status: 401 }) :
-  !['admin', 'materialverantwortlich'].includes(benutzer.rolle)
+  !['admin', 'materialverantwortlich', 'kassier'].includes(benutzer.rolle)
     ? json({ fehler: 'Keine Berechtigung für die Inventarbewertung.' }, { status: 403 }) : null;
 
 export const GET: RequestHandler = async ({ locals }) => {
