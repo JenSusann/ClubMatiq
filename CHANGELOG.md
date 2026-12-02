@@ -4,6 +4,13 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
+## [1.0.0] – Erste stabile Version (Freigabekandidat)
+
+- Inventar, Ausleihen, Inventur, Vereinskleider, Verrechnung und Stammdaten bilden den funktionalen Umfang der Erstversion.
+- #165: Nachträgliche Rabattkorrektur mit Korrekturbeleg; #166: Korrektur falsch erfasster Zahlungen mit nachvollziehbarer Historie.
+- Sechs zusätzliche Integrationstests für Verrechnungskorrekturen; PR #191 erfolgreich geprüft und gemergt. Neun manuelle Prüfungen bestätigt.
+- Veröffentlichung erst nach finaler Release-CI, Datensicherung und separater Demo- und Produktionsabnahme.
+
 ## [0.9.3] – Inventur-Hotfix (produktive Abnahme 30.11.2026)
 
 - #146: Gebündelte Artikel- und Variantenabfragen, Bestandskorrekturen per BulkWrite und Lagerjournal per InsertMany innerhalb derselben Transaktion.
@@ -54,4 +61,4 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ### Freigabestatus
 
-Die Version 0.9.0 wurde für den Pilotbetrieb manuell veröffentlicht (#115); eine stabile Freigabe ist damit nicht verbunden. Die erste stabile Veröffentlichung ist als 1.0.0 geplant.
+Die Version 0.9.0 wurde für den Pilotbetrieb manuell veröffentlicht (#115); eine stabile Freigabe ist damit nicht verbunden. Die erste stabile Veröffentlichung ist als 1.0.0 vorgesehen.

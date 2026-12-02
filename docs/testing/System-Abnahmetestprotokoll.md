@@ -1191,3 +1191,22 @@ Manuelle Abnahme gemäss expliziter Anwenderbestätigung. Nummerierung gemäss A
 **Ergebnis: 14/14 bestätigt.** Lokaler Svelte-Check ohne Fehler und Warnungen sowie 2’812/2’812 Unit-Tests gemäss Anwenderbestätigung; darunter neun neue Tests zu #148 und vier zu #163. CI [#1263](https://github.com/JenSusann/ClubMatiq/actions/runs/46869432225) auf 6c13f4c erfolgreich. Separater Nachweis tatsächlicher konkurrierender MongoDB-Operationen und transaktionaler Rollbacks gegen eine echte Datenbank sowie vollständiger Abdeckung aller Mutationspfade steht noch aus. Keine produktive Abnahme. PR #187 offen.
 
 **Automatisierter Datenbanknachweis (02.12.2026):** CI [#1265](https://github.com/JenSusann/ClubMatiq/actions/runs/46871283594), Commit 4192de9: 3/3 neue Tests in `inventur-parallelitaet.integration.test.ts` gegen das echte MongoDB Replica Set bestanden; 105/105 Integrationstestdateien erfolgreich. Gleichzeitiges Zählen/Löschen (fünf Durchläufe), Rollback der Kopflöschung bei gezählter Altposition und parallele Inventurerstellung/Variantenentfernung geprüft. Damit ist der zuvor offene gezielte Parallelitäts- und Rollback-Nachweis für diese Szenarien erbracht. Keine exhaustive Prüfung sämtlicher möglicher Ablaufreihenfolgen oder Mutationspfade; keine produktive Abnahme.
+
+
+## Manuelle Abnahme #165 und #166 – 02.12.2026
+
+Nachweis: neun einzeln bestätigte Prüfungen gemäss Anwender-Rückmeldung zu PR #191. Separater Nachweis, nicht in der historischen Summe 463/463 enthalten.
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-165-01 | Rechnung | Bestanden |
+| ST-165-02 | TWINT-Zahlung | Bestanden |
+| ST-165-03 | Rabattkorrektur | Bestanden |
+| ST-165-04 | PDF-Korrekturbeleg | Bestanden |
+| ST-166-01 | Zahlungskorrektur | Bestanden |
+| ST-166-02 | Historie | Bestanden |
+| ST-166-03 | Saldo | Bestanden |
+| ST-166-04 | Doppelkorrektur | Bestanden |
+| ST-165/166-05 | Lagerbestand und Export | Bestanden |
+
+Referenz: [PR #191](https://github.com/JenSusann/ClubMatiq/pull/191), [CI #1292](https://github.com/JenSusann/ClubMatiq/actions/runs/46909838708). Finale Release-Coverage und Betriebsabnahme noch ausstehend.
