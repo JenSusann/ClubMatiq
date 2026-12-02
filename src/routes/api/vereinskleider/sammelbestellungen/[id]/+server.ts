@@ -168,7 +168,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
     await session.withTransaction(async () => {
       const sammlung = db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen');
       const bestellung = await sammlung.findOne({ _id: bestellId, vereinId }, { session });
-      if (!bestellung) throw new Fachfehler('Sammelbestellung nicht gefunden.', 404);
+      if (!bestellung) throw new Fachfehler('Lieferantenbestellung nicht gefunden.', 404);
       const jetzt = new Date();
       if (daten.aktion === 'bestellen') {
         if (bestellung.status !== 'entwurf') throw new Fachfehler('Nur Entwürfe können als bestellt markiert werden.');
@@ -215,7 +215,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
     return json(rueckgabe);
   } catch (fehler) {
     if (fehler instanceof Fachfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
-    console.error('Sammelbestellung aktualisieren:', fehler);
+    console.error('Lieferantenbestellung aktualisieren:', fehler);
     return json({ fehler: 'Änderung konnte nicht gespeichert werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };
