@@ -1,4 +1,4 @@
-# Nutzerzentrierung – ergänzende Ist-/Soll-Journeys und Anwendungsszenarien
+# Nutzerzentrierung, Journeys und Wettbewerbsanalyse
 
 Stand: 02.12.2026. Retrospektive Modellierung auf Basis der dokumentierten Problemräume und Proto-Personas in [#1](https://github.com/JenSusann/ClubMatiq/issues/1), [#2](https://github.com/JenSusann/ClubMatiq/issues/2), [#4](https://github.com/JenSusann/ClubMatiq/issues/4) sowie README 3.1–3.4. Die ursprünglichen Artefakte bleiben erhalten: [Problemraum](problemraumanalyse.pdf), [Proto-Personas und ursprüngliche Journey](sketch-personas-entscheidung.pdf). Die PDF-Inhalte wurden für diese Ergänzung nicht erneut visuell geprüft; Grundlage sind die Issue-Abschlussnachweise und README. Ist-Abläufe und Emotionen sind Hypothesen, keine beobachteten Interviews oder Messungen. Soll-Abläufe sind Designziele, keine bestätigten Usability-Ergebnisse.
 
@@ -76,11 +76,11 @@ Stand 02.12.2026. Retrospektive Marktbetrachtung, keine ursprüngliche Marktstud
 | letsclub | Breite Vereinsverwaltung inklusive Material, Kleider und Finanzen [3] | Überschneidung vorhanden; Detailtiefe der Kleiderprozesse nicht geprüft |
 | ClubMatiq V1 | Inventur, Bestandsbewegungen, Grössenvarianten, Kleiderverkauf, Erstbezug, Beschaffung und Verrechnung laut Repository | Spezialisierter zusammenhängender Arbeitsablauf als Positionierungshypothese |
 
-## Schlussfolgerung
+### Schlussfolgerung
 
 Die Kombination von Grössenbeständen, Erstbezugsansprüchen, Teilübergaben, Lieferantenbedarf und finanzieller Korrektur ist für den betrachteten Vereinskontext relevant. Eine marktweit einzigartige Funktion oder bessere Bedienbarkeit ist nicht belegt. Die Evaluation soll den konkreten Arbeitsnutzen prüfen, nicht eine allgemeine Marktüberlegenheit. Keine Preise verglichen, da Abgabeziel primär fachliche Eignung ist.
 
-## Quellen
+### Quellen
 
 Abruf 02.12.2026, Anbieterangaben:
 
