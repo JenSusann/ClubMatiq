@@ -10,6 +10,7 @@
     typ: 'gesamt' | 'lagerort';
     lagerortName: string | null;
     status: string;
+    loeschbar?: boolean;
     anzahlArtikel: number;
     anzahlPositionen: number;
     erstelltAm: string;
@@ -121,6 +122,27 @@
           : 'Inventur konnte nicht erstellt werden.';
     } finally {
       speichern = false;
+    }
+  }
+
+  let loeschenId = $state<string | null>(null);
+
+  async function inventurLoeschen(inventur: Inventur) {
+    if (loeschenId || !inventur.loeschbar) return;
+    if (!window.confirm(`Inventur «${inventur.name}» endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
+    loeschenId = inventur._id;
+    fehler = '';
+    erfolg = '';
+    try {
+      const antwort = await fetch(`/api/inventuren/${inventur._id}`, { method: 'DELETE' });
+      const daten = await antwort.json();
+      if (!antwort.ok) throw new Error(daten.fehler ?? 'Inventur konnte nicht gelöscht werden.');
+      await datenLaden();
+      erfolg = 'Inventur wurde gelöscht.';
+    } catch (error) {
+      fehler = error instanceof Error ? error.message : 'Inventur konnte nicht gelöscht werden.';
+    } finally {
+      loeschenId = null;
     }
   }
 
@@ -300,6 +322,11 @@
                       ? 'Inventur öffnen'
                       : 'Details ansehen'}
                   </a>
+                  {#if inventur.loeschbar}
+                    <button class="loeschen" disabled={loeschenId !== null} onclick={() => void inventurLoeschen(inventur)}>
+                      {loeschenId === inventur._id ? 'Wird gelöscht …' : 'Löschen'}
+                    </button>
+                  {/if}
                 </td>
               </tr>
             {/each}
@@ -485,4 +512,14 @@
   }
 .status.abgeschlossen { background:#dcfce7; color:#166534; }
 .status.storniert { background:#fee2e2; color:#991b1b; }
+  .loeschen {
+    margin: 4px;
+    padding: 9px 14px;
+    border: 1px solid #b91c1c;
+    border-radius: 8px;
+    color: #b91c1c;
+    background: white;
+    cursor: pointer;
+  }
+  .loeschen:disabled { opacity: 0.6; cursor: not-allowed; }
 </style>
