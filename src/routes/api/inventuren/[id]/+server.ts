@@ -262,7 +262,7 @@ export const PATCH: RequestHandler = async ({
           },
           {
             $inc: { version: 1 },
-            $set: { zuletztBearbeitetAm: jetzt }
+            $set: { zuletztBearbeitetAm: jetzt, ...(istBestand !== null ? { zaehlungBegonnen: true } : {}) }
           },
           { session }
         );
@@ -366,6 +366,9 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
     await session.withTransaction(async () => {
       const inventur = await db.collection('inventuren').findOne(filter, { session });
       if (!inventur) throw new InventurLoeschfehler('Inventur nicht gefunden.', 404);
+      if (inventur.zaehlungBegonnen === true) {
+        throw new InventurLoeschfehler('Begonnene Inventuren können nur storniert werden.', 409);
+      }
       if (inventur.status !== 'offen') {
         throw new InventurLoeschfehler('Nur offene Inventuren können gelöscht werden.', 409);
       }
