@@ -34,3 +34,21 @@ Stand 01.12.2026. Grundlage: «PT Projekt – Anforderungen und Bewertung_3.pdf�
 Die Aufgabenstellung warnt, dass eine fehlende Voraussetzung unabhängig von Punkten zu einer ungenügenden Bewertung führen kann. Notenformel: 1 + 5 × Punkte/100, gerundet auf 0.01; 90 Punkte entsprechen 5.50. Keine Prognose der tatsächlich erreichten Punkte.
 
 Screenshot-Verweise sind in der README vorhanden; die Bilddateien konnten über den aktuellen Dateizugriff nicht unabhängig verifiziert werden. Keine fehlenden Bilder behauptet. Moodle-Originalvorlage und vollständige Linkprüfung bleiben offen.
+
+## Aktualisierung V1.0.0 – 02.12.2026
+
+Bewertungsraster erneut mit «PT Projekt - Anforderungen und Bewertung_3.pdf» und Vorlesung 12 Folie 19 abgeglichen. Die Maximalpunkte bleiben unverändert. Die folgenden Nachweise ergänzen die historische Tabelle; keine Punktevergabe.
+
+| Kriterium | Max. | Neue Nachweise | Prioritäre Restarbeit |
+|---|---:|---|---|
+| A Kernfunktionalität & technische Qualität | 15 | [Release-CI: 6071 Tests, vier Coverage-Werte über 95 %](../testing/Qualitaetsnachweise-V1.md), [Funktionsübersicht](../entwicklung/Funktionsuebersicht-V1.md) | Online-Abnahme und Übungsumfang |
+| A Nutzerzentrierung & Bedienbarkeit | 15 | [Drei Journeys](../konzeption/Nutzerzentrierung-Journeys.md), [Mockup-Vergleich](../konzeption/Mockup-V1-Vergleich.md) | Visueller Vergleich, tatsächliche Bedienprüfung |
+| A Vorgehen | 15 | [Story Map](User-Story-Map.md), [Aktivitätsdiagramme](../konzeption/Aktivitaetsdiagramme.md), [ADR](../entwicklung/Architekturentscheidungen.md) | Ursprüngliche und retrospektive Artefakte unterscheiden |
+| A Evaluation | 10 | [Testplan](../testing/Usability-Testplan-V1.md), [Auswertungsvorlage](../testing/Evaluationsauswertung-V1.md) | Durchführung, Beobachtungen, Auswertung und Verbesserungen fehlen |
+| A Dokumentation & Video | 5 | [Index](../INDEX.md), [Installation](../entwicklung/Installation-V1.md), [KI-Arbeitsprozess](../entwicklung/KI-Arbeitsprozess.md) | Moodle-Originalvorlage, Screenshots mit Beschreibungen, Video sämtlicher Workflows |
+| B Hohe Qualität im Mindestumfang | 10 | [Sicherheitsreview](../testing/Sicherheitsreview-V1.md), Release-CI | Offene Sicherheits-, Mobil- und Usability-Prüfungen |
+| B Produkt-/Funktions-Erweiterungen | 15 | [V1-Funktionsübersicht](../entwicklung/Funktionsuebersicht-V1.md), [#165](https://github.com/JenSusann/ClubMatiq/issues/165), [#166](https://github.com/JenSusann/ClubMatiq/issues/166), [#170](https://github.com/JenSusann/ClubMatiq/issues/170) | Mehrwert und Abgrenzung zum Übungsminimum bestätigen |
+| B Zusätzliche Methoden/Artefakte | 10 | [MoSCoW](MoSCoW-Priorisierung.md), [Traceability](Requirements-Traceability-Matrix.md), [Risikomatrix](../entwicklung/Risikomatrix.md), [ADR](../entwicklung/Architekturentscheidungen.md), [Heuristik-Prüfplan](../testing/Heuristik-Pruefplan.md) | Unterrichtsabgrenzung, tatsächliche Anwendung und Nutzen belegen; Vorlagen allein keine Evaluation |
+| B Projektorganisation | 5 | [DoD](../entwicklung/Definition-of-Done.md), [Index](../INDEX.md), PR #174 | Linkprüfung, Review und Merge |
+
+Priorität nach Dokumentationsabschluss: formale Evaluation, Online-Zugänge, Moodle-Konformität und Video; danach offene Qualitätsnachweise. V1.0.0 laut Projektleitung produktiv, nicht unabhängig online geprüft. Historische Nachweise oben bleiben datiert. Keine neuen Tests, keine Notenprognose. User Stories sind Unterrichtsstoff und nicht automatisch Zusatzpunkte.
