@@ -31,7 +31,7 @@ In dieser Dokumentationsiteration wurden GitHub-Connector-Aktionen zum Lesen und
 
 ## Erster Anwendungsnachweis: dokumentation-pflegen
 
-Am 02.12.2026 wurde die Arbeitsanleitung explizit aus dem Repository gelesen (Blob 52dfad8d47e6bde424a00820c7b151bb863b634d). Anschliessend wurde README.md gelesen (Blob 42bfe7130ace8df73c504e673b71a8188c11e1bc), um die bestehende Dokumentation zu ergänzen. Die vorliegende Datei dokumentiert die Quellen, den Soll-Workflow und die Werkzeuggrenzen. Die README-Verlinkung erfolgt als separater Commit. Fachliche Freigabe und automatische Skill-Erkennung bleiben offen. Zum Zeitpunkt dieses ersten Nachweises waren die übrigen vier Anleitungen noch ohne separate Anwendung; der aktuelle Stand folgt im nächsten Abschnitt.
+Am 02.12.2026 wurde die Arbeitsanleitung explizit aus dem Repository gelesen (Blob 52dfad8d47e6bde424a00820c7b151bb863b634d). Anschliessend wurde README.md gelesen (Blob 42bfe7130ace8df73c504e673b71a8188c11e1bc), um die bestehende Dokumentation zu ergänzen. Die vorliegende Datei dokumentiert die Quellen, den Soll-Workflow und die Werkzeuggrenzen. Die README-Verlinkung wurde anschliessend separat ergänzt. Fachliche Freigabe und automatische Skill-Erkennung bleiben offen. Zum Zeitpunkt dieses ersten Nachweises waren die übrigen vier Anleitungen noch ohne separate Anwendung; der aktuelle Stand folgt im nächsten Abschnitt.
 
 ## Weitere explizite Anwendungen am 02.12.2026
 
@@ -42,7 +42,6 @@ Am 02.12.2026 wurde die Arbeitsanleitung explizit aus dem Repository gelesen (Bl
 
 Damit sind drei der fünf Arbeitsanleitungen explizit angewendet; issue-bearbeiten und release-vorbereiten bleiben ohne separaten Anwendungsnachweis. Keine automatische Skill-Erkennung behauptet.
 
-
 ---
 
 ## Konkrete KI-Fallreflexion
@@ -51,7 +50,7 @@ Damit sind drei der fünf Arbeitsanleitungen explizit angewendet; issue-bearbeit
 
 ### Direkt beobachtete KI-Arbeit
 
-- Erfolg: AGENTS und fünf Arbeitsanleitungen per GitHub-Connector erstellt; explizite Anwendung dokumentation-pflegen im [Arbeitsprozess](#erster-anwendungsnachweis-dokumentation-pflegen) mit Blob-Referenzen. Menschliche fachliche Freigabe bleibt offen.
+- Erfolg: AGENTS und fünf Arbeitsanleitungen per GitHub-Connector erstellt; explizite Anwendung dokumentation-pflegen im [Arbeitsprozess](#erster-anwendungsnachweis-dokumentation-pflegen) mit Blob-Referenzen. Die abschliessende fachliche Freigabe bleibt offen.
 - Fehler: Versuch, .github als Datei zu lesen, scheiterte, weil der Pfad ein Verzeichnis ist. Keine Verzeichnisinhalte behauptet. Konsequenz: konkrete Dateipfade oder geeignete Verzeichnisaktion verwenden.
 - Grenze: Aus einem geschlossenen Issue darf kein vollständiger Testnachweis abgeleitet werden. #146 und #159 zeigen geschlossenen Status, aber fehlende bzw. offene Einzelbelege. Keine automatische Schliessung von Checkboxen.
 
@@ -67,7 +66,7 @@ Keine erfundenen Prompts, Zeitersparnisse oder KI-Erfolgsquoten. Für die finale
 
 ### Weitere konkrete Fälle aus der Abgabephase
 
-- Erfolg: Release-CI anhand der Job-Logs ausgewertet und 6071 bestandene Tests samt Coverage dem Release-Commit zugeordnet ([Nachweise](../testing/Qualitaetsnachweise-V1.md)). Keine erneute Testausführung.
+- Erfolg: Release-CI anhand der Job-Logs ausgewertet und 6'071 bestandene Tests samt Coverage dem Release-Commit zugeordnet ([Nachweise](../testing/Qualitaetsnachweise-V1.md)). Keine erneute Testausführung.
 - Erfolg: Statischer Sicherheitsreview identifizierte die potenzielle Weitergabe unerwarteter Exception-Nachrichten (SEC-01). Die Projektleitung entschied, Korrekturen zugunsten der Dokumentationsarbeit zurückzustellen. Keine tatsächliche Offenlegung oder behobene Schwachstelle behauptet.
 - Grenze: Der Abruf von svelte.config.js am angenommenen Pfad ergab 404. Daraus folgt nicht, dass keine Svelte-Konfiguration existiert. Die Installationsanleitung bleibt unabhängig abzunehmen.
 - Lernpunkt: KI kann Testpläne und Auswertungsvorlagen erzeugen, aber keine fehlenden Nutzerbeobachtungen ersetzen. Geplante und ausgeführte Prüfungen bleiben getrennt.
