@@ -27,9 +27,9 @@
 
 | Bereich | Dokument | Zweck |
 |---|---|---|
-| Planung | [Roadmap](ROADMAP.md) | Zielversionen und Funktionsumfang |
+| Planung | [Roadmap](docs/releases/ROADMAP.md) | Zielversionen und Funktionsumfang |
 | Entwicklung | [AGENTS](AGENTS.md) | Entwicklungs- und KI-Richtlinien |
-| Versionierung | [Changelog](CHANGELOG.md) | Änderungshistorie |
+| Versionierung | [Changelog](docs/releases/CHANGELOG.md) | Änderungshistorie |
 | Release | [Release-Management](docs/releases/Release-Management.md) | Branches, Versionierung und Freigabe |
 | Release | [Release-Checkliste](docs/releases/Release-Checkliste.md) | Wiederverwendbare Freigabekriterien |
 | Betrieb | [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) | Demo-Deployment, Daten und Reset |
@@ -591,7 +591,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Umsetzung:** 43 optionale Issues #72–114 wurden fünf Folgeversionen zugeordnet; Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 historisch kurzabgenommen; V1.0.0 am 02.12.2026 veröffentlicht und laut Projektleitung produktiv. Geplante Funktionen zählen nicht als umgesetzt.
 
-- **Nachweise:** [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Release-Management](docs/releases/Release-Management.md) · [Checkliste](docs/releases/Release-Checkliste.md) · [Release v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2).
+- **Nachweise:** [Roadmap](docs/releases/ROADMAP.md) · [Changelog](docs/releases/CHANGELOG.md) · [Release-Management](docs/releases/Release-Management.md) · [Checkliste](docs/releases/Release-Checkliste.md) · [Release v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2).
 
   ![GitHub-Meilensteine zur Release-Planung](docs/images/github_milestones.png)
 
