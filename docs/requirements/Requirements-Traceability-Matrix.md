@@ -135,21 +135,9 @@ Die folgenden Referenzen belegen Teilaspekte der neuen Soll-Szenarien, nicht aut
 - #34: ST-34-01–20 belegen Erstbezug und Stornierung. ST-68-01–25 ergänzen offene Preise, Teilzahlungen und Beschaffung; ST-46-07–15 ergänzen Lieferantenbestellungen; ST-49-26–38 ergänzen Finanzübersicht. Die noch offenen Checkboxen werden nicht pauschal geschlossen: insbesondere Preisbestandteile, Anprobierreserve und ClubDesk-Nachbuchung benötigen Einzelabgleich.
 - #71: ST-71-01–20 sind bestanden dokumentiert. Die offene Verifikation des Gruppenformats anhand anonymisierter Exportbeispiele ist damit nicht ausdrücklich belegt. Originalcheckbox bleibt offen.
 
-## Bewertungsabgleich (Vorlesung 12, Folien 19–20)
+## Bewertungsabgleich
 
-| Kriterium | Max. Punkte | Nachweis / Restaufgabe |
-|---|---:|---|
-| A Kernfunktionalität und technische Qualität | 15 | README 3.4, 9; Issues #8–22, #38; finalen Abgabestand prüfen |
-| A Nutzerzentrierung und Bedienbarkeit | 15 | README 3.1–3.5; #2, #4, #23–26; externe Evaluation prüfen |
-| A Vorgehen | 15 | README 3; #1–6; Story Map als nachträgliche Ergänzung |
-| A Evaluation | 10 | #23–26, #115; Pilot und formale Nutzerevaluation getrennt nachweisen |
-| A Dokumentation und Video | 5 | #27, #31; finale Vorlage und Video prüfen |
-| B Hohe Qualität im Mindestumfang | 10 | README 9, Testprotokoll; finalen Stand prüfen |
-| B Produkt-/Funktions-Erweiterungen | 15 | README 4.1; nur tatsächlich umgesetzte Funktionen anrechnen |
-| B Zusätzliche Methoden/Artefakte | 10 | README 4.2; Traceability und Story Mapping begründen |
-| B Projektorganisation | 5 | README 5; #29; Issues, Commits, PRs |
-
-Keine Punkte vergeben; Moodle-Vorlage und abschliessende Evidenzprüfung bleiben offen.
+Das Bewertungsraster und die zugehörigen Nachweise werden zentral in [ZHAW-Bewertungsnachweise](ZHAW-Bewertungsnachweise.md) gepflegt. Keine Punktevergabe.
 
 
 ---
@@ -158,7 +146,7 @@ Keine Punkte vergeben; Moodle-Vorlage und abschliessende Evidenzprüfung bleiben
 
 Stand 01.12.2026. Quellen: [Pilotbetrieb #115](https://github.com/JenSusann/ClubMatiq/issues/115), [Pilotprotokoll](../testing/Pilotbetrieb.md) und die folgenden Issues. Die Zuordnung zu Stories ist eine nachträgliche fachliche Analyse. Keine Gleichsetzung mit der formalen externen Nutzerevaluation (#24–26).
 
-| Beobachtung / Bedarf | Bezug | Folgeissue | GitHub-Status |
+| Beobachtung / Bedarf | Bezug | Folgeissue | GitHub-Status am 01.12.2026 |
 |---|---|---|---|
 | Lesbarkeit der Schrift | US-8, US-50; #54 | [#158](https://github.com/JenSusann/ClubMatiq/issues/158) | open |
 | Rabatt bei gemischten Warenkörben | US-34, US-68 | [#159](https://github.com/JenSusann/ClubMatiq/issues/159) | closed |
@@ -169,6 +157,6 @@ Stand 01.12.2026. Quellen: [Pilotbetrieb #115](https://github.com/JenSusann/Club
 | Nicht begonnene Inventur löschen | US-148 | [#148](https://github.com/JenSusann/ClubMatiq/issues/148) | open |
 | Inventurabschluss und Timeout | US-12; #22 | [#146](https://github.com/JenSusann/ClubMatiq/issues/146) | closed |
 
-## Nachweis und offene Punkte
+### Nachweis und offene Punkte
 
 #146: Produktiver Inventurabschluss mit 172 Positionen und Nachprüfungen laut Pilotprotokoll am 30.11. erfolgreich. #159: Testfälle im Systemabnahmeprotokoll dokumentiert. Für alle anderen Folgeissues sind individuelle Abnahme und produktive Freigabe separat zu prüfen. Das Pilotprotokoll enthält noch keinen vollständigen Bericht zum eigentlichen Kleiderbörsenverkauf; Verkäufe, Zahlungsarten, Übergaben, Kassenabgleich und Nutzerfeedback sind nicht als vollständig erhoben anzunehmen.
