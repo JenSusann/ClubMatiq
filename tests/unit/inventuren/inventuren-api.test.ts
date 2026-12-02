@@ -4,6 +4,8 @@ import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
   find: vi.fn(),
+  distinct: vi.fn(),
+  updateMany: vi.fn(),
   findOne: vi.fn(),
   insertOne: vi.fn(),
   insertMany: vi.fn(),
@@ -15,6 +17,8 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
   db: {
     collection: vi.fn((name: string) => ({
       find: (...args: unknown[]) => mocks.find(name, ...args),
+      distinct: (...args: unknown[]) => mocks.distinct(name, ...args),
+      updateMany: (...args: unknown[]) => mocks.updateMany(name, ...args),
       findOne: (...args: unknown[]) => mocks.findOne(name, ...args),
       insertOne: (...args: unknown[]) => mocks.insertOne(name, ...args),
       insertMany: (...args: unknown[]) => mocks.insertMany(name, ...args)
@@ -82,6 +86,8 @@ beforeEach(() => {
     toArray: vi.fn().mockResolvedValue([])
   }));
 
+  mocks.distinct.mockResolvedValue([]);
+  mocks.updateMany.mockResolvedValue({ matchedCount: 1, modifiedCount: 1 });
   mocks.findOne.mockResolvedValue({
     _id: new ObjectId(lagerortId),
     name: 'Materialraum'
@@ -166,7 +172,8 @@ describe('ClubMatiq Inventurverwaltung', () => {
 
     expect(mocks.find).toHaveBeenCalledWith(
       'artikel',
-      { vereinId, lagerortId }
+      { vereinId, lagerortId },
+      expect.objectContaining({ session: expect.anything() })
     );
   });
 

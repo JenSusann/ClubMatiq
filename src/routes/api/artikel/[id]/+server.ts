@@ -6,6 +6,8 @@ import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegung
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
+class InventurVariantensperre extends Error {}
+
 type Variante = {
   groesseId: string;
   menge: number;
@@ -62,6 +64,16 @@ export const GET: RequestHandler = async ({
           .toArray()
       : [];
 
+    const offeneInventuren = artikel.hatGroessen
+      ? await db.collection('inventuren').find({ vereinId, status: 'offen' }).toArray()
+      : [];
+    const gesperrteGroessen = new Set(offeneInventuren.length
+      ? await db.collection('inventurpositionen').distinct('groesseId', {
+          vereinId, artikelId,
+          inventurId: { $in: offeneInventuren.map(i => i._id.toString()) }
+        })
+      : []);
+
     return json({
       ...artikel,
       _id: artikel._id.toString(),
@@ -72,6 +84,7 @@ export const GET: RequestHandler = async ({
         menge: variante.menge,
         einzelwert: variante.einzelwert ?? null,
         mindestbestand: variante.mindestbestand ?? 0,
+        inventurGesperrt: gesperrteGroessen.has(variante.groesseId),
         aktiv: variante.aktiv !== false
       }))
     });
@@ -438,6 +451,20 @@ export const PATCH: RequestHandler = async ({
             (v) => v.groesseId
           );
 
+          const offeneInventuren = await db.collection('inventuren')
+            .find({ vereinId, status: 'offen' }, { session }).toArray();
+          if (offeneInventuren.length > 0) {
+            const gesperrtePosition = await db.collection('inventurpositionen').findOne({
+              vereinId,
+              artikelId,
+              inventurId: { $in: offeneInventuren.map(i => i._id.toString()) },
+              groesseId: { $ne: null, $nin: ausgewaehlteIds }
+            }, { session });
+            if (gesperrtePosition) {
+              throw new InventurVariantensperre('Diese Artikelgrösse ist Bestandteil einer offenen Inventur und kann erst nach deren Abschluss, Stornierung oder zulässiger Löschung entfernt werden.');
+            }
+          }
+
           // Zur Sicherheit nochmals innerhalb der Transaktion prüfen.
           const nichtAusgewaehlteMitBestand = await db
             .collection('artikelvarianten')
@@ -510,6 +537,9 @@ export const PATCH: RequestHandler = async ({
       gesamtmenge
     });
   } catch (error) {
+    if (error instanceof InventurVariantensperre) {
+      return json({ fehler: error.message }, { status: 409 });
+    }
     console.error(
       'Fehler beim Aktualisieren:',
       error
