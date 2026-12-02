@@ -140,8 +140,7 @@ describe('Korrektur-API Grenzfälle', () => {
     expect(m.end).toHaveBeenCalled();
   });
   it.each([rabatt, zahlung])('Ungültiges JSON', async handler => {
-    const e = event(basis);
-    e.request = new Request('http://localhost', { method: 'POST', body: '{' });
+    const e = { ...event(basis), request: new Request('http://localhost', { method: 'POST', body: '{' }) };
     expect((await handler(e)).status).toBe(400);
   });
 });
