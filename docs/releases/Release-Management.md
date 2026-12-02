@@ -19,7 +19,7 @@ Semantic Versioning: MAJOR für inkompatible Änderungen, MINOR für kompatible 
 ### Ablauf
 
 1. Issue gemäss priorisierter Roadmap auswählen; Abhängigkeiten prüfen und Zielmeilenstein gemäss bestätigter Planung synchronisieren.
-2. Abhängigkeiten prüfen und Feature Branch erstellen.
+2. Feature Branch vom geeigneten Entwicklungsstand erstellen; Commits mit Issue-Referenz versehen.
 3. Implementieren, Unit- und Integrationstests sowie CI ausführen.
 4. Manuelle Abnahme durchführen und im Abnahmetestprotokoll dokumentieren.
 5. Feature per Pull Request in den Zielversionsbranch übernehmen; Nach bestätigter Abnahme und Dokumentation Issue schliessen und mit `Ready for Release` kennzeichnen.
@@ -39,14 +39,9 @@ Je Issue nur einen dieser Status verwenden. Bestehende fachliche Labels bleiben 
 
 Produktionsdeployment ausschliesslich aus dem freigegebenen Stand von main bzw. Release-Tags. Entwicklungsbranches nur mit separater Testumgebung und Testdaten betreiben. Datenbankmigrationen auf Kompatibilität und Rückrollbarkeit prüfen. Hotfixes aus main in alle aktiven Versionsbranches übernehmen. Spätere Versionsbranches regelmässig mit freigegebenen Vorgängerversionen synchronisieren; keine späteren Funktionen in frühere Releases übernehmen.
 
-## Workflow
+## Release-Freigabe
 
-1. Issue mit Zielversion, Anforderungen, Abhängigkeiten und Akzeptanztests planen.
-2. Feature-Branch vom geeigneten Entwicklungsstand erstellen; Änderungen mit Issue-Referenz committen.
-3. Review, automatisierte Tests und manuelle Abnahme dokumentieren.
-4. Release-Kandidat integrieren, Versionsnummer in package.json und Lockfile konsistent setzen, Changelog aktualisieren.
-5. Freigabecheckliste erfüllen, unveränderlichen Git-Tag auf geprüften Commit setzen und GitHub-Release mit Release Notes erstellen.
-6. Deployment prüfen und Commit, Tag, URL und Testnachweis dokumentieren.
+Für den Ablauf oben gilt ergänzend: Versionsnummer und Lockfile konsistent setzen, Changelog aktualisieren, [Freigabecheckliste](Release-Checkliste.md) erfüllen und einen unveränderlichen Tag auf den geprüften Commit setzen. Deployment anschliessend prüfen; Commit, Tag, URL und Testnachweis dokumentieren.
 
 ## Umgebungen
 
@@ -54,7 +49,7 @@ Lokale Entwicklung, Preview, separat eingefrorene Evaluation mit getrennten Test
 
 ## Planung
 
-[Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md), [Freigabecheckliste](Release-Checkliste.md). Projektmeilensteine M1–M5 und Release-Meilensteine getrennt nutzen. v1.0.0 verweist organisatorisch auf M1–M5. Die bestätigte Roadmap vom 27.11.2026 priorisiert 24 Issues für v2.0.0 (7), v2.1.0 (4), v2.2.0 (5), v2.3.0 (5) und v3.0.0 (3). Weitere Erweiterungen bleiben im Backlog ohne neu bestätigte Zielversion. Die bisherigen v1.1.0 und v1.2.0 sind keine Pflichtreleases mehr. GitHub-Meilensteine und Zielversionslabels sind noch mit dem neuen Plan zu synchronisieren. Zielversionen bleiben Planungswerte; tatsächliche Versionsnummern folgen der SemVer-Prüfung vor Freigabe.
+[Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md), [Freigabecheckliste](Release-Checkliste.md). Projektmeilensteine M1–M5 und Release-Meilensteine getrennt nutzen. v1.0.0 verweist organisatorisch auf M1–M5. Historischer Planungsstand: Die bestätigte Roadmap vom 27.11.2026 priorisiert 24 Issues für v2.0.0 (7), v2.1.0 (4), v2.2.0 (5), v2.3.0 (5) und v3.0.0 (3). Weitere Erweiterungen bleiben im Backlog ohne neu bestätigte Zielversion. Die bisherigen v1.1.0 und v1.2.0 sind keine Pflichtreleases mehr. GitHub-Meilensteine und Zielversionslabels sind noch mit dem neuen Plan zu synchronisieren. Zielversionen bleiben Planungswerte; tatsächliche Versionsnummern folgen der SemVer-Prüfung vor Freigabe.
 
 ## Automatisierung
 
