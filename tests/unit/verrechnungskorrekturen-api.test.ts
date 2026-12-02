@@ -11,8 +11,8 @@ vi.mock('../../src/lib/server/mongodb', () => ({
     : name === 'vereinskleider_verkaeufe' ? { updateOne: m.saleUpdate }
     : { find: () => ({ toArray: m.credits }), insertOne: m.insert } }
 }));
-import { POST as rabatt } from '../../src/routes/api/vereinskleider/verrechnung/[id]/rabattkorrektur/+server';
-import { POST as zahlung } from '../../src/routes/api/vereinskleider/verrechnung/[id]/zahlungskorrektur/+server';
+import { POST as rabattHandler } from '../../src/routes/api/vereinskleider/verrechnung/[id]/rabattkorrektur/+server';
+import { POST as zahlungHandler } from '../../src/routes/api/vereinskleider/verrechnung/[id]/zahlungskorrektur/+server';
 const id = '123456789012345678901234';
 const uuid = '12345678-1234-1234-1234-123456789012';
 const original = { betrag: 226, zahlungsart: 'twint', datum: '2026-12-01T12:00:00Z' };
@@ -21,7 +21,11 @@ const ersatz = { ...basis, betrag: 90, index: 0, original, datum: '2026-12-01', 
 const event = (body: unknown, rechnungId = id) => ({
   locals: { benutzer: { vereinId: 'verein', id: 'admin' } }, params: { id: rechnungId },
   request: new Request('http://localhost', { method: 'POST', body: JSON.stringify(body) })
-}) as unknown as Parameters<typeof rabatt>[0];
+}) as unknown as Parameters<typeof rabattHandler>[0];
+const rabatt = (e: ReturnType<typeof event>) => rabattHandler(e);
+const zahlung = (e: ReturnType<typeof event>) => zahlungHandler({
+  ...e, route: { id: '/api/vereinskleider/verrechnung/[id]/zahlungskorrektur' }
+});
 const rechnung = () => ({ verkaufId: id, rechnungsnummer: '2026-1', status: 'bezahlt',
   gesamtbetrag: 226, bezahltBetrag: 226, positionen: [{ positionsbetrag: 226 }], zahlungen: [original] });
 beforeEach(() => {
