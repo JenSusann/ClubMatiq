@@ -20,7 +20,10 @@
     trancheRechnungIds?: string[];
   };
 
+  type Zahlung = { betrag: number; datum: string; zahlungsart: string; zahlungId?: string; korrigiert?: boolean };
   type Rechnung = {
+    zahlungen?: Zahlung[];
+    zahlungskorrekturen?: { korrekturId: string; original: Zahlung; ersatz?: Zahlung | null; grund: string; erstelltAm: string }[];
     _id: string;
     rechnungsnummer: string;
     clubdeskVerbuchung?: ClubDeskVerbuchung;
@@ -197,6 +200,49 @@
   let zahlungArt = $state<'bank' | 'twint' | 'bar'>('bank');
   let zahlungSpeichern = $state(false);
   let zahlungId = $state<string | null>(null);
+
+  let korrektur = $state<{ rechnung: Rechnung; typ: 'rabattkorrektur' | 'zahlungskorrektur'; index: number; id: string } | null>(null);
+  let korrekturBetrag = $state('');
+  let korrekturDatum = $state('');
+  let korrekturArt = $state('bank');
+  let korrekturGrund = $state('');
+  let korrekturBestaetigt = $state(false);
+  let korrekturSpeichern = $state(false);
+  let korrekturFehler = $state('');
+  function korrekturOeffnen(rechnung: Rechnung, typ: 'rabattkorrektur' | 'zahlungskorrektur', index = -1) {
+    if (korrekturSpeichern) return;
+    const z = rechnung.zahlungen?.[index];
+    korrektur = { rechnung, typ, index, id: crypto.randomUUID() };
+    korrekturBetrag = z ? z.betrag.toFixed(2) : '';
+    korrekturDatum = z?.datum?.slice(0, 10) ?? lokalesDatum();
+    korrekturArt = z && ['bank', 'twint', 'bar'].includes(z.zahlungsart) ? z.zahlungsart : 'bank';
+    korrekturGrund = ''; korrekturBestaetigt = false; korrekturFehler = '';
+    void zurEingabemaske('korrektur-formular');
+  }
+  async function korrekturErfassen() {
+    const k = korrektur;
+    if (!k || korrekturSpeichern || !korrekturBestaetigt) return;
+    const betrag = Number(korrekturBetrag.replace(',', '.'));
+    if (!korrekturBetrag.trim() || !Number.isFinite(betrag) || betrag < 0 ||
+        Math.abs(betrag * 100 - Math.round(betrag * 100)) > 0.000001 ||
+        (k.typ === 'rabattkorrektur' && (betrag <= 0 || betrag > nettoBetrag(k.rechnung))) || !korrekturGrund.trim()) {
+      korrekturFehler = 'Bitte Betrag und Begründung prüfen.'; return;
+    }
+    korrekturSpeichern = true; korrekturFehler = '';
+    try {
+      const antwort = await fetch(`/api/vereinskleider/verrechnung/${k.rechnung._id}/${k.typ}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ korrekturId: k.id, betrag, grund: korrekturGrund,
+          ...(k.typ === 'zahlungskorrektur' ? { index: k.index, original: k.rechnung.zahlungen?.[k.index], datum: korrekturDatum, zahlungsart: korrekturArt } : {}) })
+      });
+      const daten = await antwort.json();
+      if (!antwort.ok || !daten.erfolg) throw new Error(daten.fehler ?? 'Korrektur fehlgeschlagen.');
+      korrektur = null;
+      await ladenAktualisieren();
+      erfolg = 'Korrektur gespeichert.';
+    } catch (e) { korrekturFehler = e instanceof Error ? e.message : 'Korrektur fehlgeschlagen.'; }
+    finally { korrekturSpeichern = false; }
+  }
 
   function gutschriftenZu(rechnungId: string): Gutschrift[] {
     return gutschriften.filter((g) => g.rechnungId === rechnungId);
@@ -561,6 +607,15 @@
                     {:else}
                       <span class="hinweis">–</span>
                     {/if}
+                    {#if rechnung.status !== 'storniert'}
+                      {#if nettoBetrag(rechnung) > 0}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'rabattkorrektur')}>Rabatt korrigieren</button>{/if}
+                      {#each rechnung.zahlungen ?? [] as z, i}
+                        {#if !z.korrigiert}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'zahlungskorrektur', i)}>Zahlung korrigieren: {chf(z.betrag)} · {datum(z.datum)}</button>{/if}
+                      {/each}
+                    {/if}
+                    {#each rechnung.zahlungskorrekturen ?? [] as k}
+                      <div class="hinweis">{datum(k.erstelltAm)} · {chf(k.original.betrag)} → {chf(k.ersatz?.betrag ?? 0)} · {k.grund}</div>
+                    {/each}
                   </td>
                   <td><a class="pdf-link" href={`/api/vereinskleider/verrechnung/${rechnung._id}/pdf`} target="_blank" rel="noopener noreferrer">PDF öffnen</a></td>
                 </tr>
@@ -624,6 +679,26 @@
       <p class="hinweis">Gutschriften vermindern den zahlbaren Rechnungsbetrag. Bereits erhaltene Zahlungen bleiben unverändert; allfällige Rückerstattungen werden separat ausgewiesen. Über die aufklappbare Liste können die separaten Gutschrift-PDFs geöffnet werden.</p>
     </section>
 
+    {#if korrektur}
+      <section id="korrektur-formular" class="karte zahlungsformular" aria-label="Belegkorrektur">
+        <h2>{korrektur.typ === 'rabattkorrektur' ? 'Rabatt korrigieren' : 'Zahlung korrigieren'} – {korrektur.rechnung.rechnungsnummer}</h2>
+        <p>Aktuelle Forderung: {chf(nettoBetrag(korrektur.rechnung))}</p>
+        {#if korrekturFehler}<p role="alert">{korrekturFehler}</p>{/if}
+        <form onsubmit={(e) => { e.preventDefault(); void korrekturErfassen(); }}>
+          <label>{korrektur.typ === 'rabattkorrektur' ? 'Zusätzlicher Rabatt (CHF)' : 'Tatsächlicher Zahlungsbetrag (CHF, 0 für Gegenbuchung)'} <input required type="text" inputmode="decimal" bind:value={korrekturBetrag} disabled={korrekturSpeichern} /></label>
+          {#if korrektur.typ === 'zahlungskorrektur'}
+            <label>Zahlungsdatum <input type="date" required bind:value={korrekturDatum} disabled={korrekturSpeichern} /></label>
+            <label>Zahlungsart <select bind:value={korrekturArt} disabled={korrekturSpeichern}><option value="bank">Bank</option><option value="twint">TWINT</option><option value="bar">Bar</option></select></label>
+          {/if}
+          <label>Begründung <textarea required maxlength="1000" bind:value={korrekturGrund} disabled={korrekturSpeichern}></textarea></label>
+          <label><input type="checkbox" bind:checked={korrekturBestaetigt} disabled={korrekturSpeichern} /> Ich bestätige die Korrektur. Es wird keine Zahlung oder Auszahlung ausgelöst.</label>
+          <div class="formularaktionen">
+            <button type="submit" disabled={korrekturSpeichern || !korrekturBestaetigt}>Korrektur speichern</button>
+            <button type="button" class="sekundaer" disabled={korrekturSpeichern} onclick={() => korrektur = null}>Abbrechen</button>
+          </div>
+        </form>
+      </section>
+    {/if}
     {#if aktiveGutschrift && aktiveGutschriftRechnung}
       <section id="gutschrift-formular" class="karte zahlungsformular" aria-label="Gutschrift bearbeiten">
         <div class="abschnittskopf">
