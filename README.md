@@ -922,6 +922,10 @@ Integrationstests sind mit der vorgesehenen Testdatenbank und Testkonfiguration 
 
 ### 9.4 Code Coverage und Qualitätsziel
 
+**CI-Nachweis V1.0.0 vom 02.12.2026:** [Commit 0250cc6](https://github.com/JenSusann/ClubMatiq/commit/0250cc6fc6df50f87cc22644619be6cec2d1b9ac), [Workflow 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202). 2'936 Unit-Tests (82 Dateien), 3'135 Integrationstests (106 Dateien), insgesamt 6'071 bestanden. Svelte-Check 0 Fehler / 0 Warnungen. Kombinierte Coverage: Statements 97,80 %, Branches 95,09 %, Functions 95,22 %, Lines 98,78 %. Alle vier CI-Jobs inklusive Release-Publikation erfolgreich. Werte direkt aus den Job-Logs; keine neue Testausführung. Browser-, Deployment- und Usability-Abnahme bleiben separat.
+
+[Technische Qualitätsnachweise und Restprüfungen](docs/testing/Qualitaetsnachweise-V1.md)
+
 **CI-Nachweis vom 26.11.2026 (Version 0.9.0, [Commit 2767612](https://github.com/JenSusann/ClubMatiq/commit/27676128d882fe431967ece1eca8dd3aa92d143b), [Workflow-Lauf 45735645776](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776)):** 2'423 Unit-Tests und 2'590 Integrationstests erfolgreich (5'013 Tests in 159 Dateien, keine Fehler). Kombinierte Coverage: 98,22 % Statements, 95,05 % Branches, 96,42 % Functions, 98,94 % Lines. Das Quality Gate von mindestens 95 % je Kennzahl ist bestanden.
 
 | Testart | Dateien | Bestanden | Fehlgeschlagen |
