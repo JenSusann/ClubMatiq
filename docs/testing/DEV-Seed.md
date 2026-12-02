@@ -52,3 +52,24 @@ Zwei fiktive Vereine (Musterhausen und Beispieldorf), zehn Benutzer, 80 Artikel,
 | ST-145-12 | Bestätigter Reset und manuelle UI-Abnahme | Offen |
 
 Die authentifizierten MongoDB-Integrationstests sind implementiert, aber noch nicht ausgeführt. Die CI-Einrichtung der separaten Instanz steht aus. Kein produktiver Einsatz und keine Freigabe allein aufgrund dieser Dokumentation.
+
+## V2 – Kassier/in (#79)
+
+Die zusätzlichen DEV-Konten sind `kassier@musterhausen.dev.clubmatiq.example` und `kassier@beispieldorf.dev.clubmatiq.example`. Für den V2-DEMO-Seed ist `kassier@clubmatiq.example` vorgesehen; das zusätzliche Passwort wird als `DEMO_PASSWORD_KASSIER` in `.env.demo.local` hinterlegt. Alle Seed-Passwörter müssen je Umgebung unterschiedlich und mindestens 16 Zeichen lang sein. Bestehende V1-Umgebungen nicht zurücksetzen; die neuen Konten erst in einer freigegebenen V2-Umgebung anlegen.
+
+### Manuelle Abnahme #79 (offen)
+
+| ID | Prüfung | Soll |
+|---|---|---|
+| ST-79-01 | Anmeldung und Rollenvorschau | Kassier-Menü sichtbar |
+| ST-79-02 | Inventar, Bewertung und Journal | Lesen und Export möglich, keine Lageränderung |
+| ST-79-03 | Bestellungen und Verkaufshistorie | Lesen und Export möglich |
+| ST-79-04 | Rechnung und Teilrechnung | Erstellung möglich |
+| ST-79-05 | Zahlung und Zahlungskorrektur | Finanzbuchung ohne Lageränderung |
+| ST-79-06 | Gutschrift und ClubDesk-Abgleich | Finanzstatus und Export möglich |
+| ST-79-07 | Verkauf, Übergabe, Storno, Preis- und Rabattkorrektur | Keine operative Schreibberechtigung |
+| ST-79-08 | Benutzer- und Vereinsverwaltung | Zugriff auf Verwaltungsaktionen verweigert |
+| ST-79-09 | Fremde Vereinsdaten | Kein Zugriff |
+| ST-79-10 | Rollenwechsel | Alte Sitzung ungültig |
+
+Alle Prüfungen sind noch offen; keine Abnahme oder Veröffentlichung erfolgt.
