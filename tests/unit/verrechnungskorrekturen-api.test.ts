@@ -147,8 +147,8 @@ describe('Korrektur-API Grenzfälle', () => {
 
 describe('Rabatt nach bestehender Warenkorrektur', () => {
   const artikelId = '123456789012345678901235';
-  const positionen = [{ positionsIndex: 4, artikelId, groesseId: 'M', positionsbetrag: 226 }];
-  const gutschrift = { positionsIndex: 4, artikelId, groesseId: 'M', betrag: 36 };
+  const positionen = [{ positionsIndex: 4, artikelId, groesseId: 'M', menge: 3, positionsbetrag: 226 }];
+  const gutschrift = { positionsIndex: 4, artikelId, groesseId: 'M', menge: 1, betrag: 36 };
   beforeEach(() => {
     m.findOne.mockResolvedValue({ ...rechnung(), positionen, gutgeschriebenBetrag: 36 });
     m.credits.mockResolvedValue([gutschrift]);
@@ -160,6 +160,11 @@ describe('Rabatt nach bestehender Warenkorrektur', () => {
   it.each([{ positionsIndex: 0 }, { artikelId: 'anderer' }, { groesseId: 'L' }, { positionsIndex: undefined }])('verwirft unpassende Referenz %j', async patch => {
     m.credits.mockResolvedValue([{ ...gutschrift, ...patch }]);
     expect((await rabatt(event(basis))).status).toBe(409);
+  });
+  it.each([undefined, 0, -1, 1.5, 4])('verwirft ungültige Warenkorrekturmenge %s', async menge => {
+    m.credits.mockResolvedValue([{ ...gutschrift, menge }]);
+    expect((await rabatt(event(basis))).status).toBe(409);
+    expect(m.insert).not.toHaveBeenCalled();
   });
   it('verwirft mehrdeutige Zuordnung', async () => {
     m.findOne.mockResolvedValue({ ...rechnung(), gutgeschriebenBetrag: 36, positionen: [{ ...positionen[0], positionsbetrag: 113 }, { ...positionen[0], positionsbetrag: 113 }] });
