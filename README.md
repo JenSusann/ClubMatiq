@@ -710,6 +710,8 @@ KI-Unterstützung wurde für die Strukturierung des Problemraums, die Entwicklun
 
 **Abgabephase (02.12.2026):** [KI-Arbeitsprozess und Arbeitsanleitungen](docs/entwicklung/KI-Arbeitsprozess.md) dokumentiert die erweiterten AGENTS-Regeln, fünf projektinterne Skills, den Soll-Workflow und einen ersten expliziten Anwendungsnachweis. GitHub-Connector-Nutzung ist von einer eigenen MCP-Server-Konfiguration zu unterscheiden.
 
+**Weitere methodische Erweiterungen:** [Architekturentscheidungen (ADR)](docs/entwicklung/Architekturentscheidungen.md), [Definition of Done](docs/entwicklung/Definition-of-Done.md), [Risikomatrix](docs/entwicklung/Risikomatrix.md) und [KI-Fallreflexion](docs/entwicklung/KI-Fallreflexion.md). Die ADRs und Risikoeinschätzungen sind retrospektiv; die Definition of Done ist ein Vorschlag für zukünftige Freigaben. Historische KI-Beiträge und offene Testnachweise bedürfen der fachlichen Bestätigung.
+
 #### 6.2.2 Implementierung und Fehlersuche
 
 ChatGPT erstellte und überarbeitete umfangreiche Teile des TypeScript- und SvelteKit-Codes, darunter Benutzeroberflächen, API-Endpunkte, Datenbankzugriffe, Validierungen, Berechtigungsprüfungen und fachliche Geschäftslogik. Je nach Aufgabe wurden einzelne Änderungen oder vollständige Dateiimplementierungen vorgeschlagen.
