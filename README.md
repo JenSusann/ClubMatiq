@@ -873,3 +873,42 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
 - [Cloudinary](https://cloudinary.com/) – Cloud-Dienst/SDK; Nutzungsbedingungen und Konfiguration prüfen.
 - **Noch ergänzen:** konkret verwendete fremde Bilder, Icons, Texte, Codefragmente oder Designvorlagen mit jeweiliger Quelle und Lizenz. Ein Paket im `package.json` belegt nicht automatisch dessen tatsächliche Verwendung in jedem Modul.
 
+#### Bibliotheken und Lizenzinventar
+
+Stand 02.12.2026, Paketversion 1.0.0. Quelle: [package.json](package.json) und [package-lock.json](package-lock.json). Lizenzangaben sind Paketmetadaten, keine vollständige rechtliche Freigabe.
+
+| Paket | Aufgelöste Version | Lizenz laut Lockfile | Bereich |
+|---|---|---|---|
+| argon2 | 0.45.2 | MIT | Laufzeit |
+| cloudinary | 2.11.0 | MIT | Laufzeit |
+| dotenv | 18.0.10 | BSD-2-Clause | Laufzeit |
+| exceljs | 4.4.0 | MIT | Laufzeit |
+| mongodb | 7.8.0 | Apache-2.0 | Laufzeit |
+| nodemailer | 10.6.1 | MIT-0 | Laufzeit |
+| pdf-lib | 1.17.1 | MIT | Laufzeit |
+| qrcode | 1.5.4 | MIT | Laufzeit |
+| @sveltejs/adapter-auto | 8.0.1 | MIT | Entwicklung |
+| @sveltejs/adapter-netlify | 7.0.1 | MIT | Entwicklung |
+| @sveltejs/kit | 3.2.0 | MIT | Entwicklung |
+| @sveltejs/vite-plugin-svelte | 7.3.1 | MIT | Entwicklung |
+| @types/node | 26.6.6 | MIT | Entwicklung |
+| @types/nodemailer | 7.0.12 | MIT | Entwicklung |
+| @types/qrcode | 1.5.6 | MIT | Entwicklung |
+| @vitest/coverage-v8 | 5.1.1 | MIT | Entwicklung |
+| istanbul-lib-coverage | 3.2.2 | BSD-3-Clause | Entwicklung |
+| istanbul-lib-report | 3.0.1 | BSD-3-Clause | Entwicklung |
+| istanbul-reports | 3.2.0 | BSD-3-Clause | Entwicklung |
+| svelte | 5.57.3 | MIT | Entwicklung |
+| svelte-check | 4.7.8 | MIT | Entwicklung |
+| typescript | 6.0.3 | Apache-2.0 | Entwicklung |
+| vite | 8.3.7 | MIT | Entwicklung |
+| vitest | 5.1.1 | MIT | Entwicklung |
+
+Die 376 Paketeinträge (inklusive transitiver und optionaler Abhängigkeiten) sind im Lockfile nachvollziehbar. `buffers` enthält dort keine Lizenzangabe; Original-Lizenzdatei prüfen. Bei MPL-2.0 und Mehrfachlizenzangaben die konkreten Weitergabepflichten prüfen. Lizenztexte und Copyright-Hinweise bei Weitergabe berücksichtigen. Keine vollständige Prüfung der Original-Lizenztexte erfolgt.
+
+#### Externe Dienste und methodische Quellen
+
+- Netlify, MongoDB Atlas, Cloudinary, Resend und Microsoft Graph: Dienstbedingungen getrennt von SDK-Lizenzen prüfen; SMTP ist ein Protokoll.
+- [Methodische Grundlagen und Wettbewerbsquellen](docs/konzeption/Nutzerzentrierung-Journeys.md), [Anforderungsmethoden](docs/requirements/User-Story-Map.md) und [Evaluationsmethoden](docs/testing/Usability-Testplan-V1.md).
+- KI-Unterstützung: Kapitel 6; Herkunft fremder Codefragmente und Medien separat prüfen. KI-Erzeugung allein belegt keine Rechtefreiheit.
+- Eigene Projektlizenz: Abruf einer Datei `LICENSE` ergab 404; keine Open-Source-Freigabe unterstellen. Lizenzentscheidung der Projektleitung und Prüfung weiterer Lizenzdateinamen offen.
