@@ -207,7 +207,7 @@
     </div>
 
     <section class="bereich">
-      {#if darfBearbeiten}
+      {#if darfBearbeiten || angezeigteRolle === 'kassier'}
         <div class="export-zeile">
           <a class="export-button" href={exportUrl}>CSV exportieren (aktuelle Filter)</a>
         </div>
