@@ -23,18 +23,53 @@
 
 ## Dokumentenverzeichnis
 
-[**Vollständigerer Index der Abgabeartefakte**](docs/INDEX.md) · [Funktionsübersicht V1.0.0](docs/entwicklung/Installation-V1.md)
+Alle ergänzenden Dokumente an einer Stelle. Retrospektive Artefakte und Prüfvorlagen sind keine ausgeführten Tests.
 
-| Bereich | Dokument | Zweck |
-|---|---|---|
-| Planung | [Roadmap](docs/releases/ROADMAP.md) | Zielversionen und Funktionsumfang |
-| Entwicklung | [AGENTS](AGENTS.md) | Entwicklungs- und KI-Richtlinien |
-| Versionierung | [Changelog](docs/releases/CHANGELOG.md) | Änderungshistorie |
-| Release | [Release-Management](docs/releases/Release-Management.md) | Branches, Versionierung und Freigabe |
-| Release | [Release-Checkliste](docs/releases/Release-Checkliste.md) | Wiederverwendbare Freigabekriterien |
-| Betrieb | [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) | Demo-Deployment, Daten und Reset |
-| Qualitätssicherung | [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) | Automatisierte und manuelle Nachweise |
-| Qualitätssicherung | [Pilotbetrieb](docs/testing/Pilotbetrieb.md) | Produktive Abnahmen, Backup und Live-Test |
+### Anforderungen
+
+- [User Stories](docs/requirements/User-Stories.md) – Story-Katalog, INVEST, Akzeptanzkriterien.
+- [User Story Map](docs/requirements/User-Story-Map.md) – Epics, Release-Schnitte, MoSCoW, Methodenbegründung.
+- [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) – Anforderungen, Tests und Pilotfeedback.
+- [ZHAW-Bewertungsnachweise](docs/requirements/ZHAW-Bewertungsnachweise.md) – Bewertungskriterien und Restarbeit.
+
+### Konzeption
+
+- [Nutzerzentrierung](docs/konzeption/Nutzerzentrierung-Journeys.md) – Personas, Journeys, Szenarien und Wettbewerbsanalyse.
+- [Entwurf und Prozesse](docs/konzeption/Mockup-V1-Vergleich.md) – Mockup-Vergleich und Aktivitätsdiagramme.
+
+### Entwicklung
+
+- [Installation und Systemübersicht](docs/entwicklung/Installation-V1.md) – Einrichtung, Architektur, Datenbanken und Funktionen.
+- [Architekturentscheidungen](docs/entwicklung/Architekturentscheidungen.md) – ADR und Risiken.
+- [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) – Agentic Coding, Skills und Fallreflexion.
+- [Definition of Done](docs/entwicklung/Definition-of-Done.md) – Qualitätsregeln und Lessons Learned.
+
+### Qualität und Evaluation
+
+- [Technische Qualitätsnachweise](docs/testing/Qualitaetsnachweise-V1.md) – CI, Coverage und Sicherheitsreview.
+- [Technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan-V1.md) – geplante technische Prüfungen.
+- [Usability-Evaluation](docs/testing/Usability-Testplan-V1.md) – Aufgaben, Auswertung, SUS und Heuristik.
+- [System-Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) – tatsächliche dokumentierte Abnahmen.
+- [Pilotbetrieb](docs/testing/Pilotbetrieb.md) – Betriebsabnahmen und Backup-Nachweis.
+
+### Betrieb und Releases
+
+- [Roadmap](docs/releases/ROADMAP.md) – geplante Funktionen.
+- [Changelog](docs/releases/CHANGELOG.md) – veröffentlichte Änderungen.
+- [Release-Management](docs/releases/Release-Management.md) – Entwicklungs- und Freigabeprozess.
+- [Release-Checkliste](docs/releases/Release-Checkliste.md) – Freigabekriterien.
+- [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) – Demo-Umgebung.
+
+### Agentenanweisungen
+
+- [AGENTS.md](AGENTS.md) – Projektregeln.
+- [Dokumentationspflege](docs/agent-skills/dokumentation-pflegen/SKILL.md)
+- [Issue-Bearbeitung](docs/agent-skills/issue-bearbeiten/SKILL.md)
+- [Release-Vorbereitung](docs/agent-skills/release-vorbereiten/SKILL.md)
+- [Security-Review](docs/agent-skills/security-review/SKILL.md)
+- [Systemabnahme](docs/agent-skills/system-abnahme/SKILL.md)
+
+Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verzeichnis umfasst die ergänzenden Markdown-Dokumente des Repositorys.
 
 ## Inhaltsverzeichnis
 
