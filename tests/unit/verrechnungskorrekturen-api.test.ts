@@ -144,3 +144,25 @@ describe('Korrektur-API Grenzfälle', () => {
     expect((await handler(e)).status).toBe(400);
   });
 });
+
+describe('Rabatt nach bestehender Warenkorrektur', () => {
+  const artikelId = '123456789012345678901235';
+  const positionen = [{ positionsIndex: 4, artikelId, groesseId: 'M', positionsbetrag: 226 }];
+  const gutschrift = { positionsIndex: 4, artikelId, groesseId: 'M', betrag: 36 };
+  beforeEach(() => {
+    m.findOne.mockResolvedValue({ ...rechnung(), positionen, gutgeschriebenBetrag: 36 });
+    m.credits.mockResolvedValue([gutschrift]);
+  });
+  it('berücksichtigt bestehende Retoure auf Teilrechnung', async () => {
+    expect((await rabatt(event(basis))).status).toBe(201);
+    expect(m.insert).toHaveBeenCalledWith(expect.objectContaining({ nettoVorher: 190, nettoNachher: 54, positionsKorrekturen: [13600] }), expect.anything());
+  });
+  it.each([{ positionsIndex: 0 }, { artikelId: 'anderer' }, { groesseId: 'L' }, { positionsIndex: undefined }])('verwirft unpassende Referenz %j', async patch => {
+    m.credits.mockResolvedValue([{ ...gutschrift, ...patch }]);
+    expect((await rabatt(event(basis))).status).toBe(409);
+  });
+  it('verwirft mehrdeutige Zuordnung', async () => {
+    m.findOne.mockResolvedValue({ ...rechnung(), gutgeschriebenBetrag: 36, positionen: [{ ...positionen[0], positionsbetrag: 113 }, { ...positionen[0], positionsbetrag: 113 }] });
+    expect((await rabatt(event(basis))).status).toBe(409);
+  });
+});
