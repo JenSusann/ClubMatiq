@@ -32,7 +32,7 @@ describe.skipIf(!enabled)('Issue #145 – isolierter authentifizierter DEV-Seed'
     await db.command({createUser:'clubmatiq_dev_user',pwd:'synthetic_dev_password',roles:[{role:'readWrite',db:'clubmatiq_dev'}]});
     cwd = await mkdtemp(join(tmpdir(),'clubmatiq-seed-ci-'));
     const passwords = ['MUSTERHAUSEN','BEISPIELDORF'].flatMap(c =>
-      ['ADMIN','MATERIALVERANTWORTLICH','LEITER','MITGLIED'].map(r =>
+      ['ADMIN','MATERIALVERANTWORTLICH','LEITER','MITGLIED','KASSIER'].map(r =>
         'DEV_PASSWORD_'+c+'_'+r+'=synthetic_'+c+'_'+r));
     await writeFile(join(cwd,'.env'), ['MONGODB_DB_NAME=clubmatiq_dev','MONGODB_URI='+uri,...passwords].join('\n'));
   }, 30000);
@@ -47,6 +47,8 @@ describe.skipIf(!enabled)('Issue #145 – isolierter authentifizierter DEV-Seed'
     expect(await db.collection('vereine').countDocuments()).toBe(2);
     expect(await db.collection('artikel').countDocuments()).toBe(80);
     expect(await db.collection('inventuren').countDocuments()).toBe(8);
+    expect(await db.collection('benutzer').countDocuments()).toBe(10);
+    expect(await db.collection('benutzer').countDocuments({rolle:'kassier'})).toBe(2);
     const vorher = await snapshot();
     await run('--apply');
     expect(await snapshot()).toEqual(vorher);

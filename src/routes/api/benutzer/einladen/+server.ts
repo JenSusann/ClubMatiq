@@ -15,7 +15,8 @@ const erlaubteRollen: App.Benutzerrolle[] = [
   'admin',
   'materialverantwortlich',
   'leiter',
-  'mitglied'
+  'mitglied',
+  'kassier'
 ];
 
 export const POST: RequestHandler = async ({ request, locals }) => {
