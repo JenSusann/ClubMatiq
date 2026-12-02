@@ -2,7 +2,7 @@
 
 [![ClubMatiq CI](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml)
 
-> **CI-Nachweis vom 26.11.2026 (Version 0.9.0, [Commit 2767612](https://github.com/JenSusann/ClubMatiq/commit/27676128d882fe431967ece1eca8dd3aa92d143b), [Workflow-Lauf 45735645776](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776)):** 2'423 Unit-Tests und 2'590 Integrationstests erfolgreich (5'013 Tests in 159 Dateien, keine Fehler). Kombinierte Coverage: 98,22 % Statements, 95,05 % Branches, 96,42 % Functions, 98,94 % Lines. Das Quality Gate von mindestens 95 % je Kennzahl ist bestanden. GitHub Actions prüft zusätzlich Svelte/TypeScript und den Produktions-Build. Drei Coverage-Artefakte dokumentieren Unit-, Integration- und kombinierte Coverage.
+> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in Kapitel 9.4. Produktivsetzung gemäss Projektleitung; aktuelle Online-Abnahme separat offen.
 
 ## Projektübersicht & Zugänge
 
@@ -265,7 +265,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 - **Ziele der Prüfung:** Verständlichkeit der Navigation; korrekte Erfassung und Suche von Inventarartikeln; Ausleihe und Rückgabe; korrekte Bestandsänderungen; Verständlichkeit der Vereinskleiderbestellung und Verrechnung; rollenbezogene Zugriffsbeschränkungen.
 - **Vorgehen:** **Noch dokumentieren:** tatsächlich eingesetzte Testmethode, Testort und Moderation. Als mögliche Vorgehensweise eignet sich ein moderierter aufgabenbasierter Test mit anschliessendem kurzem Feedbackgespräch.
 - **Stichprobe:** **Noch dokumentieren:** Anzahl, Rollenprofil und anonymisierte Angaben der tatsächlichen Testpersonen.
-- **Aufgaben/Szenarien:** Für eine noch durchzuführende Evaluation werden folgende Aufgaben vorgeschlagen:
+- **Aufgaben/Szenarien:** Der aktuelle Testplan enthält acht Aufgaben (U01–U08). Die folgende frühere Auswahl bleibt als historischer Entwurf dokumentiert:
   1. Einen Artikel anhand seiner Bezeichnung finden und den Lagerort bestimmen.
   2. Eine Ausleihe erfassen und eine Teilrückgabe dokumentieren.
   3. Einen Kleidungsartikel in einer bestimmten Grösse verkaufen oder bestellen.
@@ -590,7 +590,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Roadmap, Zielversionen, Statuslabels, Freigabecheckliste und Release-Historie statt alleiniger Git-Versionierung.
 
-- **Umsetzung:** 43 optionale Issues #72–114 wurden fünf Folgeversionen zugeordnet; Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 produktiv kurzabgenommen; stabiler Release ausstehend. Geplante Funktionen zählen nicht als umgesetzt.
+- **Umsetzung:** 43 optionale Issues #72–114 wurden fünf Folgeversionen zugeordnet; Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 historisch kurzabgenommen; V1.0.0 am 02.12.2026 veröffentlicht und laut Projektleitung produktiv. Geplante Funktionen zählen nicht als umgesetzt.
 
 - **Nachweise:** [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Release-Management](docs/releases/Release-Management.md) · [Checkliste](docs/releases/Release-Checkliste.md) · [Release v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2).
 
@@ -606,7 +606,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Automatisierte Build-, Test- und Release-Prozesse über die manuelle Prototypprüfung hinaus; getrennt vom Testkonzept in 4.2.4.
 
-- **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Alle abschliessenden CI-Läufe wurden durch die Entwicklerin als erfolgreich bestätigt; konkrete Run-IDs dieser letzten Läufe noch ergänzen.
+- **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Alle abschliessenden CI-Läufe wurden durch die Entwicklerin als erfolgreich bestätigt; der Release-CI-Lauf 46919394202 ist in Kapitel 9.4 mit Original-Log-Nachweisen dokumentiert.
 
 - **Nachweise:** [Workflow](.github/workflows/check.yml) · [PR #137](https://github.com/JenSusann/ClubMatiq/pull/137) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136) · [Actions](https://github.com/JenSusann/ClubMatiq/actions).
 
@@ -680,7 +680,7 @@ flowchart TD
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche betriebliche Erprobung und Risikoplanung neben der vorgeschriebenen Nutzerevaluation.
 
-- **Umsetzung:** Issue #115, Umgebungsprüfungen, Backup-Nachweise und produktive Kurzabnahmen v0.9.2 (7/7) sowie Gruppenimport #125 (10/10) dokumentieren die Vorbereitung. Live-Verkauf am 28.11. und vollständige Freigabe sind noch nicht nachgewiesen.
+- **Umsetzung:** Issue #115, Umgebungsprüfungen, Backup-Nachweise und produktive Kurzabnahmen v0.9.2 (7/7) sowie Gruppenimport #125 (10/10) dokumentieren die Vorbereitung. Historische Nachweise sind im Pilotprotokoll datiert. V1.0.0 ist laut Projektleitung produktiv; eine vollständige aktuelle Betriebsabnahme bleibt offen.
 
 - **Nachweise:** [Pilotbetrieb](docs/testing/Pilotbetrieb.md) · [Issue #115](https://github.com/JenSusann/ClubMatiq/issues/115) · [Release-Checkliste](docs/releases/Release-Checkliste.md). Die tatsächliche Pilotabnahme nach dem Live-Einsatz bleibt offen; keine personenbezogenen Vereinsdaten veröffentlichen.
 
@@ -951,7 +951,7 @@ Integrationstests sind mit der vorgesehenen Testdatenbank und Testkonfiguration 
 | Functions | 85,55 % | 96,42 % | 621 / 644 | ≥ 95 % |
 | Lines | 93,35 % | 98,94 % | 4'764 / 4'815 | ≥ 95 % |
 
-Die Istanbul-Coverage-Maps der beiden Testläufe werden durch [merge-coverage.mjs](scripts/merge-coverage.mjs) zusammengeführt, nicht gemittelt. Der Messumfang umfasst TypeScript-Dateien in src/routes/api und src/lib sowie src/hooks.server.ts; die Svelte-Oberflächen sind nicht vollständig Bestandteil dieser Messung. Die Berichte liegen unter coverage/unit, coverage/integration und coverage/combined und werden als separate CI-Artefakte bereitgestellt. Das Quality Gate prüft die exakten Zähler aller vier Kennzahlen und beendet den Lauf bei Unterschreitung mit einem Fehler. Ein Release über den CI-Workflow setzt erfolgreiche Prüfungen voraus. Ein tatsächlicher Release ist damit noch nicht nachgewiesen.
+Die Istanbul-Coverage-Maps der beiden Testläufe werden durch [merge-coverage.mjs](scripts/merge-coverage.mjs) zusammengeführt, nicht gemittelt. Der Messumfang umfasst TypeScript-Dateien in src/routes/api und src/lib sowie src/hooks.server.ts; die Svelte-Oberflächen sind nicht vollständig Bestandteil dieser Messung. Die Berichte liegen unter coverage/unit, coverage/integration und coverage/combined und werden als separate CI-Artefakte bereitgestellt. Das Quality Gate prüft die exakten Zähler aller vier Kennzahlen und beendet den Lauf bei Unterschreitung mit einem Fehler. Ein Release über den CI-Workflow setzt erfolgreiche Prüfungen voraus. Die Release-Publikation V1.0.0 ist durch den oben genannten CI-Lauf nachgewiesen; das Hosting-Deployment wird separat abgenommen.
 
 **GitHub-Issue:** [#38 – Automatisierte Tests für zentrale Funktionen implementieren](https://github.com/JenSusann/ClubMatiq/issues/38)
 
@@ -1109,13 +1109,13 @@ Die dokumentierten Massnahmen ersetzen keinen vollständigen Sicherheits-, Daten
 
 ### 10.6 Entwicklungsstand und Qualitätssicherung
 
-Stand der Dokumentationsüberarbeitung: 25.11.2026. Die Funktionsübersicht basiert auf dem Repository-Baum und ausgewählten Implementierungsdateien. Die Anwendung befindet sich weiterhin in Entwicklung.
+Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitung produktiv. Die Funktionsübersicht basiert auf dem Repository-Baum, ausgewählten Implementierungsdateien und abgeschlossenen Issues. Aktuelle Online-Abnahme und Nutzerevaluation bleiben offen.
 
 | Bereich | Dokumentierter Stand |
 |---|---|
 | Fachliche Module | Oberflächen und API-Routen gemäss Kapitel 10.2 vorhanden |
 | Externe Dienste | Implementierungen gemäss Kapitel 10.3 und 10.4 vorhanden; Live-Nachweise je Dienst separat erforderlich |
-| Automatisierte Tests | 5'013/5'013 bestanden; kombiniertes 95-%-Quality-Gate bestanden (26.11.2026, Kapitel 9.4) |
+| Automatisierte Tests | 6'071/6'071 bestanden; kombiniertes 95-%-Quality-Gate bestanden (02.12.2026, Kapitel 9.4) |
 | Manuelle Abnahmen | 463/463 quantifizierte Prüfungen gemäss Übersicht im Testprotokoll (eingesehen am 27.11.2026); Demo-Prüfungen (32/32) separat dokumentiert |
 | Regressionstests | Weitere 56 Fälle geplant; laufende Issue-Abnahmen ergänzen den Katalog |
 | Usability | Unabhängige Evaluation noch durchzuführen bzw. auszuwerten |
@@ -1125,7 +1125,9 @@ Die detaillierte Änderungshistorie wird über [GitHub-Commits](https://github.c
 
 ### 10.7 Offene Aufgaben bis zur Abgabe
 
-### Abgleich mit der ZHAW-Aufgabenstellung (27.11.2026)
+#### Abgleich mit der ZHAW-Aufgabenstellung (historischer Stand 27.11.2026)
+
+Aktualisierte Zuordnung aller neun Bewertungskriterien: [ZHAW-Bewertungsnachweise](docs/requirements/ZHAW-Bewertungsnachweise.md).
 
 | Kriterium | Stand und verbleibender Nachweis |
 |---|---|
@@ -1145,12 +1147,12 @@ Die Aufgabenstellung verlangt ausserdem Repository-URL und ZIP, Zugang für Dozi
 - [ ] Usability-Evaluation durchführen, auswerten und Verbesserungen nachvollziehbar umsetzen.
 - [ ] Moodle-Anforderungen, Anforderungsabdeckung und Artefakte abgleichen.
 - [ ] Projektübersicht, Referenz-Mockup, Screenshot-Dateien, Testzugänge und finale Testversion abschliessend verifizieren.
-- [ ] Laufendes Abnahmetestprotokoll als Word-Dokument aufbereiten und als PDF abgeben.
+- [ ] Abnahmetestprotokoll im Repository vervollständigen und verlinken; verbindliche README-Vorlage gemäss Moodle verwenden. Keine Word-/PDF-Ersatzabgabe.
 - [ ] Finalen Abgabestand versionieren und Zugänglichkeit aller Links prüfen.
 
 ### 10.8 Abgrenzung zur Produktivsetzung und Weiterentwicklung
 
-Vor einem produktiven Einsatz sind insbesondere Datenschutz, Aufbewahrungs- und Löschkonzepte, Backup und Wiederherstellung, Monitoring, Missbrauchsschutz, Schlüsselrotation, Zertifikatserneuerung sowie Betriebsverantwortlichkeiten zu klären. Zustellstatus und Bounces bei Resend benötigen gegebenenfalls Webhooks. Echte Last- und Parallelitätstests sind gesondert zu planen.
+Für den laufenden produktiven Einsatz sind insbesondere Datenschutz, Aufbewahrungs- und Löschkonzepte, Backup und Wiederherstellung, Monitoring, Missbrauchsschutz, Schlüsselrotation, Zertifikatserneuerung sowie Betriebsverantwortlichkeiten zu klären. Zustellstatus und Bounces bei Resend benötigen gegebenenfalls Webhooks. Echte Last- und Parallelitätstests sind gesondert zu planen.
 
 Eine direkte ClubDesk-Synchronisation oder TWINT-Zahlungsintegration ist nicht als umgesetzt nachgewiesen. Solche Erweiterungen benötigen eine separate technische und fachliche Prüfung. Der Prototyp bleibt auch ohne direkte Anbindung an eine externe Vereinsbuchhaltung nutzbar.
 
