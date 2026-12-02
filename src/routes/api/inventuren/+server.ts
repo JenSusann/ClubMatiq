@@ -38,7 +38,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       inventuren.map((inventur) => ({
         ...inventur,
         _id: inventur._id.toString(),
-        loeschbar: inventur.status === 'offen' && !begonnen.has(inventur._id.toString())
+        loeschbar: inventur.status === 'offen' && inventur.zaehlungBegonnen !== true && !begonnen.has(inventur._id.toString()) && !pruefeBerechtigung(locals.benutzer, 'inventur:erstellen')
       }))
     );
   } catch (error) {
