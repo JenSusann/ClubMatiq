@@ -15,7 +15,10 @@ export type Berechtigung =
   | 'rabatte:verwalten'
   | 'verkauf:verwalten'
   | 'mitglieder:verwalten'
-  | 'inventur:abschliessen';
+  | 'inventur:abschliessen'
+  | 'finanzen:lesen'
+  | 'finanzen:verwalten'
+  | 'buchhaltungsabgleich:verwalten';
 
 const rollenBerechtigungen: Record<
   Benutzerrolle,
@@ -36,6 +39,9 @@ const rollenBerechtigungen: Record<
     'rabatte:verwalten',
     'mitglieder:verwalten',
     'verkauf:verwalten',
+    'finanzen:lesen',
+    'finanzen:verwalten',
+    'buchhaltungsabgleich:verwalten',
   ],
 
   materialverantwortlich: [
@@ -50,6 +56,17 @@ const rollenBerechtigungen: Record<
     'inventur:abschliessen',
     'rabatte:verwalten',
     'verkauf:verwalten',
+    'finanzen:lesen',
+    'finanzen:verwalten',
+    'buchhaltungsabgleich:verwalten',
+  ],
+
+  kassier: [
+    'inventar:lesen',
+    'inventur:lesen',
+    'finanzen:lesen',
+    'finanzen:verwalten',
+    'buchhaltungsabgleich:verwalten'
   ],
 
   leiter: [
