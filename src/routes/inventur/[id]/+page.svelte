@@ -1,5 +1,6 @@
 
 <script lang="ts">
+  import { zurEingabemaske } from '../../../lib/zurEingabemaske';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -596,6 +597,7 @@
     korrekturBestaetigt = false;
     fehler = '';
     erfolg = '';
+    void zurEingabemaske('inventur-korrektur');
   }
 
   function korrekturAbbrechen() {
@@ -854,7 +856,7 @@
     {#if abgeschlossen && korrekturPositionId}
       {@const aktuellePosition = gespeichertePositionen.find((p) => p._id === korrekturPositionId)}
       {#if aktuellePosition}
-        <section class="karte korrektur-bereich">
+        <section id="inventur-korrektur" class="karte korrektur-bereich" aria-label="Inventurposition korrigieren">
           <h2>Inventurposition nachträglich korrigieren</h2>
           <p><strong>{aktuellePosition.artikelName}</strong> · Grösse: {groesseAnzeigen(aktuellePosition.groesseId)}</p>
           <p>Bisher gezählt: <strong>{aktuellePosition.istBestand}</strong> · Ursprünglicher Soll-Bestand: {aktuellePosition.sollBestand}</p>
