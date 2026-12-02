@@ -66,7 +66,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
         if (g.typ !== 'rabattkorrektur') {
           // Historische Warenkorrekturen referenzieren den Verkaufsindex.
           // Bei Teilrechnungen ist der lokale Belegindex nicht zwingend identisch.
-          const kandidaten = r.positionen.map((p: { positionsIndex?: number; artikelId?: string; groesseId?: string }, i: number) => ({ p, i }))
+          const kandidaten: { p: { positionsIndex?: number; artikelId?: string; groesseId?: string }; i: number }[] = r.positionen.map((p: { positionsIndex?: number; artikelId?: string; groesseId?: string }, i: number) => ({ p, i }))
             .filter(({ p, i }: { p: { positionsIndex?: number; artikelId?: string; groesseId?: string }; i: number }) =>
               (p.positionsIndex ?? i) === g.positionsIndex &&
               p.artikelId === g.artikelId && (p.groesseId ?? null) === (g.groesseId ?? null));
