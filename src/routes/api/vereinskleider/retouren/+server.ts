@@ -240,15 +240,9 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         throw new Retourenfehler('Ungültige bestehende Gutschrift.');
       }
       if (verkauf.hatNachtraeglicheRabattkorrektur === true) {
-        // Vor der Teilrechnung stornierte Mengen sind bereits in der
-        // ursprünglichen Belegmenge berücksichtigt und dürfen nicht erneut
-        // als Warenkorrektur in die Rabattverteilung einfliessen.
-        const storniert = p.storniertMenge ?? 0;
-        const vorTranche = rechnung.rechnungstranche === true &&
-          trancheIds.includes(rechnung._id.toString()) &&
-          (bp.storniertMenge ?? 0) === storniert && bp.menge === p.menge &&
-          Number.isSafeInteger(storniert) && storniert >= 0;
-        if (storniert !== 0 && !vorTranche) throw new Retourenfehler('Retoure nach Rabattkorrektur und Stornierung benötigt eine eindeutige Mengenbasis.');
+        // Stornierungen verändern die Mengenbasis; diese Kombination bleibt
+        // bis zur gemeinsamen Stornierungsintegration ausdrücklich gesperrt.
+        if ((p.storniertMenge ?? 0) !== 0) throw new Retourenfehler('Retoure nach Rabattkorrektur und Stornierung benötigt eine eindeutige Mengenbasis.');
         try {
           const anteil = nachtraeglicherRetourenrabatt(
             bestehendeGutschriften.map(g => ({
