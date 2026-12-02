@@ -66,3 +66,27 @@ export function korrekturrabattRetoure(rabatt: number, basisMenge: number, bishe
   const anteil = (m: number) => Number((2n * BigInt(rabatt) * BigInt(m) + BigInt(basisMenge)) / (2n * BigInt(basisMenge)));
   return anteil(bisher + menge) - anteil(bisher);
 }
+
+/** Berechnet den zusätzlichen Rabattanteil einer Warenkorrektur.
+ * Jede Rabattbuchung besitzt ihre eigene Mengenbasis; frühere Warenkorrekturen
+ * dürfen bei später gewährten Rabatten nicht erneut berücksichtigt werden.
+ */
+export function nachtraeglicherRetourenrabatt(
+  gutschriften: readonly { typ?: unknown; positionsKorrekturen?: unknown; bereitsKorrigierteMengen?: unknown }[],
+  index: number, ursprungsMenge: number, bisher: number, menge: number
+): number {
+  let summe = 0;
+  for (const g of gutschriften) {
+    if (g.typ !== 'rabattkorrektur') continue;
+    if (!Array.isArray(g.positionsKorrekturen) || !Array.isArray(g.bereitsKorrigierteMengen))
+      throw new Error('Rabattkorrektur ohne eindeutige Mengenbasis.');
+    const rabatt = g.positionsKorrekturen[index];
+    const vorher = g.bereitsKorrigierteMengen[index];
+    if (!Number.isSafeInteger(rabatt) || rabatt < 0 || !Number.isSafeInteger(vorher) || vorher < 0 || vorher > bisher)
+      throw new Error('Inkonsistente Rabattkorrektur.');
+    if (rabatt === 0) continue;
+    summe += korrekturrabattRetoure(rabatt, ursprungsMenge - vorher, bisher - vorher, menge);
+  }
+  if (!Number.isSafeInteger(summe)) throw new Error('Ungültiger Gesamtrabatt.');
+  return summe;
+}
