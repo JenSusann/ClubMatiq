@@ -61,6 +61,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
         return brutto - rabatt;
       });
       if (basis.reduce((s, n) => s + n, 0) !== gesamt) throw new Rabattfehler('Positionswerte stimmen nicht mit dem Beleg überein.');
+      const bereitsKorrigierteMengen: number[] = basis.map(() => 0);
       for (const g of alle) {
         if (g.typ !== 'rabattkorrektur') {
           // Historische Warenkorrekturen referenzieren den Verkaufsindex.
@@ -72,6 +73,8 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
           if (!Number.isSafeInteger(g.positionsIndex) || !g.artikelId || kandidaten.length !== 1)
             throw new Rabattfehler('Bestehende Gutschrift kann noch nicht eindeutig auf Positionen verteilt werden.');
           basis[kandidaten[0].i] -= korrekturRappen(g.betrag);
+          if (Number.isSafeInteger(g.menge) && g.menge > 0) bereitsKorrigierteMengen[kandidaten[0].i] += g.menge;
+          else bereitsKorrigierteMengen[kandidaten[0].i] = -1;
           continue;
         }
         if (g.typ !== 'rabattkorrektur' || !Array.isArray(g.positionsKorrekturen) || g.positionsKorrekturen.length !== basis.length ||
@@ -96,6 +99,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
         _id: id, vereinId, rechnungId: params.id, verkaufId: r.verkaufId,
         rechnungsnummer: r.rechnungsnummer, gutschriftnummer: nummer,
         typ: 'rabattkorrektur', korrekturId: body.korrekturId, positionsKorrekturen,
+        bereitsKorrigierteMengen,
         artikelname: 'Nachträglicher Rabatt', menge: 1, einzelpreis: betrag / 100,
         betrag: betrag / 100, grund, erstelltAm: jetzt, erstelltVon: locals.benutzer!.id,
         nettoVorher: (gesamt - kredit) / 100, nettoNachher: saldo.nettoBetrag
