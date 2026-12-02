@@ -9,13 +9,17 @@ const m = vi.hoisted(() => ({
 vi.mock('../../../src/lib/server/mongodb', () => ({
   db: { collection: m.collection }, client: { startSession: m.startSession }
 }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
+import { pruefeBerechtigung } from '../../../src/lib/server/berechtigungen';
+vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>();
+  return { ...original, pruefeBerechtigung: vi.fn(original.pruefeBerechtigung) };
+});
 import { POST } from '../../../src/routes/api/vereinskleider/verrechnung/+server';
 
 const id = new ObjectId().toHexString();
 const benutzer = { id: 'test-user', vereinId: 'verein-a', rolle: 'admin' };
-const request = (verkaufId: unknown = id) => ({
-  locals: { benutzer },
+const request = (verkaufId: unknown = id, rolle = 'admin') => ({
+  locals: { benutzer: { ...benutzer, rolle } },
   request: new Request('http://localhost/api/vereinskleider/verrechnung', {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ verkaufId })
@@ -31,7 +35,7 @@ const verkauf = () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  m.permission.mockReturnValue(null);
+  vi.mocked(pruefeBerechtigung).mockClear();
   m.collection.mockReturnValue({
     findOne: m.findOne, findOneAndUpdate: m.findOneAndUpdate,
     updateOne: m.updateOne, insertOne: m.insertOne
@@ -48,7 +52,7 @@ beforeEach(() => {
 
 describe('Issue #68 – Rechnungsstellung schützt bestehende Zahlungen und Teilrechnungen', () => {
   it('verweigert die Rechnungsstellung ohne Berechtigung', async () => {
-    m.permission.mockReturnValue(new Response('Verboten', { status: 403 }) as never);
+    vi.mocked(pruefeBerechtigung).mockReturnValueOnce(new Response('Verboten', { status: 403 }) as never);
     expect((await POST(request())).status).toBe(403);
     expect(m.startSession).not.toHaveBeenCalled();
   });
@@ -105,5 +109,22 @@ describe('Issue #68 – Rechnungsstellung schützt bestehende Zahlungen und Teil
     m.updateOne.mockResolvedValue({ modifiedCount: 0 });
     expect((await POST(request())).status).toBe(409);
     expect(m.insertOne).not.toHaveBeenCalled();
+  });
+});
+
+ describe('Kassier-Rechnungsstellung (#79)', () => {
+  it('erstellt eine Rechnung mit echten Rollenrechten', async () => {
+    expect((await POST(request(id, 'kassier'))).status).toBe(201);
+    expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-a', gesamtbetrag: 25 }), expect.anything());
+  });
+  it('verweigert fremde Verkäufe ohne Rechnungserstellung', async () => {
+    m.findOne.mockResolvedValue(null);
+    expect((await POST(request(id, 'kassier'))).status).toBe(404);
+    expect(m.findOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-a' }), expect.anything());
+    expect(m.insertOne).not.toHaveBeenCalled();
+  });
+  it.each(['leiter', 'mitglied'])('verweigert Rechnungsstellung für %s', async rolle => {
+    expect((await POST(request(id, rolle))).status).toBe(403);
+    expect(m.startSession).not.toHaveBeenCalled();
   });
 });
