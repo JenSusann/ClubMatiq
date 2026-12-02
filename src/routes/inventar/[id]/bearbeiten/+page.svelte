@@ -16,6 +16,7 @@
   };
 
   type Variante = {
+    inventurGesperrt?: boolean;
     groesseId: string;
     menge: number;
     einzelwert: number | null;
@@ -59,6 +60,7 @@
   let groessenBestaende = $state<Record<string, number>>({});
   let groessenEinzelwerte = $state<Record<string, number | undefined>>({});
   let standardEinzelwert = $state(0);
+  let gesperrteGroessen = $state<string[]>([]);
   let ausgewaehlteGroessen = $state<string[]>([]);
 
   const aktiveGroessen = $derived(
@@ -66,6 +68,7 @@
   );
 
   function groesseUmschalten(id: string, aktivieren: boolean) {
+    if (!aktivieren && gesperrteGroessen.includes(id)) return;
     if (aktivieren) {
       ausgewaehlteGroessen = [...new Set([...ausgewaehlteGroessen, id])];
     } else {
@@ -172,6 +175,7 @@
         groessen.map((groesse) => [groesse._id, undefined])
       );
 
+      gesperrteGroessen = artikel.varianten.filter(v => v.inventurGesperrt).map(v => v.groesseId);
       ausgewaehlteGroessen = artikel.varianten
         .filter((variante) => variante.aktiv !== false)
         .map((variante) => variante.groesseId);
@@ -393,13 +397,14 @@
                 <input
                   type="checkbox"
                   checked={ausgewaehlteGroessen.includes(groesse._id)}
-                  disabled={wirdGespeichert || (ausgewaehlteGroessen.includes(groesse._id) && Number(groessenBestaende[groesse._id] ?? 0) > 0)}
+                  disabled={wirdGespeichert || (ausgewaehlteGroessen.includes(groesse._id) && (Number(groessenBestaende[groesse._id] ?? 0) > 0 || gesperrteGroessen.includes(groesse._id)))}
                   onchange={(event) => groesseUmschalten(groesse._id, event.currentTarget.checked)}
                 />
-                <span>{groesse.bezeichnung}</span>
+                <span>{groesse.bezeichnung}{#if gesperrteGroessen.includes(groesse._id)} <small>– Offene Inventur</small>{/if}</span>
               </label>
             {/each}
           </div>
+          {#if gesperrteGroessen.length > 0}<p class="auswahl-info">Grössen einer offenen Inventur können erst nach deren Abschluss, Stornierung oder zulässiger Löschung entfernt werden.</p>{/if}
           <p class="auswahl-info">{ausgewaehlteGroessen.length} Grössen ausgewählt</p>
 
           <h3>Einzelwert für alle Grössen übernehmen</h3>
