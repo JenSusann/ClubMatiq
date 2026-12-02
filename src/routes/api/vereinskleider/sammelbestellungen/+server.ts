@@ -12,8 +12,8 @@ export const GET: RequestHandler = async ({ locals }) => {
   try {
     return json(await ladeUebersicht(locals.benutzer!.vereinId));
   } catch (fehler) {
-    console.error('Sammelbestellungen laden:', fehler);
-    return json({ fehler: 'Sammelbestellungen konnten nicht geladen werden.' }, { status: 500 });
+    console.error('Lieferantenbestellungen laden:', fehler);
+    return json({ fehler: 'Lieferantenbestellungen konnten nicht geladen werden.' }, { status: 500 });
   }
 };
 
@@ -70,7 +70,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       if (!b.lieferantId)
         return json({ fehler: `Für "${b.artikelname}" ist kein gültiger Standardlieferant hinterlegt. Bitte zuerst im Inventar zuordnen.` }, { status: 409 });
       if (lieferantId !== undefined && lieferantId !== b.lieferantId)
-        return json({ fehler: 'Eine Sammelbestellung darf nur Artikel desselben Lieferanten enthalten.' }, { status: 400 });
+        return json({ fehler: 'Eine Lieferantenbestellung darf nur Artikel desselben Lieferanten enthalten.' }, { status: 400 });
       lieferantId = b.lieferantId;
       lieferantName = b.lieferantName;
       p.artikelname = b.artikelname;
@@ -95,7 +95,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, id: ergebnis.insertedId.toString(), status: 'entwurf', lieferantId }, { status: 201 });
     });
   } catch (fehler) {
-    console.error('Sammelbestellung erstellen:', fehler);
-    return json({ fehler: 'Sammelbestellung konnte nicht erstellt werden.' }, { status: 500 });
+    console.error('Lieferantenbestellung erstellen:', fehler);
+    return json({ fehler: 'Lieferantenbestellung konnte nicht erstellt werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };
