@@ -13,8 +13,11 @@ type Position = {
   positionsbetrag?: number;
 };
 
-type Zahlung = { betrag: number; datum: Date | string; zahlungsart: string };
+type Zahlung = { betrag: number; datum: Date | string; zahlungsart: string; korrigiert?: boolean };
 type Gutschrift = {
+  typ?: string;
+  nettoVorher?: number;
+  nettoNachher?: number;
   vereinId: string;
   rechnungId: string;
   rechnungsnummer: string;
@@ -132,18 +135,25 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
         } while (rest.length > 0 && yGutschrift > 75);
       };
       zeile(vereinsnameGutschrift, 17, true, 42);
-      zeile('GUTSCHRIFT', 22, true, 36);
+      const istRabatt = gutschrift.typ === 'rabattkorrektur';
+      zeile(istRabatt ? 'RABATTKORREKTUR' : 'GUTSCHRIFT', 22, true, 36);
       zeile(`Gutschriftnummer: ${gutschrift.gutschriftnummer}`);
       zeile(`Zur Rechnung / Quittung: ${gutschrift.rechnungsnummer}`);
       zeile(`Ausstellungsdatum: ${datum(new Date(gutschrift.erstelltAm))}`);
       yGutschrift -= 15;
       zeile(`Empfaenger: ${rechnung.empfaenger}`, 11, true, 35);
-      zeile('Stornierte Position', 12, true, 28);
-      zeile(`${gutschrift.artikelname} (${groessenname})`);
-      zeile(`Menge: ${gutschrift.menge}`);
-      zeile(`Einzelpreis: ${chf(gutschrift.einzelpreis)}`);
+      if (istRabatt) {
+        zeile('Nachtraeglicher Rabatt', 12, true, 28);
+        zeile(`Forderung vorher: ${chf(gutschrift.nettoVorher ?? 0)}`);
+        zeile(`Forderung nachher: ${chf(gutschrift.nettoNachher ?? 0)}`);
+      } else {
+        zeile('Stornierte Position', 12, true, 28);
+        zeile(`${gutschrift.artikelname} (${groessenname})`);
+        zeile(`Menge: ${gutschrift.menge}`);
+        zeile(`Einzelpreis: ${chf(gutschrift.einzelpreis)}`);
+      }
       zeile(`Gutschriftbetrag: ${chf(gutschrift.betrag)}`, 13, true, 35);
-      zeile('Stornierungsgrund:', 10, true);
+      zeile(istRabatt ? 'Korrekturgrund:' : 'Stornierungsgrund:', 10, true);
       zeile(gutschrift.grund || 'Nicht angegeben');
       yGutschrift -= 20;
       zeile('Diese Gutschrift korrigiert den oben genannten Originalbeleg.', 9);
@@ -153,7 +163,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
       return new Response(new Uint8Array(bytesGutschrift), {
         headers: {
           'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="Gutschrift-${dateiname}.pdf"`,
+          'Content-Disposition': `attachment; filename="${istRabatt ? 'Rabattkorrektur' : 'Gutschrift'}-${dateiname}.pdf"`,
           'Cache-Control': 'no-store'
         }
       });
@@ -181,7 +191,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
     const dokumentName = istQuittung ? 'Quittung' : 'Rechnung';
     const zahlungen = Array.isArray(rechnung.zahlungen)
       ? rechnung.zahlungen.filter((z) =>
-          typeof z.betrag === 'number' && Number.isFinite(z.betrag) && z.betrag > 0 && gueltigesDatum(z.datum))
+          z.korrigiert !== true && typeof z.betrag === 'number' && Number.isFinite(z.betrag) && z.betrag > 0 && gueltigesDatum(z.datum))
       : [];
 
     const pdf = await PDFDocument.create();
