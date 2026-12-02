@@ -803,3 +803,47 @@ describe('Issue #51 – Artikellöschung im Journal', () => {
     expect(mocks.endSession).toHaveBeenCalledOnce();
   });
 });
+
+describe('Inventurvariantensperre #163', () => {
+  const inventurId = new ObjectId();
+  const entfernteGroesse = new ObjectId().toString();
+  const daten = () => ({ ...eingabe(), hatGroessen: true,
+    varianten: [{ groesseId, menge: 8, einzelwert: 35, mindestbestand: 2 }] });
+  beforeEach(() => {
+    mocks.findOne.mockImplementation(async (name: string) =>
+      name === 'artikel' ? { ...artikel(), hatGroessen: true } :
+      name === 'inventurpositionen' ? null : { _id: new ObjectId() });
+  });
+  it('sperrt das Entfernen einer noch nicht gezählten Grösse', async () => {
+    mocks.inventurFind.mockReturnValue({ toArray: async () => [{ _id: inventurId }] });
+    mocks.findOne.mockImplementation(async (name: string) =>
+      name === 'artikel' ? { ...artikel(), hatGroessen: true } :
+      name === 'inventurpositionen' ? { groesseId: entfernteGroesse, istBestand: null } : { _id: new ObjectId() });
+    const response = await PATCH(kontext(admin, artikelId, daten()));
+    expect(response.status).toBe(409);
+    expect((await response.json()).fehler).toContain('offenen Inventur');
+    expect(mocks.findOne).toHaveBeenCalledWith('inventurpositionen', {
+      vereinId, artikelId, inventurId: { $in: [inventurId.toString()] },
+      groesseId: { $ne: null, $nin: [groesseId] }
+    }, expect.objectContaining({ session: expect.anything() }));
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+    expect(mocks.journal).not.toHaveBeenCalled();
+  });
+  it('erlaubt Änderungen ohne betroffene Inventurposition', async () => {
+    mocks.inventurFind.mockReturnValue({ toArray: async () => [{ _id: inventurId }] });
+    expect((await PATCH(kontext(admin, artikelId, daten()))).status).toBe(200);
+    expect(mocks.updateMany).toHaveBeenCalled();
+  });
+  it('erlaubt Änderungen ohne offene Inventur', async () => {
+    expect((await PATCH(kontext(admin, artikelId, daten()))).status).toBe(200);
+    expect(mocks.inventurFind).toHaveBeenCalledWith('inventuren', { vereinId, status: 'offen' }, expect.objectContaining({ session: expect.anything() }));
+  });
+  it('kennzeichnet nur betroffene Grössen beim Laden', async () => {
+    mocks.inventurFind.mockReturnValue({ toArray: async () => [{ _id: inventurId }] });
+    mocks.distinct.mockResolvedValue([entfernteGroesse]);
+    mocks.find.mockReturnValue({ toArray: async () => [groesseId, entfernteGroesse].map(g => ({ _id: new ObjectId(), artikelId, groesseId: g, menge: 0 })) });
+    const response = await GET(kontext());
+    expect(response.status).toBe(200);
+    expect((await response.json()).varianten.map((v: { inventurGesperrt: boolean }) => v.inventurGesperrt)).toEqual([false, true]);
+  });
+});
