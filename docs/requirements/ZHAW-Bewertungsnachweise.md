@@ -61,7 +61,7 @@ Die folgenden Abschnitte übernehmen den bisherigen Dokumentationsstand; histori
 
 #### Abgleich mit der ZHAW-Aufgabenstellung (historischer Stand 27.11.2026)
 
-Aktualisierte Zuordnung aller neun Bewertungskriterien: [ZHAW-Bewertungsnachweise](../../docs/requirements/ZHAW-Bewertungsnachweise.md).
+Aktualisierte Zuordnung aller neun Bewertungskriterien: siehe Abschnitt «Aktualisierung V1.0.0 – 02.12.2026» oben.
 
 | Kriterium | Stand und verbleibender Nachweis |
 |---|---|
@@ -91,9 +91,9 @@ Vorläufiger redaktioneller Abgleich der README mit den vier Erweiterungskriteri
 | Kapitel | Erweiterung | Primärer Bewertungsbereich | Vorhandene Nachweise laut README | Restprüfung / Abgrenzung |
 |---|---|---|---|---|
 | 4.1.1 | Inventur | Produkt | Inventur-API, Screenshot | Historischen PDF-Fehler als behoben kennzeichnen; aktuelle Abnahme referenzieren |
-| 4.1.2 | Kleiderverkauf | Produkt | Issue #34, Oberfläche und API | Bestell- und Übergabeabnahme konkret verlinken |
-| 4.1.3 | Lieferantenbestellungen | Produkt | PDF-API, Screenshot | Excel #168 ergänzen |
-| 4.1.4 | Verrechnung | Produkt | API, Commits, Screenshots | Zahlungskorrektur #166 und Rabattkorrektur #165 abgrenzen |
+| 4.1.2 | Kleiderverkauf | Produkt | Issue #34, Oberfläche und API; #169: 14/14 | Weitere Bestell- und Übergabenachweise prüfen |
+| 4.1.3 | Lieferantenbestellungen | Produkt | PDF-API, Screenshot; #168: 11/11, #170: 20/20 | Separater automatisierter MongoDB-Parallelitätstest offen |
+| 4.1.4 | Verrechnung | Produkt | API, Commits, Screenshots; #165/#166: 9/9 gemeinsam | Einzelne Anforderungsnachweise weiter abgleichen |
 | 4.1.5 | Benutzerverwaltung | Produkt | Rollenlogik, PR #59 | Grundlegende Anmeldung nicht zusätzlich zählen |
 | 4.1.6 | QR und Bewertung | Produkt | Oberflächen und Screenshots | Materialsuche Mindestworkflow |
 | 4.1.7 | Lagerjournal | Produkt | Issue #51, Export | Konkrete Abnahme referenzieren |
