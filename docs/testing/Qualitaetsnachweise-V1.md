@@ -167,7 +167,7 @@ Vor dem Abschluss eines Issues werden relevante Funktionen anhand konkreter manu
 
 Die laufende Dokumentation enthält pro Issue Test-IDs, Aufgaben, erwartete Ergebnisse, bestätigte Resultate, Fehlerkorrekturen und Nachtests sowie verfügbare technische Nachweise.
 
-**Artefakt:** [System- und Abnahmetestprotokoll](../../docs/testing/System-Abnahmetestprotokoll.md)
+**Artefakt:** [System- und Abnahmetestprotokoll](System-Abnahmetestprotokoll.md)
 
 Historischer Auszug vom 25.11.2026 (nicht der aktuelle Gesamtstand):
 
@@ -198,7 +198,7 @@ Die Usability-Evaluation gemäss [Kapitel 3.5 Validate](../../README.md#35-valid
 6. Tatsächliche Ergebnisse im System- und Abnahmetestprotokoll und im Issue dokumentieren.
 7. Issue nach erfolgreicher Abnahme abschliessen; verbleibende Einschränkungen transparent festhalten.
 
-Vor der Abgabe werden die finalen automatisierten Testergebnisse und Coverage-Werte für den festgelegten Abgabestand erhoben. Das laufende Abnahmetestprotokoll wird zentral als [Markdown im Repository](../../docs/testing/System-Abnahmetestprotokoll.md) gepflegt.
+Vor der Abgabe werden die finalen automatisierten Testergebnisse und Coverage-Werte für den festgelegten Abgabestand erhoben. Das laufende Abnahmetestprotokoll wird zentral als [Markdown im Repository](System-Abnahmetestprotokoll.md) gepflegt.
 
 ### Sicherheit, Datenintegrität und Nachvollziehbarkeit
 
@@ -212,7 +212,7 @@ Vor der Abgabe werden die finalen automatisierten Testergebnisse und Coverage-We
 - Bild-Upload mit Anmeldung, Dateityp- und Signaturprüfung, maximal 5 MB sowie Registrierung der Bildreferenz in MongoDB.
 - Geheimnisse ausschliesslich serverseitig konfigurieren; keine produktiven Zugangsdaten oder persönlichen Testdaten veröffentlichen.
 
-**Nachweise:** [Berechtigungsmodul](../../src/lib/server/berechtigungen.ts) · [Testprotokoll](../../docs/testing/System-Abnahmetestprotokoll.md) · [Kapitel 9](../../docs/entwicklung/Installation-V1.md)
+**Nachweise:** [Berechtigungsmodul](../../src/lib/server/berechtigungen.ts) · [Testprotokoll](System-Abnahmetestprotokoll.md) · [Installation und Systemübersicht](../entwicklung/Installation-V1.md)
 
 Die dokumentierten Massnahmen ersetzen keinen vollständigen Sicherheits-, Datenschutz- oder Lasttest.
 
@@ -222,12 +222,12 @@ Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitu
 
 | Bereich | Dokumentierter Stand |
 |---|---|
-| Fachliche Module | Oberflächen und API-Routen gemäss Kapitel 10.2 vorhanden |
-| Externe Dienste | Implementierungen gemäss Kapitel 10.3 und 10.4 vorhanden; Live-Nachweise je Dienst separat erforderlich |
-| Automatisierte Tests | 6'071/6'071 bestanden; kombiniertes 95-%-Quality-Gate bestanden (02.12.2026, Kapitel 9.4) |
+| Fachliche Module | Oberflächen und API-Routen gemäss [Funktionsübersicht](../entwicklung/Installation-V1.md) vorhanden |
+| Externe Dienste | Implementierungen gemäss [Systemübersicht](../entwicklung/Installation-V1.md) vorhanden; Live-Nachweise je Dienst separat erforderlich |
+| Automatisierte Tests | 6'071/6'071 bestanden; kombiniertes 95-%-Quality-Gate bestanden (02.12.2026, Release-CI 46919394202) |
 | Manuelle Abnahmen | 463/463 quantifizierte Prüfungen gemäss Übersicht im Testprotokoll (eingesehen am 27.11.2026); Demo-Prüfungen (32/32) separat dokumentiert |
 | Regressionstests | Weitere 56 Fälle geplant; laufende Issue-Abnahmen ergänzen den Katalog |
 | Usability | Unabhängige Evaluation noch durchzuführen bzw. auszuwerten |
 | Abgabedokumentation | Laufende Pflege; finaler Abgabestand noch festzulegen |
 
-Die detaillierte Änderungshistorie wird über [GitHub-Commits](https://github.com/JenSusann/ClubMatiq/commits/main/) und [GitHub-Issues](https://github.com/JenSusann/ClubMatiq/issues) geführt. Das [Abnahmetestprotokoll](../../docs/testing/System-Abnahmetestprotokoll.md) ist die zentrale Quelle für manuelle Testresultate. Der Grössenfehler im Inventur-PDF wurde im Rahmen von #21 korrigiert und erfolgreich nachgeprüft.
+Die detaillierte Änderungshistorie wird über [GitHub-Commits](https://github.com/JenSusann/ClubMatiq/commits/main/) und [GitHub-Issues](https://github.com/JenSusann/ClubMatiq/issues) geführt. Das [Abnahmetestprotokoll](System-Abnahmetestprotokoll.md) ist die zentrale Quelle für manuelle Testresultate. Der Grössenfehler im Inventur-PDF wurde im Rahmen von #21 korrigiert und erfolgreich nachgeprüft.
