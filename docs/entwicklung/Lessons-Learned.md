@@ -13,7 +13,7 @@ Stand 02.12.2026, V1.0.0. Retrospektiver Entwurf zur persönlichen Bestätigung,
 
 ## Zielerreichung und Grenzen
 
-V1.0.0 ist laut Projektleitung produktiv. Die Release-CI ist erfolgreich dokumentiert. Die Anwendung unterstützt Inventar, Inventur, Ausleihe, Kleiderprozesse, Beschaffung und Verrechnung. Nutzerfreundlichkeit, vollständige Sicherheitsfreigabe und aktuelle Browserabnahme sind noch nicht abschliessend nachgewiesen. Weiterentwicklung gemäss [Roadmap](../../ROADMAP.md), ohne neue Releasezusagen.
+V1.0.0 ist laut Projektleitung produktiv. Die Release-CI ist erfolgreich dokumentiert. Die Anwendung unterstützt Inventar, Inventur, Ausleihe, Kleiderprozesse, Beschaffung und Verrechnung. Nutzerfreundlichkeit, vollständige Sicherheitsfreigabe und aktuelle Browserabnahme sind noch nicht abschliessend nachgewiesen. Weiterentwicklung gemäss [Roadmap](../releases/ROADMAP.md), ohne neue Releasezusagen.
 
 ## Vor finaler Abgabe ergänzen
 
