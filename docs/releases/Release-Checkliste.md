@@ -1,8 +1,8 @@
 # Release-Freigabecheckliste
 
-Kandidat: 0.9.0 (Entwicklungsstand) | Freigabe-Commit/Tag: offen | Datum: offen | Verantwortlich: offen
+Wiederverwendbare Vorlage für den nächsten Release-Kandidaten. Pro Freigabe die ausgefüllte Checkliste im zugehörigen Issue oder Pull Request dokumentieren; historische Nachweise bleiben im Testprotokoll und in den [Qualitätsnachweisen](../testing/Qualitaetsnachweise-V1.md).
 
-Zwischenstand: Für Commit `f56bf71` wurden lokale Prüfungen, automatisierte Tests und Build als erfolgreich gemeldet. Die folgende Checkliste bleibt bis zur Prüfung des tatsächlich eingefrorenen Release-Kandidaten offen.
+Kandidat: offen | Freigabe-Commit/Tag: offen | Datum: offen | Verantwortlich: offen
 
 - [ ] Umfang und Abhängigkeiten geprüft
 - [ ] Vorgesehene Issues und Akzeptanzkriterien abgeschlossen oder ausdrücklich abgegrenzt
