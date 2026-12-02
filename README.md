@@ -176,6 +176,8 @@ Das Projekt folgt dem phasenorientierten Prototyping-Prozess. Die nachfolgenden 
 
 **Nachweis:** [Entscheidungsreflexion, Seite 6](docs/konzeption/sketch-personas-entscheidung.pdf#page=6)
 
+**Methodische Vertiefung nach V1.0.0 (02.12.2026):** Die [Wettbewerbsanalyse](docs/konzeption/Wettbewerbsanalyse.md) grenzt ClubMatiq anhand öffentlicher Anbieterangaben ab. Der [Mockup-V1-Vergleich](docs/konzeption/Mockup-V1-Vergleich.md) dokumentiert die funktionale Weiterentwicklung anhand vorhandener Projektnachweise; ein neuer visueller Vergleich steht aus. Die [Aktivitätsdiagramme](docs/konzeption/Aktivitaetsdiagramme.md) modellieren Inventur, Ausleihe und Beschaffung als fachliche Soll-Abläufe. Diese Ergänzungen sind retrospektiv und KI-gestützt erstellt, keine ursprünglichen Forschungs- oder Nutzertestnachweise.
+
 ![User Journey Map](docs/images/user-journey.png)
 
 **Retrospektive Vertiefung (02.12.2026):** Die [Ist-/Soll-Journeys und Anwendungsszenarien](docs/konzeption/Nutzerzentrierung-Journeys.md) ergänzen die ursprüngliche Laura-Journey um die Perspektiven von Nathalie und Jennifer. Die drei Proto-Personas werden mit konkreten Anforderungen und neutralen Evaluationsaufgaben verbunden. Ist-Abläufe und gewünschte Emotionen sind Hypothesen bzw. Designziele, keine empirisch erhobenen Ergebnisse.
