@@ -43,7 +43,18 @@ Die folgenden DEMO-Konten werden durch [seed-demo.mjs](../../scripts/seed-demo.m
 
 DEMO: https://clubmatiq-demo.netlify.app. Die Konten sind für die separate Demo-Datenbank vorgesehen.
 
-**DEV:** Die konkreten E-Mail-Adressen und Namen der Passwortvariablen sind noch anhand der lokalen DEV-Seed-Konfiguration zu bestätigen. Im aktuellen Repository-Stand ist `scripts/seed-dev.mjs` nicht vorhanden. Keine DEMO-Zugangsdaten ungeprüft für DEV übernehmen.
+### DEV-Umgebung
+
+Die folgenden Testkonten wurden am 02.12.2026 durch die Projektleitung bestätigt. Die beiden fiktiven Vereine ermöglichen insbesondere vereinsübergreifende Berechtigungs- und Isolationstests.
+
+| Rolle | Musterhausen | Beispieldorf |
+|---|---|---|
+| Administrator | admin@musterhausen.dev.clubmatiq.example | admin@beispieldorf.dev.clubmatiq.example |
+| Materialverantwortliche | materialverantwortlich@musterhausen.dev.clubmatiq.example | materialverantwortlich@beispieldorf.dev.clubmatiq.example |
+| Leiter/in | leiter@musterhausen.dev.clubmatiq.example | leiter@beispieldorf.dev.clubmatiq.example |
+| Mitglied | mitglied@musterhausen.dev.clubmatiq.example | mitglied@beispieldorf.dev.clubmatiq.example |
+
+Die DEV-Passwörter befinden sich in der lokalen geschützten Umgebungskonfiguration. Die konkreten Variablennamen und die erfolgreiche Anmeldung wurden in dieser Dokumentationsiteration nicht überprüft. DEV-Konten nicht für DEMO oder PROD verwenden.
 
 Keine Passwortwerte, produktiven Konten oder .env-Dateien veröffentlichen. Die Zugangsdaten für die Hochschulabnahme separat bereitstellen.
 
