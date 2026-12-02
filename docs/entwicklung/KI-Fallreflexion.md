@@ -17,3 +17,10 @@
 | [#159](https://github.com/JenSusann/ClubMatiq/issues/159) | Rabatt bei gemischten Warenkörben blockierte Speicherung | Fachliche Randfälle und offene Preise explizit modellieren | KI-Anteil und Abnahmebelege noch bestätigen |
 
 Keine erfundenen Prompts, Zeitersparnisse oder KI-Erfolgsquoten. Für die finale KI-Deklaration konkrete historische Beiträge mit Entwicklerin abgleichen.
+
+## Weitere konkrete Fälle aus der Abgabephase
+
+- Erfolg: Release-CI anhand der Job-Logs ausgewertet und 6071 bestandene Tests samt Coverage dem Release-Commit zugeordnet ([Nachweise](../testing/Qualitaetsnachweise-V1.md)). Keine erneute Testausführung.
+- Erfolg: Statischer Sicherheitsreview identifizierte die potenzielle Weitergabe unerwarteter Exception-Nachrichten (SEC-01). Die Projektleitung entschied, Korrekturen zugunsten der Dokumentationsarbeit zurückzustellen. Keine tatsächliche Offenlegung oder behobene Schwachstelle behauptet.
+- Grenze: Der Abruf von svelte.config.js am angenommenen Pfad ergab 404. Daraus folgt nicht, dass keine Svelte-Konfiguration existiert. Die Installationsanleitung bleibt unabhängig abzunehmen.
+- Lernpunkt: KI kann Testpläne und Auswertungsvorlagen erzeugen, aber keine fehlenden Nutzerbeobachtungen ersetzen. Geplante und ausgeführte Prüfungen bleiben getrennt.
