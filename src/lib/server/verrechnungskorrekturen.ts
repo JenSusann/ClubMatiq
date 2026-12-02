@@ -54,3 +54,15 @@ export function verteileKorrekturrabatt(betrag: number, restwerte: readonly numb
   for (let i = 0; i < offen; i++) sortiert[i].anteil++;
   return teile.map(t => t.anteil);
 }
+
+/** Kumulativer Anteil einer Korrektur auf zurückgegebene Stücke.
+ * Die Basis ist die zum Korrekturzeitpunkt noch vorhandene Menge.
+ */
+export function korrekturrabattRetoure(rabatt: number, basisMenge: number, bisher: number, menge: number): number {
+  if (![rabatt, basisMenge, bisher, menge].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      basisMenge === 0 || menge === 0 || bisher + menge > basisMenge) {
+    throw new Error('Ungültige Rabatt-Retourenbasis.');
+  }
+  const anteil = (m: number) => Number((2n * BigInt(rabatt) * BigInt(m) + BigInt(basisMenge)) / (2n * BigInt(basisMenge)));
+  return anteil(bisher + menge) - anteil(bisher);
+}
