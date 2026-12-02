@@ -18,7 +18,6 @@ Stand 02.12.2026. Basis: README 3.3–3.4 und Abschlussnachweis [#6](https://git
 
 Mockup im Präsentationsmodus und V1-Demo mit identischen Aufgaben öffnen. Je Workflow Einstiegsseite, Eingabefelder, Rückmeldungen, Navigation und Abweichungen anhand datierter Screenshots prüfen. Erst danach konkrete visuelle Änderungen als beobachtet dokumentieren. Die bestehenden Screenshots sind nicht automatisch als V1-Stand verifiziert.
 
-
 ---
 
 ## Aktivitätsdiagramme der Kernprozesse
