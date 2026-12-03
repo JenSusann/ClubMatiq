@@ -4,7 +4,7 @@
 
 DEV verwendet ausschliesslich die Datenbank `clubmatiq_dev` und den Benutzer `clubmatiq_dev_user` mit genau einer Rolle: `readWrite` auf dieser Datenbank. DEMO, TEST und PROD bleiben getrennt. Das Script prüft sowohl die lokale Konfiguration als auch die tatsächlich authentifizierten Rollen.
 
-In der lokalen, nicht versionierten .env müssen MONGODB_DB_NAME und MONGODB_URI passend eingerichtet sein. Für jeden der beiden Vereine werden vier unterschiedliche Passwörter mit mindestens 16 Zeichen benötigt:
+In der lokalen, nicht versionierten .env müssen MONGODB_DB_NAME und MONGODB_URI passend eingerichtet sein. Für jeden der beiden Vereine werden fünf unterschiedliche Passwörter mit mindestens 16 Zeichen benötigt:
 
 - DEV_PASSWORD_MUSTERHAUSEN_ADMIN
 - DEV_PASSWORD_MUSTERHAUSEN_MATERIALVERANTWORTLICH
@@ -51,7 +51,7 @@ Zwei fiktive Vereine (Musterhausen und Beispieldorf), zehn Benutzer, 80 Artikel,
 | ST-145-11 | Vollständiger Rollback bei Schreibfehler | Offen |
 | ST-145-12 | Bestätigter Reset und manuelle UI-Abnahme | Offen |
 
-Die authentifizierten MongoDB-Integrationstests sind implementiert, aber noch nicht ausgeführt. Die CI-Einrichtung der separaten Instanz steht aus. Kein produktiver Einsatz und keine Freigabe allein aufgrund dieser Dokumentation.
+Die authentifizierten MongoDB-Sicherheitstests wurden in CI #1333 erfolgreich ausgeführt. Die manuelle DEV-Abnahme bleibt separat offen. Kein produktiver Einsatz und keine Freigabe allein aufgrund dieser Dokumentation.
 
 ## V2 – Kassier/in (#79)
 
