@@ -85,7 +85,7 @@ export const handle = async ({
   }
   // Die API-Berechtigungen bleiben unabhängig vom Seitenschutz verbindlich.
   if (event.locals.benutzer?.rolle === 'kassier' && !istAPI &&
-      /^\/(?:administration|benutzer|stammdaten|ausleihen|qr-code|meldungen)(?:\/|$)/.test(pfad)) {
+      /^\/(?:administration|benutzer|stammdaten|ausleihen|qr-code|meldungen|mail-einstellungen|vereinseinstellungen|inventar\/neu|inventar\/[^/]+\/bearbeiten|vereinskleider\/(?:verkauf|retouren|sammelbestellungen|bestellbedarf|bestand))(?:\/|$)/.test(pfad)) {
     redirect(303, '/dashboard');
   }
   if (event.locals.benutzer && pfad === '/anmelden') redirect(303, '/dashboard');
