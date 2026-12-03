@@ -32,13 +32,18 @@ const alleBerechtigungen: Berechtigung[] = [
   'inventur:abschliessen',
   'rabatte:verwalten',
   'verkauf:verwalten',
-  'mitglieder:verwalten'
+  'mitglieder:verwalten',
+  'verein:verwalten',
+  'finanzen:lesen',
+  'finanzen:verwalten',
+  'buchhaltungsabgleich:verwalten'
 ];
 
 describe('ClubMatiq Berechtigungskonzept', () => {
   const erwarteteRechte: Record<Benutzer['rolle'], Berechtigung[]> = {
     admin: alleBerechtigungen,
-    materialverantwortlich: alleBerechtigungen.filter(r => r !== 'benutzer:verwalten' && r !== 'mitglieder:verwalten'),
+    materialverantwortlich: alleBerechtigungen.filter(r => r !== 'benutzer:verwalten' && r !== 'mitglieder:verwalten' && r !== 'verein:verwalten'),
+    kassier: ['inventar:lesen', 'inventur:lesen', 'finanzen:lesen', 'finanzen:verwalten', 'buchhaltungsabgleich:verwalten'],
     leiter: ['inventar:lesen', 'ausleihen:lesen', 'ausleihen:verwalten', 'inventur:lesen', 'inventur:zaehlen'],
     mitglied: ['inventar:lesen']
   };

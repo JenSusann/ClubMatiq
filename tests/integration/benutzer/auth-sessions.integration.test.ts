@@ -13,6 +13,7 @@ import { db, client } from '../../../src/lib/server/mongodb';
 import { POST as login } from '../../../src/routes/api/anmelden/+server';
 import { POST as logout } from '../../../src/routes/api/abmelden/+server';
 import { POST as passwortAendern } from '../../../src/routes/api/passwort-aendern/+server';
+import { PATCH as benutzerAendern } from '../../../src/routes/api/benutzer/[id]/+server';
 import { handle } from '../../../src/hooks.server';
 async function geschuetzterZugriff(sessionToken: string) {
   const cookies = { get: () => sessionToken, delete: vi.fn() };
@@ -73,6 +74,26 @@ describe('Anmeldung und Session', () => {
     await db.collection('sessions').updateOne({ tokenHash: createHash('sha256').update(token!).digest('hex') }, { $set: { erstelltAm: new Date(Date.now() - 121 * 60000) } });
     expect((await geschuetzterZugriff(token!)).response.status).toBe(401);
     await logout({ cookies: cookie });
+  });
+  it('widerruft Sessions beim Rollenwechsel zu Kassier (#79)', async () => {
+    const ziel = new ObjectId();
+    const adresse = `kassier-${ziel}@example.invalid`;
+    try {
+      await db.collection('benutzer').insertOne({ _id: ziel, vereinId, email: adresse, vorname: 'Test', nachname: 'Kassier', rolle: 'materialverantwortlich', aktiv: true, passwortHash: await hash('Testpasswort!123') });
+      expect((await login(loginEvent('Testpasswort!123', adresse) as never)).status).toBe(200);
+      const alt = token!;
+      expect((await geschuetzterZugriff(alt)).response.status).toBe(200);
+      const response = await benutzerAendern({ params: { id: ziel.toString() }, locals: { benutzer: { id: id.toString(), vereinId, rolle: 'admin' } }, request: new Request('http://localhost/api/benutzer/' + ziel, { method: 'PATCH', body: JSON.stringify({ rolle: 'kassier' }) }) } as never);
+      expect(response.status).toBe(200);
+      expect((await geschuetzterZugriff(alt)).response.status).toBe(401);
+      expect((await login(loginEvent('Testpasswort!123', adresse) as never)).status).toBe(200);
+      expect((await db.collection('benutzer').findOne({ _id: ziel }))?.rolle).toBe('kassier');
+      expect((await geschuetzterZugriff(token!)).response.status).toBe(200);
+    } finally {
+      await db.collection('sessions').deleteMany({ vereinId, benutzerId: ziel.toString() });
+      await db.collection('benutzer').deleteOne({ _id: ziel, vereinId });
+      token = undefined;
+    }
   });
   it('erlaubt Abmeldung ohne bestehende Session', async () => { expect((await logout({ cookies: cookie })).status).toBe(200); });
   it('widerruft nur andere Sitzungen nach erfolgreichem Passwortwechsel (#62)', async () => {

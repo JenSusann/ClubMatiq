@@ -4,16 +4,18 @@
 
 DEV verwendet ausschliesslich die Datenbank `clubmatiq_dev` und den Benutzer `clubmatiq_dev_user` mit genau einer Rolle: `readWrite` auf dieser Datenbank. DEMO, TEST und PROD bleiben getrennt. Das Script prüft sowohl die lokale Konfiguration als auch die tatsächlich authentifizierten Rollen.
 
-In der lokalen, nicht versionierten .env müssen MONGODB_DB_NAME und MONGODB_URI passend eingerichtet sein. Für jeden der beiden Vereine werden vier unterschiedliche Passwörter mit mindestens 16 Zeichen benötigt:
+In der lokalen, nicht versionierten .env müssen MONGODB_DB_NAME und MONGODB_URI passend eingerichtet sein. Für jeden der beiden Vereine werden fünf unterschiedliche Passwörter mit mindestens 16 Zeichen benötigt:
 
 - DEV_PASSWORD_MUSTERHAUSEN_ADMIN
 - DEV_PASSWORD_MUSTERHAUSEN_MATERIALVERANTWORTLICH
 - DEV_PASSWORD_MUSTERHAUSEN_LEITER
 - DEV_PASSWORD_MUSTERHAUSEN_MITGLIED
+- DEV_PASSWORD_MUSTERHAUSEN_KASSIER
 - DEV_PASSWORD_BEISPIELDORF_ADMIN
 - DEV_PASSWORD_BEISPIELDORF_MATERIALVERANTWORTLICH
 - DEV_PASSWORD_BEISPIELDORF_LEITER
 - DEV_PASSWORD_BEISPIELDORF_MITGLIED
+- DEV_PASSWORD_BEISPIELDORF_KASSIER
 
 Keine echten Zugangsdaten versionieren. Die Benutzeradressen folgen dem Muster rolle@vereinskennung.dev.clubmatiq.example. Die ClubDesk-Integration ist deaktiviert.
 
@@ -30,7 +32,7 @@ Vor einem Reset DEV-Backup erstellen und Zieldatenbank kontrollieren. Ein Reset 
 
 ## Vorgesehene Testdaten
 
-Zwei fiktive Vereine (Musterhausen und Beispieldorf), acht Benutzer, 80 Artikel, 200 Artikelvarianten, 80 Mitglieder, Stammdaten, Ausleihen, Verkäufe mit Erstbezug und Rabatten, Teilzahlungen, Retouren, Stornierungen, Gutschriften, Sammelbestellungen, Schadensmeldungen, Lagerjournal, acht Inventuren und Inventarbewertungen. Die Mengen sind Sollwerte, keine bestätigten Ergebnisse eines Datenbanklaufs.
+Zwei fiktive Vereine (Musterhausen und Beispieldorf), zehn Benutzer, 80 Artikel, 200 Artikelvarianten, 80 Mitglieder, Stammdaten, Ausleihen, Verkäufe mit Erstbezug und Rabatten, Teilzahlungen, Retouren, Stornierungen, Gutschriften, Sammelbestellungen, Schadensmeldungen, Lagerjournal, acht Inventuren und Inventarbewertungen. Die Mengen sind Sollwerte, keine bestätigten Ergebnisse eines Datenbanklaufs.
 
 ## Abnahme
 
@@ -49,4 +51,25 @@ Zwei fiktive Vereine (Musterhausen und Beispieldorf), acht Benutzer, 80 Artikel,
 | ST-145-11 | Vollständiger Rollback bei Schreibfehler | Offen |
 | ST-145-12 | Bestätigter Reset und manuelle UI-Abnahme | Offen |
 
-Die authentifizierten MongoDB-Integrationstests sind implementiert, aber noch nicht ausgeführt. Die CI-Einrichtung der separaten Instanz steht aus. Kein produktiver Einsatz und keine Freigabe allein aufgrund dieser Dokumentation.
+Die authentifizierten MongoDB-Sicherheitstests wurden in CI #1333 erfolgreich ausgeführt. Die manuelle DEV-Abnahme bleibt separat offen. Kein produktiver Einsatz und keine Freigabe allein aufgrund dieser Dokumentation.
+
+## V2 – Kassier/in (#79)
+
+Die zusätzlichen DEV-Konten sind `kassier@musterhausen.dev.clubmatiq.example` und `kassier@beispieldorf.dev.clubmatiq.example`. Für den V2-DEMO-Seed ist `kassier@clubmatiq.example` vorgesehen; das zusätzliche Passwort wird als `DEMO_PASSWORD_KASSIER` in `.env.demo.local` hinterlegt. Alle Seed-Passwörter müssen je Umgebung unterschiedlich und mindestens 16 Zeichen lang sein. Bestehende V1-Umgebungen nicht zurücksetzen; die neuen Konten erst in einer freigegebenen V2-Umgebung anlegen.
+
+### Manuelle Abnahme #79 (offen)
+
+| ID | Prüfung | Soll |
+|---|---|---|
+| ST-79-01 | Anmeldung und Rollenvorschau | Kassier-Menü sichtbar |
+| ST-79-02 | Inventar, Bewertung und Journal | Lesen und Export möglich, keine Lageränderung |
+| ST-79-03 | Bestellungen und Verkaufshistorie | Lesen und Export möglich |
+| ST-79-04 | Rechnung und Teilrechnung | Erstellung möglich |
+| ST-79-05 | Zahlung und Zahlungskorrektur | Finanzbuchung ohne Lageränderung |
+| ST-79-06 | Gutschrift und ClubDesk-Abgleich | Finanzstatus und Export möglich |
+| ST-79-07 | Verkauf, Übergabe, Storno, Preis- und Rabattkorrektur | Keine operative Schreibberechtigung |
+| ST-79-08 | Benutzer- und Vereinsverwaltung | Zugriff auf Verwaltungsaktionen verweigert |
+| ST-79-09 | Fremde Vereinsdaten | Kein Zugriff |
+| ST-79-10 | Rollenwechsel | Alte Sitzung ungültig |
+
+Alle Prüfungen sind noch offen; keine Abnahme oder Veröffentlichung erfolgt.

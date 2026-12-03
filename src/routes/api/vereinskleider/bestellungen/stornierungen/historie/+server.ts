@@ -8,7 +8,7 @@ type Position = { artikelId?: string; artikelname?: string; groesseId?: string |
 type Verkauf = { _id: import('mongodb').ObjectId; vereinId: string; kaeufer?: string; riegen?: string[]; positionen?: Position[]; stornierungen?: Stornierung[] };
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (zugriff) return zugriff;
   try {
     const vereinId = locals.benutzer!.vereinId;

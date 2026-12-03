@@ -22,7 +22,7 @@ const feld = (wert: unknown): string => {
  * Kein ClubDesk-Importformat: ein Mapping muss separat festgelegt werden.
  */
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (zugriff) return zugriff;
   try {
     const rechnungen = await db.collection('vereinskleider_rechnungen')

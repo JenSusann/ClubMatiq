@@ -5,7 +5,8 @@ export type Rolle =
   | 'admin'
   | 'materialverantwortlich'
   | 'leiter'
-  | 'mitglied';
+  | 'mitglied'
+  | 'kassier';
 
 const ROLLEN_VORSCHAU_KEY = Symbol('clubmatiq-rollenvorschau');
 

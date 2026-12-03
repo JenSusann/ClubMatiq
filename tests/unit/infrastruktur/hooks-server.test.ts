@@ -29,6 +29,20 @@ describe('Server-Hook – Authentifizierung und Routing', () => {
   it.each(['/dashboard', '/inventar', '/ausleihen'])('leitet geschützte Seite %s zur Anmeldung um', async path => {
     const x = run(path); await expect(x.response).rejects.toMatchObject({ status: 303, location: '/anmelden?redirect=' + encodeURIComponent(path) });
   });
+  it.each(["/administration","/benutzer","/stammdaten","/stammdaten/mitglieder","/ausleihen","/qr-code","/meldungen","/mail-einstellungen","/vereinseinstellungen","/inventar/neu","/inventar/507f1f77bcf86cd799439011/bearbeiten","/vereinskleider/verkauf","/vereinskleider/retouren","/vereinskleider/sammelbestellungen","/vereinskleider/bestellbedarf","/vereinskleider/bestand"])('Kassier: sperrt direkte Seite %s', async path => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({...user, rolle:'kassier'});
+    const x = run(path, 'token');
+    await expect(x.response).rejects.toMatchObject({status:303, location:'/dashboard'});
+    expect(x.resolve).not.toHaveBeenCalled();
+  });
+  it.each(["/dashboard","/inventar","/inventar/507f1f77bcf86cd799439011","/inventar/lagerbewegungen","/inventarbewertung","/inventur","/vereinskleider","/vereinskleider/bestellungen","/vereinskleider/historie","/vereinskleider/verrechnung","/passwort-aendern","/api/vereinskleider/verrechnung"])('Kassier: erlaubt Route %s', async path => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({...user, rolle:'kassier'});
+    expect((await run(path, 'token').response).status).toBe(200);
+  });
+  it('Admin behält Zugriff auf Verwaltungsseiten', async () => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
+    expect((await run('/administration', 'token').response).status).toBe(200);
+  });
   it('prüft Session-Token als SHA-256 und lädt angemeldeten Benutzer', async () => {
     findOne.mockImplementation(async (_query: unknown) => collection.mock.calls.at(-1)?.[0] === 'sessions' ? session : user);
     const x = run('/dashboard', 'geheim'); expect((await x.response).status).toBe(200);

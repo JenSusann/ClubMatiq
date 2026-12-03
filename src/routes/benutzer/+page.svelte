@@ -8,7 +8,8 @@
     | 'admin'
     | 'materialverantwortlich'
     | 'leiter'
-    | 'mitglied';
+    | 'mitglied'
+    | 'kassier';
 
   type Benutzer = {
     id: string;
@@ -108,6 +109,10 @@
     {
       wert: 'mitglied',
       bezeichnung: 'Mitglied'
+    },
+    {
+      wert: 'kassier',
+      bezeichnung: 'Kassier/in'
     }
   ];
 

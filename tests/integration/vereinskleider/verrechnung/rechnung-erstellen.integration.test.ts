@@ -50,6 +50,15 @@ describe('Issue #159 – vollständige Verrechnung mit Rabattbasis', () => {
 
 // Ursprüngliche Datei: rechnung-erstellen.integration.test.ts
 describe('Paket 8 – Rechnung erstellen', () => {
+ it('Kassier erstellt eigene Rechnung, aber keine fremde (#79)', async () => {
+   const eigen = await sale(), fremd = await sale({}, fremderVerein);
+   const kassierEvent = (id: ObjectId) => ({ ...event({ verkaufId: id.toString() }), locals: { benutzer: { ...benutzer, rolle: 'kassier' } } }) as never;
+   expect((await route0.POST(kassierEvent(eigen))).status).toBe(201);
+   expect(await db.collection('vereinskleider_rechnungen').findOne({ vereinId, verkaufId: eigen.toString() })).toMatchObject({ gesamtbetrag: 30, status: 'offen' });
+   expect((await route0.POST(kassierEvent(fremd))).status).toBe(404);
+   expect(await db.collection('vereinskleider_rechnungen').countDocuments({ verkaufId: fremd.toString() })).toBe(0);
+   expect((await db.collection('vereinskleider_verkaeufe').findOne({ _id: fremd }))?.rechnungId).toBeUndefined();
+ });
  it('erstellt Rechnung und verknüpft Verkauf atomar', async () => { const id = await sale(); const res = await route0.POST(event({ verkaufId: id.toString() })); expect(res.status).toBe(201); const body = await res.json(); expect(body.rechnung.gesamtbetrag).toBe(30); const rechnung = await db.collection('vereinskleider_rechnungen').findOne({ _id: new ObjectId(body.rechnung._id), vereinId }); expect(rechnung?.status).toBe('offen'); expect((await db.collection('vereinskleider_verkaeufe').findOne({ _id: id }))?.rechnungId).toBe(body.rechnung._id); });
  it('verhindert doppelte Rechnung', async () => { const id = await sale(); expect((await route0.POST(event({ verkaufId: id.toString() }))).status).toBe(201); expect((await route0.POST(event({ verkaufId: id.toString() }))).status).toBe(409); });
  it('übernimmt Teilzahlungen', async () => { const id = await sale({ bezahltBetrag: 10, zahlungen: [{ betrag: 10, datum: new Date(), zahlungsart: 'twint' }] }); const res = await route0.POST(event({ verkaufId: id.toString() })); expect(res.status).toBe(201); const r = await db.collection('vereinskleider_rechnungen').findOne({ verkaufId: id.toString(), vereinId }); expect(r?.status).toBe('teilweise_bezahlt'); expect(r?.bezahltBetrag).toBe(10); });

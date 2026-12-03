@@ -19,7 +19,7 @@ describe('Issue #71 – Mitgliedersuche im Verkauf', () => {
   it('prüft Verkaufsberechtigung und übernimmt aktuelle Riegen', async () => {
     const r = await get();
     expect(r.status).toBe(200);
-    expect(m.permission).toHaveBeenCalledWith(benutzer, 'verkauf:verwalten');
+    expect(m.permission).toHaveBeenCalledWith(benutzer, 'finanzen:lesen');
     expect(await r.json()).toEqual([expect.objectContaining({ anzeigename: 'Anna Muster', riegen: ['GETU Meitli'], erstbezugsRabattIds: ['gruppe:juko-tshirt'] })]);
   });
   it('gibt keine Adressen oder Rohgruppen aus', async () => {
