@@ -48,14 +48,15 @@ function leseDaten(eingabe: unknown): { daten: Pick<Lieferant, 'name' | 'kontakt
 }
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const istKassier = locals.benutzer?.rolle === 'kassier';
+  const zugriff = pruefeBerechtigung(locals.benutzer, istKassier ? 'inventar:lesen' : 'stammdaten:verwalten');
   if (zugriff) return zugriff;
   try {
     const lieferanten = await db.collection<Lieferant>('lieferanten')
       .find({ vereinId: locals.benutzer!.vereinId })
       .sort({ name: 1 })
       .toArray();
-    return json(lieferanten.map((l) => ({ ...l, _id: l._id.toString() })));
+    return json(lieferanten.map((l) => istKassier ? { _id: l._id.toString(), name: l.name } : { ...l, _id: l._id.toString() }));
   } catch (fehler) {
     console.error('Lieferanten laden:', fehler);
     return json({ fehler: 'Lieferanten konnten nicht geladen werden.' }, { status: 500 });
