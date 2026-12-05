@@ -165,7 +165,19 @@ try {
         // Ein bereits befüllter Seed-Verein darf nicht teilweise neu aufgebaut werden:
         // gelöschte Geschäftsvorfälle könnten sonst Bestände erneut verändern.
         if (!reset && await db.collection('vereine').findOne({_id:clubId},{session})) {
-          console.log('DEV-Seed-Verein bereits vorhanden; keine Änderungen. Für Neuaufbau Reset verwenden.');
+          // Nur fehlende Seed-Konten ergänzen, niemals Geschäftsdaten erneut buchen.
+          for (const {document} of plan.filter(p => p.collection === 'benutzer')) {
+            const users = db.collection('benutzer');
+            const existing = await users.findOne({_id:document._id},{session});
+            const emailOwner = await users.findOne({email:document.email},{session});
+            if (existing && (existing.vereinId !== vereinId || existing.email !== document.email)) throw new Error('DEV-Benutzer-ID-Konflikt.');
+            if (emailOwner && (emailOwner.vereinId !== vereinId || String(emailOwner._id) !== String(document._id))) throw new Error('DEV-E-Mail bereits vergeben.');
+            if (!existing) {
+              await users.insertOne(document,{session});
+              console.log('Fehlendes DEV-Konto ergänzt: '+document.email);
+            }
+          }
+          console.log('DEV-Seed-Verein bereits vorhanden; Geschäftsdaten unverändert.');
           continue;
         }
         for (const {collection, document} of plan) {
