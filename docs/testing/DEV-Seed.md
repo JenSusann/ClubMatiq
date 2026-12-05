@@ -24,11 +24,11 @@ Keine echten Zugangsdaten versionieren. Die Benutzeradressen folgen dem Muster r
 | Kommando | Wirkung |
 | --- | --- |
 | npm run db:seed:dev | Schreibfreie Vorschau |
-| npm run db:seed:dev -- --apply | Erstbefüllung; vorhandene Seed-Vereine werden übersprungen |
+| npm run db:seed:dev -- --apply | Erstbefüllung; bei vorhandenen Seed-Vereinen werden ausschliesslich fehlende Seed-Benutzer ergänzt |
 | npm run db:reset:dev | Schreibfreie Reset-Vorschau |
 | npm run db:reset:dev -- --apply --confirm=clubmatiq_dev | Löscht die Inhalte der erlaubten DEV-Collections und erstellt die Seed-Daten neu |
 
-Vor einem Reset DEV-Backup erstellen und Zieldatenbank kontrollieren. Ein Reset löscht auch manuell erfasste DEV-Daten und Sessions. Unbekannte Collections verhindern den Reset. Löschungen, Befüllung und Konsistenzprüfung erfolgen in einer Transaktion. Eine wiederholte Befüllung ist keine Reparatur teilweise gelöschter Seed-Daten.
+Vor einem Reset DEV-Backup erstellen und Zieldatenbank kontrollieren. Ein Reset löscht auch manuell erfasste DEV-Daten und Sessions. Unbekannte Collections verhindern den Reset. Löschungen, Befüllung und Konsistenzprüfung erfolgen in einer Transaktion. Eine wiederholte Befüllung ergänzt fehlende Seed-Benutzer, repariert aber keine teilweise gelöschten Geschäftsdaten. Bestehende Benutzer werden nicht geändert; ID- oder E-Mail-Konflikte führen zum Transaktionsabbruch.
 
 ## Vorgesehene Testdaten
 
