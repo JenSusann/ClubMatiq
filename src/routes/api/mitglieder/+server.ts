@@ -279,6 +279,41 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
     throw error(400, 'Ungültige Mitglieder-ID.');
   }
   const sammlung = db.collection<Mitglied>('clubdesk_mitglieder');
+  if ('erstbezug' in eingabe) {
+    const a = eingabe.erstbezug;
+    if (!a || typeof a.id !== 'string' || typeof a.beansprucht !== 'boolean' || 'daten' in eingabe || 'aktiv' in eingabe) {
+      throw error(400, 'Ungültige Erstbezugsänderung.');
+    }
+    const filter = { _id: new ObjectId(eingabe.id), vereinId };
+    const mitglied = await sammlung.findOne(filter);
+    if (!mitglied) throw error(404, 'Mitglied nicht gefunden.');
+    const [regeln, artikel, zuordnungen, riegen] = await Promise.all([
+      db.collection<Anspruchsregel & { vereinId: string }>('rabattregeln').find({ vereinId, einmaligProMitglied: true }).toArray(),
+      db.collection<Anspruchsartikel & { vereinId: string }>('artikel').find({ vereinId }).toArray(),
+      db.collection<Riegenregel & { vereinId: string }>('clubdesk_gruppenzuordnungen').find({ vereinId }).toArray(),
+      db.collection<Zuordnungsriege & { vereinId: string }>('riegen').find({ vereinId, aktiv: true }).toArray()
+    ]);
+    const anspruch = erstbezugsstatus({ ...mitglied, riegen: ermittleRiegen(mitglied, zuordnungen, riegen) }, regeln, artikel, new Date().toISOString().slice(0, 10)).find(x => x.id === a.id);
+    if (!anspruch) throw error(400, 'Unbekannter Erstbezugsanspruch.');
+    if (a.beansprucht && anspruch.status !== 'verfuegbar') throw error(409, 'Anspruch ist nicht verfügbar.');
+    if (!a.beansprucht && anspruch.status !== 'beansprucht') throw error(409, 'Anspruch wurde nicht beansprucht.');
+    if (!a.beansprucht) {
+      const verkauf = await db.collection('vereinskleider_verkaeufe').findOne({
+        vereinId, mitgliedId: eingabe.id, status: { $ne: 'storniert' },
+        erstbezugsIds: { $in: anspruch.nachweisIds }
+      });
+      if (verkauf) throw error(409, 'Anspruch ist mit einem Verkauf verbunden. Bitte zuerst den Verkauf korrigieren.');
+    }
+    const bisher = mitglied.erstbezugsRabattIds;
+    const ids = bisher ?? [];
+    const neu = a.beansprucht ? [...new Set([...ids, anspruch.id])] : ids.filter(id => !anspruch.nachweisIds.includes(id));
+    const ergebnis = await sammlung.updateOne(
+      { ...filter, erstbezugsRabattIds: bisher === undefined ? { $exists: false } : bisher },
+      { $set: { erstbezugsRabattIds: neu }, $push: { erstbezugsAenderungen: { anspruch: anspruch.id, beansprucht: a.beansprucht, datum: new Date(), benutzer: String(locals.benutzer!._id) } } } as import('mongodb').UpdateFilter<Mitglied>
+    );
+    if (!ergebnis.matchedCount) throw error(409, 'Anspruch wurde zwischenzeitlich geändert. Bitte neu laden.');
+    return json({ erfolg: true });
+  }
   const filter = { _id: new ObjectId(eingabe.id), vereinId, herkunft: 'manuell' as const };
   const aenderung: Partial<Mitglied> = {};
   if ('aktiv' in eingabe) {
