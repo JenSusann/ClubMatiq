@@ -10,7 +10,7 @@ import { POST, PATCH } from '../../src/routes/api/mitglieder/+server';
 
 const id = '507f1f77bcf86cd799439011';
 const event = (body: unknown) => ({
-  locals: { benutzer: { vereinId: 'verein-a', _id: id } },
+  locals: { benutzer: { vereinId: 'verein-a', id } },
   request: new Request('http://localhost/api/mitglieder', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
   })
@@ -74,7 +74,7 @@ describe('Manuelle Erstbezugsänderung', () => {
     expect((await PATCH(aenderung(true))).status).toBe(200);
     expect(mocks.updateOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-a', erstbezugsRabattIds: [] }), expect.objectContaining({
       $set: { erstbezugsRabattIds: ['gruppe:shirt'] },
-      $push: { erstbezugsAenderungen: expect.objectContaining({ beansprucht: true, anspruch: 'gruppe:shirt', datum: expect.any(Date) }) }
+      $push: { erstbezugsAenderungen: expect.objectContaining({ beansprucht: true, anspruch: 'gruppe:shirt', datum: expect.any(Date), benutzer: id }) }
     }));
   });
   it('gibt einen historischen Anspruch frei und erhält andere Ansprüche', async () => {
