@@ -63,6 +63,13 @@ describe('Passwort-Reset mit MongoDB', () => {
     expect(await resetEinloesen(wert, neu, neu)).toBeNull();
   });
 
+  it('weist das bisherige Passwort ab ohne den Token zu verbrauchen', async () => {
+    const wert = await token();
+    expect(await resetEinloesen(wert, alt, alt)).toBeNull();
+    expect((await db.collection('benutzer').findOne({ _id: id }))?.passwortHash).toBe(alterHash);
+    expect(await resetEinloesen(wert, neu, neu)).not.toBeNull();
+  });
+
   it('invalidiert ältere Links bei erneuter Ausstellung', async () => {
     const erster = await token();
     const zweiter = await token();
