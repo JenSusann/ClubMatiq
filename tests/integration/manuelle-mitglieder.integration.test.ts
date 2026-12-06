@@ -3,11 +3,20 @@ import { MongoClient, ObjectId, type Collection } from 'mongodb';
 
 const client = new MongoClient(process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017');
 const name = 'st72_' + new ObjectId().toHexString();
-let members: Collection;
+type TestMitglied = {
+  vereinId: string;
+  clubdeskId?: string;
+  herkunft?: 'manuell';
+  vorname?: string;
+  aktiv?: boolean;
+  erstbezugsRabattIds?: string[];
+  erstbezugsAenderungen?: { anspruch: string; beansprucht: boolean }[];
+};
+let members: Collection<TestMitglied>;
 beforeAll(async () => {
   if (process.env.MONGODB_DB_NAME !== 'clubmatiq_test') throw new Error('Nur Testdatenbank erlaubt');
   await client.connect();
-  members = await client.db('clubmatiq_test').createCollection(name);
+  members = await client.db('clubmatiq_test').createCollection<TestMitglied>(name);
   await members.createIndex({ vereinId: 1, clubdeskId: 1 }, { unique: true });
   await members.createIndex({ vereinId: 1, clubdeskId: 1 }, {
     name: 'vereinId_clubdeskId_import_unique', unique: true,
