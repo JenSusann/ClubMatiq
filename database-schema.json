@@ -7,8 +7,13 @@
           "vereinId": 1,
           "clubdeskId": 1
         },
-        "name": "vereinId_1_clubdeskId_1",
-        "unique": true
+        "name": "vereinId_clubdeskId_import_unique",
+        "unique": true,
+        "partialFilterExpression": {
+          "clubdeskId": {
+            "$type": "string"
+          }
+        }
       }
     ]
   },
