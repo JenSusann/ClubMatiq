@@ -1,3 +1,5 @@
+import { setTimeout as warten } from 'node:timers/promises';
+import { performance } from 'node:perf_hooks';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '$lib/server/mongodb';
@@ -7,7 +9,13 @@ import { resetLink } from '$lib/server/passwort-reset-url';
 import { versendePasswortResetMail } from '$lib/server/email';
 
 export const POST: RequestHandler = async ({ request, getClientAddress }) => {
-  const antwort = () => json({ meldung: 'Falls eine Zurücksetzung möglich ist, erhältst du eine E-Mail. Andernfalls kontaktiere deine Vereinsadministration.' }, { headers: { 'Cache-Control': 'no-store' } });
+  const start = performance.now();
+  const antwort = async () => {
+    // A minimum response duration reduces simple timing-based account enumeration.
+    // Slow mail providers can still exceed this floor.
+    await warten(Math.max(0, 1500 - (performance.now() - start)));
+    return json({ meldung: 'Falls eine Zurücksetzung möglich ist, erhältst du eine E-Mail. Andernfalls kontaktiere deine Vereinsadministration.' }, { headers: { 'Cache-Control': 'no-store' } });
+  };
   try {
     const daten = await request.json().catch(() => null);
     const email = typeof daten?.email === 'string' ? daten.email.trim().toLowerCase() : '';
