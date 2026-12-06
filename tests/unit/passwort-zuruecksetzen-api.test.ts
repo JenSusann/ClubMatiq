@@ -63,7 +63,7 @@ describe('POST Passwort zurücksetzen', () => {
   it.each(['ungültig', 'b'.repeat(64), 'c'.repeat(64)])('behandelt nicht einlösbare Tokens einheitlich %#', async (ungueltigerToken) => {
     mocks.resetEinloesen.mockResolvedValue(null);
     expect(await anfrage({ ...gueltig, token: ungueltigerToken })).toEqual({
-      status: 400, body: { fehler: 'Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen Link an.' }
+      status: 400, body: { fehler: 'Der Link ist ungültig oder abgelaufen oder das neue Passwort entspricht dem bisherigen. Wähle ein anderes Passwort oder fordere einen neuen Link an.' }
     });
     expect(mocks.deleteCookie).not.toHaveBeenCalled();
     expect(mocks.versendePasswortResetMail).not.toHaveBeenCalled();
