@@ -34,3 +34,12 @@ export async function resetEinloesen(token: string, neu: string, wiederholung: s
     return { benutzerId: konto._id.toString(), vereinId: konto.vereinId, email: konto.email };
   }));
 }
+
+// Never use a TTL index on embedded reset data: MongoDB would delete the account.
+export async function entferneAbgelaufeneResetTokens(jetzt = new Date()) {
+  const result = await db.collection('benutzer').updateMany(
+    { 'passwortReset.ablaufdatum': { $lte: jetzt } },
+    { $unset: { passwortReset: '' } }
+  );
+  return result.modifiedCount;
+}
