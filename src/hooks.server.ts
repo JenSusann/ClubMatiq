@@ -3,8 +3,8 @@ import { ObjectId } from 'mongodb';
 import { redirect } from '@sveltejs/kit';
 import { db } from './lib/server/mongodb';
 
-const oeffentlicheSeiten = new Set(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung']);
-const oeffentlicheAPIs = new Set(['/api/anmelden', '/api/registrieren', '/api/einladung']);
+const oeffentlicheSeiten = new Set(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung', '/passwort-vergessen', '/passwort-zuruecksetzen']);
+const oeffentlicheAPIs = new Set(['/api/anmelden', '/api/registrieren', '/api/einladung', '/api/passwort-vergessen', '/api/passwort-zuruecksetzen']);
 
 type ClubMatiqEvent = {
   url: URL;
@@ -76,7 +76,7 @@ export const handle = async ({
     redirect(303, `/anmelden?redirect=${encodeURIComponent(pfad)}`);
   }
   if (event.locals.benutzer && passwortwechselErforderlich) {
-    const erlaubt = pfad === '/passwort-aendern' || pfad === '/api/passwort-aendern' ||
+    const erlaubt = ['/passwort-vergessen', '/passwort-zuruecksetzen', '/api/passwort-vergessen', '/api/passwort-zuruecksetzen'].includes(pfad) || pfad === '/passwort-aendern' || pfad === '/api/passwort-aendern' ||
       pfad === '/api/abmelden' || pfad === '/api/session' || pfad === '/api/session/aktivitaet' || pfad.startsWith('/_app/') || pfad === '/favicon.ico';
     if (!erlaubt) {
       if (istAPI) return Response.json({ fehler: 'Bitte zuerst das Startpasswort ändern.', code: 'PASSWORTWECHSEL_ERFORDERLICH' }, { status: 403 });
