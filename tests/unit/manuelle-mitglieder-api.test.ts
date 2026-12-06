@@ -6,7 +6,7 @@ vi.mock('../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mock
 vi.mock('../../src/lib/server/mongodb', () => ({ db: { collection: () => ({
   find: mocks.find, insertOne: mocks.insertOne, updateOne: mocks.updateOne, findOne: mocks.findOne
 }) } }));
-import { POST, PATCH } from '../../src/routes/api/mitglieder/+server';
+import { GET, POST, PATCH } from '../../src/routes/api/mitglieder/+server';
 
 const id = '507f1f77bcf86cd799439011';
 const event = (body: unknown) => ({
@@ -103,5 +103,28 @@ describe('Manuelle Erstbezugsänderung', () => {
     await expect(PATCH(aenderung(true))).rejects.toMatchObject({ status: 404 });
     expect(mocks.findOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-a' }));
     expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+});
+
+describe('Erstbezugsübersicht', () => {
+  it('zeigt historische Verkaufsreferenz und manuelles Bezugsdatum mit Statusfilter', async () => {
+    const datum = new Date('2026-11-01T10:00:00Z');
+    const regel = { _id: 'r1', name: 'Shirt', anspruchsgruppe: 'shirt', rabattart: 'fixpreis', maximaleMenge: 1 };
+    const basis = { vorname: 'Anna', nachname: 'Muster', aktiv: true, erstbezugsRabattIds: ['gruppe:shirt'] };
+    const zweitesId = '507f1f77bcf86cd799439012';
+    const mitglieder = [
+      { ...basis, _id: id },
+      { ...basis, _id: zweitesId, herkunft: 'manuell', erstbezugsAenderungen: [{ anspruch: 'gruppe:shirt', beansprucht: true, datum }] },
+      { ...basis, _id: '507f1f77bcf86cd799439013', erstbezugsRabattIds: [] }
+    ];
+    mocks.find.mockReturnValueOnce({ sort: () => ({ limit: () => ({ toArray: async () => mitglieder }) }) })
+      .mockReturnValueOnce({ toArray: async () => [regel] })
+      .mockReturnValueOnce({ toArray: async () => [] })
+      .mockReturnValueOnce({ sort: () => ({ toArray: async () => [{ _id: 'verkauf1', mitgliedId: id, erstbezugsIds: ['gruppe:shirt'], erstelltAm: datum }] }) });
+    const response = await GET({ locals: { benutzer: { vereinId: 'verein-a', id } }, url: new URL('http://localhost/api/mitglieder?erstbezug=1&erstbezugsstatus=beansprucht') } as unknown as Parameters<typeof GET>[0]);
+    const result = await response.json();
+    expect(result).toHaveLength(2);
+    expect(result[0].erstbezugsstatus[0]).toMatchObject({ status: 'beansprucht', verkaufsId: 'verkauf1', bezugsdatum: datum.toISOString() });
+    expect(result[1].erstbezugsstatus[0]).toMatchObject({ status: 'beansprucht', verkaufsId: null, bezugsdatum: datum.toISOString() });
   });
 });
