@@ -72,7 +72,7 @@ function gueltigerBetrag(wert: unknown): wert is number {
 }
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (zugriff) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
 
@@ -122,7 +122,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
   if (zugriff) return zugriff;
 
   const eingabe: unknown = await request.json().catch(() => null);

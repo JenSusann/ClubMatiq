@@ -1440,3 +1440,8 @@ Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und
 | REL-PROD-15 | Keine erkennbaren Anwendungsfehler | Bestanden |
 
 Ergebnis: Demo 13/13, Produktion 15/15. Separate Release-Prüfungen, nicht zur historischen Issue-Abnahmequote addiert.
+
+
+## V2 – Issue #79 Kassier/in
+
+06.12.2026: Projektleitung bestätigt ST-79-01 bis ST-79-10 vollständig bestanden (10/10). Einzelprüfungen siehe [DEV-Seed und Kassier-Abnahme](DEV-Seed.md). CI #1338 erfolgreich. DEMO-Abnahme und Veröffentlichung nicht bestätigt.

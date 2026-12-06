@@ -21,7 +21,7 @@ const lower = (wert: string) => wert.toLocaleLowerCase('de-CH');
 
 export const GET: RequestHandler = async ({ locals, url }) => {
   if (!locals.benutzer) return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  if (!['admin', 'materialverantwortlich'].includes(locals.benutzer.rolle)) {
+  if (!['admin', 'materialverantwortlich', 'kassier'].includes(locals.benutzer.rolle)) {
     return json({ fehler: 'Keine Berechtigung für den Export.' }, { status: 403 });
   }
 

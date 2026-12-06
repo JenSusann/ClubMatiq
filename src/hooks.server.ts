@@ -83,6 +83,11 @@ export const handle = async ({
       redirect(303, '/passwort-aendern');
     }
   }
+  // Die API-Berechtigungen bleiben unabhängig vom Seitenschutz verbindlich.
+  if (event.locals.benutzer?.rolle === 'kassier' && !istAPI &&
+      /^\/(?:administration|benutzer|stammdaten|ausleihen|qr-code|meldungen|mail-einstellungen|vereinseinstellungen|inventar\/neu|inventar\/[^/]+\/bearbeiten|vereinskleider\/(?:verkauf|retouren|sammelbestellungen|bestellbedarf|bestand))(?:\/|$)/.test(pfad)) {
+    redirect(303, '/dashboard');
+  }
   if (event.locals.benutzer && pfad === '/anmelden') redirect(303, '/dashboard');
   if (pfad === '/materialsuche' || pfad === '/materialsuche/') redirect(308, '/inventar' + event.url.search);
   return resolve(event);

@@ -18,7 +18,7 @@ const id = key => new ObjectId(createHash('sha256').update('clubmatiq-demo-v1:' 
 const clubId = id('verein');
 const vereinId = clubId.toHexString();
 const now = new Date();
-const roles = ['admin', 'materialverantwortlich', 'leiter', 'mitglied'];
+const roles = ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'];
 const plan = [];
 function add(collection, key, data) {
   plan.push({ collection, document: { _id: id(collection + ':' + key), vereinId, ...data } });
@@ -132,7 +132,7 @@ try {
     console.log('Vorschau: keine Änderungen.');
   } else {
     const passwords = roles.map(r => config['DEMO_PASSWORD_' + r.toUpperCase()]);
-    if (passwords.some(p => !p || p.length < 16) || new Set(passwords).size !== roles.length) throw new Error('Vier unterschiedliche Demo-Passwörter mit mindestens 16 Zeichen in .env.demo.local erforderlich.');
+    if (passwords.some(p => !p || p.length < 16) || new Set(passwords).size !== roles.length) throw new Error('Fünf unterschiedliche Demo-Passwörter mit mindestens 16 Zeichen in .env.demo.local erforderlich.');
     for (const p of plan.filter(p => p.collection === 'benutzer')) {
       p.document.passwortHash = await hash(passwords[roles.indexOf(p.document.rolle)], { type: argon2id });
     }

@@ -4,7 +4,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 
-const rollen: App.Benutzerrolle[] = ['admin', 'materialverantwortlich', 'leiter', 'mitglied'];
+const rollen: App.Benutzerrolle[] = ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'];
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');

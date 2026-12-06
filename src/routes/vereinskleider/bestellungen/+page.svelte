@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const rollenVorschau = verwendeRollenVorschau();
+  const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { bestellungenFiltern, standardBestellfilter } from '../../../lib/vereinskleider-bestellfilter';
@@ -605,9 +609,10 @@
                         </button>
                         <a class="uebergabe-knopf rechnung-knopf" href="/vereinskleider/verrechnung" title="Offenen Betrag als Rechnung erfassen, ohne ihn als bezahlt zu markieren">Rechnung / ClubDesk</a>
                       {/if}
-                      {#if b.preisOffen}
+                      {#if !istKassier && b.preisOffen}
                         <button type="button" class="uebergabe-knopf preis-knopf" onclick={() => preisOeffnen(b)} disabled={aktualisieren || preisSpeichernLaeuft}>Preis festlegen</button>
                       {/if}
+                      {#if !istKassier}
                       <button class="uebergabe-knopf" type="button" onclick={() => uebergabeOeffnen(b)}
                         disabled={b.preisOffen || aktualisieren || uebergabeLaeuft || stornierungLaeuft || (verfuegbarFuer(b) ?? 0) < 1}>
                         Übergeben
@@ -616,6 +621,7 @@
                         disabled={aktualisieren || uebergabeLaeuft || stornierungLaeuft}>
                         Stornieren
                       </button>
+                      {/if}
                     </div>
                   {/if}
                   <button class="excel-knopf einzel-excel cm-aktion-excel" type="button" disabled={excelLaeuft || aktualisieren || begrenzt} onclick={() => void excelExportieren(bestellungen.filter(p => p.vorgangId === b.vorgangId))}>Bestell-Excel</button>

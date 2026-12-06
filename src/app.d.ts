@@ -8,7 +8,8 @@ declare global {
       | 'admin'
       | 'materialverantwortlich'
       | 'leiter'
-      | 'mitglied';
+      | 'mitglied'
+      | 'kassier';
 
     interface Locals {
       benutzer: {

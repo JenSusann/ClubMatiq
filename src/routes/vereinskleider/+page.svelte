@@ -1,5 +1,9 @@
 
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
+  const rollenVorschau = verwendeRollenVorschau();
+  const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
   const menues = [
     {
       titel: 'Verkauf erfassen',
@@ -68,7 +72,7 @@
   </header>
 
   <section class="menue-grid" aria-label="Vereinskleider-Menü">
-    {#each menues as menue}
+    {#each menues.filter(m => !istKassier || ['/vereinskleider/bestellungen', '/vereinskleider/verrechnung', '/vereinskleider/historie'].includes(m.pfad)) as menue}
       <a class="menue-karte" href={menue.pfad}>
         <div class="symbol">{menue.icon}</div>
 

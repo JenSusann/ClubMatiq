@@ -15,7 +15,7 @@ if (config.MONGODB_DB_NAME !== name || !config.MONGODB_URI ||
     !/^mongodb(?:\+srv)?:\/\/clubmatiq_dev_user:/.test(config.MONGODB_URI)) {
   throw new Error('Ausschliesslich DEV-Datenbank mit separatem DEV-Benutzer erlaubt.');
 }
-const roles = ['admin', 'materialverantwortlich', 'leiter', 'mitglied'];
+const roles = ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'];
 const clubs = [
   {key:'musterhausen',name:'Turnverein Musterhausen',kuerzel:'TVM',profile:{adresse:{strasse:'Musterweg 1',plz:'8000',ort:'Musterhausen'},kontakt:{email:'kontakt@musterhausen.example',telefon:'',website:'https://musterhausen.example'}}},
   {key:'beispieldorf',name:'Sportverein Beispieldorf',kuerzel:'SVB',profile:{}}
@@ -151,7 +151,7 @@ try {
   } else {
     const accounts = clubs.flatMap(club => club.plan.filter(p=>p.collection==='benutzer').map(p=>({document:p.document,envKey:'DEV_PASSWORD_'+club.key.toUpperCase()+'_'+p.document.rolle.toUpperCase()})));
     const passwords = accounts.map(a=>config[a.envKey]);
-    if (passwords.some(p=>!p || p.length<16) || new Set(passwords).size!==accounts.length) throw new Error('Acht unterschiedliche DEV-Passwörter mit mindestens 16 Zeichen in .env erforderlich: '+accounts.map(a=>a.envKey).join(', '));
+    if (passwords.some(p=>!p || p.length<16) || new Set(passwords).size!==accounts.length) throw new Error('Zehn unterschiedliche DEV-Passwörter mit mindestens 16 Zeichen in .env erforderlich: '+accounts.map(a=>a.envKey).join(', '));
     for (const account of accounts) {
       account.document.passwortHash = await hash(config[account.envKey], { type: argon2id });
     }
@@ -165,7 +165,19 @@ try {
         // Ein bereits befüllter Seed-Verein darf nicht teilweise neu aufgebaut werden:
         // gelöschte Geschäftsvorfälle könnten sonst Bestände erneut verändern.
         if (!reset && await db.collection('vereine').findOne({_id:clubId},{session})) {
-          console.log('DEV-Seed-Verein bereits vorhanden; keine Änderungen. Für Neuaufbau Reset verwenden.');
+          // Nur fehlende Seed-Konten ergänzen, niemals Geschäftsdaten erneut buchen.
+          for (const {document} of plan.filter(p => p.collection === 'benutzer')) {
+            const users = db.collection('benutzer');
+            const existing = await users.findOne({_id:document._id},{session});
+            const emailOwner = await users.findOne({email:document.email},{session});
+            if (existing && (existing.vereinId !== vereinId || existing.email !== document.email)) throw new Error('DEV-Benutzer-ID-Konflikt.');
+            if (emailOwner && (emailOwner.vereinId !== vereinId || String(emailOwner._id) !== String(document._id))) throw new Error('DEV-E-Mail bereits vergeben.');
+            if (!existing) {
+              await users.insertOne(document,{session});
+              console.log('Fehlendes DEV-Konto ergänzt: '+document.email);
+            }
+          }
+          console.log('DEV-Seed-Verein bereits vorhanden; Geschäftsdaten unverändert.');
           continue;
         }
         for (const {collection, document} of plan) {

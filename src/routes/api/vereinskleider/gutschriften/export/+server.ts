@@ -16,7 +16,7 @@ const chf = (wert: number) => (wert / 100).toFixed(2).replace('.', ',');
 
 /** Buchhaltungs-Kontrollauszug, KEIN bestätigter ClubDesk-Import. */
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (zugriff) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   try {

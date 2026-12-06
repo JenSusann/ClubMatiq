@@ -6,7 +6,7 @@ import type { RequestHandler } from './$types';
 type HistorieAntwort = { verkaeufe?: { _id: string; positionen?: unknown[] }[]; gesamt?: number; seiten?: number; fehler?: string };
 const FILTER = ['suche', 'art', 'zahlung', 'riege', 'von', 'bis'] as const;
 export const GET: RequestHandler = async ({ locals, url, fetch }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   // Die bestehende Historien-API prüft und verarbeitet sämtliche Filter.

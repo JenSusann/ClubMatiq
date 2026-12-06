@@ -19,7 +19,7 @@ type Bestellposition = {
 type Positionsstatus = 'offen' | 'teilweise' | 'abgeschlossen' | 'storniert';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (zugriff) return zugriff;
 
   const vereinId = locals.benutzer!.vereinId;

@@ -60,7 +60,7 @@ describe('GET /api/vereinskleider/bestellungen/historie', () => {
 
   it('prüft die korrekte Berechtigung', async () => {
     await aufrufen();
-    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'verkauf:verwalten');
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'finanzen:lesen');
   });
 
   it('filtert ausschliesslich Übergaben des eigenen Vereins', async () => {

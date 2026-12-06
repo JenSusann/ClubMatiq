@@ -1,4 +1,8 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const rollenVorschau = verwendeRollenVorschau();
+  const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
   import TabellenScroll from '../../../lib/TabellenScroll.svelte';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
@@ -608,7 +612,7 @@
                       <span class="hinweis">–</span>
                     {/if}
                     {#if rechnung.status !== 'storniert'}
-                      {#if nettoBetrag(rechnung) > 0}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'rabattkorrektur')}>Rabatt korrigieren</button>{/if}
+                      {#if !istKassier && nettoBetrag(rechnung) > 0}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'rabattkorrektur')}>Rabatt korrigieren</button>{/if}
                       {#each rechnung.zahlungen ?? [] as z, i}
                         {#if !z.korrigiert}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'zahlungskorrektur', i)}>Zahlung korrigieren: {chf(z.betrag)} · {datum(z.datum)}</button>{/if}
                       {/each}

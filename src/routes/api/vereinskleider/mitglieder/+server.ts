@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 type Mitglied = Gruppenmitglied & { vereinId: string; aktiv: boolean; clubdeskId: string; vorname: string; nachname: string; status?: string; erstbezugsRabattIds?: string[] };
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (zugriff) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   const suche = (url.searchParams.get('suche') ?? '').trim().toLowerCase();
@@ -21,6 +21,6 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   return json(mitglieder.filter(m => [m.vorname + ' ' + m.nachname, m.nachname + ' ' + m.vorname, m.clubdeskId].some(s => s.toLowerCase().includes(suche))).slice(0, 50).map(m => ({
     _id: String(m._id), clubdeskId: m.clubdeskId, vorname: m.vorname, nachname: m.nachname,
     anzeigename: (m.vorname + ' ' + m.nachname).trim(), status: m.status ?? '',
-    erstbezugsRabattIds: m.erstbezugsRabattIds ?? [], riegen: ermittleRiegen(m, regeln, riegen)
+    ...(locals.benutzer!.rolle === 'kassier' ? {} : { erstbezugsRabattIds: m.erstbezugsRabattIds ?? [], riegen: ermittleRiegen(m, regeln, riegen) })
   })));
 };

@@ -38,3 +38,21 @@ describe('Lieferanten zusätzliche Fälle', () => {
  it('DELETE Datenbankfehler',async()=>{m.findOne.mockRejectedValueOnce(new Error('DB'));expect((await DELETE(req('DELETE',{id}))).status).toBe(500)});
  it('DELETE erfolgreich',async()=>{expect((await DELETE(req('DELETE',{id}))).status).toBe(200)});
 });
+
+describe('Kassier – eingeschränkte Lieferantensicht (#79)', () => {
+ const kassier = (method: 'GET'|'POST'|'PATCH'|'DELETE') => ({
+   ...(method === 'GET' ? ctx('GET') as object : req(method, {...good,id}) as object),
+   locals: { benutzer: {...benutzer, rolle: 'kassier'} }
+ }) as never;
+ it('liefert ausschliesslich ID und Name des eigenen Vereins', async () => {
+   m.toArray.mockResolvedValueOnce([{_id:new ObjectId(id), vereinId, name:'Testlieferant', kontaktperson:'Privat', email:'test@example.invalid', telefon:'123', bemerkung:'Intern'}]);
+   const response = await GET(kassier('GET'));
+   expect(response.status).toBe(200);
+   expect(await response.json()).toEqual([{_id:id,name:'Testlieferant'}]);
+   expect(m.find).toHaveBeenCalledWith({vereinId});
+ });
+ it.each([['POST',POST],['PATCH',PATCH],['DELETE',DELETE]] as const)('verweigert %s vor Datenbankzugriff', async (method, handler) => {
+   expect((await handler(kassier(method))).status).toBe(403);
+   expect(m.collection).not.toHaveBeenCalled();
+ });
+});
