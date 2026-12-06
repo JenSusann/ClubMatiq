@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('node:timers/promises', () => ({ setTimeout: vi.fn().mockResolvedValue(undefined) }));
 const mocks = vi.hoisted(() => {
   const toArray = vi.fn();
   const limit = vi.fn(() => ({ toArray }));
@@ -41,7 +42,7 @@ describe('POST Passwort vergessen', () => {
     expect(mocks.versendePasswortResetMail).toHaveBeenCalledWith({ vereinId: konto.vereinId, email: 'test@example.org', link: 'https://club.example/passwort-zuruecksetzen#token' });
   });
 
-  it.each([[], [{ ...konto, aktiv: false }], [konto, { ...konto, vereinId: 'verein-b' }], [{ ...konto, vereinId: null }]])('antwortet neutral bei nicht berechtigter Kontozuordnung %#', async (konten) => {
+  it.each([[], [{ ...konto, aktiv: false }], [konto, { ...konto, vereinId: 'verein-b' }], [{ ...konto, vereinId: null }]].map(konten => ({ konten })))('antwortet neutral bei nicht berechtigter Kontozuordnung %#', async ({ konten }) => {
     mocks.toArray.mockResolvedValue(konten);
     await anfrage();
     expect(mocks.resetAusstellen).not.toHaveBeenCalled();
