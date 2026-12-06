@@ -21,6 +21,7 @@ type Mitglied = {
   aktiv: boolean;
   importiertAm: Date;
   erstbezugsRabattIds?: string[];
+  erstbezugsAenderungen?: { anspruch: string; beansprucht: boolean; datum: Date; benutzer: string }[];
   riegen?: string[];
   clubdeskGruppen?: string[];
   clubdeskHauptgruppe?: string;
@@ -133,7 +134,8 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       const bezug = a.status === 'beansprucht' ? bezuege.find(v =>
         v.mitgliedId === String(mitglied._id) && v.erstbezugsIds?.some(id => nachweisIds.includes(id))
       ) : undefined;
-      return { ...a, bezugsdatum: bezug?.erstelltAm ?? null, verkaufsId: bezug ? String(bezug._id) : null };
+      const manuell = mitglied.erstbezugsAenderungen?.findLast(e => e.anspruch === a.id);
+      return { ...a, bezugsdatum: bezug?.erstelltAm ?? (a.status === 'beansprucht' && manuell?.beansprucht ? manuell.datum : null), verkaufsId: bezug ? String(bezug._id) : null };
     }) } : {}),
     aktiv: mitglied.aktiv
   })));
@@ -297,7 +299,7 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
       db.collection<Riegenregel & { vereinId: string }>('clubdesk_gruppenzuordnungen').find({ vereinId }).toArray(),
       db.collection<Zuordnungsriege & { vereinId: string }>('riegen').find({ vereinId, aktiv: true }).toArray()
     ]);
-    const anspruch = erstbezugsstatus({ ...mitglied, riegen: ermittleRiegen(mitglied, zuordnungen, riegen) }, regeln, artikel, new Date().toISOString().slice(0, 10)).find(x => x.id === a.id);
+    const anspruch = erstbezugsstatus({ ...mitglied, riegen: mitglied.herkunft === 'manuell' || mitglied.clubdeskGruppen !== undefined || mitglied.clubdeskHauptgruppe !== undefined || mitglied.clubdeskGruppendetails !== undefined ? ermittleRiegen(mitglied, zuordnungen, riegen) : mitglied.riegen }, regeln, artikel, new Date().toISOString().slice(0, 10)).find(x => x.id === a.id);
     if (!anspruch) throw error(400, 'Unbekannter Erstbezugsanspruch.');
     if (a.beansprucht && anspruch.status !== 'verfuegbar') throw error(409, 'Anspruch ist nicht verfügbar.');
     if (!a.beansprucht && anspruch.status !== 'beansprucht') throw error(409, 'Anspruch wurde nicht beansprucht.');
@@ -313,7 +315,7 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
     const neu = a.beansprucht ? [...new Set([...ids, anspruch.id])] : ids.filter(id => !anspruch.nachweisIds.includes(id));
     const ergebnis = await sammlung.updateOne(
       { ...filter, erstbezugsRabattIds: bisher === undefined ? { $exists: false } : bisher },
-      { $set: { erstbezugsRabattIds: neu }, $push: { erstbezugsAenderungen: { anspruch: anspruch.id, beansprucht: a.beansprucht, datum: new Date(), benutzer: String(locals.benutzer!._id) } } } as import('mongodb').UpdateFilter<Mitglied>
+      { $set: { erstbezugsRabattIds: neu }, $push: { erstbezugsAenderungen: { anspruch: anspruch.id, beansprucht: a.beansprucht, datum: new Date(), benutzer: String(locals.benutzer!._id) } } }
     );
     if (!ergebnis.matchedCount) throw error(409, 'Anspruch wurde zwischenzeitlich geändert. Bitte neu laden.');
     return json({ erfolg: true });
