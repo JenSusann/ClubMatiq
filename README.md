@@ -536,6 +536,8 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 #### 4.2.6 Rollenbasiertes Berechtigungskonzept
 
+**V2-Erweiterung (#79):** Kassier/in erhält lesenden Inventarzugriff und getrennte Finanzberechtigungen (`finanzen:lesen`, `finanzen:verwalten`, `buchhaltungsabgleich:verwalten`). Operative Lagerbuchungen und Administration bleiben gesperrt. [DEV-Abnahme und Rollenübersicht](docs/testing/DEV-Seed.md). Noch nicht veröffentlicht.
+
 - **Beschreibung & Nutzen:** Separates Konzept dokumentiert Rollen, Rechte und Zugriffsbeschränkungen als Grundlage für Implementierung und Prüfung.
 
 - **Abgrenzung zum Mindestumfang:** Zusätzlich zur Softwarefunktion in 4.1.5 wird die Rechtearchitektur als Analyseartefakt dokumentiert; keine doppelte Beanspruchung derselben Implementierung.
