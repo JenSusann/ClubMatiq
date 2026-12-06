@@ -125,6 +125,13 @@
         },
         "name": "passwortReset.tokenHash_1",
         "sparse": true
+      },
+      {
+        "key": {
+          "passwortReset.ablaufdatum": 1
+        },
+        "name": "passwortReset.ablaufdatum_1",
+        "sparse": true
       }
     ]
   },
