@@ -60,3 +60,48 @@ describe('Manuelle Mitglieder API', () => {
     expect(mocks.updateOne).not.toHaveBeenCalled();
   });
 });
+
+describe('Manuelle Erstbezugsänderung', () => {
+  const anspruch = { _id: 'r1', name: 'T-Shirt', anspruchsgruppe: 'shirt', rabattart: 'fixpreis', maximaleMenge: 1 };
+  const aenderung = (beansprucht: boolean) => event({ id, erstbezug: { id: 'gruppe:shirt', beansprucht } });
+  function vorbereiten(ids: string[] = []) {
+    mocks.findOne.mockResolvedValueOnce({ _id: id, vereinId: 'verein-a', aktiv: true, herkunft: 'manuell', erstbezugsRabattIds: ids });
+    mocks.find.mockReturnValueOnce({ toArray: async () => [anspruch] });
+    mocks.findOne.mockResolvedValue(null);
+  }
+  it('markiert einen verfügbaren Anspruch ohne Verkauf', async () => {
+    vorbereiten();
+    expect((await PATCH(aenderung(true))).status).toBe(200);
+    expect(mocks.updateOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-a', erstbezugsRabattIds: [] }), expect.objectContaining({
+      $set: { erstbezugsRabattIds: ['gruppe:shirt'] },
+      $push: { erstbezugsAenderungen: expect.objectContaining({ beansprucht: true, anspruch: 'gruppe:shirt', datum: expect.any(Date) }) }
+    }));
+  });
+  it('gibt einen historischen Anspruch frei und erhält andere Ansprüche', async () => {
+    vorbereiten(['r1', 'anderer']);
+    expect((await PATCH(aenderung(false))).status).toBe(200);
+    expect(mocks.updateOne).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ $set: { erstbezugsRabattIds: ['anderer'] } }));
+  });
+  it('verhindert doppelte Beanspruchung', async () => {
+    vorbereiten(['gruppe:shirt']);
+    await expect(PATCH(aenderung(true))).rejects.toMatchObject({ status: 409 });
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+  it('blockiert Freigabe bei bestehendem Verkauf', async () => {
+    vorbereiten(['gruppe:shirt']);
+    mocks.findOne.mockResolvedValue({ _id: 'verkauf' });
+    await expect(PATCH(aenderung(false))).rejects.toMatchObject({ status: 409 });
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+  it('erkennt parallele Änderungen', async () => {
+    vorbereiten();
+    mocks.updateOne.mockResolvedValue({ matchedCount: 0 });
+    await expect(PATCH(aenderung(true))).rejects.toMatchObject({ status: 409 });
+  });
+  it('verweigert Zugriff auf fremde Mitglieder', async () => {
+    mocks.findOne.mockResolvedValue(null);
+    await expect(PATCH(aenderung(true))).rejects.toMatchObject({ status: 404 });
+    expect(mocks.findOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-a' }));
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+});
