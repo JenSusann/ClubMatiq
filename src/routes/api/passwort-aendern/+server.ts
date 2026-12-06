@@ -29,7 +29,8 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     await client.withSession(async (session) => {
       await session.withTransaction(async () => {
         const result = await collection.updateOne({ ...filter, passwortHash: benutzer.passwortHash }, {
-          $set: { passwortHash, passwortwechselErforderlich: false, passwortGeaendertAm: new Date() }
+          $set: { passwortHash, passwortwechselErforderlich: false, passwortGeaendertAm: new Date() },
+          $unset: { passwortReset: '' }
         }, { session });
         if (result.matchedCount !== 1) throw new Error('PASSWORT_KONFLIKT');
         await db.collection('sessions').deleteMany({
