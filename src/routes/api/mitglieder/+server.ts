@@ -3,11 +3,13 @@ import { type Collection, type WithId } from 'mongodb';
 import { db } from '../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import { ermittleRiegen, type Riegenregel, type Zuordnungsriege } from '../../../lib/server/riegenzuordnung';
+import { validiereManuellesMitglied } from '../../../lib/server/manuelle-mitglieder';
 import type { RequestHandler } from './$types';
 
 type Mitglied = {
   vereinId: string;
-  clubdeskId: string;
+  clubdeskId?: string;
+  herkunft?: 'manuell' | 'clubdesk';
   anrede: string;
   nachname: string;
   vorname: string;
@@ -89,13 +91,14 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const aktuelle = eintraege.map(m => erweitert && (m.clubdeskGruppen !== undefined || m.clubdeskHauptgruppe !== undefined || m.clubdeskGruppendetails !== undefined) ? { ...m, riegen: ermittleRiegen(m, regeln, riegen) } : m);
   const bereiche = (m: Mitglied) => [...new Set(riegen.filter(r => m.riegen?.includes(r.name)).map(r => r.bereich))];
   const ergebnis = aktuelle.filter(m => (!riegeFilter || (riegeFilter === '__ohne' ? !m.riegen?.length : m.riegen?.includes(riegeFilter))) && (!bereichFilter || bereiche(m).includes(bereichFilter))).filter((mitglied: WithId<Mitglied>) =>
-    !suche || `${mitglied.vorname} ${mitglied.nachname} ${mitglied.nachname} ${mitglied.vorname} ${mitglied.clubdeskId}`
+    !suche || `${mitglied.vorname} ${mitglied.nachname} ${mitglied.nachname} ${mitglied.vorname} ${mitglied.clubdeskId ?? ''}`
       .toLocaleLowerCase('de-CH').includes(suche)
   ).slice(0, 50);
 
   return json(ergebnis.map((mitglied: WithId<Mitglied>) => ({
     _id: String(mitglied._id),
-    clubdeskId: mitglied.clubdeskId,
+    clubdeskId: mitglied.clubdeskId ?? '',
+    herkunft: mitglied.herkunft ?? 'clubdesk',
     anrede: mitglied.anrede,
     nachname: mitglied.nachname,
     vorname: mitglied.vorname,
@@ -120,6 +123,25 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   if (zugriff) return zugriff;
 
   const vereinId = locals.benutzer!.vereinId;
+  if ((request.headers.get('content-type') ?? '').includes('application/json')) {
+    let daten;
+    try {
+      daten = validiereManuellesMitglied(await request.json());
+    } catch {
+      throw error(400, 'Ungültige Mitgliederdaten.');
+    }
+    const riegen = await db.collection<{ vereinId: string; name: string; aktiv: boolean }>('riegen')
+      .find({ vereinId, aktiv: true }).toArray();
+    if (daten.riegen.some(name => !riegen.some(r => r.name === name))) {
+      throw error(400, 'Ungültige Riegenzuordnung.');
+    }
+    const sammlung = db.collection<Mitglied>('clubdesk_mitglieder');
+    const dubletten = await sammlung.find({ vereinId, vorname: daten.vorname, nachname: daten.nachname }).limit(10).toArray();
+    const ergebnis = await sammlung.insertOne({
+      ...daten, vereinId, herkunft: 'manuell', status: '', aktiv: true, importiertAm: new Date()
+    });
+    return json({ _id: String(ergebnis.insertedId), dubletten: dubletten.map(m => String(m._id)) }, { status: 201 });
+  }
   if (!(request.headers.get('content-type') ?? '').includes('multipart/form-data')) {
     throw error(400, 'Bitte eine CSV-Datei hochladen.');
   }
@@ -168,6 +190,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const eintrag: Mitglied = {
       vereinId,
       clubdeskId,
+      herkunft: 'clubdesk',
       anrede: wert('Anrede'),
       nachname,
       vorname,
