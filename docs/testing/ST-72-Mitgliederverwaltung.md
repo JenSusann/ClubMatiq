@@ -1,6 +1,6 @@
 # Abnahmetestprotokoll – Issue #72
 
-Version: V2.0.0 · Umgebung: DEV, später DEMO · Status: DEV-Abnahme bestanden; Nachprüfung Herkunftsfilter offen
+Version: V2.0.0 · Umgebung: DEV, später DEMO · Status: DEV-Abnahme bestanden
 
 Voraussetzungen: Indexmigration erfolgreich, Seed ausgeführt, Administrator angemeldet. Ausschliesslich Testdaten verwenden.
 
@@ -29,6 +29,6 @@ Voraussetzungen: Indexmigration erfolgreich, Seed ausgeführt, Administrator ang
 
 DEV-Abnahme: 06.12.2026, ST-72-01 bis ST-72-20 bestanden (durch Anwenderin bestätigt). UI-Nachprüfung: programminterne Dialoge, Pflichtfelder und automatisches Scrollen bestanden.
 
-Zusätzliche Nachprüfung ST-72-21: Herkunftsfilter Alle / Manuell / ClubDesk, kombinierbar mit bestehenden Filtern; offen.  DEMO-Abnahme: ausstehend, vor Release V2.0.0.
+Zusätzliche Nachprüfung ST-72-21: Herkunftsfilter Alle / Manuell / ClubDesk, kombinierbar mit bestehenden Filtern; bestanden (durch Anwenderin bestätigt am 06.12.2026).  DEMO-Abnahme: ausstehend, vor Release V2.0.0.
 
 Bei Fehlern: Test-ID, tatsächliches Ergebnis und Nachprüfung dokumentieren. Keine Freigabe vor bestandener CI und DEV-Abnahme.
