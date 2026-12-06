@@ -23,7 +23,9 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return antwort();
     if (!await resetLimitErlaubt('anfrage', 'email:' + email, 3, 1800000)) return antwort();
     if (process.env.MONGODB_DB_NAME === 'clubmatiq_demo' || !resetLink('a'.repeat(64))) return antwort();
-    const konten = await db.collection('benutzer').find({ email }).limit(2).toArray();
+    const vereinId = typeof daten?.vereinId === 'string' ? daten.vereinId.trim() : '';
+    if (vereinId.length > 128) return antwort();
+    const konten = await db.collection('benutzer').find(vereinId ? { email, vereinId } : { email }).limit(2).toArray();
     const konto = konten[0];
     if (konten.length !== 1 || konto.aktiv !== true || typeof konto.vereinId !== 'string') return antwort();
     const token = await resetAusstellen(konto._id, konto.vereinId);
