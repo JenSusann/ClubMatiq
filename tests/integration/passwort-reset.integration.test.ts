@@ -113,6 +113,16 @@ describe('Passwort-Reset mit MongoDB', () => {
     expect(await resetAusstellen(id, vereinId)).toBeNull();
   });
 
+  it('isoliert gleichzeitig gültige Reset-Links verschiedener Vereine', async () => {
+    const fremd = await konto(andererVerein);
+    const erster = await token();
+    const zweiter = await resetAusstellen(fremd, andererVerein);
+    expect(zweiter).not.toBeNull();
+    expect(await resetEinloesen(erster, neu, neu)).toMatchObject({ benutzerId: id.toString(), vereinId });
+    expect((await db.collection('benutzer').findOne({ _id: fremd }))?.passwortHash).toBe(alterHash);
+    expect(await resetEinloesen(zweiter!, neu, neu)).toMatchObject({ benutzerId: fremd.toString(), vereinId: andererVerein });
+  });
+
   it('verhindert Ausstellung für einen fremden Verein und isoliert Sitzungen', async () => {
     const fremd = await konto(andererVerein);
     expect(await resetAusstellen(id, andererVerein)).toBeNull();
