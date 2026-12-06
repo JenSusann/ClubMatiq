@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import { ObjectId } from 'mongodb';
+import { db } from './mongodb';
 import { randomUUID } from 'node:crypto';
 import nodemailer from 'nodemailer';
 import { versendeMicrosoft365Mail } from './microsoft365';
@@ -108,7 +110,22 @@ export async function versendePasswortResetMail(daten: {
     await transport.sendMail({ from: smtp.absender, to: daten.email, subject: betreff, text, html });
     return;
   }
-  // Resend currently defaults to global credentials even for unconfigured clubs.
-  // Do not silently use those credentials for password recovery.
+  // Resend is allowed only when explicitly selected by this club.
+  if (mail.methode === 'resend') {
+    const verein = await db.collection('vereine').findOne({ _id: new ObjectId(daten.vereinId) });
+    if (verein?.mailEinstellungen?.methode === 'resend') {
+      const apiKey = process.env.RESEND_API_KEY;
+      const absender = process.env.RESEND_FROM_EMAIL;
+      if (!apiKey || !absender) throw new Error('Resend-Konfiguration unvollständig.');
+      const antwort = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: absender, to: [daten.email], subject: betreff, text, html }),
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!antwort.ok) throw new Error('Passwort-Reset-Mailversand fehlgeschlagen.');
+      return;
+    }
+  }
   throw new Error('Kein vereinsbezogener Passwort-Reset-Mailversand konfiguriert.');
 }
