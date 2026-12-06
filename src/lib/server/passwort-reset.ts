@@ -6,6 +6,7 @@ import { erstelleResetToken, resetTokenHash } from './passwort-reset-token';
 // Store only the latest reset on the account, so concurrent issuance cannot
 // leave multiple valid tokens. Expiry is checked explicitly on consumption.
 export async function resetAusstellen(benutzerId: ObjectId, vereinId: string) {
+  await entferneAbgelaufeneResetTokens();
   const reset = erstelleResetToken();
   const result = await db.collection('benutzer').updateOne(
     { _id: benutzerId, vereinId, aktiv: true },
