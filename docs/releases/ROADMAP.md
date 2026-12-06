@@ -20,7 +20,7 @@ Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Rei
 
 ## Priorisierte Zielversionen
 
-Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der angegebenen Reihenfolge geplant. Stand 06.12.2026: 4 umgesetzt und abgenommen, 23 offen; kein neuer Release freigegeben. Die bisherigen Zielversionen v1.1.0 und v1.2.0 werden nicht als zusätzliche Pflichtreleases vorausgesetzt. Die übrigen Erweiterungen bleiben im Backlog; ihre neue Zielversion ist offen.
+Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der angegebenen Reihenfolge geplant. Stand 06.12.2026: 5 umgesetzt und abgenommen, 22 offen; kein neuer Release freigegeben. Die bisherigen Zielversionen v1.1.0 und v1.2.0 werden nicht als zusätzliche Pflichtreleases vorausgesetzt. Die übrigen Erweiterungen bleiben im Backlog; ihre neue Zielversion ist offen.
 
 | Zielversion | Schwerpunkt | Issues |
 | --- | --- | ---: |
@@ -38,8 +38,8 @@ Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der 
 | [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | Reproduzierbare DEV-Testdaten | Ready for Release |
 | [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Benutzerrolle Kassier/in und finanzbezogene Berechtigungen | Ready for Release |
 | [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Abgenommen und gemergt |
-| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | ClubDesk-Gruppenzuordnung verbessern | In Development |
-| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | Offen |
+| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | ClubDesk-Gruppenzuordnung verbessern | Ready for Release |
+| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | In Development |
 | [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | Offen |
 | [#101](https://github.com/JenSusann/ClubMatiq/issues/101) | Mehrere Rollen pro Benutzer und kombinierte Berechtigungen | Offen |
 | [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Artikelbezogene Massenpreiskorrektur mit Gutschriften | Offen |
