@@ -5,6 +5,7 @@
 
   type Mitglied = {
     _id: string;
+    erstbezugsstatus?: { id: string; name: string; status: 'verfuegbar' | 'beansprucht' | 'nicht_berechtigt'; bezugsdatum: string | null; verkaufsId: string | null }[];
     clubdeskId: string;
     herkunft?: 'manuell' | 'clubdesk';
     anrede: string;
@@ -34,6 +35,21 @@
 
   let mitglieder = $state<Mitglied[]>([]);
   let suche = $state('');
+  let anspruchFilter = $state('');
+  const statusText = { verfuegbar: 'Verfügbar', beansprucht: 'Beansprucht', nicht_berechtigt: 'Nicht anspruchsberechtigt' };
+  async function anspruchAendern(m: Mitglied, id: string, beansprucht: boolean) {
+    if (speichern || !confirm(beansprucht ? 'Erstbezug als beansprucht markieren?' : 'Erstbezug wieder freigeben?')) return;
+    speichern = true;
+    formularFehler = '';
+    formularMeldung = '';
+    try {
+      const antwort = await fetch('/api/mitglieder', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m._id, erstbezug: { id, beansprucht } }) });
+      if (!antwort.ok) throw new Error(fehlerText(await antwort.json(), 'Erstbezugsänderung fehlgeschlagen.'));
+      formularMeldung = 'Erstbezugsstatus aktualisiert.';
+      await mitgliederLaden();
+    } catch (e) { formularFehler = e instanceof Error ? e.message : 'Erstbezugsänderung fehlgeschlagen.'; }
+    finally { speichern = false; }
+  }
   let aktivFilter = $state('true');
   let bearbeiten = $state(false);
   let mitgliedId = $state('');
@@ -115,7 +131,7 @@
     laden = true;
     fehlermeldung = '';
     try {
-      const antwort = await fetch(`/api/mitglieder?details=1&aktiv=${encodeURIComponent(aktivFilter)}&suche=${encodeURIComponent(suche.trim())}&riege=${encodeURIComponent(riege)}&bereich=${encodeURIComponent(bereich)}`);
+      const antwort = await fetch(`/api/mitglieder?details=1&erstbezug=1&erstbezugsstatus=${encodeURIComponent(anspruchFilter)}&aktiv=${encodeURIComponent(aktivFilter)}&suche=${encodeURIComponent(suche.trim())}&riege=${encodeURIComponent(riege)}&bereich=${encodeURIComponent(bereich)}`);
       const daten: unknown = await antwort.json();
       if (!antwort.ok) throw new Error(fehlerText(daten, 'Mitglieder konnten nicht geladen werden.'));
       if (!Array.isArray(daten)) throw new Error('Unerwartete Antwort vom Server.');
@@ -235,6 +251,7 @@
     <form class="suche" onsubmit={(ereignis) => { ereignis.preventDefault(); void mitgliederLaden(); }}>
       <label for="mitglied-suche">Mitglied suchen</label>
       <div class="filter">
+        <label>Erstbezugsstatus <select bind:value={anspruchFilter} onchange={() => void mitgliederLaden()}><option value="">Alle Ansprüche</option><option value="verfuegbar">Verfügbar</option><option value="beansprucht">Beansprucht</option><option value="nicht_berechtigt">Nicht anspruchsberechtigt</option></select></label>
         <label>Aktivstatus <select bind:value={aktivFilter} onchange={() => void mitgliederLaden()}><option value="true">Aktiv</option><option value="false">Inaktiv</option><option value="alle">Alle</option></select></label>
         <label>Riege
           <select bind:value={riege} onchange={() => void mitgliederLaden()}>
@@ -267,7 +284,7 @@
       <div class="tabellenbereich">
         <table>
           <thead>
-            <tr><th>Anrede</th><th>Nachname</th><th>Vorname</th><th>Adresse</th><th>PLZ</th><th>Ort</th><th>ClubDesk-ID</th><th>Status</th><th>Aktiv</th><th>Riegen</th><th>Bereich</th><th>ClubDesk-Gruppen</th><th>Herkunft</th><th>Aktionen</th></tr>
+            <tr><th>Anrede</th><th>Nachname</th><th>Vorname</th><th>Adresse</th><th>PLZ</th><th>Ort</th><th>ClubDesk-ID</th><th>Status</th><th>Aktiv</th><th>Riegen</th><th>Bereich</th><th>ClubDesk-Gruppen</th><th>Herkunft</th><th>Aktionen</th><th>Erstbezugsansprüche</th></tr>
           </thead>
           <tbody>
             {#each mitglieder as mitglied (mitglied._id)}
@@ -293,6 +310,21 @@
                 </details></td>
                 <td>{mitglied.herkunft === 'manuell' ? 'Manuell' : 'ClubDesk'}</td>
                 <td>{#if mitglied.herkunft === 'manuell'}<button type="button" class="sekundaer" disabled={speichern} onclick={() => oeffnen(mitglied)}>Bearbeiten</button> <button type="button" class="sekundaer" disabled={speichern} onclick={() => void statusAendern(mitglied)}>{mitglied.aktiv ? 'Deaktivieren' : 'Reaktivieren'}</button>{/if}</td>
+                <td>
+                  {#each mitglied.erstbezugsstatus ?? [] as anspruch (anspruch.id)}
+                    <div class="anspruch">
+                      <strong>{anspruch.name}</strong>
+                      <span>{statusText[anspruch.status]}</span>
+                      {#if anspruch.bezugsdatum}<span>Bezug: {new Date(anspruch.bezugsdatum).toLocaleDateString('de-CH')}</span>{/if}
+                      {#if anspruch.verkaufsId}<span>Verkauf: {anspruch.verkaufsId}</span>{/if}
+                      {#if anspruch.status === 'verfuegbar'}
+                        <button type="button" class="sekundaer" disabled={speichern} onclick={() => void anspruchAendern(mitglied, anspruch.id, true)}>Als beansprucht markieren</button>
+                      {:else if anspruch.status === 'beansprucht' && !anspruch.verkaufsId}
+                        <button type="button" class="sekundaer" disabled={speichern} onclick={() => void anspruchAendern(mitglied, anspruch.id, false)}>Freigeben</button>
+                      {/if}
+                    </div>
+                  {:else}–{/each}
+                </td>
               </tr>
             {/each}
           </tbody>
@@ -306,6 +338,7 @@
 <style>
   .mitglied-formular { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
   .mitglied-formular input { display: block; width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+  .anspruch { display: grid; gap: .35rem; padding: .5rem 0; white-space: normal; min-width: 200px; }
   .seite { max-width: 1200px; margin: 0 auto; padding: 2rem 1.25rem 4rem; color: var(--text, #1e293b); }
   .zurueck { color: #2563eb; text-decoration: none; font-weight: 600; }
   header { margin: 1.5rem 0; }
