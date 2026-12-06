@@ -2,11 +2,11 @@ import { setTimeout as warten } from 'node:timers/promises';
 import { performance } from 'node:perf_hooks';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { db } from '$lib/server/mongodb';
-import { resetAusstellen } from '$lib/server/passwort-reset';
-import { resetLimitErlaubt } from '$lib/server/passwort-reset-limit';
-import { resetLink } from '$lib/server/passwort-reset-url';
-import { versendePasswortResetMail } from '$lib/server/email';
+import { db } from '../../../lib/server/mongodb';
+import { resetAusstellen } from '../../../lib/server/passwort-reset';
+import { resetLimitErlaubt } from '../../../lib/server/passwort-reset-limit';
+import { resetLink } from '../../../lib/server/passwort-reset-url';
+import { versendePasswortResetMail } from '../../../lib/server/email';
 
 export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   const start = performance.now();
