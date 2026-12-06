@@ -1,0 +1,31 @@
+import { createHash } from 'node:crypto';
+import { MongoServerError } from 'mongodb';
+import { db } from './mongodb';
+
+export async function resetLimitErlaubt(
+  zweck: 'anfrage' | 'einloesen',
+  schluessel: string,
+  maximum: number,
+  fensterMs: number,
+  jetzt = new Date()
+): Promise<boolean> {
+  if (!Number.isSafeInteger(maximum) || maximum < 1 || !Number.isSafeInteger(fensterMs) || fensterMs < 1) return false;
+  const fenster = Math.floor(jetzt.getTime() / fensterMs);
+  const id = createHash('sha256').update(JSON.stringify([zweck, schluessel, fensterMs, fenster])).digest('hex');
+  const collection = db.collection<{ _id: string; anzahl: number; ablaufdatum: Date }>('passwort_reset_limits');
+  try {
+    const result = await collection.updateOne(
+      { _id: id, anzahl: { $lt: maximum } },
+      { $inc: { anzahl: 1 }, $setOnInsert: { ablaufdatum: new Date((fenster + 1) * fensterMs) } },
+      { upsert: true }
+    );
+    return result.modifiedCount === 1 || result.upsertedCount === 1;
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) return false;
+    throw error;
+  }
+}
+
+export async function erstelleResetLimitIndizes(): Promise<void> {
+  await db.collection('passwort_reset_limits').createIndex({ ablaufdatum: 1 }, { expireAfterSeconds: 0 });
+}
