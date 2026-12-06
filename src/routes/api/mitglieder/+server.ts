@@ -87,9 +87,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const riegeFilter = url.searchParams.get('riege') ?? '';
   const bereichFilter = url.searchParams.get('bereich') ?? '';
   const erweitert = url.searchParams.get('details') === '1';
-  const riegen = erweitert ? await db.collection<{ vereinId: string; name: string; bereich: string; aktiv: boolean }>('riegen').find({ vereinId, aktiv: true }).toArray() : [];
+  const riegen = erweitert ? await db.collection<{ vereinId: string; _id: ObjectId; name: string; bereich: string; aktiv: boolean }>('riegen').find({ vereinId, aktiv: true }).toArray() : [];
   const regeln = erweitert ? await db.collection<Riegenregel & { vereinId: string }>('clubdesk_gruppenzuordnungen').find({ vereinId }).toArray() : [];
-  const aktuelle = eintraege.map(m => erweitert && (m.clubdeskGruppen !== undefined || m.clubdeskHauptgruppe !== undefined || m.clubdeskGruppendetails !== undefined) ? { ...m, riegen: ermittleRiegen(m, regeln, riegen) } : m);
+  const aktuelle = eintraege.map(m => erweitert && (m.herkunft === 'manuell' || m.clubdeskGruppen !== undefined || m.clubdeskHauptgruppe !== undefined || m.clubdeskGruppendetails !== undefined) ? { ...m, riegen: ermittleRiegen(m, regeln, riegen) } : m);
   const bereiche = (m: Mitglied) => [...new Set(riegen.filter(r => m.riegen?.includes(r.name)).map(r => r.bereich))];
   const anspruchFilter = url.searchParams.get('erstbezugsstatus') ?? '';
   const mitAnspruch = url.searchParams.get('erstbezug') === '1';
@@ -147,8 +147,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const vereinId = locals.benutzer!.vereinId;
   if ((request.headers.get('content-type') ?? '').includes('application/json')) {
     let daten;
+    let bestaetigt = false;
     try {
-      daten = validiereManuellesMitglied(await request.json());
+      const roh = await request.json();
+      bestaetigt = roh?.dublettenBestaetigt === true;
+      daten = validiereManuellesMitglied(roh);
     } catch {
       throw error(400, 'Ungültige Mitgliederdaten.');
     }
@@ -159,6 +162,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
     const sammlung = db.collection<Mitglied>('clubdesk_mitglieder');
     const dubletten = await sammlung.find({ vereinId, vorname: daten.vorname, nachname: daten.nachname }).limit(10).toArray();
+    if (dubletten.length && !bestaetigt) return json({ fehler: 'Ein Mitglied mit diesem Namen existiert bereits.', dubletten: dubletten.map(m => String(m._id)) }, { status: 409 });
     const ergebnis = await sammlung.insertOne({
       ...daten, vereinId, herkunft: 'manuell', status: '', aktiv: true, importiertAm: new Date()
     });
