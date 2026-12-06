@@ -21,6 +21,8 @@
 
 > **Testzugänge:** Keine persönlichen Passwörter, API-Schlüssel oder MongoDB-Zugangsdaten im Repository veröffentlichen. Testkonten gegebenenfalls separat bereitstellen.
 
+> **V2.0.0 – in Entwicklung:** [Passwort zurücksetzen (Issue #88): Bedienung, Betrieb und Abnahme](docs/entwicklung/Passwort-Reset-V2.md). Noch nicht freigegeben; CI und manuelle Abnahme ausstehend.
+
 ## Inhaltsverzeichnis
 
 [Projektübersicht & Zugänge](#projektübersicht--zugänge) · [Dokumentenverzeichnis](#dokumentenverzeichnis)
