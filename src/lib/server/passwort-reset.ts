@@ -1,5 +1,5 @@
 import { ObjectId } from 'mongodb';
-import { hash, argon2id } from 'argon2';
+import { hash, verify, argon2id } from 'argon2';
 import { client, db } from './mongodb';
 import { erstelleResetToken, resetTokenHash } from './passwort-reset-token';
 
@@ -20,7 +20,8 @@ export async function resetEinloesen(token: string, neu: string, wiederholung: s
   const collection = db.collection('benutzer');
   const filter = { aktiv: true, 'passwortReset.tokenHash': tokenHash, 'passwortReset.zweck': 'passwort-reset' };
   const konto = await collection.findOne({ ...filter, 'passwortReset.ablaufdatum': { $gt: new Date() } });
-  if (!konto) return null;
+  if (!konto || typeof konto.passwortHash !== 'string') return null;
+  if (await verify(konto.passwortHash, neu)) return null;
   const passwortHash = await hash(neu, { type: argon2id });
   return client.withSession(async (session) => session.withTransaction(async () => {
     const result = await collection.updateOne(
