@@ -15,9 +15,9 @@ import { POST } from '../../src/routes/api/passwort-vergessen/+server';
 
 const konto = { _id: 'test-id', vereinId: 'verein-a', aktiv: true };
 const meldung = 'Falls eine Zurücksetzung möglich ist, erhältst du eine E-Mail. Andernfalls kontaktiere deine Vereinsadministration.';
-async function anfrage(email: unknown = 'test@example.org') {
+async function anfrage(email: unknown = 'test@example.org', vereinId?: unknown) {
   const response = await POST({
-    request: new Request('https://club.example/api/passwort-vergessen', { method: 'POST', body: JSON.stringify({ email }) }),
+    request: new Request('https://club.example/api/passwort-vergessen', { method: 'POST', body: JSON.stringify({ email, vereinId }) }),
     getClientAddress: () => '192.0.2.1'
   } as Parameters<typeof POST>[0]);
   expect(response.status).toBe(200);
@@ -51,6 +51,24 @@ describe('POST Passwort vergessen', () => {
 
   it.each(['invalid', '', null, 123])('antwortet neutral bei ungültiger E-Mail %#', async (email) => {
     await anfrage(email);
+    expect(mocks.find).not.toHaveBeenCalled();
+  });
+
+  it('grenzt die Suche auf den angegebenen Verein ein', async () => {
+    await anfrage('test@example.org', ' verein-a ');
+    expect(mocks.find).toHaveBeenCalledWith({ email: 'test@example.org', vereinId: 'verein-a' });
+    expect(mocks.resetAusstellen).toHaveBeenCalledWith(konto._id, 'verein-a');
+  });
+
+  it('antwortet neutral bei unbekanntem Verein', async () => {
+    mocks.toArray.mockResolvedValue([]);
+    await anfrage('test@example.org', 'unbekannt');
+    expect(mocks.resetAusstellen).not.toHaveBeenCalled();
+    expect(mocks.versendePasswortResetMail).not.toHaveBeenCalled();
+  });
+
+  it('verwirft zu lange Vereins-IDs', async () => {
+    await anfrage('test@example.org', 'a'.repeat(129));
     expect(mocks.find).not.toHaveBeenCalled();
   });
 
