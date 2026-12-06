@@ -36,6 +36,7 @@
   let mitglieder = $state<Mitglied[]>([]);
   let suche = $state('');
   let anspruchFilter = $state('');
+  let herkunftFilter = $state('');
   const statusText = { verfuegbar: 'Verfügbar', beansprucht: 'Beansprucht', nicht_berechtigt: 'Nicht anspruchsberechtigt' };
   async function anspruchAendern(m: Mitglied, id: string, beansprucht: boolean, bestaetigt = false) {
     if (speichern) return;
@@ -149,7 +150,7 @@
     laden = true;
     fehlermeldung = '';
     try {
-      const antwort = await fetch(`/api/mitglieder?details=1&erstbezug=1&erstbezugsstatus=${encodeURIComponent(anspruchFilter)}&aktiv=${encodeURIComponent(aktivFilter)}&suche=${encodeURIComponent(suche.trim())}&riege=${encodeURIComponent(riege)}&bereich=${encodeURIComponent(bereich)}`);
+      const antwort = await fetch(`/api/mitglieder?details=1&erstbezug=1&erstbezugsstatus=${encodeURIComponent(anspruchFilter)}&herkunft=${encodeURIComponent(herkunftFilter)}&aktiv=${encodeURIComponent(aktivFilter)}&suche=${encodeURIComponent(suche.trim())}&riege=${encodeURIComponent(riege)}&bereich=${encodeURIComponent(bereich)}`);
       const daten: unknown = await antwort.json();
       if (!antwort.ok) throw new Error(fehlerText(daten, 'Mitglieder konnten nicht geladen werden.'));
       if (!Array.isArray(daten)) throw new Error('Unerwartete Antwort vom Server.');
@@ -281,6 +282,7 @@
       <label for="mitglied-suche">Mitglied suchen</label>
       <div class="filter">
         <label>Erstbezugsstatus <select bind:value={anspruchFilter} onchange={() => void mitgliederLaden()}><option value="">Alle Ansprüche</option><option value="verfuegbar">Verfügbar</option><option value="beansprucht">Beansprucht</option><option value="nicht_berechtigt">Nicht anspruchsberechtigt</option></select></label>
+        <label>Herkunft <select bind:value={herkunftFilter} onchange={() => void mitgliederLaden()}><option value="">Alle Herkünfte</option><option value="manuell">Manuell</option><option value="clubdesk">ClubDesk</option></select></label>
         <label>Aktivstatus <select bind:value={aktivFilter} onchange={() => void mitgliederLaden()}><option value="true">Aktiv</option><option value="false">Inaktiv</option><option value="alle">Alle</option></select></label>
         <label>Riege
           <select bind:value={riege} onchange={() => void mitgliederLaden()}>
