@@ -70,12 +70,17 @@
     speichern = true;
     formularFehler = '';
     try {
-      const antwort = await fetch('/api/mitglieder', {
+      let antwort = await fetch('/api/mitglieder', {
         method: mitgliedId ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(mitgliedId ? { id: mitgliedId, daten: formular } : formular)
       });
-      const daten = await antwort.json();
+      let daten = await antwort.json();
+      if (!mitgliedId && antwort.status === 409 && daten.dubletten?.length) {
+        if (!confirm('Ein Mitglied mit diesem Namen existiert bereits. Trotzdem separat erfassen?')) return;
+        antwort = await fetch('/api/mitglieder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...formular, dublettenBestaetigt: true }) });
+        daten = await antwort.json();
+      }
       if (!antwort.ok) throw new Error(fehlerText(daten, 'Speichern fehlgeschlagen.'));
       formularMeldung = daten.dubletten?.length ? 'Mitglied gespeichert. Es bestehen weitere Mitglieder mit identischem Namen.' : 'Mitglied gespeichert.';
       bearbeiten = false;
