@@ -315,7 +315,7 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
     const neu = a.beansprucht ? [...new Set([...ids, anspruch.id])] : ids.filter(id => !anspruch.nachweisIds.includes(id));
     const ergebnis = await sammlung.updateOne(
       { ...filter, erstbezugsRabattIds: bisher === undefined ? { $exists: false } : bisher },
-      { $set: { erstbezugsRabattIds: neu }, $push: { erstbezugsAenderungen: { anspruch: anspruch.id, beansprucht: a.beansprucht, datum: new Date(), benutzer: String(locals.benutzer!._id) } } }
+      { $set: { erstbezugsRabattIds: neu }, $push: { erstbezugsAenderungen: { anspruch: anspruch.id, beansprucht: a.beansprucht, datum: new Date(), benutzer: locals.benutzer!.id } } }
     );
     if (!ergebnis.matchedCount) throw error(409, 'Anspruch wurde zwischenzeitlich geändert. Bitte neu laden.');
     return json({ erfolg: true });
