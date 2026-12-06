@@ -1,5 +1,5 @@
 import { json, error } from '@sveltejs/kit';
-import { type Collection, type WithId } from 'mongodb';
+import { ObjectId, type Collection, type WithId } from 'mongodb';
 import { db } from '../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import { ermittleRiegen, type Riegenregel, type Zuordnungsriege } from '../../../lib/server/riegenzuordnung';
@@ -78,7 +78,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const suche = (url.searchParams.get('suche') ?? '').trim().toLocaleLowerCase('de-CH');
   const sammlung: Collection<Mitglied> = db.collection<Mitglied>('clubdesk_mitglieder');
   const eintraege: WithId<Mitglied>[] = await sammlung
-    .find({ vereinId, aktiv: true })
+    .find({ vereinId, ...(url.searchParams.get('aktiv') === 'alle' ? {} : { aktiv: url.searchParams.get('aktiv') !== 'false' }) })
     .sort({ nachname: 1, vorname: 1 })
     .limit(3000)
     .toArray();
@@ -242,4 +242,39 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     unveraendert: ergebnis.matchedCount - ergebnis.modifiedCount,
     hinweis: 'Nicht enthaltene Mitglieder bleiben erhalten. Das Feld aktiv wird beim Import auf true gesetzt.'
   });
+};
+
+export const PATCH: RequestHandler = async ({ request, locals }) => {
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'mitglieder:verwalten');
+  if (zugriff) return zugriff;
+  const vereinId = locals.benutzer!.vereinId;
+  const eingabe = await request.json().catch(() => null);
+  if (!eingabe || typeof eingabe.id !== 'string' || !/^[a-f0-9]{24}$/i.test(eingabe.id)) {
+    throw error(400, 'Ungültige Mitglieder-ID.');
+  }
+  const sammlung = db.collection<Mitglied>('clubdesk_mitglieder');
+  const filter = { _id: new ObjectId(eingabe.id), vereinId, herkunft: 'manuell' as const };
+  const aenderung: Partial<Mitglied> = {};
+  if ('aktiv' in eingabe) {
+    if (typeof eingabe.aktiv !== 'boolean') throw error(400, 'Ungültiger Status.');
+    aenderung.aktiv = eingabe.aktiv;
+  }
+  if ('daten' in eingabe) {
+    let daten;
+    try {
+      daten = validiereManuellesMitglied(eingabe.daten);
+    } catch {
+      throw error(400, 'Ungültige Mitgliederdaten.');
+    }
+    const riegen = await db.collection<{ vereinId: string; name: string; aktiv: boolean }>('riegen')
+      .find({ vereinId, aktiv: true }).toArray();
+    if (daten.riegen.some(name => !riegen.some(r => r.name === name))) {
+      throw error(400, 'Ungültige Riegenzuordnung.');
+    }
+    Object.assign(aenderung, daten);
+  }
+  if (!Object.keys(aenderung).length) throw error(400, 'Keine Änderungen übermittelt.');
+  const ergebnis = await sammlung.updateOne(filter, { $set: aenderung });
+  if (!ergebnis.matchedCount) throw error(404, 'Manuelles Mitglied nicht gefunden.');
+  return json({ erfolg: true });
 };
