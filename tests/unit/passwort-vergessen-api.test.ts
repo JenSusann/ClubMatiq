@@ -6,11 +6,11 @@ const mocks = vi.hoisted(() => {
   const find = vi.fn(() => ({ limit }));
   return { toArray, limit, find, collection: vi.fn(() => ({ find })), resetAusstellen: vi.fn(), resetLimitErlaubt: vi.fn(), resetLink: vi.fn(), versendePasswortResetMail: vi.fn() };
 });
-vi.mock('$lib/server/mongodb', () => ({ db: { collection: mocks.collection } }));
-vi.mock('$lib/server/passwort-reset', () => ({ resetAusstellen: mocks.resetAusstellen }));
-vi.mock('$lib/server/passwort-reset-limit', () => ({ resetLimitErlaubt: mocks.resetLimitErlaubt }));
-vi.mock('$lib/server/passwort-reset-url', () => ({ resetLink: mocks.resetLink }));
-vi.mock('$lib/server/email', () => ({ versendePasswortResetMail: mocks.versendePasswortResetMail }));
+vi.mock('../../src/lib/server/mongodb', () => ({ db: { collection: mocks.collection } }));
+vi.mock('../../src/lib/server/passwort-reset', () => ({ resetAusstellen: mocks.resetAusstellen }));
+vi.mock('../../src/lib/server/passwort-reset-limit', () => ({ resetLimitErlaubt: mocks.resetLimitErlaubt }));
+vi.mock('../../src/lib/server/passwort-reset-url', () => ({ resetLink: mocks.resetLink }));
+vi.mock('../../src/lib/server/email', () => ({ versendePasswortResetMail: mocks.versendePasswortResetMail }));
 import { POST } from '../../src/routes/api/passwort-vergessen/+server';
 
 const konto = { _id: 'test-id', vereinId: 'verein-a', aktiv: true };
