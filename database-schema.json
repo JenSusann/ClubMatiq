@@ -213,5 +213,24 @@
         "expireAfterSeconds": 0
       }
     ]
+  },
+  {
+    "name": "passwort_reset_anfragen",
+    "indexes": [
+      {
+        "key": {
+          "ablaufdatum": 1
+        },
+        "name": "ablaufdatum_1",
+        "expireAfterSeconds": 0
+      },
+      {
+        "key": {
+          "status": 1,
+          "erstelltAm": 1
+        },
+        "name": "status_1_erstelltAm_1"
+      }
+    ]
   }
 ]
