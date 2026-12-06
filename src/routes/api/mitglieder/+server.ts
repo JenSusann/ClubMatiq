@@ -214,7 +214,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
 
   const sammlung: Collection<Mitglied> = db.collection<Mitglied>('clubdesk_mitglieder');
-  await sammlung.createIndex({ vereinId: 1, clubdeskId: 1 }, { unique: true });
+  await sammlung.createIndex({ vereinId: 1, clubdeskId: 1 }, {
+    name: 'vereinId_clubdeskId_import_unique',
+    unique: true,
+    partialFilterExpression: { clubdeskId: { $type: 'string' } }
+  });
   if ((index('Gruppen') >= 0 || index('Gruppe') >= 0) && (index('Riegen') < 0 || (index('Gruppen') >= 0 && index('Gruppe') >= 0))) {
     const [regeln, riegen] = await Promise.all([
       db.collection<Riegenregel & { vereinId: string }>('clubdesk_gruppenzuordnungen').find({ vereinId }).toArray(),
