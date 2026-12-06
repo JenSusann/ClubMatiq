@@ -6,6 +6,7 @@
   type Mitglied = {
     _id: string;
     clubdeskId: string;
+    herkunft?: 'manuell' | 'clubdesk';
     anrede: string;
     nachname: string;
     vorname: string;
@@ -33,6 +34,52 @@
 
   let mitglieder = $state<Mitglied[]>([]);
   let suche = $state('');
+  let aktivFilter = $state('true');
+  let bearbeiten = $state(false);
+  let mitgliedId = $state('');
+  let speichern = $state(false);
+  let formularFehler = $state('');
+  let formularMeldung = $state('');
+  const leer = () => ({ vorname: '', nachname: '', anrede: '', adresse: '', plz: '', ort: '', riegen: [] as string[] });
+  let formular = $state(leer());
+  function oeffnen(m?: Mitglied) {
+    mitgliedId = m?._id ?? '';
+    formular = m ? { vorname: m.vorname, nachname: m.nachname, anrede: m.anrede, adresse: m.adresse, plz: m.plz, ort: m.ort, riegen: [...(m.riegen ?? [])] } : leer();
+    formularFehler = '';
+    formularMeldung = '';
+    bearbeiten = true;
+  }
+  async function mitgliedSpeichern() {
+    if (speichern) return;
+    speichern = true;
+    formularFehler = '';
+    try {
+      const antwort = await fetch('/api/mitglieder', {
+        method: mitgliedId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(mitgliedId ? { id: mitgliedId, daten: formular } : formular)
+      });
+      const daten = await antwort.json();
+      if (!antwort.ok) throw new Error(fehlerText(daten, 'Speichern fehlgeschlagen.'));
+      formularMeldung = daten.dubletten?.length ? 'Mitglied gespeichert. Es bestehen weitere Mitglieder mit identischem Namen.' : 'Mitglied gespeichert.';
+      bearbeiten = false;
+      await mitgliederLaden();
+    } catch (e) {
+      formularFehler = e instanceof Error ? e.message : 'Speichern fehlgeschlagen.';
+    } finally { speichern = false; }
+  }
+  async function statusAendern(m: Mitglied) {
+    if (speichern || !confirm(m.aktiv ? 'Mitglied deaktivieren?' : 'Mitglied reaktivieren?')) return;
+    speichern = true;
+    formularFehler = '';
+    try {
+      const antwort = await fetch('/api/mitglieder', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m._id, aktiv: !m.aktiv }) });
+      if (!antwort.ok) throw new Error(fehlerText(await antwort.json(), 'Statusänderung fehlgeschlagen.'));
+      formularMeldung = 'Mitgliedsstatus aktualisiert.';
+      await mitgliederLaden();
+    } catch (e) { formularFehler = e instanceof Error ? e.message : 'Statusänderung fehlgeschlagen.'; }
+    finally { speichern = false; }
+  }
   let riege = $state('');
   let bereich = $state('');
   let riegen = $state<{ name: string; aktiv: boolean }[]>([]);
@@ -68,7 +115,7 @@
     laden = true;
     fehlermeldung = '';
     try {
-      const antwort = await fetch(`/api/mitglieder?details=1&suche=${encodeURIComponent(suche.trim())}&riege=${encodeURIComponent(riege)}&bereich=${encodeURIComponent(bereich)}`);
+      const antwort = await fetch(`/api/mitglieder?details=1&aktiv=${encodeURIComponent(aktivFilter)}&suche=${encodeURIComponent(suche.trim())}&riege=${encodeURIComponent(riege)}&bereich=${encodeURIComponent(bereich)}`);
       const daten: unknown = await antwort.json();
       if (!antwort.ok) throw new Error(fehlerText(daten, 'Mitglieder konnten nicht geladen werden.'));
       if (!Array.isArray(daten)) throw new Error('Unerwartete Antwort vom Server.');
@@ -131,9 +178,34 @@
   <a class="zurueck" href="/stammdaten">← Zurück zu Stammdaten</a>
   <header>
     <h1>Mitglieder</h1>
-    <p>Importiere Mitglieder aus ClubDesk und finde sie anschliessend über die Suche.</p>
+    <p>Erfasse Mitglieder manuell oder importiere sie aus ClubDesk.</p>
   </header>
 
+  <section class="karte" aria-label="Manuelle Mitgliederverwaltung">
+    <button type="button" class="cm-aktion-primaer" onclick={() => oeffnen()} disabled={speichern}>Mitglied hinzufügen</button>
+    {#if formularFehler}<p class="meldung fehler" role="alert">{formularFehler}</p>{/if}
+    {#if formularMeldung}<p class="meldung erfolg" role="status">{formularMeldung}</p>{/if}
+    {#if bearbeiten}
+      <h2>{mitgliedId ? 'Mitglied bearbeiten' : 'Mitglied hinzufügen'}</h2>
+      <form onsubmit={(e) => { e.preventDefault(); void mitgliedSpeichern(); }}>
+        <div class="mitglied-formular">
+          <label>Vorname <input required maxlength="100" bind:value={formular.vorname} /></label>
+          <label>Nachname <input required maxlength="100" bind:value={formular.nachname} /></label>
+          <label>Anrede <input maxlength="50" bind:value={formular.anrede} /></label>
+          <label>Adresse <input maxlength="250" bind:value={formular.adresse} /></label>
+          <label>PLZ <input maxlength="20" bind:value={formular.plz} /></label>
+          <label>Ort <input maxlength="100" bind:value={formular.ort} /></label>
+        </div>
+        <fieldset><legend>Riegen</legend>
+          {#each riegen.filter(r => r.aktiv) as r}
+            <label><input type="checkbox" value={r.name} bind:group={formular.riegen} /> {r.name}</label>
+          {/each}
+        </fieldset>
+        <button type="submit" class="cm-aktion-primaer" disabled={speichern}>Speichern</button>
+        <button type="button" class="sekundaer" disabled={speichern} onclick={() => bearbeiten = false}>Abbrechen</button>
+      </form>
+    {/if}
+  </section>
   <section class="karte" aria-labelledby="import-titel">
     <h2 id="import-titel">ClubDesk-CSV importieren</h2>
     <p>Exportiere deine Mitglieder in ClubDesk als CSV-Datei. Importiert werden Anrede, Nachname, Vorname, Adresse, Ort, PLZ, ID und Status. Das Feld «aktiv» wird beim Import auf «Ja» gesetzt.</p>
@@ -156,13 +228,14 @@
     <div class="listen-kopf">
       <div>
         <h2 id="liste-titel">Mitgliederübersicht</h2>
-        <p class="hinweis">Die API zeigt maximal 50 aktive Mitglieder pro Suche an. Suche nach Vorname, Nachname oder ClubDesk-ID.</p>
+        <p class="hinweis">Die API zeigt maximal 50 Mitglieder pro Suche an. Suche nach Vorname, Nachname oder ClubDesk-ID.</p>
       </div>
       <button type="button" class="sekundaer" onclick={() => void mitgliederLaden()} disabled={laden}>Aktualisieren</button>
     </div>
     <form class="suche" onsubmit={(ereignis) => { ereignis.preventDefault(); void mitgliederLaden(); }}>
       <label for="mitglied-suche">Mitglied suchen</label>
       <div class="filter">
+        <label>Aktivstatus <select bind:value={aktivFilter} onchange={() => void mitgliederLaden()}><option value="true">Aktiv</option><option value="false">Inaktiv</option><option value="alle">Alle</option></select></label>
         <label>Riege
           <select bind:value={riege} onchange={() => void mitgliederLaden()}>
             <option value="">Alle Riegen</option>
@@ -194,7 +267,7 @@
       <div class="tabellenbereich">
         <table>
           <thead>
-            <tr><th>Anrede</th><th>Nachname</th><th>Vorname</th><th>Adresse</th><th>PLZ</th><th>Ort</th><th>ClubDesk-ID</th><th>Status</th><th>Aktiv</th><th>Riegen</th><th>Bereich</th><th>ClubDesk-Gruppen</th></tr>
+            <tr><th>Anrede</th><th>Nachname</th><th>Vorname</th><th>Adresse</th><th>PLZ</th><th>Ort</th><th>ClubDesk-ID</th><th>Status</th><th>Aktiv</th><th>Riegen</th><th>Bereich</th><th>ClubDesk-Gruppen</th><th>Herkunft</th><th>Aktionen</th></tr>
           </thead>
           <tbody>
             {#each mitglieder as mitglied (mitglied._id)}
@@ -218,6 +291,8 @@
                     {#each mitglied.clubdeskGruppen ?? [] as g}<div>{g}</div>{/each}
                   {/if}
                 </details></td>
+                <td>{mitglied.herkunft === 'manuell' ? 'Manuell' : 'ClubDesk'}</td>
+                <td>{#if mitglied.herkunft === 'manuell'}<button type="button" class="sekundaer" disabled={speichern} onclick={() => oeffnen(mitglied)}>Bearbeiten</button> <button type="button" class="sekundaer" disabled={speichern} onclick={() => void statusAendern(mitglied)}>{mitglied.aktiv ? 'Deaktivieren' : 'Reaktivieren'}</button>{/if}</td>
               </tr>
             {/each}
           </tbody>
@@ -229,6 +304,8 @@
 </main>
 
 <style>
+  .mitglied-formular { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
+  .mitglied-formular input { display: block; width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
   .seite { max-width: 1200px; margin: 0 auto; padding: 2rem 1.25rem 4rem; color: var(--text, #1e293b); }
   .zurueck { color: #2563eb; text-decoration: none; font-weight: 600; }
   header { margin: 1.5rem 0; }
