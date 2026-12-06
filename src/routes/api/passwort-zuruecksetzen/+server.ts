@@ -1,8 +1,8 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { resetEinloesen } from '$lib/server/passwort-reset';
-import { resetLimitErlaubt } from '$lib/server/passwort-reset-limit';
-import { versendePasswortResetMail } from '$lib/server/email';
+import { resetEinloesen } from '../../../lib/server/passwort-reset';
+import { resetLimitErlaubt } from '../../../lib/server/passwort-reset-limit';
+import { versendePasswortResetMail } from '../../../lib/server/email';
 
 export const POST: RequestHandler = async ({ request, cookies, getClientAddress }) => {
   const headers = { 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' };
