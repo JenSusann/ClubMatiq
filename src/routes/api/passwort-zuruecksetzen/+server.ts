@@ -16,7 +16,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
     const wiederholung = typeof daten?.wiederholung === 'string' ? daten.wiederholung : '';
     if (neu.length < 12 || neu.length > 1024 || neu !== wiederholung) return json({ fehler: 'Das Passwort muss 12 bis 1024 Zeichen haben und die Wiederholung muss übereinstimmen.' }, { status: 400, headers });
     const konto = await resetEinloesen(token, neu, wiederholung);
-    if (!konto) return json({ fehler: 'Der Link ist ungültig oder abgelaufen. Bitte fordere einen neuen Link an.' }, { status: 400, headers });
+    if (!konto) return json({ fehler: 'Der Link ist ungültig oder abgelaufen oder das neue Passwort entspricht dem bisherigen. Wähle ein anderes Passwort oder fordere einen neuen Link an.' }, { status: 400, headers });
     cookies.delete('clubmatiq_session', { path: '/' });
     try { await versendePasswortResetMail({ vereinId: konto.vereinId, email: konto.email }); } catch { /* Password change remains valid. */ }
     return json({ erfolg: true }, { headers });
