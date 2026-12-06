@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { verfuegbareGruppen } from '../../../lib/gruppenauswahl';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { verwendeBestaetigung } from '../../../lib/bestaetigung';
   const bestaetigen = verwendeBestaetigung();
@@ -12,6 +13,8 @@
   let gruppen = $state<{ gruppe: string; funktion: string | null }[]>([]);
   let gruppenAuswahl = $state('');
   let riegeId = $state('');
+  let gruppenSuche = $state('');
+  const auswahl = $derived(verfuegbareGruppen(gruppen, zuordnungen, riegeId, gruppenSuche));
   let fehler = $state('');
   let erfolg = $state('');
   let beschaeftigt = $state(false);
@@ -42,7 +45,7 @@
     return ausfuehren(async () => { await api('/api/riegen', 'POST', { name, bereich }); name = ''; });
   }
   function neueZuordnung() {
-    return ausfuehren(async () => { await api('/api/gruppenzuordnungen', 'POST', { ...JSON.parse(gruppenAuswahl), riegeId }); gruppenAuswahl = ''; riegeId = ''; });
+    return ausfuehren(async () => { await api('/api/gruppenzuordnungen', 'POST', { ...JSON.parse(gruppenAuswahl), riegeId }); gruppenAuswahl = ''; });
   }
 </script>
 <Aktionsmeldung fehler={fehler} erfolg={erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
@@ -65,12 +68,14 @@
   </section>
   <section>
     <h2>ClubDesk-Gruppenzuordnung</h2>
-    <p>Importierte Gruppen und Funktionen auswählen. Die automatische Mitgliederzuordnung folgt noch.</p>
+    <p>Wähle zuerst eine Riege. Bereits dieser Riege zugeordnete Gruppen und Funktionen werden ausgeblendet. Zuordnungen zu weiteren Riegen bleiben möglich. Importierte Mitglieder werden anhand ihrer Gruppen und Funktionen automatisch zugeordnet.</p>
     <form onsubmit={(e) => { e.preventDefault(); void neueZuordnung(); }}>
-      <label>ClubDesk-Gruppe und Funktion<select bind:value={gruppenAuswahl} required><option value="">Bitte auswählen</option>{#each gruppen as g (JSON.stringify(g))}<option value={JSON.stringify(g)}>{g.gruppe}{g.funktion ? " (" + g.funktion + ")" : " (ohne Funktion)"}</option>{/each}</select></label>
-      <label>Riege<select bind:value={riegeId} required><option value="">Bitte auswählen</option>{#each riegen.filter(r => r.aktiv) as r (r._id)}<option value={r._id}>{r.name}</option>{/each}</select></label>
-      <button disabled={beschaeftigt}>Zuordnung erstellen</button>
+      <label>Riege<select bind:value={riegeId} onchange={() => gruppenAuswahl = ''} required><option value="">Bitte auswählen</option>{#each riegen.filter(r => r.aktiv) as r (r._id)}<option value={r._id}>{r.name}</option>{/each}</select></label>
+      <label>Gruppen und Funktionen suchen<input type="search" bind:value={gruppenSuche} oninput={() => gruppenAuswahl = ''} placeholder="Gruppe oder Funktion" /></label>
+      <label>ClubDesk-Gruppe und Funktion<select bind:value={gruppenAuswahl} disabled={!riegeId} required><option value="">Bitte auswählen</option>{#each auswahl as g (JSON.stringify(g))}<option value={JSON.stringify(g)}>{g.gruppe}{g.funktion ? " (" + g.funktion + ")" : " (ohne Funktion)"}</option>{/each}</select></label>
+      <button disabled={beschaeftigt || !riegeId || !gruppenAuswahl}>Zuordnung erstellen</button>
     </form>
+    {#if riegeId && auswahl.length === 0}<p>Keine weiteren passenden Gruppen oder Funktionen verfügbar.</p>{/if}
     {#each zuordnungen as z (z._id)}
       <div class="eintrag"><span>{z.gruppe}{z.funktion ? ' (' + z.funktion + ')' : ''} → {riegen.find(r => r._id === z.riegeId)?.name ?? 'Unbekannte Riege'}</span>
       <button disabled={beschaeftigt} onclick={async () => { if (await bestaetigen('Zuordnung entfernen?', 'Entfernen', true)) void ausfuehren(async () => { await api('/api/gruppenzuordnungen?id=' + encodeURIComponent(z._id), 'DELETE'); }); }}>Entfernen</button></div>

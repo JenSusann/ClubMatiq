@@ -63,9 +63,14 @@ for (const [name,einzelwert] of clothing) {
 const first=['Alex','Robin','Kim','Noah','Mia','Lina','Lea','Jan','Sam','Nina'];
 const last=['Muster','Beispiel','Testperson','Demoperson'];
 const groups=['ELKI','KITU','JUKO','TI','TU','TV'];
+// ClubDesk-Testgruppen mit getrennten Funktionen und bestehenden Riegenzuordnungen (#126).
+for (const gruppe of groups) {
+  add('clubdesk_gruppenzuordnungen', gruppe+':mitglied', {gruppe,funktion:null,riegeId:id('riegen:'+gruppe),erstelltAm:now});
+  add('clubdesk_gruppenzuordnungen', gruppe+':leitung', {gruppe,funktion:'Leitung',riegeId:id('riegen:'+gruppe),erstelltAm:now});
+}
 for(let i=0;i<40;i++) {
   const key='DEMO-'+String(i+1).padStart(3,'0');
-  add('clubdesk_mitglieder',key,{clubdeskId:key,anrede:'',vorname:first[i%10],nachname:last[Math.floor(i/10)],adresse:'',ort:'Musterhausen',plz:'',status:'Aktiv',aktiv:true,importiertAm:now,erstbezugsRabattIds:[],riegen:i%7===0?[groups[i%6],groups[(i+1)%6]]:[groups[i%6]]});
+  add('clubdesk_mitglieder',key,{clubdeskId:key,herkunft:'clubdesk',clubdeskHauptgruppe:groups[i%6],clubdeskGruppen:i%7===0?[groups[i%6],groups[(i+1)%6]+' (Leitung)']:[groups[i%6]],clubdeskGruppendetails:i%7===0?[{gruppe:groups[i%6],funktion:null},{gruppe:groups[(i+1)%6],funktion:'Leitung'},{gruppe:groups[i%6],funktion:'Leitung'}]:[{gruppe:groups[i%6],funktion:null},{gruppe:groups[i%6],funktion:'Mitglied'}],anrede:'',vorname:first[i%10],nachname:last[Math.floor(i/10)],adresse:'',ort:'Musterhausen',plz:'',status:'Aktiv',aktiv:true,importiertAm:now,erstbezugsRabattIds:[],riegen:i%7===0?[groups[i%6],groups[(i+1)%6]]:[groups[i%6]]});
 }
 // Deterministische Testmitglieder für manuelle Mitgliederverwaltung (#72).
 for (const [key, vorname, riegen, aktiv, beansprucht] of [

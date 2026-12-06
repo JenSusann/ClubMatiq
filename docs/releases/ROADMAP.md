@@ -1,6 +1,6 @@
 # ClubMatiq – Produkt-Roadmap
 
-Stand: 02.12.2026 (v1.0.0 veröffentlicht). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
+Stand: 06.12.2026 (v1.0.0 veröffentlicht; v2.0.0 in Entwicklung). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
 
 ## Evaluation und Abgabe
 
@@ -20,11 +20,11 @@ Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Rei
 
 ## Priorisierte Zielversionen
 
-Die 25 priorisierten Issues (einschliesslich #145) werden in der angegebenen Reihenfolge geplant. Stand 02.12.2026: 2 Ready for Release, 23 offen; kein neuer Release freigegeben. Die GitHub-Meilensteine und Release-Labels müssen noch mit dieser Einteilung synchronisiert werden. Die bisherigen Zielversionen v1.1.0 und v1.2.0 werden nicht als zusätzliche Pflichtreleases vorausgesetzt. Die übrigen Erweiterungen bleiben im Backlog; ihre neue Zielversion ist offen.
+Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der angegebenen Reihenfolge geplant. Stand 06.12.2026: 4 umgesetzt und abgenommen, 23 offen; kein neuer Release freigegeben. Die bisherigen Zielversionen v1.1.0 und v1.2.0 werden nicht als zusätzliche Pflichtreleases vorausgesetzt. Die übrigen Erweiterungen bleiben im Backlog; ihre neue Zielversion ist offen.
 
 | Zielversion | Schwerpunkt | Issues |
 | --- | --- | ---: |
-| v2.0.0 | Vereins- und Benutzerverwaltung | 8 |
+| v2.0.0 | Vereins- und Benutzerverwaltung | 10 |
 | v2.1.0 | Inventarverwaltung | 4 |
 | v2.2.0 | Ausleihen und QR-Codes | 5 |
 | v2.3.0 | Vereinskleider und Finanzen | 5 |
@@ -36,12 +36,14 @@ Die 25 priorisierten Issues (einschliesslich #145) werden in der angegebenen Rei
 | --- | --- | --- |
 | [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Vereinsbezogene Einstellungen und Vereinslogo verwalten | Ready for Release |
 | [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | Reproduzierbare DEV-Testdaten | Ready for Release |
-| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Benutzerrolle Kassier/in und finanzbezogene Berechtigungen | Offen |
+| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Benutzerrolle Kassier/in und finanzbezogene Berechtigungen | Ready for Release |
+| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Abgenommen und gemergt |
+| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | ClubDesk-Gruppenzuordnung verbessern | In Development |
+| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | Offen |
 | [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | Offen |
 | [#101](https://github.com/JenSusann/ClubMatiq/issues/101) | Mehrere Rollen pro Benutzer und kombinierte Berechtigungen | Offen |
-| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | Offen |
-| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Offen |
-| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | ClubDesk-Gruppenzuordnung verbessern | Offen |
+| [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Artikelbezogene Massenpreiskorrektur mit Gutschriften | Offen |
+| [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Konfigurierbare Kleiderbestellformulare mit PDF-Export | Offen |
 
 ## v2.1.0 – Inventarverwaltung
 
