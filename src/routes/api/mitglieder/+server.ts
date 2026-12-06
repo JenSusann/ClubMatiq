@@ -104,6 +104,13 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       .toLocaleLowerCase('de-CH').includes(suche)
   ).filter(m => !mitAnspruch || !anspruchFilter || ansprueche(m).some(a => a.status === anspruchFilter)).slice(0, 50);
 
+  const bezuege = mitAnspruch && ergebnis.length ? await db.collection<{
+    vereinId: string; mitgliedId: string; erstbezugsIds?: string[]; erstelltAm?: Date; status?: string;
+  }>('vereinskleider_verkaeufe').find({
+    vereinId, mitgliedId: { $in: ergebnis.map(m => String(m._id)) },
+    status: { $ne: 'storniert' }, erstbezugsIds: { $exists: true }
+  }).sort({ erstelltAm: -1 }).toArray() : [];
+
   return json(ergebnis.map((mitglied: WithId<Mitglied>) => ({
     _id: String(mitglied._id),
     clubdeskId: mitglied.clubdeskId ?? '',
@@ -122,7 +129,12 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     ...(mitglied.clubdeskHauptgruppe !== undefined ? { clubdeskHauptgruppe: mitglied.clubdeskHauptgruppe } : {}),
     ...(mitglied.clubdeskGruppendetails !== undefined ? { clubdeskGruppendetails: mitglied.clubdeskGruppendetails } : {}),
     ...(erweitert ? { bereiche: bereiche(mitglied) } : {}),
-    ...(mitAnspruch ? { erstbezugsstatus: ansprueche(mitglied).map(({ nachweisIds: _nachweisIds, ...a }) => a) } : {}),
+    ...(mitAnspruch ? { erstbezugsstatus: ansprueche(mitglied).map(({ nachweisIds, ...a }) => {
+      const bezug = a.status === 'beansprucht' ? bezuege.find(v =>
+        v.mitgliedId === String(mitglied._id) && v.erstbezugsIds?.some(id => nachweisIds.includes(id))
+      ) : undefined;
+      return { ...a, bezugsdatum: bezug?.erstelltAm ?? null, verkaufsId: bezug ? String(bezug._id) : null };
+    }) } : {}),
     aktiv: mitglied.aktiv
   })));
 };
