@@ -5,7 +5,7 @@ Auf der Anmeldung «Passwort vergessen» wählen und die hinterlegte E-Mail-Adre
 
 ## Betrieb und Deployment
 - Serverseitige Umgebungsvariable `PASSWORD_RESET_BASE_URL` auf die vertrauenswürdige HTTPS-Origin der jeweiligen Umgebung setzen (ohne Pfad, Query oder Fragment). Lokal ist HTTP für localhost bzw. 127.0.0.1 ausserhalb der Produktion zulässig.
-- Vereinsbezogenen Mailprovider konfigurieren und Testversand prüfen. Keine globale Ersatzkonfiguration. Für Passwort-Reset werden derzeit SMTP und Microsoft 365 unterstützt. Resend benötigt zuerst eine explizite vereinsbezogene Konfiguration; die bestehende globale Resend-Konfiguration ist dafür nicht zulässig.
+- Vereinsbezogenen Mailprovider konfigurieren und Testversand prüfen. Keine globale Ersatzkonfiguration. Passwort-Reset unterstützt SMTP, Microsoft 365 und ausdrücklich vom Verein ausgewähltes Resend. Resend verwendet die vorhandenen zentralen Umgebungsvariablen RESEND_API_KEY und RESEND_FROM_EMAIL; ohne explizite Auswahl erfolgt kein Versand.
 - Datenbankschema inklusive Reset-Hash-Index, Ablaufdatum-Index und TTL-Index der Rate-Limits mit dem bestehenden Initialisierungsskript je Zielumgebung abgleichen.
 - Demo: Reset deaktiviert. Keine echten Reset-Mails aus der Demo.
 - Keine Tokens, Passwörter oder Mail-Zugangsdaten in Logs oder Testnachweisen speichern.
@@ -32,6 +32,7 @@ Die Mindestantwortdauer von 1,5 Sekunden reduziert einfache Timing-Unterschiede,
 | ST-88-13 | Browser-Netzwerk und URL | Token nicht in Query, keine Weitergabe per Referrer |
 | ST-88-14 | Erfolgreicher Reset | Sicherheitsbenachrichtigung erhalten |
 | ST-88-15 | Vergleich Antwortzeiten | Keine belastbare Kontounterscheidung; separat messen |
+| ST-88-17 | Explizit ausgewähltes Resend und fehlende Mailkonfiguration | Versand nur bei expliziter Auswahl und gültigen Zugangsdaten |
 | ST-88-16 | Vereins-ID passend oder unpassend; Mehrdeutigkeit nur im isolierten Test | Nur eindeutig zugeordnetes Konto erhält einen Reset-Link |
 
 Automatisierte Prüfung: npm run check, npm test, npm run test:integration. Integration ausschliesslich gegen clubmatiq_test. CI #1364 (Commit ff18db2): Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage bestanden. https://github.com/JenSusann/ClubMatiq/actions/runs/47656861672. Nachfolgende Änderungen erneut prüfen; manuelle Abnahme offen.
