@@ -1,12 +1,13 @@
 <script lang="ts">
   let email = $state('');
+  let vereinId = $state('');
   let laeuft = $state(false);
   let meldung = $state('');
   async function absenden() {
     laeuft = true;
     meldung = '';
     try {
-      const antwort = await fetch('/api/passwort-vergessen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      const antwort = await fetch('/api/passwort-vergessen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, vereinId }) });
       if (!antwort.ok) throw new Error();
       meldung = 'Falls eine Zurücksetzung möglich ist, erhältst du eine E-Mail. Andernfalls kontaktiere deine Vereinsadministration.';
     } catch { meldung = 'Die Anfrage konnte nicht gesendet werden. Bitte versuche es erneut.'; }
@@ -20,6 +21,9 @@
   <form onsubmit={(event) => { event.preventDefault(); void absenden(); }}>
     <label for="email">E-Mail-Adresse</label>
     <input id="email" type="email" autocomplete="email" maxlength="254" bind:value={email} required />
+    <label for="vereinId">Vereins-ID (optional)</label>
+    <input id="vereinId" type="text" maxlength="128" bind:value={vereinId} aria-describedby="verein-hinweis" />
+    <small id="verein-hinweis">Falls du dieselbe E-Mail-Adresse in mehreren Vereinen verwendest, frage deine Vereinsadministration nach der Vereins-ID.</small>
     <button class="cm-aktion-primaer" disabled={laeuft}>{laeuft ? 'Anfrage läuft …' : 'Link anfordern'}</button>
   </form>
   {#if meldung}<p role="status">{meldung}</p>{/if}
