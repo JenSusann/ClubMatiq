@@ -73,6 +73,20 @@ for(let i=0;i<40;i++) {
   const key='DEV-'+club.key.toUpperCase()+'-'+String(i+1).padStart(3,'0');
   add('clubdesk_mitglieder',key,{clubdeskId:key,anrede:'',vorname:first[i%10],nachname:last[Math.floor(i/10)],adresse:'',ort:'Musterhausen',plz:'',status:'Aktiv',aktiv:true,importiertAm:now,erstbezugsRabattIds:[],riegen:i%7===0?[groups[i%6],groups[(i+1)%6]]:[groups[i%6]]});
 }
+// Deterministische Testmitglieder für manuelle Mitgliederverwaltung (#72).
+for (const [key, vorname, riegen, aktiv, beansprucht] of [
+  ['manuell-verfuegbar','Erstbezug Verfügbar',['TI'],true,false],
+  ['manuell-beansprucht','Erstbezug Beansprucht',['TU'],true,true],
+  ['manuell-ohne-anspruch','Erstbezug Ohne Anspruch',['ELKI'],true,false],
+  ['manuell-inaktiv','Erstbezug Inaktiv',['TV'],false,false]
+]) {
+  const anspruch = 'gruppe:dev-erstbezug';
+  add('clubdesk_mitglieder',key,{
+    herkunft:'manuell',anrede:'',vorname,nachname:'Testmitglied',adresse:'',ort:'Musterhausen',plz:'',
+    status:'',aktiv,importiertAm:now,riegen,erstbezugsRabattIds:beansprucht?[anspruch]:[],
+    erstbezugsAenderungen:beansprucht?[{anspruch,beansprucht:true,datum:now,benutzer:ref('benutzer','admin')}]:[]
+  });
+}
 const rabattBasis={geltungsbereich:'artikel',artikelIds:[ref('artikel','T-Shirt')],kategorieIds:[],gueltigAb:null,gueltigBis:null,kombinierbar:false,aktiv:true,erstelltAm:now,aktualisiertAm:now};
 add('rabattregeln','erstbezug',{...rabattBasis,name:'Erstbezug T-Shirt',rabattart:'fixpreis',wert:0,riegen:['TI','TU','TV'],maximaleMenge:1,einmaligProMitglied:true,anspruchsgruppe:'dev-erstbezug'});
 add('rabattregeln','riegenrabatt',{...rabattBasis,name:'Riegenrabatt 20 %',rabattart:'prozent',wert:20,riegen:['TI','TU','TV'],maximaleMenge:null,einmaligProMitglied:false});

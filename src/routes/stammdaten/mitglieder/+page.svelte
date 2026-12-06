@@ -1,11 +1,13 @@
 <script lang="ts">
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   let importMeldung = $state('');
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   type Mitglied = {
     _id: string;
+    erstbezugsstatus?: { id: string; name: string; status: 'verfuegbar' | 'beansprucht' | 'nicht_berechtigt'; bezugsdatum: string | null; verkaufsId: string | null }[];
     clubdeskId: string;
+    herkunft?: 'manuell' | 'clubdesk';
     anrede: string;
     nachname: string;
     vorname: string;
@@ -33,6 +35,86 @@
 
   let mitglieder = $state<Mitglied[]>([]);
   let suche = $state('');
+  let anspruchFilter = $state('');
+  let herkunftFilter = $state('');
+  const statusText = { verfuegbar: 'Verfügbar', beansprucht: 'Beansprucht', nicht_berechtigt: 'Nicht anspruchsberechtigt' };
+  async function anspruchAendern(m: Mitglied, id: string, beansprucht: boolean, bestaetigt = false) {
+    if (speichern) return;
+    if (!bestaetigt) { bestaetigung = { text: beansprucht ? 'Erstbezug als beansprucht markieren?' : 'Erstbezug wieder freigeben?', aktion: () => void anspruchAendern(m, id, beansprucht, true) }; return; }
+    speichern = true;
+    formularFehler = '';
+    formularMeldung = '';
+    try {
+      const antwort = await fetch('/api/mitglieder', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m._id, erstbezug: { id, beansprucht } }) });
+      if (!antwort.ok) throw new Error(fehlerText(await antwort.json(), 'Erstbezugsänderung fehlgeschlagen.'));
+      formularMeldung = 'Erstbezugsstatus aktualisiert.';
+      await mitgliederLaden();
+    } catch (e) { formularFehler = e instanceof Error ? e.message : 'Erstbezugsänderung fehlgeschlagen.'; }
+    finally { speichern = false; }
+  }
+  let aktivFilter = $state('true');
+  let bearbeiten = $state(false);
+  let mitgliedId = $state('');
+  let speichern = $state(false);
+  let formularFehler = $state('');
+  let formularMeldung = $state('');
+  const leer = () => ({ vorname: '', nachname: '', anrede: '', adresse: '', plz: '', ort: '', riegen: [] as string[] });
+  let formular = $state(leer());
+  let formularElement: HTMLFormElement;
+  let validiert = $state(false);
+  let bestaetigung = $state<{ text: string; aktion: () => void } | null>(null);
+  async function oeffnen(m?: Mitglied) {
+    mitgliedId = m?._id ?? '';
+    formular = m ? { vorname: m.vorname, nachname: m.nachname, anrede: m.anrede, adresse: m.adresse, plz: m.plz, ort: m.ort, riegen: [...(m.riegen ?? [])] } : leer();
+    formularFehler = '';
+    formularMeldung = '';
+    bearbeiten = true;
+    validiert = false;
+    await tick();
+    formularElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    formularElement?.querySelector('input')?.focus({ preventScroll: true });
+  }
+  async function mitgliedSpeichern(dublettenBestaetigt = false) {
+    if (speichern) return;
+    validiert = true;
+    if (!formular.vorname.trim() || !formular.nachname.trim()) {
+      formularFehler = 'Bitte Vorname und Nachname ausfüllen.';
+      return;
+    }
+    speichern = true;
+    formularFehler = '';
+    try {
+      const antwort = await fetch('/api/mitglieder', {
+        method: mitgliedId ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(mitgliedId ? { id: mitgliedId, daten: formular } : { ...formular, dublettenBestaetigt })
+      });
+      const daten = await antwort.json();
+      if (!mitgliedId && antwort.status === 409 && daten.dubletten?.length && !dublettenBestaetigt) {
+        bestaetigung = { text: 'Ein Mitglied mit diesem Namen existiert bereits. Trotzdem separat erfassen?', aktion: () => void mitgliedSpeichern(true) };
+        return;
+      }
+      if (!antwort.ok) throw new Error(fehlerText(daten, 'Speichern fehlgeschlagen.'));
+      formularMeldung = daten.dubletten?.length ? 'Mitglied gespeichert. Es bestehen weitere Mitglieder mit identischem Namen.' : 'Mitglied gespeichert.';
+      bearbeiten = false;
+      await mitgliederLaden();
+    } catch (e) {
+      formularFehler = e instanceof Error ? e.message : 'Speichern fehlgeschlagen.';
+    } finally { speichern = false; }
+  }
+  async function statusAendern(m: Mitglied, bestaetigt = false) {
+    if (speichern) return;
+    if (!bestaetigt) { bestaetigung = { text: m.aktiv ? 'Mitglied deaktivieren?' : 'Mitglied reaktivieren?', aktion: () => void statusAendern(m, true) }; return; }
+    speichern = true;
+    formularFehler = '';
+    try {
+      const antwort = await fetch('/api/mitglieder', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m._id, aktiv: !m.aktiv }) });
+      if (!antwort.ok) throw new Error(fehlerText(await antwort.json(), 'Statusänderung fehlgeschlagen.'));
+      formularMeldung = 'Mitgliedsstatus aktualisiert.';
+      await mitgliederLaden();
+    } catch (e) { formularFehler = e instanceof Error ? e.message : 'Statusänderung fehlgeschlagen.'; }
+    finally { speichern = false; }
+  }
   let riege = $state('');
   let bereich = $state('');
   let riegen = $state<{ name: string; aktiv: boolean }[]>([]);
@@ -68,7 +150,7 @@
     laden = true;
     fehlermeldung = '';
     try {
-      const antwort = await fetch(`/api/mitglieder?details=1&suche=${encodeURIComponent(suche.trim())}&riege=${encodeURIComponent(riege)}&bereich=${encodeURIComponent(bereich)}`);
+      const antwort = await fetch(`/api/mitglieder?details=1&erstbezug=1&erstbezugsstatus=${encodeURIComponent(anspruchFilter)}&herkunft=${encodeURIComponent(herkunftFilter)}&aktiv=${encodeURIComponent(aktivFilter)}&suche=${encodeURIComponent(suche.trim())}&riege=${encodeURIComponent(riege)}&bereich=${encodeURIComponent(bereich)}`);
       const daten: unknown = await antwort.json();
       if (!antwort.ok) throw new Error(fehlerText(daten, 'Mitglieder konnten nicht geladen werden.'));
       if (!Array.isArray(daten)) throw new Error('Unerwartete Antwort vom Server.');
@@ -122,6 +204,17 @@
 </script>
 <Aktionsmeldung fehler={importFehler} erfolg={importMeldung} fehlerSchliessen={() => importFehler = ''} erfolgSchliessen={() => importMeldung = ''} />
 
+<Aktionsmeldung fehler={formularFehler} erfolg={formularMeldung} fehlerSchliessen={() => formularFehler = ''} erfolgSchliessen={() => formularMeldung = ''} />
+{#if bestaetigung}
+  <div class="dialog-hintergrund">
+    <section role="alertdialog" aria-modal="true" aria-labelledby="bestaetigung-titel" aria-describedby="bestaetigung-text" class="dialog-karte">
+      <h2 id="bestaetigung-titel">Bitte bestätigen</h2>
+      <p id="bestaetigung-text">{bestaetigung.text}</p>
+      <button type="button" class="sekundaer" onclick={() => bestaetigung = null}>Abbrechen</button>
+      <button type="button" class="cm-aktion-primaer" onclick={() => { const aktion = bestaetigung?.aktion; bestaetigung = null; aktion?.(); }}>Bestätigen</button>
+    </section>
+  </div>
+{/if}
 <svelte:head>
   <title>Mitglieder | ClubMatiq</title>
   <meta name="description" content="ClubDesk-Mitglieder importieren und durchsuchen" />
@@ -131,9 +224,34 @@
   <a class="zurueck" href="/stammdaten">← Zurück zu Stammdaten</a>
   <header>
     <h1>Mitglieder</h1>
-    <p>Importiere Mitglieder aus ClubDesk und finde sie anschliessend über die Suche.</p>
+    <p>Erfasse Mitglieder manuell oder importiere sie aus ClubDesk.</p>
   </header>
 
+  <section class="karte" aria-label="Manuelle Mitgliederverwaltung">
+    <button type="button" class="cm-aktion-primaer" onclick={() => oeffnen()} disabled={speichern}>Mitglied hinzufügen</button>
+    
+    {#if bearbeiten}
+      <h2>{mitgliedId ? 'Mitglied bearbeiten' : 'Mitglied hinzufügen'}</h2>
+      <form bind:this={formularElement} class="bearbeitungsformular" novalidate onsubmit={(e) => { e.preventDefault(); void mitgliedSpeichern(); }}>
+        <p class="hinweis">* Pflichtfelder</p>
+        <div class="mitglied-formular">
+          <label>Vorname <span class="pflicht">*</span><input required aria-invalid={validiert && !formular.vorname.trim()} maxlength="100" bind:value={formular.vorname} /></label>
+          <label>Nachname <span class="pflicht">*</span><input required aria-invalid={validiert && !formular.nachname.trim()} maxlength="100" bind:value={formular.nachname} /></label>
+          <label>Anrede <input maxlength="50" bind:value={formular.anrede} /></label>
+          <label>Adresse <input maxlength="250" bind:value={formular.adresse} /></label>
+          <label>PLZ <input maxlength="20" bind:value={formular.plz} /></label>
+          <label>Ort <input maxlength="100" bind:value={formular.ort} /></label>
+        </div>
+        <fieldset><legend>Riegen</legend>
+          {#each riegen.filter(r => r.aktiv) as r}
+            <label><input type="checkbox" value={r.name} bind:group={formular.riegen} /> {r.name}</label>
+          {/each}
+        </fieldset>
+        <button type="submit" class="cm-aktion-primaer" disabled={speichern}>Speichern</button>
+        <button type="button" class="sekundaer" disabled={speichern} onclick={() => bearbeiten = false}>Abbrechen</button>
+      </form>
+    {/if}
+  </section>
   <section class="karte" aria-labelledby="import-titel">
     <h2 id="import-titel">ClubDesk-CSV importieren</h2>
     <p>Exportiere deine Mitglieder in ClubDesk als CSV-Datei. Importiert werden Anrede, Nachname, Vorname, Adresse, Ort, PLZ, ID und Status. Das Feld «aktiv» wird beim Import auf «Ja» gesetzt.</p>
@@ -156,13 +274,16 @@
     <div class="listen-kopf">
       <div>
         <h2 id="liste-titel">Mitgliederübersicht</h2>
-        <p class="hinweis">Die API zeigt maximal 50 aktive Mitglieder pro Suche an. Suche nach Vorname, Nachname oder ClubDesk-ID.</p>
+        <p class="hinweis">Die API zeigt maximal 50 Mitglieder pro Suche an. Suche nach Vorname, Nachname oder ClubDesk-ID.</p>
       </div>
       <button type="button" class="sekundaer" onclick={() => void mitgliederLaden()} disabled={laden}>Aktualisieren</button>
     </div>
     <form class="suche" onsubmit={(ereignis) => { ereignis.preventDefault(); void mitgliederLaden(); }}>
       <label for="mitglied-suche">Mitglied suchen</label>
       <div class="filter">
+        <label>Erstbezugsstatus <select bind:value={anspruchFilter} onchange={() => void mitgliederLaden()}><option value="">Alle Ansprüche</option><option value="verfuegbar">Verfügbar</option><option value="beansprucht">Beansprucht</option><option value="nicht_berechtigt">Nicht anspruchsberechtigt</option></select></label>
+        <label>Herkunft <select bind:value={herkunftFilter} onchange={() => void mitgliederLaden()}><option value="">Alle Herkünfte</option><option value="manuell">Manuell</option><option value="clubdesk">ClubDesk</option></select></label>
+        <label>Aktivstatus <select bind:value={aktivFilter} onchange={() => void mitgliederLaden()}><option value="true">Aktiv</option><option value="false">Inaktiv</option><option value="alle">Alle</option></select></label>
         <label>Riege
           <select bind:value={riege} onchange={() => void mitgliederLaden()}>
             <option value="">Alle Riegen</option>
@@ -194,7 +315,7 @@
       <div class="tabellenbereich">
         <table>
           <thead>
-            <tr><th>Anrede</th><th>Nachname</th><th>Vorname</th><th>Adresse</th><th>PLZ</th><th>Ort</th><th>ClubDesk-ID</th><th>Status</th><th>Aktiv</th><th>Riegen</th><th>Bereich</th><th>ClubDesk-Gruppen</th></tr>
+            <tr><th>Anrede</th><th>Nachname</th><th>Vorname</th><th>Adresse</th><th>PLZ</th><th>Ort</th><th>ClubDesk-ID</th><th>Status</th><th>Aktiv</th><th>Riegen</th><th>Bereich</th><th>ClubDesk-Gruppen</th><th>Herkunft</th><th>Aktionen</th><th>Erstbezugsansprüche</th></tr>
           </thead>
           <tbody>
             {#each mitglieder as mitglied (mitglied._id)}
@@ -218,6 +339,23 @@
                     {#each mitglied.clubdeskGruppen ?? [] as g}<div>{g}</div>{/each}
                   {/if}
                 </details></td>
+                <td>{mitglied.herkunft === 'manuell' ? 'Manuell' : 'ClubDesk'}</td>
+                <td>{#if mitglied.herkunft === 'manuell'}<button type="button" class="sekundaer" disabled={speichern} onclick={() => oeffnen(mitglied)}>Bearbeiten</button> <button type="button" class="sekundaer" disabled={speichern} onclick={() => void statusAendern(mitglied)}>{mitglied.aktiv ? 'Deaktivieren' : 'Reaktivieren'}</button>{/if}</td>
+                <td>
+                  {#each mitglied.erstbezugsstatus ?? [] as anspruch (anspruch.id)}
+                    <div class="anspruch">
+                      <strong>{anspruch.name}</strong>
+                      <span>{statusText[anspruch.status]}</span>
+                      {#if anspruch.bezugsdatum}<span>Bezug: {new Date(anspruch.bezugsdatum).toLocaleDateString('de-CH')}</span>{/if}
+                      {#if anspruch.verkaufsId}<span>Verkauf: {anspruch.verkaufsId}</span>{/if}
+                      {#if anspruch.status === 'verfuegbar'}
+                        <button type="button" class="sekundaer" disabled={speichern} onclick={() => void anspruchAendern(mitglied, anspruch.id, true)}>Als beansprucht markieren</button>
+                      {:else if anspruch.status === 'beansprucht' && !anspruch.verkaufsId}
+                        <button type="button" class="sekundaer" disabled={speichern} onclick={() => void anspruchAendern(mitglied, anspruch.id, false)}>Freigeben</button>
+                      {/if}
+                    </div>
+                  {:else}–{/each}
+                </td>
               </tr>
             {/each}
           </tbody>
@@ -229,6 +367,15 @@
 </main>
 
 <style>
+  .pflicht { color: #b91c1c; }
+  .mitglied-formular input[aria-invalid="true"] { border-color: #b91c1c; }
+  .bearbeitungsformular { scroll-margin-top: 100px; }
+  .dialog-hintergrund { position: fixed; inset: 0; background: #0f172a80; display: grid; place-items: center; z-index: 1000; padding: 1rem; }
+  .dialog-karte { background: white; color: #1e293b; border-radius: 14px; padding: 1.5rem; width: min(440px, 100%); box-sizing: border-box; box-shadow: 0 8px 30px #0f172a40; }
+  .dialog-karte button { margin-right: .5rem; }
+  .mitglied-formular { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
+  .mitglied-formular input { display: block; width: 100%; box-sizing: border-box; padding: .6rem; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+  .anspruch { display: grid; gap: .35rem; padding: .5rem 0; white-space: normal; min-width: 200px; }
   .seite { max-width: 1200px; margin: 0 auto; padding: 2rem 1.25rem 4rem; color: var(--text, #1e293b); }
   .zurueck { color: #2563eb; text-decoration: none; font-weight: 600; }
   header { margin: 1.5rem 0; }
