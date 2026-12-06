@@ -4,6 +4,7 @@ import { db } from '../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import { ermittleRiegen, type Riegenregel, type Zuordnungsriege } from '../../../lib/server/riegenzuordnung';
 import { validiereManuellesMitglied } from '../../../lib/server/manuelle-mitglieder';
+import { erstbezugsstatus, type Anspruchsregel, type Anspruchsartikel } from '../../../lib/server/erstbezugsstatus';
 import type { RequestHandler } from './$types';
 
 type Mitglied = {
@@ -90,10 +91,18 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const regeln = erweitert ? await db.collection<Riegenregel & { vereinId: string }>('clubdesk_gruppenzuordnungen').find({ vereinId }).toArray() : [];
   const aktuelle = eintraege.map(m => erweitert && (m.clubdeskGruppen !== undefined || m.clubdeskHauptgruppe !== undefined || m.clubdeskGruppendetails !== undefined) ? { ...m, riegen: ermittleRiegen(m, regeln, riegen) } : m);
   const bereiche = (m: Mitglied) => [...new Set(riegen.filter(r => m.riegen?.includes(r.name)).map(r => r.bereich))];
+  const anspruchFilter = url.searchParams.get('erstbezugsstatus') ?? '';
+  const mitAnspruch = url.searchParams.get('erstbezug') === '1';
+  const [anspruchsregeln, anspruchsartikel] = mitAnspruch ? await Promise.all([
+    db.collection<Anspruchsregel & { vereinId: string }>('rabattregeln').find({ vereinId, einmaligProMitglied: true }).toArray(),
+    db.collection<Anspruchsartikel & { vereinId: string }>('artikel').find({ vereinId }).toArray()
+  ]) : [[], []];
+  const heute = new Date().toISOString().slice(0, 10);
+  const ansprueche = (m: Mitglied) => erstbezugsstatus(m, anspruchsregeln, anspruchsartikel, heute);
   const ergebnis = aktuelle.filter(m => (!riegeFilter || (riegeFilter === '__ohne' ? !m.riegen?.length : m.riegen?.includes(riegeFilter))) && (!bereichFilter || bereiche(m).includes(bereichFilter))).filter((mitglied: WithId<Mitglied>) =>
     !suche || `${mitglied.vorname} ${mitglied.nachname} ${mitglied.nachname} ${mitglied.vorname} ${mitglied.clubdeskId ?? ''}`
       .toLocaleLowerCase('de-CH').includes(suche)
-  ).slice(0, 50);
+  ).filter(m => !mitAnspruch || !anspruchFilter || ansprueche(m).some(a => a.status === anspruchFilter)).slice(0, 50);
 
   return json(ergebnis.map((mitglied: WithId<Mitglied>) => ({
     _id: String(mitglied._id),
@@ -113,6 +122,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     ...(mitglied.clubdeskHauptgruppe !== undefined ? { clubdeskHauptgruppe: mitglied.clubdeskHauptgruppe } : {}),
     ...(mitglied.clubdeskGruppendetails !== undefined ? { clubdeskGruppendetails: mitglied.clubdeskGruppendetails } : {}),
     ...(erweitert ? { bereiche: bereiche(mitglied) } : {}),
+    ...(mitAnspruch ? { erstbezugsstatus: ansprueche(mitglied).map(({ nachweisIds: _nachweisIds, ...a }) => a) } : {}),
     aktiv: mitglied.aktiv
   })));
 };
