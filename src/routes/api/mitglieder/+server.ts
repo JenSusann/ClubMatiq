@@ -92,6 +92,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const regeln = erweitert ? await db.collection<Riegenregel & { vereinId: string }>('clubdesk_gruppenzuordnungen').find({ vereinId }).toArray() : [];
   const aktuelle = eintraege.map(m => erweitert && (m.herkunft === 'manuell' || m.clubdeskGruppen !== undefined || m.clubdeskHauptgruppe !== undefined || m.clubdeskGruppendetails !== undefined) ? { ...m, riegen: ermittleRiegen(m, regeln, riegen) } : m);
   const bereiche = (m: Mitglied) => [...new Set(riegen.filter(r => m.riegen?.includes(r.name)).map(r => r.bereich))];
+  const herkunftFilter = url.searchParams.get('herkunft') ?? '';
   const anspruchFilter = url.searchParams.get('erstbezugsstatus') ?? '';
   const mitAnspruch = url.searchParams.get('erstbezug') === '1';
   const [anspruchsregeln, anspruchsartikel] = mitAnspruch ? await Promise.all([
@@ -100,7 +101,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   ]) : [[], []];
   const heute = new Date().toISOString().slice(0, 10);
   const ansprueche = (m: Mitglied) => erstbezugsstatus(m, anspruchsregeln, anspruchsartikel, heute);
-  const ergebnis = aktuelle.filter(m => (!riegeFilter || (riegeFilter === '__ohne' ? !m.riegen?.length : m.riegen?.includes(riegeFilter))) && (!bereichFilter || bereiche(m).includes(bereichFilter))).filter((mitglied: WithId<Mitglied>) =>
+  const ergebnis = aktuelle.filter(m => !herkunftFilter || (m.herkunft ?? 'clubdesk') === herkunftFilter).filter(m => (!riegeFilter || (riegeFilter === '__ohne' ? !m.riegen?.length : m.riegen?.includes(riegeFilter))) && (!bereichFilter || bereiche(m).includes(bereichFilter))).filter((mitglied: WithId<Mitglied>) =>
     !suche || `${mitglied.vorname} ${mitglied.nachname} ${mitglied.nachname} ${mitglied.vorname} ${mitglied.clubdeskId ?? ''}`
       .toLocaleLowerCase('de-CH').includes(suche)
   ).filter(m => !mitAnspruch || !anspruchFilter || ansprueche(m).some(a => a.status === anspruchFilter)).slice(0, 50);
