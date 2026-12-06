@@ -79,3 +79,36 @@ export async function versendeEinladung(daten: {
   }
   return { id: ergebnis.id };
 }
+
+export async function versendePasswortResetMail(daten: {
+  vereinId: string;
+  email: string;
+  link?: string;
+}): Promise<void> {
+  if (process.env.MONGODB_DB_NAME === 'clubmatiq_demo') throw new Error('E-Mail-Versand ist in der Demo deaktiviert.');
+  const betreff = daten.link ? 'ClubMatiq – Passwort zurücksetzen' : 'ClubMatiq – Passwort geändert';
+  const text = daten.link
+    ? `Du kannst dein Passwort innerhalb von 30 Minuten zurücksetzen: ${daten.link}\n\nFalls du dies nicht angefordert hast, ignoriere diese Nachricht.`
+    : 'Dein Passwort wurde geändert. Falls du dies nicht selbst veranlasst hast, kontaktiere deine Vereinsadministration.';
+  const html = daten.link
+    ? `<p><a href="${escapeHtml(daten.link)}">Passwort zurücksetzen</a></p><p>Der Link ist 30 Minuten gültig. Falls du dies nicht angefordert hast, ignoriere diese Nachricht.</p>`
+    : `<p>${escapeHtml(text)}</p>`;
+  const mail = await ladeMailKonfiguration(daten.vereinId);
+  if (mail.methode === 'microsoft365' && mail.microsoft365) {
+    await versendeMicrosoft365Mail(mail.microsoft365, { an: daten.email, betreff, text, html });
+    return;
+  }
+  if (mail.methode === 'smtp' && mail.smtp?.geheimnis) {
+    const smtp = mail.smtp;
+    const transport = nodemailer.createTransport({
+      host: smtp.host, port: smtp.port, secure: smtp.secure, requireTLS: !smtp.secure,
+      auth: { user: smtp.benutzername, pass: entschluesseln(smtp.geheimnis!) },
+      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
+    });
+    await transport.sendMail({ from: smtp.absender, to: daten.email, subject: betreff, text, html });
+    return;
+  }
+  // Resend currently defaults to global credentials even for unconfigured clubs.
+  // Do not silently use those credentials for password recovery.
+  throw new Error('Kein vereinsbezogener Passwort-Reset-Mailversand konfiguriert.');
+}
