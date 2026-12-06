@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   resetEinloesen: vi.fn(), resetLimitErlaubt: vi.fn(), versendePasswortResetMail: vi.fn(), deleteCookie: vi.fn()
 }));
-vi.mock('$lib/server/passwort-reset', () => ({ resetEinloesen: mocks.resetEinloesen }));
-vi.mock('$lib/server/passwort-reset-limit', () => ({ resetLimitErlaubt: mocks.resetLimitErlaubt }));
-vi.mock('$lib/server/email', () => ({ versendePasswortResetMail: mocks.versendePasswortResetMail }));
+vi.mock('../../src/lib/server/passwort-reset', () => ({ resetEinloesen: mocks.resetEinloesen }));
+vi.mock('../../src/lib/server/passwort-reset-limit', () => ({ resetLimitErlaubt: mocks.resetLimitErlaubt }));
+vi.mock('../../src/lib/server/email', () => ({ versendePasswortResetMail: mocks.versendePasswortResetMail }));
 import { POST } from '../../src/routes/api/passwort-zuruecksetzen/+server';
 
 const konto = { benutzerId: 'test-id', vereinId: 'verein-a', email: 'test@example.org' };
