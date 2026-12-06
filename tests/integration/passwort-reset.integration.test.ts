@@ -77,6 +77,17 @@ describe('Passwort-Reset mit MongoDB', () => {
     expect(await resetEinloesen(zweiter, neu, neu)).not.toBeNull();
   });
 
+  it('bereinigt abgelaufene Reset-Daten ohne Benutzer zu löschen', async () => {
+    const wert = await token();
+    await db.collection('benutzer').updateOne({ _id: id }, { $set: { 'passwortReset.ablaufdatum': new Date(0) } });
+    const fremd = await konto(andererVerein);
+    expect(await resetAusstellen(fremd, andererVerein)).not.toBeNull();
+    const gespeichert = await db.collection('benutzer').findOne({ _id: id });
+    expect(gespeichert?.passwortHash).toBe(alterHash);
+    expect(gespeichert?.passwortReset).toBeUndefined();
+    expect(await resetEinloesen(wert, neu, neu)).toBeNull();
+  });
+
   it('weist abgelaufene Tokens ab', async () => {
     const wert = await token();
     await db.collection('benutzer').updateOne({ _id: id }, { $set: { 'passwortReset.ablaufdatum': new Date(0) } });
