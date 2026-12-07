@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -37,7 +37,57 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         _id: b._id, vereinId: b.vereinId, verkaufId: b.verkaufId, rechnungsnummer: b.rechnungsnummer,
         gesamtbetrag: b.gesamtbetrag, bezahltBetrag: b.bezahltBetrag, positionen: b.positionen
       })), vereinId);
-      return historischePositionsVorschau(verkauf, vereinId, d, d.neu).map(p => {
+      const treffer = historischePositionsVorschau(verkauf, vereinId, d, d.neu);
+      // Nur vollständig belegte, unveränderte Warenkörbe mit einer Prozentregel.
+      if (treffer.length && v.status !== 'storniert' && v.positionen.length > 1 &&
+          v.rabattRegelSnapshot?.length === 1 && v.rabattRegelSnapshot[0].rabattart === 'prozent' &&
+          v.rabatte?.length === 1 && v.zusaetzlicherRabatt === 0 &&
+          !(v.erstbezugsPositionen ?? []).length && !(v.retouren ?? []).length &&
+          !gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId))) {
+        try {
+          const regel = v.rabattRegelSnapshot[0];
+          const abschnitte = v.rabattAbschnitte ?? [];
+          const indizes = new Set(treffer.map(p => p.positionsIndex));
+          if (regel.einmaligProMitglied !== false || v.rabatte[0].rabattId !== regel.rabattId ||
+              abschnitte.length !== v.positionen.length ||
+              v.rabattUrsprungsbasis?.length !== v.positionen.length) throw new Error('Unvollständige Rabattbasis.');
+          const teile = v.positionen.map((p: { menge: number; einzelpreis: number; preisOffen?: boolean; storniertMenge?: number; retourniertMenge?: number }, i: number) => {
+            const a = abschnitte.filter((a: { positionsIndex: number }) => a.positionsIndex === i);
+            const b = v.rabattUrsprungsbasis[i];
+            const mengen = verbleibendePreisMenge(p, [], i);
+            const brutto = berechnePreisDifferenz(p.einzelpreis, indizes.has(i) ? d.neu : p.einzelpreis, p.menge);
+            if (p.preisOffen || mengen.ursprungsMenge !== mengen.restMenge ||
+                a.length !== 1 || a[0].regelId !== regel.rabattId || a[0].abStueck !== 0 || a[0].menge !== p.menge ||
+                b.ursprungsMenge !== p.menge || b.einzelpreisRappen !== korrekturRappen(p.einzelpreis) ||
+                b.bruttoRappen !== brutto.bisherRappen || b.manuellerRabattRappen !== 0 ||
+                b.regelRabattRappen !== a[0].rabattRappen) throw new Error('Inkonsistente Rabattbasis.');
+            return { positionsIndex: i, bisherRappen: brutto.bisherRappen, neuRappen: brutto.neuRappen, rabattRappen: a[0].rabattRappen as number };
+          });
+          const verteilt = historischeProzentVerteilung(regel.wert, teile);
+          const altSumme = verteilt.reduce((s, t) => s + t.bisherRabattRappen, 0);
+          if (altSumme !== korrekturRappen(v.rabattTotal) || altSumme !== korrekturRappen(v.rabatte[0].betrag))
+            throw new Error('Inkonsistenter Gesamtrabatt.');
+          return verteilt.filter(t => indizes.has(t.positionsIndex) || t.nettoDifferenzRappen !== 0).map(t => {
+            const p = v.positionen[t.positionsIndex];
+            return {
+              verkaufId: v._id.toString(), positionsIndex: t.positionsIndex,
+              kaeufer: v.kaeufer ?? '', zahlungsstatus: v.zahlungsstatus ?? 'unbekannt',
+              artikelId: p.artikelId, groesseId: p.groesseId ?? null, menge: p.menge,
+              ...berechnePreisDifferenz(p.einzelpreis, indizes.has(t.positionsIndex) ? d.neu : p.einzelpreis, p.menge),
+              bisherRabattRappen: t.bisherRabattRappen, neuRabattRappen: t.neuRabattRappen,
+              bisherNettoRappen: t.bisherNettoRappen, neuNettoRappen: t.neuNettoRappen,
+              nettoDifferenzRappen: t.nettoDifferenzRappen, belege: belegVorschau, ausfuehrbar: false as const,
+              ursprungsMenge: p.menge, restMenge: p.menge, storniertMenge: 0, retourniertMenge: 0,
+              rabattFolgeposition: !indizes.has(t.positionsIndex),
+              hinweis: 'Historische Prozentverteilung bestätigt; Belegprüfung ausstehend.'
+            };
+          });
+        } catch {
+          return treffer.map(p => ({ ...p, belege: belegVorschau, nettoDifferenzRappen: null,
+            hinweis: 'Historische Prozentverteilung nicht eindeutig rekonstruierbar.' }));
+        }
+      }
+      return treffer.map(p => {
         const basis = { ...p, belege: belegVorschau };
         if (v.status === 'storniert') return { ...basis, nettoDifferenzRappen: null, hinweis: 'Verkauf storniert.' };
         try {
