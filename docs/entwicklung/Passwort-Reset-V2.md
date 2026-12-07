@@ -46,3 +46,19 @@ Die Mindestantwortdauer von 1,5 Sekunden bleibt bestehen. Kontosuche und Mailver
 | ST-88-20 | Langsamer Mailprovider | HTTP-Antwort wartet nicht auf Versand |
 
 Automatisierte Prüfung: npm run check, npm test, npm run test:integration. Integration ausschliesslich gegen clubmatiq_test. CI #1364 (Commit ff18db2): Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage bestanden. https://github.com/JenSusann/ClubMatiq/actions/runs/47656861672. CI #1376 (Commit d4be675): alle vier Prüfjobs bestanden, inklusive MongoDB-Warteschlangentests. https://github.com/JenSusann/ClubMatiq/actions/runs/47791534379. Manuelle Abnahme und Deployment-Verifikation offen.
+
+## Lokaler DEV-Betrieb
+
+DEV läuft lokal, nicht auf Netlify. In der lokalen `.env` muss `MONGODB_DB_NAME=clubmatiq_dev` und `PASSWORD_RESET_BASE_URL=http://localhost:5173` gesetzt sein. Nach der Datenbankinitialisierung (`npm run db:init:dev -- --apply`) in getrennten Terminals `npm run dev` und `npm run dev:reset-worker` starten. Der Worker verarbeitet Anfragen im Minutenintervall. Für Resend muss der Verein Resend ausdrücklich auswählen; API-Key und Absender müssen lokal konfiguriert sein. Bei onboarding@resend.dev gelten die Empfängerbeschränkungen des Resend-Testbetriebs.
+
+### Windows: HTTPS-Zertifikate
+
+Bei `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` unter Node.js 26 kann der vertrauenswürdige Windows-Zertifikatsspeicher eingebunden werden:
+
+```powershell
+$env:NODE_USE_SYSTEM_CA = "1"
+node -e "fetch('https://api.resend.com').then(r => console.log('HTTP-Status:', r.status)).catch(e => console.error(e.message, e.cause?.code))"
+npm run dev:reset-worker
+```
+
+Die TLS-Prüfung darf nicht deaktiviert werden. Die lokale Zertifikatslösung wurde am 07.12.2026 vom Anwender als erfolgreich bestätigt; die vollständige manuelle Reset-Abnahme ist separat zu protokollieren. DEMO bleibt ohne Reset-Versand. Der produktive Scheduled Worker muss bei der Freigabe separat verifiziert werden.
