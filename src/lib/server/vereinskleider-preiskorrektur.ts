@@ -335,3 +335,56 @@ function historischeRegelVerteilung(
     nettoDifferenzRappen: t.bisherRappen - alt[i] - (t.neuRappen - neu[i])
   }));
 }
+
+/** Rekonstruiert disjunkte historische Rabattabschnitte ohne neue Anspruchsvergabe.
+ * Überlappende Regeln werden bewusst nicht unterstützt. */
+export function historischeKombinationsVerteilung(
+  positionen: readonly { bisher: number; neu: number; menge: number }[],
+  regeln: readonly { id: string; art: 'prozent' | 'betrag' | 'fixpreis'; wert: number }[],
+  abschnitte: readonly { positionsIndex: number; abStueck: number; menge: number; rabattRappen: number; regelId: string }[]
+) {
+  if (regeln.length < 2 || new Set(regeln.map(r => r.id)).size !== regeln.length)
+    throw new Error('Ungültige Regelkombination.');
+  const result = positionen.map((p, positionsIndex) => ({
+    positionsIndex, ...berechnePreisDifferenz(p.bisher, p.neu, p.menge),
+    bisherRabattRappen: 0, neuRabattRappen: 0
+  }));
+  const sortiert = [...abschnitte].sort((a, b) => a.positionsIndex - b.positionsIndex || a.abStueck - b.abStueck);
+  const enden = new Map<number, number>();
+  for (const a of sortiert) {
+    const p = positionen[a.positionsIndex];
+    if (!Number.isSafeInteger(a.positionsIndex) || !p ||
+        !Number.isSafeInteger(a.abStueck) || a.abStueck < (enden.get(a.positionsIndex) ?? 0) ||
+        !Number.isSafeInteger(a.menge) || a.menge <= 0 || a.abStueck + a.menge > p.menge ||
+        !regeln.some(r => r.id === a.regelId))
+      throw new Error('Inkonsistente oder überlappende Rabattabschnitte.');
+    enden.set(a.positionsIndex, a.abStueck + a.menge);
+  }
+  for (const regel of regeln) {
+    const teile = sortiert.filter(a => a.regelId === regel.id);
+    if (!teile.length || new Set(teile.map(a => a.positionsIndex)).size !== teile.length)
+      throw new Error('Mehrdeutige Regelabschnitte.');
+    const basis = teile.map(a => ({
+      positionsIndex: a.positionsIndex, rabattRappen: a.rabattRappen,
+      ...berechnePreisDifferenz(positionen[a.positionsIndex].bisher, positionen[a.positionsIndex].neu, a.menge)
+    }));
+    const verteilt = regel.art === 'prozent' ? historischeProzentVerteilung(regel.wert, basis) :
+      regel.art === 'betrag' ? historischeBetragVerteilung(regel.wert, basis) :
+      regel.art === 'fixpreis' ? teile.map(a => {
+        const p = positionen[a.positionsIndex];
+        const v = berechneNettoPreisDifferenz(p.bisher, p.neu, a.menge, { art: 'fixpreis', wertRappen: korrekturRappen(regel.wert) });
+        const bisherRabattRappen = v.bisherRappen - v.bisherNettoRappen;
+        if (bisherRabattRappen !== a.rabattRappen) throw new Error('Historischer Fixpreis stimmt nicht überein.');
+        return { positionsIndex: a.positionsIndex, bisherRabattRappen, neuRabattRappen: v.neuRappen - v.neuNettoRappen };
+      }) : (() => { throw new Error('Unbekannte Rabattart.'); })();
+    for (const t of verteilt) {
+      result[t.positionsIndex].bisherRabattRappen += t.bisherRabattRappen;
+      result[t.positionsIndex].neuRabattRappen += t.neuRabattRappen;
+    }
+  }
+  return result.map(t => ({
+    ...t, bisherNettoRappen: t.bisherRappen - t.bisherRabattRappen,
+    neuNettoRappen: t.neuRappen - t.neuRabattRappen,
+    nettoDifferenzRappen: t.bisherRappen - t.bisherRabattRappen - (t.neuRappen - t.neuRabattRappen)
+  }));
+}
