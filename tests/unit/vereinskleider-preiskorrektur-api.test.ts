@@ -474,3 +474,70 @@ describe('Historische Rabattkombinationen', () => {
     });
   });
 });
+
+describe('Reine manuelle Zusatzrabatte', () => {
+  const warenkorb = () => ({
+    ...verkauf(1), rabattTotal: 10, zusaetzlicherRabatt: 10,
+    positionen: [
+      { artikelId, groesseId: null, einzelpreis: 85, menge: 1 },
+      { artikelId: 'c'.repeat(24), groesseId: null, einzelpreis: 40, menge: 1 }
+    ],
+    rabattUrsprungsbasis: [
+      { bruttoRappen: 8500, einzelpreisRappen: 8500, ursprungsMenge: 1, regelRabattRappen: 0, manuellerRabattRappen: 680 },
+      { bruttoRappen: 4000, einzelpreisRappen: 4000, ursprungsMenge: 1, regelRabattRappen: 0, manuellerRabattRappen: 320 }
+    ]
+  });
+  it('verteilt den Zusatzrabatt neu und zeigt Folgepositionen', async () => {
+    m.sales.mockResolvedValue([warenkorb()]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: 1000, ausfuehrbar: false, positionen: [
+      { positionsIndex: 0, bisherRabattRappen: 680, neuRabattRappen: 652, nettoDifferenzRappen: 972, rabattFolgeposition: false },
+      { positionsIndex: 1, bisherRabattRappen: 320, neuRabattRappen: 348, nettoDifferenzRappen: 28, rabattFolgeposition: true }
+    ] });
+  });
+  it('unterstützt eine einzelne Position', async () => {
+    const v = warenkorb();
+    v.positionen.pop(); v.rabattUrsprungsbasis.pop();
+    v.rabattUrsprungsbasis[0].manuellerRabattRappen = 1000;
+    m.sales.mockResolvedValue([v]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 1000, positionen: [{ neuRabattRappen: 1000 }] });
+  });
+  it.each(['basis', 'gesamt', 'brutto', 'einzelpreis', 'menge', 'regel', 'verteilung', 'retoure', 'erstbezug', 'abschnitt', 'gutschrift', 'preisOffen', 'storno'])(
+    'sperrt inkonsistente Historie: %s', async fall => {
+      const v = warenkorb();
+      if (fall === 'basis') v.rabattUrsprungsbasis.pop();
+      if (fall === 'gesamt') v.rabattTotal++;
+      if (fall === 'brutto') v.rabattUrsprungsbasis[1].bruttoRappen--;
+      if (fall === 'einzelpreis') v.rabattUrsprungsbasis[1].einzelpreisRappen--;
+      if (fall === 'menge') v.rabattUrsprungsbasis[1].ursprungsMenge++;
+      if (fall === 'regel') v.rabattUrsprungsbasis[1].regelRabattRappen++;
+      if (fall === 'verteilung') v.rabattUrsprungsbasis[1].manuellerRabattRappen--;
+      if (fall === 'gutschrift') m.credits.mockResolvedValue([{ verkaufId: v._id }]);
+      m.sales.mockResolvedValue([{ ...v,
+        ...(fall === 'retoure' ? { retouren: [{ positionsIndex: 1, menge: 1 }] } : {}),
+        ...(fall === 'erstbezug' ? { erstbezugsPositionen: [{ positionsIndex: 1 }] } : {}),
+        ...(fall === 'abschnitt' ? { rabattAbschnitte: [{ positionsIndex: 1 }] } : {}),
+        positionen: [v.positionen[0], { ...v.positionen[1],
+          ...(fall === 'preisOffen' ? { preisOffen: true } : {}),
+          ...(fall === 'storno' ? { storniertMenge: 1 } : {})
+        }]
+      }]);
+      const response = await POST(event(eingabe));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ differenzRappen: 0, positionen: [{
+        nettoDifferenzRappen: null, ausfuehrbar: false,
+        hinweis: 'Historischer Zusatzrabatt nicht eindeutig rekonstruierbar.'
+      }] });
+    }
+  );
+  it('sperrt einen nicht mehr gedeckten Rabatt', async () => {
+    const v = warenkorb();
+    v.positionen.pop(); v.rabattUrsprungsbasis.pop();
+    v.rabattUrsprungsbasis[0].manuellerRabattRappen = 1000;
+    m.sales.mockResolvedValue([v]);
+    expect(await (await POST(event({ ...eingabe, neu: 5 }))).json()).toMatchObject({
+      differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }]
+    });
+  });
+});
