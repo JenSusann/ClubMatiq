@@ -55,3 +55,32 @@ export function historischerPreisFilter(vereinId: string, suche: PreisSuchfilter
     ...(von || bis ? { erstelltAm: { ...(von ? { $gte: von } : {}), ...(bis ? { $lt: bis } : {}) } } : {})
   };
 }
+
+type HistorischerVerkauf = {
+  _id: { toString(): string };
+  vereinId: string;
+  kaeufer?: string;
+  zahlungsstatus?: string;
+  status?: string;
+  positionen: { artikelId: string; groesseId?: string | null; einzelpreis: number | null; menge: number; preisOffen?: boolean }[];
+};
+
+export function historischePositionsVorschau(verkauf: HistorischerVerkauf, vereinId: string, suche: PreisSuchfilter, neu: number) {
+  historischerPreisFilter(vereinId, suche);
+  korrekturRappen(neu);
+  if (verkauf.vereinId !== vereinId) throw new Error('Ungültige Vereinszuordnung.');
+  return verkauf.positionen.flatMap((p, index) => {
+    if (p.artikelId !== suche.artikelId ||
+        (suche.groesseId !== undefined && p.groesseId !== suche.groesseId) ||
+        p.preisOffen === true || p.einzelpreis !== suche.bisher) return [];
+    return [{
+      verkaufId: verkauf._id.toString(), positionsIndex: index,
+      kaeufer: verkauf.kaeufer ?? '', zahlungsstatus: verkauf.zahlungsstatus ?? 'unbekannt',
+      artikelId: p.artikelId, groesseId: p.groesseId ?? null, menge: p.menge,
+      ...berechnePreisDifferenz(suche.bisher, neu, p.menge),
+      // Historische Bruttowerte sind noch keine freigegebenen Nettokorrekturen.
+      ausfuehrbar: false as const,
+      hinweis: 'Beleg-, Rabatt- und Retourenprüfung ausstehend.'
+    }];
+  });
+}
