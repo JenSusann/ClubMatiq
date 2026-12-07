@@ -198,3 +198,33 @@ export function pruefePreisKorrekturHistorie(gutschriften: readonly unknown[]) {
     ? { eindeutig: true as const }
     : { eindeutig: false as const, hinweis: 'Bestehende Gutschriften müssen positionsbezogen abgeglichen werden.' };
 }
+
+/** Lesende Vorschau für eindeutig rabattfreie Positionen.
+ * Belegzuordnung und Ausführungsfreigabe bleiben separate Schritte.
+ */
+export function einfacheNettoVorschau(
+  position: { menge: number; storniertMenge?: number; retourniertMenge?: number },
+  index: number,
+  bisher: number,
+  neu: number,
+  historie: {
+    retouren: readonly { positionsIndex: number; menge: number }[];
+    gutschriften: readonly unknown[];
+    rabattTotal: number;
+    rabatte: readonly unknown[];
+    zusaetzlicherRabatt: number;
+  }
+) {
+  const mengen = verbleibendePreisMenge(position, historie.retouren, index);
+  korrekturRappen(bisher);
+  korrekturRappen(neu);
+  const sperre = (hinweis: string) => ({ ...mengen, ausfuehrbar: false as const, nettoDifferenzRappen: null, hinweis });
+  if (historie.rabattTotal !== 0 || historie.rabatte.length || historie.zusaetzlicherRabatt !== 0)
+    return sperre('Historische Rabattzuordnung erforderlich.');
+  if (!pruefePreisKorrekturHistorie(historie.gutschriften).eindeutig)
+    return sperre('Bestehende Gutschriften müssen abgeglichen werden.');
+  if (mengen.restMenge === 0) return sperre('Keine verbleibende Menge.');
+  const netto = berechneNettoPreisDifferenz(bisher, neu, mengen.restMenge, { art: 'kein' });
+  return { ...mengen, ...netto, ausfuehrbar: false as const,
+    hinweis: 'Belegprüfung und Ausführungsfreigabe ausstehend.' };
+}
