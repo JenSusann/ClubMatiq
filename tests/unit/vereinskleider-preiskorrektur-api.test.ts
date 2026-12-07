@@ -63,3 +63,39 @@ describe('Preisvorschau API', () => {
     expect(await response.json()).toEqual({ fehler: 'Vorschau konnte nicht erstellt werden.' });
   });
 });
+
+describe('Historische Retourengutschriften', () => {
+  const retoure = { _id: 'retoure-1', positionsIndex: 0, menge: 1, betrag: 85 };
+  const credit = { verkaufId: verkauf()._id, retourId: retoure._id, positionsIndex: 0, menge: 1, betrag: 85 };
+  beforeEach(() => {
+    m.sales.mockResolvedValue([{ ...verkauf(7), retouren: [retoure] }]);
+    m.bills.mockResolvedValue([{ _id: 'rechnung-1', vereinId: 'verein-a', verkaufId: verkauf()._id,
+      rechnungsnummer: 'R-1', gesamtbetrag: 595, bezahltBetrag: 595, positionen: [{ positionsIndex: 0 }] }]);
+    m.credits.mockResolvedValue([credit]);
+  });
+  it('berücksichtigt eine passende Retourengutschrift nur über die Restmenge', async () => {
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: 6000, positionen: [{
+      restMenge: 6, ausfuehrbar: false, belege: [{ belegId: 'rechnung-1', positionsIndizes: [0] }]
+    }] });
+  });
+  it.each([{ betrag: 84 }, { menge: 2 }, { positionsIndex: 1 }, { retourId: 'unbekannt' }, { typ: 'rabattkorrektur' }, { betrag: -1 }])(
+    'sperrt nicht eindeutig zuordenbare Gutschriften %j', async patch => {
+      m.credits.mockResolvedValue([{ ...credit, ...patch }]);
+      expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null }] });
+    }
+  );
+  it('sperrt doppelte Retourengutschriften', async () => {
+    m.credits.mockResolvedValue([credit, credit]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 0 });
+  });
+  it('findet Gutschriften auch über die Rechnungsreferenz', async () => {
+    m.credits.mockResolvedValue([{ rechnungId: 'rechnung-1', typ: 'rabattkorrektur' }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 0 });
+  });
+  it('kennzeichnet inkonsistente Retourenmengen', async () => {
+    m.sales.mockResolvedValue([{ ...verkauf(2), retouren: [{ ...retoure, menge: 3 }] }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{ nettoDifferenzRappen: null, hinweis: 'Historische Daten inkonsistent.' }] });
+  });
+});
