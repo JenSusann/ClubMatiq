@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -51,6 +51,45 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         gesamtbetrag: b.gesamtbetrag, bezahltBetrag: b.bezahltBetrag, positionen: b.positionen
       })), vereinId);
       const treffer = historischePositionsVorschau(verkauf, vereinId, d, d.neu);
+      // Reine manuelle Zusatzrabatte: gesamter historischer Warenkorb ist erforderlich.
+      if (treffer.length && v.status !== 'storniert' && v.zusaetzlicherRabatt > 0 &&
+          !(v.rabatte ?? []).length && !(v.rabattRegelSnapshot ?? []).length) {
+        try {
+          if ((v.retouren ?? []).length || (v.erstbezugsPositionen ?? []).length ||
+              (v.rabattAbschnitte ?? []).length ||
+              gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)) ||
+              v.rabattUrsprungsbasis?.length !== v.positionen.length ||
+              korrekturRappen(v.rabattTotal) !== korrekturRappen(v.zusaetzlicherRabatt))
+            throw new Error('Unvollständige manuelle Rabattbasis.');
+          const indizes = new Set(treffer.map(p => p.positionsIndex));
+          const teile = v.positionen.map((p: { menge: number; einzelpreis: number; preisOffen?: boolean; storniertMenge?: number; retourniertMenge?: number }, i: number) => {
+            const b = v.rabattUrsprungsbasis[i];
+            const mengen = verbleibendePreisMenge(p, [], i);
+            const brutto = berechnePreisDifferenz(p.einzelpreis, indizes.has(i) ? d.neu : p.einzelpreis, p.menge);
+            if (p.preisOffen || mengen.ursprungsMenge !== mengen.restMenge ||
+                b.ursprungsMenge !== p.menge || b.einzelpreisRappen !== korrekturRappen(p.einzelpreis) ||
+                b.bruttoRappen !== brutto.bisherRappen || b.regelRabattRappen !== 0)
+              throw new Error('Inkonsistente manuelle Rabattbasis.');
+            return { ...brutto, bisherRabattRappen: 0, neuRabattRappen: 0, manuellerRabattRappen: b.manuellerRabattRappen as number };
+          });
+          const verteilt = historischeManuelleRabattVerteilung(v.zusaetzlicherRabatt, teile);
+          return verteilt.filter(t => indizes.has(t.positionsIndex) || t.nettoDifferenzRappen !== 0).map(t => {
+            const p = v.positionen[t.positionsIndex];
+            return {
+              ...berechnePreisDifferenz(p.einzelpreis, indizes.has(t.positionsIndex) ? d.neu : p.einzelpreis, p.menge),
+              ...t, bisherRabattRappen: t.bisherManuellerRabattRappen, neuRabattRappen: t.neuManuellerRabattRappen,
+              verkaufId: v._id.toString(), kaeufer: v.kaeufer ?? '', zahlungsstatus: v.zahlungsstatus ?? 'unbekannt',
+              artikelId: p.artikelId, groesseId: p.groesseId ?? null, menge: p.menge, belege: belegVorschau,
+              ausfuehrbar: false as const, ursprungsMenge: p.menge, restMenge: p.menge,
+              storniertMenge: 0, retourniertMenge: 0, rabattFolgeposition: !indizes.has(t.positionsIndex),
+              hinweis: 'Historischer Zusatzrabatt bestätigt; Belegprüfung ausstehend.'
+            };
+          });
+        } catch {
+          return treffer.map(p => ({ ...p, belege: belegVorschau, nettoDifferenzRappen: null,
+            hinweis: 'Historischer Zusatzrabatt nicht eindeutig rekonstruierbar.' }));
+        }
+      }
       // Kombinierte Regeln nur bei vollständig rekonstruierbarer Historie.
       if (treffer.length && v.status !== 'storniert' && (v.rabattRegelSnapshot?.length ?? 0) > 1) {
         try {
