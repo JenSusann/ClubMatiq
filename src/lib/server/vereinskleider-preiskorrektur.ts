@@ -110,3 +110,38 @@ export function preisVorschauBelege(verkauf: HistorischerVerkauf, belege: readon
       p.positionsIndex >= 0 && p.positionsIndex < verkauf.positionen.length ? [p.positionsIndex] : [])
   }));
 }
+
+/** Rabattart muss aus einer verlässlichen historischen Grundlage stammen,
+ * nicht aus einer heute möglicherweise geänderten Rabattregel.
+ * Beträge in Rappen; Prozentwert in Basispunkten (10000 = 100 Prozent).
+ */
+export type HistorischerPreisRabatt =
+  | { art: 'kein' }
+  | { art: 'fixpreis'; wertRappen: number }
+  | { art: 'betrag'; wertRappen: number }
+  | { art: 'prozent'; basispunkte: number };
+
+export function berechneNettoPreisDifferenz(bisher: number, neu: number, menge: number, rabatt: HistorischerPreisRabatt) {
+  const brutto = berechnePreisDifferenz(bisher, neu, menge);
+  const netto = (betrag: number) => {
+    if (rabatt.art === 'kein') return betrag;
+    if (rabatt.art === 'prozent') {
+      if (!Number.isSafeInteger(rabatt.basispunkte) || rabatt.basispunkte < 0 || rabatt.basispunkte > 10000)
+        throw new Error('Ungültiger Prozentrabatt.');
+      const abzug = Number((BigInt(betrag) * BigInt(rabatt.basispunkte) + 5000n) / 10000n);
+      return betrag - abzug;
+    }
+    if (!Number.isSafeInteger(rabatt.wertRappen) || rabatt.wertRappen < 0)
+      throw new Error('Ungültiger historischer Rabatt.');
+    if (rabatt.art === 'betrag') return Math.max(0, betrag - rabatt.wertRappen);
+    if (rabatt.art === 'fixpreis') {
+      // Fixpreisvorteil bleibt bestehen; der Nettopreis übersteigt nie den regulären Preis.
+      return Number(BigInt(betrag) < BigInt(rabatt.wertRappen) * BigInt(menge)
+        ? BigInt(betrag) : BigInt(rabatt.wertRappen) * BigInt(menge));
+    }
+    throw new Error('Unbekannte historische Rabattart.');
+  };
+  const bisherNettoRappen = netto(brutto.bisherRappen);
+  const neuNettoRappen = netto(brutto.neuRappen);
+  return { ...brutto, bisherNettoRappen, neuNettoRappen, nettoDifferenzRappen: bisherNettoRappen - neuNettoRappen };
+}
