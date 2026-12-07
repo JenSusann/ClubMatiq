@@ -556,3 +556,60 @@ describe('Reine manuelle Zusatzrabatte', () => {
     });
   });
 });
+
+describe('Einzelregel mit manuellem Zusatzrabatt', () => {
+  const sale = () => ({
+    ...verkauf(1), rabattTotal: 27, zusaetzlicherRabatt: 10,
+    positionen: [
+      { artikelId, groesseId: null, einzelpreis: 85, menge: 1 },
+      { artikelId: 'c'.repeat(24), groesseId: null, einzelpreis: 40, menge: 1 }
+    ],
+    rabatte: [{ rabattId: 'regel', betrag: 17 }],
+    rabattRegelSnapshot: [{ rabattId: 'regel', rabattart: 'prozent', wert: 20, geltungsbereich: 'artikel', einmaligProMitglied: false }],
+    rabattAbschnitte: [{ positionsIndex: 0, abStueck: 0, menge: 1, rabattRappen: 1700, regelId: 'regel' }],
+    rabattUrsprungsbasis: [
+      { bruttoRappen: 8500, einzelpreisRappen: 8500, ursprungsMenge: 1, regelRabattRappen: 1700, manuellerRabattRappen: 630 },
+      { bruttoRappen: 4000, einzelpreisRappen: 4000, ursprungsMenge: 1, regelRabattRappen: 0, manuellerRabattRappen: 370 }
+    ]
+  });
+  it('berechnet Prozentregel und Zusatzrabatt auf der Restbasis', async () => {
+    m.sales.mockResolvedValue([sale()]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: 800, ausfuehrbar: false, positionen: [
+      { positionsIndex: 0, bisherRabattRappen: 2330, neuRabattRappen: 2100, nettoDifferenzRappen: 770 },
+      { positionsIndex: 1, bisherRabattRappen: 370, neuRabattRappen: 400, nettoDifferenzRappen: 30, rabattFolgeposition: true }
+    ] });
+  });
+  it.each([
+    { art: 'betrag', wert: 17, neuRegel: 1700, differenz: 1000 },
+    { art: 'fixpreis', wert: 68, neuRegel: 700, differenz: 0 }
+  ])('unterstützt $art mit Zusatzrabatt', async ({ art, wert, neuRegel, differenz }) => {
+    const v = sale();
+    v.rabattRegelSnapshot[0].rabattart = art;
+    v.rabattRegelSnapshot[0].wert = wert;
+    m.sales.mockResolvedValue([v]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.differenzRappen).toBe(differenz);
+    expect(result.positionen[0].neuRabattRappen - result.positionen[0].neuManuellerRabattRappen).toBe(neuRegel);
+  });
+  it('sperrt einen nicht mehr gedeckten Zusatzrabatt', async () => {
+    const v = sale();
+    v.zusaetzlicherRabatt = 100; v.rabattTotal = 117;
+    v.rabattUrsprungsbasis[0].manuellerRabattRappen = 6296;
+    v.rabattUrsprungsbasis[1].manuellerRabattRappen = 3704;
+    m.sales.mockResolvedValue([v]);
+    expect(await (await POST(event({ ...eingabe, neu: 5 }))).json()).toMatchObject({
+      differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }]
+    });
+  });
+  it('sperrt widersprüchliche historische Zusatzrabatte', async () => {
+    const v = sale(); v.rabattUrsprungsbasis[0].manuellerRabattRappen++;
+    m.sales.mockResolvedValue([v]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({
+      differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }]
+    });
+  });
+});
