@@ -228,3 +228,27 @@ export function einfacheNettoVorschau(
   return { ...mengen, ...netto, ausfuehrbar: false as const,
     hinweis: 'Belegprüfung und Ausführungsfreigabe ausstehend.' };
 }
+
+/** Nur eindeutig verknüpfte, betragsgleiche Retourengutschriften sind
+ * durch die bereits reduzierte Restmenge berücksichtigt.
+ * Andere Gutschriften bleiben bis zur Wertkorrekturauflösung gesperrt.
+ */
+export function offenePreisKorrekturHistorie(
+  gutschriften: readonly { retourId?: string; positionsIndex?: number; menge?: number; betrag?: number; typ?: string }[],
+  retouren: readonly { id: string; positionsIndex: number; menge: number; betrag: number }[]
+) {
+  const verwendet = new Set<string>();
+  return gutschriften.filter(g => {
+    if (!g.retourId || g.typ || verwendet.has(g.retourId)) return true;
+    const treffer = retouren.filter(r => r.id === g.retourId);
+    if (treffer.length !== 1) return true;
+    const r = treffer[0];
+    if (r.positionsIndex !== g.positionsIndex || r.menge !== g.menge ||
+        !Number.isSafeInteger(r.menge) || r.menge <= 0) return true;
+    try {
+      if (korrekturRappen(r.betrag) !== korrekturRappen(g.betrag)) return true;
+    } catch { return true; }
+    verwendet.add(g.retourId);
+    return false;
+  });
+}
