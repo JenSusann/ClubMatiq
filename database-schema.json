@@ -118,7 +118,22 @@
   },
   {
     "name": "benutzer",
-    "indexes": []
+    "indexes": [
+      {
+        "key": {
+          "passwortReset.tokenHash": 1
+        },
+        "name": "passwortReset.tokenHash_1",
+        "sparse": true
+      },
+      {
+        "key": {
+          "passwortReset.ablaufdatum": 1
+        },
+        "name": "passwortReset.ablaufdatum_1",
+        "sparse": true
+      }
+    ]
   },
   {
     "name": "vereinskleider_gutschriften",
@@ -186,5 +201,36 @@
   {
     "name": "groessen",
     "indexes": []
+  },
+  {
+    "name": "passwort_reset_limits",
+    "indexes": [
+      {
+        "key": {
+          "ablaufdatum": 1
+        },
+        "name": "ablaufdatum_1",
+        "expireAfterSeconds": 0
+      }
+    ]
+  },
+  {
+    "name": "passwort_reset_anfragen",
+    "indexes": [
+      {
+        "key": {
+          "ablaufdatum": 1
+        },
+        "name": "ablaufdatum_1",
+        "expireAfterSeconds": 0
+      },
+      {
+        "key": {
+          "status": 1,
+          "erstelltAm": 1
+        },
+        "name": "status_1_erstelltAm_1"
+      }
+    ]
   }
 ]

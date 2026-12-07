@@ -3,7 +3,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { verify } from 'argon2';
 import { randomBytes, createHash } from 'node:crypto';
-import { db } from '../../../lib/server/mongodb';
+import { client, db } from '../../../lib/server/mongodb';
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
   try {
@@ -77,14 +77,24 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
     );
 
     // Session in MongoDB speichern
-    await db.collection('sessions').insertOne({
+    const erstellt = await client.withSession(async (session) => session.withTransaction(async () => {
+      // Serialize session issuance with password changes on the same account.
+      const guard = await db.collection('benutzer').updateOne(
+        { _id: benutzer._id, vereinId: benutzer.vereinId, aktiv: { $ne: false }, passwortHash: benutzer.passwortHash },
+        { $inc: { sessionVersion: 1 } }, { session }
+      );
+      if (guard.matchedCount !== 1) return false;
+      await db.collection('sessions').insertOne({
       benutzerId: benutzer._id.toString(),
       vereinId: benutzer.vereinId,
       tokenHash,
       erstelltAm: new Date(),
       letzteAktivitaet: new Date(),
       ablaufdatum
-    });
+      }, { session });
+      return true;
+    }));
+    if (!erstellt) return json({ fehler: 'E-Mail-Adresse oder Passwort ist falsch.' }, { status: 401 });
 
     // Sicheres Session-Cookie setzen
     cookies.set('clubmatiq_session', sessionToken, {

@@ -2,6 +2,11 @@ export type HilfeAbschnitt = { titel: string; schritte?: string[]; text?: string
 export type HilfeArtikel = { slug: string; titel: string; gruppe: string; beschreibung: string; rollen: string; abschnitte: HilfeAbschnitt[] };
 
 export const hilfeArtikel: HilfeArtikel[] = [
+  { slug:'passwort-zuruecksetzen', titel:'Passwort vergessen und zurücksetzen', gruppe:'Grundlagen', beschreibung:'Ein neues Passwort per E-Mail festlegen und den Zugang wiederherstellen.', rollen:'Alle; ohne Anmeldung verfügbar', abschnitte:[
+    {titel:'Passwort zurücksetzen', schritte:['Öffne die Anmeldung und wähle Passwort vergessen.','Gib deine hinterlegte E-Mail-Adresse ein. Falls du dieselbe Adresse in mehreren Vereinen verwendest, ergänze die Vereins-ID (bei deiner Vereinsadministration erfragen).','Öffne den zugestellten Link innerhalb von 30 Minuten. Nur der zuletzt angeforderte Link ist gültig.','Gib ein neues Passwort mit 12 bis 1024 Zeichen ein, das sich vom bisherigen unterscheidet, und wiederhole es.','Speichere das Passwort und melde dich erneut an. Bestehende Sitzungen werden beendet.']},
+    {titel:'Keine E-Mail erhalten?', text:'Die Rückmeldung bestätigt aus Sicherheitsgründen nicht, ob ein Konto existiert. Prüfe den Spam-Ordner und kontaktiere bei Bedarf deine Vereinsadministration. Der Mailversand muss für deinen Verein eingerichtet sein. In der Demo ist die Zurücksetzung deaktiviert.'},
+    {titel:'Sicherheit', text:'Teile den Reset-Link niemals mit anderen Personen. Falls du eine unerwartete Sicherheitsbenachrichtigung über eine Passwortänderung erhältst, kontaktiere umgehend deine Vereinsadministration.'}
+  ]},
   { slug:'erste-schritte', titel:'Erste Schritte', gruppe:'Grundlagen', beschreibung:'Registrierung, Anmeldung und erste Einrichtung.', rollen:'Alle; Registrierung öffentlich', abschnitte:[
     {titel:'Verein registrieren', schritte:['Öffne die Registrierung über die öffentliche Startseite.','Gib Vereinsname, persönliche Angaben und ein sicheres Passwort ein.','Nach der Registrierung wird dein Verein erstellt und dein Konto als Administrator eingerichtet.']},
     {titel:'Nach der Anmeldung', text:'Im Dashboard siehst du die Kennzahlen und die Funktionen, die für deine Rolle freigeschaltet sind.'},
