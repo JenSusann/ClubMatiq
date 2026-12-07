@@ -80,3 +80,58 @@ describe('berechneNettoPreisDifferenz', () => {
     expect(berechneNettoPreisDifferenz(85, 75, 7, { art: 'kein' }).nettoDifferenzRappen).toBe(7000);
   });
 });
+
+import { einfacheNettoVorschau, verbleibendePreisMenge, pruefeHistorischeRabattbasis } from '../../src/lib/server/vereinskleider-preiskorrektur';
+
+describe('einfacheNettoVorschau', () => {
+  const historie = { retouren: [], gutschriften: [], rabattTotal: 0, rabatte: [], zusaetzlicherRabatt: 0 };
+  it('berechnet die verbleibende Menge ohne doppelten Stornoabzug', () => {
+    expect(einfacheNettoVorschau({ menge: 6, storniertMenge: 1, retourniertMenge: 2 }, 0, 85, 75, {
+      ...historie, retouren: [{ positionsIndex: 0, menge: 2 }, { positionsIndex: 1, menge: 3 }]
+    })).toMatchObject({ ursprungsMenge: 7, restMenge: 4, nettoDifferenzRappen: 4000, ausfuehrbar: false });
+  });
+  it('sperrt vollständig retournierte Positionen', () => {
+    expect(einfacheNettoVorschau({ menge: 2 }, 0, 85, 75, {
+      ...historie, retouren: [{ positionsIndex: 0, menge: 2 }]
+    })).toMatchObject({ restMenge: 0, nettoDifferenzRappen: null, ausfuehrbar: false });
+  });
+  it('sperrt bestehende Gutschriften', () => {
+    expect(einfacheNettoVorschau({ menge: 2 }, 0, 85, 75, {
+      ...historie, gutschriften: [{ typ: 'rabattkorrektur' }]
+    })).toMatchObject({ nettoDifferenzRappen: null, ausfuehrbar: false });
+  });
+  it('sperrt rabattierte Verkäufe', () => {
+    expect(einfacheNettoVorschau({ menge: 2 }, 0, 85, 75, {
+      ...historie, rabattTotal: 10
+    })).toMatchObject({ nettoDifferenzRappen: null, ausfuehrbar: false });
+  });
+  it('kennzeichnet Preiserhöhungen ohne Freigabe', () => {
+    expect(einfacheNettoVorschau({ menge: 2 }, 0, 75, 85, historie)).toMatchObject({
+      typ: 'preiserhoehung', nettoDifferenzRappen: -2000, ausfuehrbar: false
+    });
+  });
+  it('verwirft überhöhte Retourenmengen', () => {
+    expect(() => verbleibendePreisMenge({ menge: 1 }, [{ positionsIndex: 0, menge: 2 }], 0)).toThrow();
+  });
+  it('verwirft widersprüchliche Retourenprotokolle', () => {
+    expect(() => verbleibendePreisMenge({ menge: 2, retourniertMenge: 1 }, [], 0)).toThrow();
+  });
+  it('verwirft negative Stornomengen', () => {
+    expect(() => verbleibendePreisMenge({ menge: 2, storniertMenge: -1 }, [], 0)).toThrow();
+  });
+});
+
+describe('pruefeHistorischeRabattbasis', () => {
+  const basis = { bruttoRappen: 8500, regelRabattRappen: 1700, manuellerRabattRappen: 0, ursprungsMenge: 1, einzelpreisRappen: 8500 };
+  it('bestätigt rechnerisch passende historische Rabatte ohne Ausführungsfreigabe', () => {
+    expect(pruefeHistorischeRabattbasis(85, 75, 1, basis, { art: 'prozent', basispunkte: 2000 })).toMatchObject({
+      nettoDifferenzRappen: 800, ausfuehrbar: false
+    });
+  });
+  it('sperrt abweichende historische Rabatte', () => {
+    expect(pruefeHistorischeRabattbasis(85, 75, 1, basis, { art: 'prozent', basispunkte: 1000 })).not.toHaveProperty('nettoDifferenzRappen');
+  });
+  it('sperrt kombinierte Rabatte', () => {
+    expect(pruefeHistorischeRabattbasis(85, 75, 1, { ...basis, regelRabattRappen: 1000, manuellerRabattRappen: 700 }, { art: 'prozent', basispunkte: 2000 })).not.toHaveProperty('nettoDifferenzRappen');
+  });
+});
