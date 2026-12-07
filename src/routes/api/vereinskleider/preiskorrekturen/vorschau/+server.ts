@@ -62,11 +62,18 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             const historisch = v.rabattUrsprungsbasis?.[p.positionsIndex];
             const abschnitte = (v.rabattAbschnitte ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
             const ansprueche = (v.erstbezugsPositionen ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
-            // Einzelposition und Einzelregel: keine Umverteilung auf andere Artikel.
-            if (historisch && v.positionen.length === 1 && abschnitte.length === 1 &&
+            // Einzelregel: Fixpreise sind stückbezogen, Betrags- und Prozentregeln
+            // bleiben bei mehreren Positionen bis zur Warenkorbprüfung gesperrt.
+            if (historisch && abschnitte.length === 1 &&
                 v.rabatte?.length === 1 && v.rabattRegelSnapshot?.length === 1) {
               const a = abschnitte[0], regel = v.rabattRegelSnapshot[0];
-              if (regel.rabattId === a.regelId && v.rabatte[0].rabattId === a.regelId &&
+              const lokal = v.positionen.length === 1 ||
+                (regel.rabattart === 'fixpreis' && regel.geltungsbereich === 'artikel' &&
+                  (v.rabattAbschnitte ?? []).length === 1 &&
+                  v.rabattUrsprungsbasis?.length === v.positionen.length &&
+                  v.rabattUrsprungsbasis.every((b: { regelRabattRappen: number; manuellerRabattRappen: number }, i: number) =>
+                    b.manuellerRabattRappen === 0 && (i === p.positionsIndex || b.regelRabattRappen === 0)));
+              if (lokal && regel.rabattId === a.regelId && v.rabatte[0].rabattId === a.regelId &&
                   regel.einmaligProMitglied === false && ansprueche.length === 0 &&
                   korrekturRappen(v.rabatte[0].betrag) === a.rabattRappen &&
                   korrekturRappen(v.rabattTotal) === a.rabattRappen) {
