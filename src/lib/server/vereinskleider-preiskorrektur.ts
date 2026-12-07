@@ -286,12 +286,25 @@ export function historischeAbschnittsVorschau(
 /** Rekonstruiert eine einzelne Prozentregel mit kumulativer Rundung wie
  * bei der ursprünglichen Rabattverteilung. Alle berechtigten Abschnitte
  * müssen übergeben werden, auch diejenigen ohne Preisänderung. */
-export function historischeProzentVerteilung(
-  prozent: number,
-  teile: readonly { positionsIndex: number; bisherRappen: number; neuRappen: number; rabattRappen: number }[]
-) {
+type HistorischerVerteilungsteil = { positionsIndex: number; bisherRappen: number; neuRappen: number; rabattRappen: number };
+
+export function historischeProzentVerteilung(prozent: number, teile: readonly HistorischerVerteilungsteil[]) {
   const punkte = korrekturRappen(prozent);
   if (punkte > 10000 || teile.length === 0) throw new Error('Ungültige Prozentregel.');
+  return historischeRegelVerteilung(teile, basis => (basis * BigInt(punkte) + 5000n) / 10000n);
+}
+
+/** Verteilt einen festen historischen Gesamtbetrag einmalig, begrenzt auf die jeweilige Rabattbasis. */
+export function historischeBetragVerteilung(betrag: number, teile: readonly HistorischerVerteilungsteil[]) {
+  const rappen = BigInt(korrekturRappen(betrag));
+  if (teile.length === 0) throw new Error('Ungültige Betragsregel.');
+  return historischeRegelVerteilung(teile, basis => basis < rappen ? basis : rappen);
+}
+
+function historischeRegelVerteilung(
+  teile: readonly HistorischerVerteilungsteil[],
+  gesamtRabatt: (basis: bigint) => bigint
+) {
   const sortiert = [...teile].sort((a, b) => a.positionsIndex - b.positionsIndex);
   const ids = new Set<number>();
   for (const t of sortiert) {
@@ -302,7 +315,7 @@ export function historischeProzentVerteilung(
   const verteile = (feld: 'bisherRappen' | 'neuRappen') => {
     const basis = sortiert.reduce((s, t) => s + BigInt(t[feld]), 0n);
     if (basis > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Rabattbasis zu gross.');
-    const gesamt = (basis * BigInt(punkte) + 5000n) / 10000n;
+    const gesamt = gesamtRabatt(basis);
     let kumuliert = 0n, verteilt = 0n;
     return sortiert.map(t => {
       kumuliert += BigInt(t[feld]);
@@ -315,7 +328,7 @@ export function historischeProzentVerteilung(
   const alt = verteile('bisherRappen');
   const neu = verteile('neuRappen');
   if (sortiert.some((t, i) => t.rabattRappen !== alt[i]))
-    throw new Error('Historische Prozentverteilung stimmt nicht überein.');
+    throw new Error('Historische Rabattverteilung stimmt nicht überein.');
   return sortiert.map((t, i) => ({
     positionsIndex: t.positionsIndex, bisherRabattRappen: alt[i], neuRabattRappen: neu[i],
     bisherNettoRappen: t.bisherRappen - alt[i], neuNettoRappen: t.neuRappen - neu[i],
