@@ -362,8 +362,8 @@ describe('Positionsübergreifende Betragsverteilung', () => {
     m.sales.mockResolvedValue([warenkorb()]);
     expect(await (await POST(event({ ...eingabe, neu: 95 }))).json()).toMatchObject({
       differenzRappen: -1000, ausfuehrbar: false, positionen: [
-        { nettoDifferenzRappen: -948, ausfuehrbar: false },
-        { nettoDifferenzRappen: -52, rabattFolgeposition: true, ausfuehrbar: false }
+        { neuRabattRappen: 1407, nettoDifferenzRappen: -953, ausfuehrbar: false },
+        { neuRabattRappen: 593, nettoDifferenzRappen: -47, rabattFolgeposition: true, ausfuehrbar: false }
       ]
     });
   });
