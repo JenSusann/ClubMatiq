@@ -99,3 +99,39 @@ describe('Historische Retourengutschriften', () => {
     expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{ nettoDifferenzRappen: null, hinweis: 'Historische Daten inkonsistent.' }] });
   });
 });
+
+describe('Historischer kostenloser Erstbezug', () => {
+  const erstbezug = (menge = 3) => ({
+    ...verkauf(menge), rabattTotal: 85,
+    rabatte: [{ rabattId: 'erstbezug', betrag: 85 }],
+    rabattUrsprungsbasis: [{ bruttoRappen: menge * 8500, regelRabattRappen: 8500,
+      manuellerRabattRappen: 0, ursprungsMenge: menge, einzelpreisRappen: 8500 }],
+    rabattAbschnitte: [{ positionsIndex: 0, abStueck: 0, menge: 1, rabattRappen: 8500, regelId: 'erstbezug' }],
+    erstbezugsPositionen: [{ positionsIndex: 0, anspruch: 'anspruch-1', rabattId: 'erstbezug', rabattBetrag: 85 }]
+  });
+  it('berechnet nur die zwei bezahlten Stücke', async () => {
+    m.sales.mockResolvedValue([erstbezug()]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 2000,
+      positionen: [{ bisherNettoRappen: 17000, neuNettoRappen: 15000, ausfuehrbar: false }] });
+  });
+  it('belässt den vollständig kostenlosen Erstbezug bei null', async () => {
+    m.sales.mockResolvedValue([erstbezug(1)]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 0,
+      positionen: [{ bisherNettoRappen: 0, neuNettoRappen: 0, nettoDifferenzRappen: 0 }] });
+  });
+  it.each([
+    { rabattUrsprungsbasis: [] }, { rabattAbschnitte: [] }, { erstbezugsPositionen: [] },
+    { zusaetzlicherRabatt: 5 }, { retouren: [{ positionsIndex: 0, menge: 1 }] },
+    { erstbezugsPositionen: [{ positionsIndex: 0, anspruch: 'a', rabattId: 'andere-regel', rabattBetrag: 85 }] },
+    { erstbezugsPositionen: [{ positionsIndex: 0, anspruch: '', rabattId: 'erstbezug', rabattBetrag: 85 }] },
+    { erstbezugsPositionen: [{ positionsIndex: 0, anspruch: 'a', rabattId: 'erstbezug', rabattBetrag: 80 }] }
+  ])('sperrt unvollständige oder abweichende Historie %j', async patch => {
+    m.sales.mockResolvedValue([{ ...erstbezug(), ...patch }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }] });
+  });
+  it('sperrt frühere Wertkorrekturen', async () => {
+    m.sales.mockResolvedValue([erstbezug()]);
+    m.credits.mockResolvedValue([{ verkaufId: verkauf()._id, typ: 'rabattkorrektur' }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{ nettoDifferenzRappen: null }] });
+  });
+});
