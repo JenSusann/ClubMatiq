@@ -135,3 +135,63 @@ describe('Historischer kostenloser Erstbezug', () => {
     expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{ nettoDifferenzRappen: null }] });
   });
 });
+
+describe('Historische Rabatt-Snapshots', () => {
+  const sale = (rabattart: string, wert: number, abzug: number) => ({
+    ...verkauf(2), rabattTotal: abzug / 100,
+    rabatte: [{ rabattId: 'regel-1', betrag: abzug / 100 }],
+    rabattRegelSnapshot: [{ rabattId: 'regel-1', rabattart, wert,
+      geltungsbereich: 'artikel', einmaligProMitglied: false }],
+    rabattUrsprungsbasis: [{ bruttoRappen: 17000, regelRabattRappen: abzug,
+      manuellerRabattRappen: 0, ursprungsMenge: 2, einzelpreisRappen: 8500 }],
+    rabattAbschnitte: [{ positionsIndex: 0, abStueck: 0, menge: 2,
+      rabattRappen: abzug, regelId: 'regel-1' }]
+  });
+  it.each([
+    { art: 'prozent', wert: 20, abzug: 3400, alt: 13600, neu: 12000 },
+    { art: 'betrag', wert: 5, abzug: 500, alt: 16500, neu: 14500 },
+    { art: 'fixpreis', wert: 50, abzug: 7000, alt: 10000, neu: 10000 },
+    { art: 'fixpreis', wert: 80, abzug: 1000, alt: 16000, neu: 15000 }
+  ])('rekonstruiert $art mit historischem Wert $wert', async ({ art, wert, abzug, alt, neu }) => {
+    m.sales.mockResolvedValue([sale(art, wert, abzug)]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: alt - neu, ausfuehrbar: false,
+      positionen: [{ bisherNettoRappen: alt, neuNettoRappen: neu, nettoDifferenzRappen: alt - neu, ausfuehrbar: false }] });
+  });
+  const basis = sale('prozent', 20, 3400);
+  const snapshot = basis.rabattRegelSnapshot[0];
+  it.each([
+    { rabattRegelSnapshot: [] },
+    { rabattRegelSnapshot: [snapshot, snapshot] },
+    { rabattRegelSnapshot: [{ ...snapshot, rabattId: 'fremd' }] },
+    { rabattRegelSnapshot: [{ ...snapshot, wert: 10 }] },
+    { rabattRegelSnapshot: [{ ...snapshot, wert: -1 }] },
+    { rabattRegelSnapshot: [{ ...snapshot, rabattart: 'unbekannt' }] },
+    { rabattRegelSnapshot: [{ ...snapshot, einmaligProMitglied: true }] },
+    { rabatte: [{ rabattId: 'regel-1', betrag: 33 }] },
+    { rabattTotal: 33 },
+    { positionen: [...basis.positionen, { ...basis.positionen[0], artikelId: 'c'.repeat(24) }] },
+    { retouren: [{ positionsIndex: 0, menge: 1 }] },
+    { zusaetzlicherRabatt: 5 }
+  ])('sperrt mehrdeutige oder inkonsistente Snapshot-Historie %j', async patch => {
+    m.sales.mockResolvedValue([{ ...basis, ...patch }]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: 0,
+      positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }] });
+  });
+  it('sperrt einen Fixpreis mit Warenkorb-Geltungsbereich', async () => {
+    const v = sale('fixpreis', 50, 7000);
+    v.rabattRegelSnapshot[0].geltungsbereich = 'warenkorb';
+    m.sales.mockResolvedValue([v]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({
+      positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }] });
+  });
+  it('sperrt bestehende Gutschriften auch bei eindeutigem Snapshot', async () => {
+    m.sales.mockResolvedValue([basis]);
+    m.credits.mockResolvedValue([{ verkaufId: basis._id, typ: 'rabattkorrektur' }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({
+      positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }] });
+  });
+});
