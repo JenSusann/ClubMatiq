@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -51,12 +51,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         gesamtbetrag: b.gesamtbetrag, bezahltBetrag: b.bezahltBetrag, positionen: b.positionen
       })), vereinId);
       const treffer = historischePositionsVorschau(verkauf, vereinId, d, d.neu);
-      // Nur vollständig belegte, unveränderte Warenkörbe mit einer Prozentregel.
+      // Nur vollständig belegte, unveränderte Warenkörbe mit einer Prozent- oder Betragsregel.
       if (treffer.length && v.status !== 'storniert' && v.positionen.length > 1 &&
-          v.rabattRegelSnapshot?.length === 1 && v.rabattRegelSnapshot[0].rabattart === 'prozent' &&
+          v.rabattRegelSnapshot?.length === 1 &&
+          ['prozent', 'betrag'].includes(v.rabattRegelSnapshot[0].rabattart) &&
           v.rabatte?.length === 1 && v.zusaetzlicherRabatt === 0 &&
           !(v.erstbezugsPositionen ?? []).length && !(v.retouren ?? []).length &&
           !gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId))) {
+        const verteilungsart = v.rabattRegelSnapshot[0].rabattart === 'prozent' ? 'Prozentverteilung' : 'Betragsverteilung';
         try {
           const regel = v.rabattRegelSnapshot[0];
           const abschnitte = v.rabattAbschnitte ?? [];
@@ -76,7 +78,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
                 b.regelRabattRappen !== a[0].rabattRappen) throw new Error('Inkonsistente Rabattbasis.');
             return { positionsIndex: i, bisherRappen: brutto.bisherRappen, neuRappen: brutto.neuRappen, rabattRappen: a[0].rabattRappen as number };
           });
-          const verteilt = historischeProzentVerteilung(regel.wert, teile);
+          const verteilt = regel.rabattart === 'prozent'
+            ? historischeProzentVerteilung(regel.wert, teile)
+            : historischeBetragVerteilung(regel.wert, teile);
           const altSumme = verteilt.reduce((s, t) => s + t.bisherRabattRappen, 0);
           if (altSumme !== korrekturRappen(v.rabattTotal) || altSumme !== korrekturRappen(v.rabatte[0].betrag))
             throw new Error('Inkonsistenter Gesamtrabatt.');
@@ -92,12 +96,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
               nettoDifferenzRappen: t.nettoDifferenzRappen, belege: belegVorschau, ausfuehrbar: false as const,
               ursprungsMenge: p.menge, restMenge: p.menge, storniertMenge: 0, retourniertMenge: 0,
               rabattFolgeposition: !indizes.has(t.positionsIndex),
-              hinweis: 'Historische Prozentverteilung bestätigt; Belegprüfung ausstehend.'
+              hinweis: `Historische ${verteilungsart} bestätigt; Belegprüfung ausstehend.`
             };
           });
         } catch {
           return treffer.map(p => ({ ...p, belege: belegVorschau, nettoDifferenzRappen: null,
-            hinweis: 'Historische Prozentverteilung nicht eindeutig rekonstruierbar.' }));
+            hinweis: `Historische ${verteilungsart} nicht eindeutig rekonstruierbar.` }));
         }
       }
       return treffer.map(p => {
@@ -126,7 +130,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             const abschnitte = (v.rabattAbschnitte ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
             const ansprueche = (v.erstbezugsPositionen ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
             // Einzelregel: Fixpreise sind stückbezogen, Betrags- und Prozentregeln
-            // bleiben bei mehreren Positionen bis zur Warenkorbprüfung gesperrt.
+            // werden bei mehreren Positionen nur über die obige Warenkorbprüfung rekonstruiert.
             if (historisch && abschnitte.length === 1 &&
                 v.rabatte?.length === 1 && v.rabattRegelSnapshot?.length === 1) {
               const a = abschnitte[0], regel = v.rabattRegelSnapshot[0];
