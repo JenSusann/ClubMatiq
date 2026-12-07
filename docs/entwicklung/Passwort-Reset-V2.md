@@ -21,7 +21,7 @@ Auf der Anmeldung «Passwort vergessen» wählen und die hinterlegte E-Mail-Adre
 ## Sicherheitsgrenzen
 Die Mindestantwortdauer von 1,5 Sekunden bleibt bestehen. Kontosuche und Mailversand erfolgen ausschliesslich im separaten Worker; damit entfällt die direkte Abhängigkeit der HTTP-Antwortzeit vom Mailprovider und Kontostatus. Timing-Messungen und tatsächliche Worker-Ausführung bleiben Teil der Abnahme. Mehrdeutige E-Mail-Zuordnungen ohne Vereins-ID werden neutral abgelehnt. Eine optionale Vereins-ID grenzt die Suche ein. Die reguläre Registrierung erzwingt einen global eindeutigen E-Mail-Index; identische Adressen sind daher im regulären Betrieb nicht vorgesehen. Vor Freigabe den Index in der Zielumgebung verifizieren.
 
-## Manuelle Abnahme (offen)
+## Manuelle Abnahme (07.12.2026)
 | ID | Prüfung | Erwartung |
 |---|---|---|
 | ST-88-01 | Anmeldung und Reset-Link | Formular erreichbar |
@@ -45,7 +45,7 @@ Die Mindestantwortdauer von 1,5 Sekunden bleibt bestehen. Kontosuche und Mailver
 | ST-88-19 | Abgelaufene Warteschlangen-Anfrage | Kein Versand; TTL bereinigt Dokument |
 | ST-88-20 | Langsamer Mailprovider | HTTP-Antwort wartet nicht auf Versand |
 
-Automatisierte Prüfung: npm run check, npm test, npm run test:integration. Integration ausschliesslich gegen clubmatiq_test. CI #1364 (Commit ff18db2): Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage bestanden. https://github.com/JenSusann/ClubMatiq/actions/runs/47656861672. CI #1376 (Commit d4be675): alle vier Prüfjobs bestanden, inklusive MongoDB-Warteschlangentests. https://github.com/JenSusann/ClubMatiq/actions/runs/47791534379. Manuelle Abnahme und Deployment-Verifikation offen.
+Automatisierte Prüfung: npm run check, npm test, npm run test:integration. Integration ausschliesslich gegen clubmatiq_test. CI #1364 (Commit ff18db2): Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage bestanden. https://github.com/JenSusann/ClubMatiq/actions/runs/47656861672. CI #1376 (Commit d4be675): alle vier Prüfjobs bestanden, inklusive MongoDB-Warteschlangentests. https://github.com/JenSusann/ClubMatiq/actions/runs/47791534379. Manuelle Abnahme: 19 von 20 Prüfungen gemäss Rückmeldung der Projektleitung bestanden. ST-88-18 bleibt bis zum produktiven V2.0.0-Deployment offen.
 
 ## Lokaler DEV-Betrieb
 
@@ -62,3 +62,7 @@ npm run dev:reset-worker
 ```
 
 Die TLS-Prüfung darf nicht deaktiviert werden. Die lokale Zertifikatslösung wurde am 07.12.2026 vom Anwender als erfolgreich bestätigt; die vollständige manuelle Reset-Abnahme ist separat zu protokollieren. DEMO bleibt ohne Reset-Versand. Der produktive Scheduled Worker muss bei der Freigabe separat verifiziert werden.
+
+## Abnahmeergebnis 07.12.2026
+
+Gemäss Bestätigung der Projektleitung: ST-88-01 bis ST-88-17 sowie ST-88-19 und ST-88-20 bestanden (19/20). ST-88-18 ist nicht fehlgeschlagen, sondern bis zur produktiven Veröffentlichung V2.0.0 zurückgestellt. Nach Veröffentlichung im Netlify-Dashboard die geplante Ausführung und einen vollständigen Reset mit einem autorisierten Testkonto prüfen und Ergebnis dokumentieren. Keine produktive Änderung im Rahmen dieser Abnahme.
