@@ -1,3 +1,4 @@
+import { historischeManuelleRabattVerteilung } from '../../src/lib/server/vereinskleider-preiskorrektur';
 import { describe, it, expect } from 'vitest';
 import { berechnePreisDifferenz, historischerPreisFilter, berechneNettoPreisDifferenz, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung } from '../../src/lib/server/vereinskleider-preiskorrektur';
 
@@ -331,5 +332,42 @@ describe('historischeKombinationsVerteilung', () => {
     expect(() => historischeKombinationsVerteilung(positionen, regeln, [
       ...abschnitte.slice(0, 3), { ...abschnitte[3], rabattRappen: 319 }
     ])).toThrow();
+  });
+});
+
+describe('historischeManuelleRabattVerteilung', () => {
+  const teile = [
+    { bisherRappen: 8500, neuRappen: 7500, bisherRabattRappen: 1700, neuRabattRappen: 1500, manuellerRabattRappen: 630 },
+    { bisherRappen: 4000, neuRappen: 4000, bisherRabattRappen: 0, neuRabattRappen: 0, manuellerRabattRappen: 370 }
+  ];
+  it('verteilt den unveränderten Zusatzrabatt nach Regelrabatten neu', () => {
+    expect(historischeManuelleRabattVerteilung(10, teile)).toEqual([
+      { positionsIndex: 0, bisherManuellerRabattRappen: 630, neuManuellerRabattRappen: 600, bisherNettoRappen: 6170, neuNettoRappen: 5400, nettoDifferenzRappen: 770 },
+      { positionsIndex: 1, bisherManuellerRabattRappen: 370, neuManuellerRabattRappen: 400, bisherNettoRappen: 3630, neuNettoRappen: 3600, nettoDifferenzRappen: 30 }
+    ]);
+  });
+  it('behält kostenlose Positionen bei', () => {
+    expect(historischeManuelleRabattVerteilung(10, [
+      { bisherRappen: 8500, neuRappen: 7500, bisherRabattRappen: 8500, neuRabattRappen: 7500, manuellerRabattRappen: 0 },
+      { ...teile[1], manuellerRabattRappen: 1000 }
+    ]).map(t => t.nettoDifferenzRappen)).toEqual([0, 0]);
+  });
+  it('sperrt einen nicht mehr gedeckten Zusatzrabatt', () => {
+    expect(() => historischeManuelleRabattVerteilung(10, [
+      { bisherRappen: 1000, neuRappen: 999, bisherRabattRappen: 0, neuRabattRappen: 0, manuellerRabattRappen: 1000 }
+    ])).toThrow();
+  });
+  it('verwirft fehlende Basis', () => {
+    expect(() => historischeManuelleRabattVerteilung(0, [])).toThrow();
+  });
+  it.each([{ bisherRappen: -1 }, { neuRappen: 0.5 }, { bisherRabattRappen: 8501 }, { neuRabattRappen: 7501 }, { manuellerRabattRappen: 629 }])(
+    'verwirft inkonsistente Basis %j', patch => {
+      expect(() => historischeManuelleRabattVerteilung(10, [{ ...teile[0], ...patch }, teile[1]])).toThrow();
+    }
+  );
+  it('unterstützt reine Zusatzrabatte ohne Regelrabatt', () => {
+    expect(historischeManuelleRabattVerteilung(5, [
+      { bisherRappen: 8500, neuRappen: 7500, bisherRabattRappen: 0, neuRabattRappen: 0, manuellerRabattRappen: 500 }
+    ])[0].nettoDifferenzRappen).toBe(1000);
   });
 });
