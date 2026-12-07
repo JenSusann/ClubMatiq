@@ -22,7 +22,16 @@ try {
     const ende = Date.now() + 15000;
     for (let i = 0; i < 20 && !stoppen && Date.now() < ende; i++) {
       try { if (!await resetAnfrageVerarbeiten()) break; }
-      catch { console.error('Reset-Verarbeitung fehlgeschlagen.'); break; }
+      catch (fehler) {
+        const meldung = fehler instanceof Error ? fehler.message : '';
+        const kategorie = /Resend|SMTP|Microsoft.?365|Mail|Versand/i.test(meldung)
+          ? 'E-Mail-Konfiguration oder Versand'
+          : /Mongo|database|collection|BSON/i.test(meldung) || fehler?.name === 'MongoServerError'
+            ? 'Datenbank'
+            : 'Unbekannter Verarbeitungsfehler';
+        console.error('Reset-Verarbeitung fehlgeschlagen: ' + kategorie);
+        break;
+      }
     }
     if (!stoppen) await warten(60000, undefined, { signal: abort.signal }).catch(e => { if (e.name !== 'AbortError') throw e; });
   }
