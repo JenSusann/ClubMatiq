@@ -99,11 +99,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           const angewendet = (v.rabatte ?? []) as { rabattId: string; betrag: number }[];
           const indizes = new Set(treffer.map(p => p.positionsIndex));
           if ((v.retouren ?? []).length ||
-              (v.erstbezugsPositionen ?? []).length ||
+              
               gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)) ||
               v.rabattUrsprungsbasis?.length !== v.positionen.length ||
               angewendet.length !== snapshots.length ||
-              snapshots.some(s => s.einmaligProMitglied !== false ||
+              snapshots.some(s => typeof s.einmaligProMitglied !== 'boolean' ||
                 (s.rabattart === 'fixpreis' && s.geltungsbereich === 'warenkorb')))
             throw new Error('Unvollständige Kombinationshistorie.');
           const preise = v.positionen.map((p: { menge: number; einzelpreis: number; preisOffen?: boolean; storniertMenge?: number; retourniertMenge?: number }, i: number) => {
@@ -116,6 +116,23 @@ export const POST: RequestHandler = async ({ request, locals }) => {
               throw new Error('Inkonsistente Rabattbasis.');
             return { bisher: p.einzelpreis, neu: indizes.has(i) ? d.neu as number : p.einzelpreis, menge: p.menge };
           });
+          const ansprueche = (v.erstbezugsPositionen ?? []) as { anspruch: string; rabattId: string; positionsIndex: number; rabattBetrag: number }[];
+          const anspruchIds = (v.erstbezugsIds ?? []) as string[];
+          const einmalige = snapshots.filter(s => s.einmaligProMitglied);
+          if (ansprueche.length !== einmalige.length || anspruchIds.length !== ansprueche.length ||
+              new Set(anspruchIds).size !== anspruchIds.length ||
+              new Set(ansprueche.map(e => e.anspruch)).size !== ansprueche.length ||
+              ansprueche.some(e => typeof e.anspruch !== 'string' || !e.anspruch || !anspruchIds.includes(e.anspruch)))
+            throw new Error('Inkonsistente Erstbezugsansprüche.');
+          for (const s of einmalige) {
+            const e = ansprueche.filter(e => e.rabattId === s.rabattId);
+            const a = abschnitte.filter(a => a.regelId === s.rabattId);
+            if (e.length !== 1 || a.length !== 1 || a[0].menge !== 1 ||
+                e[0].positionsIndex !== a[0].positionsIndex ||
+                korrekturRappen(e[0].rabattBetrag) !== a[0].rabattRappen ||
+                s.rabattart !== 'fixpreis' || s.wert !== 0)
+              throw new Error('Erstbezug nicht eindeutig als kostenlos belegt.');
+          }
           const regelVerteilt = historischeKombinationsVerteilung(preise,
             snapshots.map(s => ({ id: s.rabattId, art: s.rabattart, wert: s.wert })), abschnitte, v.zusaetzlicherRabatt > 0);
           for (const s of snapshots) {
