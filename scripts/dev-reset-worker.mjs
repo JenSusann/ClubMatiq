@@ -30,6 +30,13 @@ try {
             ? 'Datenbank'
             : 'Unbekannter Verarbeitungsfehler';
         console.error('Reset-Verarbeitung fehlgeschlagen: ' + kategorie);
+        const stack = fehler instanceof Error ? fehler.stack ?? '' : '';
+        for (const zeile of stack.split('\n').slice(1, 8)) {
+          const position = zeile.match(/([\w-]+\.(?:ts|js|mjs)):(\d+):(\d+)\)?$/);
+          if (position) console.error('  ' + position[1] + ':' + position[2] + ':' + position[3]);
+        }
+        if (fehler instanceof TypeError) console.error('Fehlertyp: TypeError');
+        else if (fehler instanceof ReferenceError) console.error('Fehlertyp: ReferenceError');
         break;
       }
     }
