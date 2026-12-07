@@ -135,3 +135,26 @@ describe('pruefeHistorischeRabattbasis', () => {
     expect(pruefeHistorischeRabattbasis(85, 75, 1, { ...basis, regelRabattRappen: 1000, manuellerRabattRappen: 700 }, { art: 'prozent', basispunkte: 2000 })).not.toHaveProperty('nettoDifferenzRappen');
   });
 });
+
+import { historischeAbschnittsVorschau } from '../../src/lib/server/vereinskleider-preiskorrektur';
+
+describe('historischeAbschnittsVorschau', () => {
+  const basis = { bruttoRappen: 25500, regelRabattRappen: 8500, manuellerRabattRappen: 0, ursprungsMenge: 3, einzelpreisRappen: 8500 };
+  const erstbezug = { abStueck: 0, menge: 1, rabattRappen: 8500, rabatt: { art: 'fixpreis' as const, wertRappen: 0 } };
+  it('schützt kostenlosen Erstbezug neben zwei regulären Artikeln', () => {
+    expect(historischeAbschnittsVorschau(85, 75, 3, basis, [erstbezug])).toMatchObject({ bisherNettoRappen: 17000, neuNettoRappen: 15000, nettoDifferenzRappen: 2000, ausfuehrbar: false });
+  });
+  it('berechnet gemischte historische Regeln unabhängig von der Reihenfolge', () => {
+    const prozent = { abStueck: 1, menge: 1, rabattRappen: 1700, rabatt: { art: 'prozent' as const, basispunkte: 2000 } };
+    expect(historischeAbschnittsVorschau(85, 75, 3, { ...basis, regelRabattRappen: 10200 }, [prozent, erstbezug])).toMatchObject({ nettoDifferenzRappen: 1800 });
+  });
+  it.each([{ ursprungsMenge: 2 }, { bruttoRappen: 25000 }, { einzelpreisRappen: 8400 }, { manuellerRabattRappen: 100 }, { regelRabattRappen: -1 }, { regelRabattRappen: 8400 }])('sperrt abweichende Basis %j', patch => {
+    expect(historischeAbschnittsVorschau(85, 75, 3, { ...basis, ...patch }, [erstbezug]).nettoDifferenzRappen).toBeNull();
+  });
+  it.each([{ abStueck: -1 }, { abStueck: 0.5 }, { menge: 0 }, { menge: 4 }, { menge: 1.5 }, { rabattRappen: 8400 }])('sperrt ungültigen Abschnitt %j', patch => {
+    expect(historischeAbschnittsVorschau(85, 75, 3, basis, [{ ...erstbezug, ...patch }]).nettoDifferenzRappen).toBeNull();
+  });
+  it('sperrt überlappende Abschnitte', () => {
+    expect(historischeAbschnittsVorschau(85, 75, 3, basis, [erstbezug, erstbezug]).nettoDifferenzRappen).toBeNull();
+  });
+});
