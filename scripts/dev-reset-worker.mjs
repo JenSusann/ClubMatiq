@@ -1,0 +1,31 @@
+import 'dotenv/config';
+import { createServer } from 'vite';
+import { setTimeout as warten } from 'node:timers/promises';
+
+if (process.env.MONGODB_DB_NAME !== 'clubmatiq_dev') {
+  throw new Error('Reset-Worker ist lokal ausschliesslich für clubmatiq_dev zulässig.');
+}
+const vite = await createServer({ server: { middlewareMode: true, watch: null }, appType: 'custom' });
+let client;
+let stoppen = false;
+const abort = new AbortController();
+for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { stoppen = true; abort.abort(); });
+try {
+  const mongo = await vite.ssrLoadModule('/src/lib/server/mongodb.ts');
+  client = mongo.client;
+  if (mongo.db.databaseName !== 'clubmatiq_dev') throw new Error('Falsche Zieldatenbank.');
+  const { resetLink } = await vite.ssrLoadModule('/src/lib/server/passwort-reset-url.ts');
+  if (!resetLink('a'.repeat(64))) throw new Error('PASSWORD_RESET_BASE_URL fehlt oder ist ungültig.');
+  const { resetAnfrageVerarbeiten } = await vite.ssrLoadModule('/src/lib/server/passwort-reset-warteschlange.ts');
+  console.log('DEV Reset-Worker gestartet (clubmatiq_dev).');
+  while (!stoppen) {
+    const ende = Date.now() + 15000;
+    for (let i = 0; i < 20 && !stoppen && Date.now() < ende; i++) {
+      try { if (!await resetAnfrageVerarbeiten()) break; }
+      catch { console.error('Reset-Verarbeitung fehlgeschlagen.'); break; }
+    }
+    if (!stoppen) await warten(60000, undefined, { signal: abort.signal }).catch(e => { if (e.name !== 'AbortError') throw e; });
+  }
+} finally {
+  try { await client?.close(); } finally { await vite.close(); }
+}
