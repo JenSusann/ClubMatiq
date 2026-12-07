@@ -17,3 +17,41 @@ export function berechnePreisDifferenz(bisher: number, neu: number, menge: numbe
       differenzRappen < 0 ? 'preiserhoehung' as const : 'unveraendert' as const
   };
 }
+
+export type PreisSuchfilter = {
+  artikelId: string;
+  groesseId?: string | null;
+  bisher: number;
+  von?: string;
+  bis?: string;
+};
+
+export function historischerPreisFilter(vereinId: string, suche: PreisSuchfilter) {
+  const idGueltig = (id: unknown) => typeof id === 'string' && /^[0-9a-f]{24}$/.test(id);
+  if (!vereinId || !idGueltig(suche.artikelId) ||
+      (suche.groesseId !== undefined && suche.groesseId !== null && !idGueltig(suche.groesseId))) {
+    throw new Error('Ungültige Artikel- oder Vereinszuordnung.');
+  }
+  korrekturRappen(suche.bisher);
+  const datum = (wert: string) => {
+    const d = new Date(wert + 'T00:00:00.000Z');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(wert) || !Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== wert)
+      throw new Error('Ungültiger Zeitraum.');
+    return d;
+  };
+  const von = suche.von ? datum(suche.von) : undefined;
+  const bis = suche.bis ? datum(suche.bis) : undefined;
+  if (von && bis && von > bis) throw new Error('Ungültiger Zeitraum.');
+  if (bis) bis.setUTCDate(bis.getUTCDate() + 1);
+  const position = {
+    artikelId: suche.artikelId,
+    ...(suche.groesseId !== undefined ? { groesseId: suche.groesseId } : {}),
+    einzelpreis: suche.bisher,
+    preisOffen: { $ne: true }
+  };
+  return {
+    vereinId,
+    positionen: { $elemMatch: position },
+    ...(von || bis ? { erstelltAm: { ...(von ? { $gte: von } : {}), ...(bis ? { $lt: bis } : {}) } } : {})
+  };
+}
