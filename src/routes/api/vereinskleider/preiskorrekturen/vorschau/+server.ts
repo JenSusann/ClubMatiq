@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -41,7 +41,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const basis = { ...p, belege: belegVorschau };
         if (v.status === 'storniert') return { ...basis, nettoDifferenzRappen: null, hinweis: 'Verkauf storniert.' };
         try {
-          return { ...basis, ...einfacheNettoVorschau(v.positionen[p.positionsIndex], p.positionsIndex, d.bisher, d.neu, {
+          const einfach = einfacheNettoVorschau(v.positionen[p.positionsIndex], p.positionsIndex, d.bisher, d.neu, {
             retouren: v.retouren ?? [], gutschriften: offenePreisKorrekturHistorie(
               gutschriften.filter(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)).map(g => ({
                 retourId: g.retourId, positionsIndex: g.positionsIndex, menge: g.menge, betrag: g.betrag, typ: g.typ
@@ -51,7 +51,29 @@ export const POST: RequestHandler = async ({ request, locals }) => {
               }))
             ),
             rabattTotal: v.rabattTotal, rabatte: v.rabatte ?? [], zusaetzlicherRabatt: v.zusaetzlicherRabatt
-          }) };
+          });
+          // Nur unveränderte Mengen ohne frühere Gutschriften und mit
+          // dokumentiertem kostenlosem Erstbezug rekonstruieren.
+          if (einfach.nettoDifferenzRappen === null &&
+              einfach.hinweis === 'Historische Rabattzuordnung erforderlich.' &&
+              einfach.restMenge === einfach.ursprungsMenge &&
+              einfach.restMenge > 0 && v.zusaetzlicherRabatt === 0 &&
+              !gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId))) {
+            const historisch = v.rabattUrsprungsbasis?.[p.positionsIndex];
+            const abschnitte = (v.rabattAbschnitte ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
+            const ansprueche = (v.erstbezugsPositionen ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
+            if (historisch && abschnitte.length === 1 && ansprueche.length === 1) {
+              const a = abschnitte[0], e = ansprueche[0];
+              if (a.regelId === e.rabattId && typeof e.anspruch === 'string' && e.anspruch.length > 0 &&
+                  a.menge === 1 && a.rabattRappen === korrekturRappen(d.bisher) &&
+                  korrekturRappen(e.rabattBetrag) === a.rabattRappen) {
+                return { ...basis, ...einfach, ...historischeAbschnittsVorschau(d.bisher, d.neu, einfach.restMenge,
+                  historisch, [{ abStueck: a.abStueck, menge: a.menge, rabattRappen: a.rabattRappen,
+                    rabatt: { art: 'fixpreis', wertRappen: 0 } }]) };
+              }
+            }
+          }
+          return { ...basis, ...einfach };
         } catch {
           return { ...basis, nettoDifferenzRappen: null, hinweis: 'Historische Daten inkonsistent.' };
         }
