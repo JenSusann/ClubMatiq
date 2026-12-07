@@ -29,7 +29,20 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const gutschriften = await db.collection('vereinskleider_gutschriften').find({
       vereinId, $or: [{ verkaufId: { $in: ids } }, { rechnungId: { $in: belege.map(b => b._id.toString()) } }]
     }).toArray();
-    const positionen = verkaeufe.flatMap(v => {
+    type VorschauPosition = ReturnType<typeof historischePositionsVorschau>[number] & {
+      belege: ReturnType<typeof preisVorschauBelege>;
+      nettoDifferenzRappen: number | null;
+      rabattFolgeposition?: boolean;
+      bisherRabattRappen?: number;
+      neuRabattRappen?: number;
+      bisherNettoRappen?: number;
+      neuNettoRappen?: number;
+      ursprungsMenge?: number;
+      restMenge?: number;
+      storniertMenge?: number;
+      retourniertMenge?: number;
+    };
+    const positionen = verkaeufe.flatMap<VorschauPosition>(v => {
       const verkauf = { _id: v._id, vereinId: v.vereinId, kaeufer: v.kaeufer, zahlungsstatus: v.zahlungsstatus, status: v.status, positionen: v.positionen };
       const zugeordnet = belege.filter(b => b.verkaufId === v._id.toString());
       const belegIds = new Set(zugeordnet.map(b => b._id.toString()));
