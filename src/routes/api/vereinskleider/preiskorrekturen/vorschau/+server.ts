@@ -91,7 +91,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         }
       }
       // Kombinierte Regeln nur bei vollständig rekonstruierbarer Historie.
-      if (treffer.length && v.status !== 'storniert' && (v.rabattRegelSnapshot?.length ?? 0) > 1) {
+      if (treffer.length && v.status !== 'storniert' && ((v.rabattRegelSnapshot?.length ?? 0) > 1 ||
+          (v.rabattRegelSnapshot?.length === 1 && v.zusaetzlicherRabatt > 0))) {
         try {
           const snapshots = v.rabattRegelSnapshot as { rabattId: string; rabattart: 'prozent' | 'betrag' | 'fixpreis'; wert: number; einmaligProMitglied: boolean; geltungsbereich: string }[];
           const abschnitte = (v.rabattAbschnitte ?? []) as { positionsIndex: number; abStueck: number; menge: number; rabattRappen: number; regelId: string }[];
@@ -116,7 +117,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             return { bisher: p.einzelpreis, neu: indizes.has(i) ? d.neu as number : p.einzelpreis, menge: p.menge };
           });
           const regelVerteilt = historischeKombinationsVerteilung(preise,
-            snapshots.map(s => ({ id: s.rabattId, art: s.rabattart, wert: s.wert })), abschnitte);
+            snapshots.map(s => ({ id: s.rabattId, art: s.rabattart, wert: s.wert })), abschnitte, v.zusaetzlicherRabatt > 0);
           for (const s of snapshots) {
             const a = angewendet.filter(r => r.rabattId === s.rabattId);
             if (a.length !== 1 || korrekturRappen(a[0].betrag) !== abschnitte.filter(t => t.regelId === s.rabattId).reduce((summe, t) => summe + t.rabattRappen, 0))
