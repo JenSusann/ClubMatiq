@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { berechnePreisDifferenz, historischerPreisFilter } from '../../src/lib/server/vereinskleider-preiskorrektur';
+import { berechnePreisDifferenz, historischerPreisFilter, berechneNettoPreisDifferenz } from '../../src/lib/server/vereinskleider-preiskorrektur';
 
 describe('berechnePreisDifferenz', () => {
   it('berechnet CHF 70 Differenz für sieben Einheiten in vier Verkäufen', () => {
@@ -53,5 +53,30 @@ describe('historischerPreisFilter', () => {
     expect(() => historischerPreisFilter('', { artikelId, bisher: 85 })).toThrow();
     expect(() => historischerPreisFilter('v', { artikelId: 'x', bisher: 85 })).toThrow();
     expect(() => historischerPreisFilter('v', { artikelId, groesseId: 'x', bisher: 85 })).toThrow();
+  });
+});
+
+describe('berechneNettoPreisDifferenz', () => {
+  it('erhält einen kostenlosen Erstbezug', () => {
+    expect(berechneNettoPreisDifferenz(85, 75, 1, { art: 'fixpreis', wertRappen: 0 }).nettoDifferenzRappen).toBe(0);
+  });
+  it('erhält einen vergünstigten Fixpreis', () => {
+    expect(berechneNettoPreisDifferenz(85, 75, 2, { art: 'fixpreis', wertRappen: 5000 }).nettoDifferenzRappen).toBe(0);
+  });
+  it('begrenzt den Fixpreis auf den regulären Preis', () => {
+    expect(berechneNettoPreisDifferenz(85, 40, 1, { art: 'fixpreis', wertRappen: 5000 }).nettoDifferenzRappen).toBe(1000);
+  });
+  it('berechnet einen historischen Prozentrabatt neu', () => {
+    expect(berechneNettoPreisDifferenz(85, 75, 2, { art: 'prozent', basispunkte: 2000 }).nettoDifferenzRappen).toBe(1600);
+  });
+  it('erhält einen festen Positionsrabatt ohne negative Nettobeträge', () => {
+    expect(berechneNettoPreisDifferenz(85, 5, 1, { art: 'betrag', wertRappen: 1000 }).neuNettoRappen).toBe(0);
+  });
+  it('verwirft ungültige Rabattwerte', () => {
+    expect(() => berechneNettoPreisDifferenz(85, 75, 1, { art: 'prozent', basispunkte: 10001 })).toThrow();
+    expect(() => berechneNettoPreisDifferenz(85, 75, 1, { art: 'betrag', wertRappen: -1 })).toThrow();
+  });
+  it('berechnet ohne Rabatt die volle Differenz', () => {
+    expect(berechneNettoPreisDifferenz(85, 75, 7, { art: 'kein' }).nettoDifferenzRappen).toBe(7000);
   });
 });
