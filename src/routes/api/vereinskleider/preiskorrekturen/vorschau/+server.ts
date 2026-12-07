@@ -97,7 +97,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           const abschnitte = (v.rabattAbschnitte ?? []) as { positionsIndex: number; abStueck: number; menge: number; rabattRappen: number; regelId: string }[];
           const angewendet = (v.rabatte ?? []) as { rabattId: string; betrag: number }[];
           const indizes = new Set(treffer.map(p => p.positionsIndex));
-          if (v.zusaetzlicherRabatt !== 0 || (v.retouren ?? []).length ||
+          if ((v.retouren ?? []).length ||
               (v.erstbezugsPositionen ?? []).length ||
               gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)) ||
               v.rabattUrsprungsbasis?.length !== v.positionen.length ||
@@ -111,20 +111,28 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             const brutto = berechnePreisDifferenz(p.einzelpreis, indizes.has(i) ? d.neu : p.einzelpreis, p.menge);
             if (p.preisOffen || mengen.ursprungsMenge !== mengen.restMenge ||
                 b.ursprungsMenge !== p.menge || b.einzelpreisRappen !== korrekturRappen(p.einzelpreis) ||
-                b.bruttoRappen !== brutto.bisherRappen || b.manuellerRabattRappen !== 0)
+                b.bruttoRappen !== brutto.bisherRappen)
               throw new Error('Inkonsistente Rabattbasis.');
             return { bisher: p.einzelpreis, neu: indizes.has(i) ? d.neu as number : p.einzelpreis, menge: p.menge };
           });
-          const verteilt = historischeKombinationsVerteilung(preise,
+          const regelVerteilt = historischeKombinationsVerteilung(preise,
             snapshots.map(s => ({ id: s.rabattId, art: s.rabattart, wert: s.wert })), abschnitte);
           for (const s of snapshots) {
             const a = angewendet.filter(r => r.rabattId === s.rabattId);
             if (a.length !== 1 || korrekturRappen(a[0].betrag) !== abschnitte.filter(t => t.regelId === s.rabattId).reduce((summe, t) => summe + t.rabattRappen, 0))
               throw new Error('Inkonsistente Regelbeträge.');
           }
-          if (verteilt.some(t => t.bisherRabattRappen !== v.rabattUrsprungsbasis[t.positionsIndex].regelRabattRappen) ||
-              verteilt.reduce((summe, t) => summe + t.bisherRabattRappen, 0) !== korrekturRappen(v.rabattTotal))
+          if (regelVerteilt.some(t => t.bisherRabattRappen !== v.rabattUrsprungsbasis[t.positionsIndex].regelRabattRappen) ||
+              regelVerteilt.reduce((summe, t) => summe + t.bisherRabattRappen, 0) + korrekturRappen(v.zusaetzlicherRabatt) !== korrekturRappen(v.rabattTotal))
             throw new Error('Inkonsistenter Gesamtrabatt.');
+          const manuell = historischeManuelleRabattVerteilung(v.zusaetzlicherRabatt, regelVerteilt.map(t => ({
+            ...t, manuellerRabattRappen: v.rabattUrsprungsbasis[t.positionsIndex].manuellerRabattRappen
+          })));
+          const verteilt = regelVerteilt.map((t, i) => ({
+            ...t, ...manuell[i],
+            bisherRabattRappen: t.bisherRabattRappen + manuell[i].bisherManuellerRabattRappen,
+            neuRabattRappen: t.neuRabattRappen + manuell[i].neuManuellerRabattRappen
+          }));
           return verteilt.filter(t => indizes.has(t.positionsIndex) || t.nettoDifferenzRappen !== 0).map(t => {
             const p = v.positionen[t.positionsIndex];
             return {
