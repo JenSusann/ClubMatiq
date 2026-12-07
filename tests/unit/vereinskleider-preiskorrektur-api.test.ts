@@ -159,6 +159,48 @@ describe('Historische Rabatt-Snapshots', () => {
     expect(await response.json()).toMatchObject({ differenzRappen: alt - neu, ausfuehrbar: false,
       positionen: [{ bisherNettoRappen: alt, neuNettoRappen: neu, nettoDifferenzRappen: alt - neu, ausfuehrbar: false }] });
   });
+  describe('Mehrpositionsverkäufe', () => {
+    const mehrfach = (art = 'fixpreis', wert = 80, abzug = 1000) => {
+      const v = sale(art, wert, abzug);
+      v.positionen.push({ artikelId: 'c'.repeat(24), groesseId: null, einzelpreis: 40, menge: 1 });
+      v.rabattUrsprungsbasis.push({ bruttoRappen: 4000, regelRabattRappen: 0,
+        manuellerRabattRappen: 0, ursprungsMenge: 1, einzelpreisRappen: 4000 });
+      return v;
+    };
+    it.each([
+      { wert: 50, abzug: 7000, alt: 10000, neu: 10000 },
+      { wert: 80, abzug: 1000, alt: 16000, neu: 15000 }
+    ])('rekonstruiert isolierten Fixpreis $wert ohne Änderung des anderen Artikels', async ({ wert, abzug, alt, neu }) => {
+      m.sales.mockResolvedValue([mehrfach('fixpreis', wert, abzug)]);
+      const response = await POST(event(eingabe));
+      expect(response.status).toBe(200);
+      const data = await response.json();
+      expect(data.positionen).toHaveLength(1);
+      expect(data).toMatchObject({ differenzRappen: alt - neu, positionen: [{
+        positionsIndex: 0, bisherNettoRappen: alt, neuNettoRappen: neu, ausfuehrbar: false
+      }] });
+    });
+    it.each(['prozent', 'betrag'])('sperrt positionsübergreifende Rabattart %s', async art => {
+      m.sales.mockResolvedValue([mehrfach(art, art === 'prozent' ? 20 : 5, art === 'prozent' ? 3400 : 500)]);
+      expect(await (await POST(event(eingabe))).json()).toMatchObject({
+        differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }]
+      });
+    });
+    it.each(['basis', 'regel', 'manuell', 'abschnitt', 'kategorie'])('sperrt nicht isolierte Historie: %s', async fall => {
+      const v = mehrfach();
+      if (fall === 'basis') v.rabattUrsprungsbasis.pop();
+      if (fall === 'regel') v.rabattUrsprungsbasis[1].regelRabattRappen = 100;
+      if (fall === 'manuell') v.rabattUrsprungsbasis[1].manuellerRabattRappen = 100;
+      if (fall === 'abschnitt') v.rabattAbschnitte.push({ ...v.rabattAbschnitte[0], positionsIndex: 1, menge: 1 });
+      if (fall === 'kategorie') v.rabattRegelSnapshot[0].geltungsbereich = 'kategorie';
+      m.sales.mockResolvedValue([v]);
+      const response = await POST(event(eingabe));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }]
+      });
+    });
+  });
   const basis = sale('prozent', 20, 3400);
   const snapshot = basis.rabattRegelSnapshot[0];
   it.each([
