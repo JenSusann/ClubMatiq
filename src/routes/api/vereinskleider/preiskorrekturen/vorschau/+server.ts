@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -42,7 +42,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         if (v.status === 'storniert') return { ...basis, nettoDifferenzRappen: null, hinweis: 'Verkauf storniert.' };
         try {
           return { ...basis, ...einfacheNettoVorschau(v.positionen[p.positionsIndex], p.positionsIndex, d.bisher, d.neu, {
-            retouren: v.retouren ?? [], gutschriften: gutschriften.filter(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)),
+            retouren: v.retouren ?? [], gutschriften: offenePreisKorrekturHistorie(
+              gutschriften.filter(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)).map(g => ({
+                retourId: g.retourId, positionsIndex: g.positionsIndex, menge: g.menge, betrag: g.betrag, typ: g.typ
+              })),
+              (v.retouren ?? []).map((r: { _id: string; positionsIndex: number; menge: number; betrag: number }) => ({
+                id: r._id, positionsIndex: r.positionsIndex, menge: r.menge, betrag: r.betrag
+              }))
+            ),
             rabattTotal: v.rabattTotal, rabatte: v.rabatte ?? [], zusaetzlicherRabatt: v.zusaetzlicherRabatt
           }) };
         } catch {
