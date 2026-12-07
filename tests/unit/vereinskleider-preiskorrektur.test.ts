@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { berechnePreisDifferenz, historischerPreisFilter, berechneNettoPreisDifferenz, historischeProzentVerteilung, historischeBetragVerteilung } from '../../src/lib/server/vereinskleider-preiskorrektur';
+import { berechnePreisDifferenz, historischerPreisFilter, berechneNettoPreisDifferenz, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung } from '../../src/lib/server/vereinskleider-preiskorrektur';
 
 describe('berechnePreisDifferenz', () => {
   it('berechnet CHF 70 Differenz für sieben Einheiten in vier Verkäufen', () => {
@@ -265,6 +265,71 @@ describe('historischeBetragVerteilung', () => {
   it('verwirft abweichende historische Verteilung trotz gleicher Gesamtsumme', () => {
     expect(() => historischeBetragVerteilung(20, [
       { ...teile[0], rabattRappen: 1359 }, { ...teile[1], rabattRappen: 641 }
+    ])).toThrow();
+  });
+});
+
+describe('historischeKombinationsVerteilung', () => {
+  const positionen = [{ bisher: 85, neu: 75, menge: 3 }, { bisher: 40, neu: 40, menge: 1 }];
+  const regeln = [
+    { id: 'fix', art: 'fixpreis' as const, wert: 0 },
+    { id: 'prozent', art: 'prozent' as const, wert: 20 },
+    { id: 'betrag', art: 'betrag' as const, wert: 10 }
+  ];
+  const abschnitte = [
+    { positionsIndex: 0, abStueck: 0, menge: 1, rabattRappen: 8500, regelId: 'fix' },
+    { positionsIndex: 0, abStueck: 1, menge: 1, rabattRappen: 1700, regelId: 'prozent' },
+    { positionsIndex: 0, abStueck: 2, menge: 1, rabattRappen: 680, regelId: 'betrag' },
+    { positionsIndex: 1, abStueck: 0, menge: 1, rabattRappen: 320, regelId: 'betrag' }
+  ];
+  it('rekonstruiert drei disjunkte Regeln inklusive kostenlosem Erstbezug', () => {
+    const result = historischeKombinationsVerteilung(positionen, regeln, [...abschnitte].reverse());
+    expect(result).toMatchObject([
+      { bisherRabattRappen: 10880, neuRabattRappen: 9652, nettoDifferenzRappen: 1772 },
+      { bisherRabattRappen: 320, neuRabattRappen: 348, nettoDifferenzRappen: 28 }
+    ]);
+  });
+  it('behält nicht rabattierte Stücke bei', () => {
+    const result = historischeKombinationsVerteilung(
+      [{ bisher: 85, neu: 75, menge: 3 }], regeln.slice(0, 2), abschnitte.slice(0, 2));
+    expect(result[0].nettoDifferenzRappen).toBe(1800);
+  });
+  it('verwirft nur eine Regel', () => {
+    expect(() => historischeKombinationsVerteilung(positionen, regeln.slice(0, 1), abschnitte)).toThrow();
+  });
+  it('verwirft doppelte Regel-IDs', () => {
+    expect(() => historischeKombinationsVerteilung(positionen, [regeln[0], regeln[0]], abschnitte)).toThrow();
+  });
+  it.each([
+    { positionsIndex: -1 }, { positionsIndex: 2 }, { positionsIndex: 0.5 },
+    { abStueck: -1 }, { abStueck: 0.5 }, { menge: 0 }, { menge: 4 },
+    { regelId: 'fremd' }
+  ])('verwirft ungültige Abschnitte %j', patch => {
+    expect(() => historischeKombinationsVerteilung(positionen, regeln, [
+      { ...abschnitte[0], ...patch }, ...abschnitte.slice(1)
+    ])).toThrow();
+  });
+  it('verwirft überlappende Abschnitte', () => {
+    expect(() => historischeKombinationsVerteilung(positionen, regeln, [
+      abschnitte[0], { ...abschnitte[1], abStueck: 0 }, ...abschnitte.slice(2)
+    ])).toThrow();
+  });
+  it('verwirft fehlende Regelabschnitte', () => {
+    expect(() => historischeKombinationsVerteilung(positionen, regeln, abschnitte.slice(0, 2))).toThrow();
+  });
+  it('verwirft mehrere Abschnitte derselben Regel auf einer Position', () => {
+    expect(() => historischeKombinationsVerteilung(positionen, regeln.slice(0, 2), [
+      abschnitte[0], abschnitte[1], { ...abschnitte[1], abStueck: 2 }
+    ])).toThrow();
+  });
+  it('verwirft falsche historische Fixpreise', () => {
+    expect(() => historischeKombinationsVerteilung(positionen, regeln, [
+      { ...abschnitte[0], rabattRappen: 8499 }, ...abschnitte.slice(1)
+    ])).toThrow();
+  });
+  it('verwirft falsche historische Betragsverteilungen', () => {
+    expect(() => historischeKombinationsVerteilung(positionen, regeln, [
+      ...abschnitte.slice(0, 3), { ...abschnitte[3], rabattRappen: 319 }
     ])).toThrow();
   });
 });
