@@ -455,6 +455,50 @@ describe('Historische Rabattkombinationen', () => {
       { positionsIndex: 1, bisherRabattRappen: 521, neuRabattRappen: 569, nettoDifferenzRappen: 48 }
     ] });
   });
+  const erstbezug = () => {
+    const v = kombination();
+    v.rabattRegelSnapshot[0].einmaligProMitglied = true;
+    return { ...v, erstbezugsIds: ['anspruch-1'],
+      erstbezugsPositionen: [{ anspruch: 'anspruch-1', rabattId: 'fix', positionsIndex: 0, rabattBetrag: 85 }] };
+  };
+  it('erhält einen belegten kostenlosen Erstbezug neben weiteren Regeln', async () => {
+    m.sales.mockResolvedValue([erstbezug()]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: 1800, ausfuehrbar: false, positionen: [
+      { positionsIndex: 0, bisherRabattRappen: 10880, neuRabattRappen: 9652, nettoDifferenzRappen: 1772 },
+      { positionsIndex: 1, nettoDifferenzRappen: 28 }
+    ] });
+  });
+  it('erhält den Erstbezug auch bei zusätzlichem manuellem Rabatt', async () => {
+    const v = erstbezug();
+    v.zusaetzlicherRabatt = 10; v.rabattTotal += 10;
+    v.rabattUrsprungsbasis[0].manuellerRabattRappen = 799;
+    v.rabattUrsprungsbasis[1].manuellerRabattRappen = 201;
+    m.sales.mockResolvedValue([v]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({
+      differenzRappen: 1800, positionen: [{ nettoDifferenzRappen: 1752 }, { nettoDifferenzRappen: 48 }]
+    });
+  });
+  it.each(['id', 'doppelteId', 'doppelterAnspruch', 'leer', 'position', 'betrag', 'regel', 'menge', 'fixpreis', 'art'])(
+    'sperrt nicht eindeutig belegten Erstbezug: %s', async fall => {
+      const v = erstbezug();
+      if (fall === 'id') v.erstbezugsIds[0] = 'fremd';
+      if (fall === 'doppelteId') v.erstbezugsIds.push('anspruch-1');
+      if (fall === 'doppelterAnspruch') v.erstbezugsPositionen.push({ ...v.erstbezugsPositionen[0] });
+      if (fall === 'leer') { v.erstbezugsIds[0] = ''; v.erstbezugsPositionen[0].anspruch = ''; }
+      if (fall === 'position') v.erstbezugsPositionen[0].positionsIndex = 1;
+      if (fall === 'betrag') v.erstbezugsPositionen[0].rabattBetrag = 84;
+      if (fall === 'regel') v.erstbezugsPositionen[0].rabattId = 'fremd';
+      if (fall === 'menge') v.rabattAbschnitte[0].menge = 2;
+      if (fall === 'fixpreis') v.rabattRegelSnapshot[0].wert = 1;
+      if (fall === 'art') v.rabattRegelSnapshot[0].rabattart = 'prozent';
+      m.sales.mockResolvedValue([v]);
+      expect(await (await POST(event(eingabe))).json()).toMatchObject({
+        differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }]
+      });
+    }
+  );
   it.each(['manuell', 'retoure', 'erstbezug', 'basis', 'regelanzahl', 'einmalig', 'fixbereich', 'positionsbasis', 'ueberlappung', 'regelbetrag', 'regelid', 'positionsrabatt', 'gesamt'])(
     'sperrt inkonsistente Kombination: %s', async fall => {
       const v = kombination();
