@@ -342,9 +342,10 @@ function historischeRegelVerteilung(
 export function historischeKombinationsVerteilung(
   positionen: readonly { bisher: number; neu: number; menge: number }[],
   regeln: readonly { id: string; art: 'prozent' | 'betrag' | 'fixpreis'; wert: number }[],
-  abschnitte: readonly { positionsIndex: number; abStueck: number; menge: number; rabattRappen: number; regelId: string }[]
+  abschnitte: readonly { positionsIndex: number; abStueck: number; menge: number; rabattRappen: number; regelId: string }[],
+  einzelregelErlaubt = false
 ) {
-  if (regeln.length < 2 || new Set(regeln.map(r => r.id)).size !== regeln.length)
+  if (regeln.length < (einzelregelErlaubt ? 1 : 2) || new Set(regeln.map(r => r.id)).size !== regeln.length)
     throw new Error('Ungültige Regelkombination.');
   const result = positionen.map((p, positionsIndex) => ({
     positionsIndex, ...berechnePreisDifferenz(p.bisher, p.neu, p.menge),
