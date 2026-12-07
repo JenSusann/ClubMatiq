@@ -1,3 +1,4 @@
+import { verteileManuellenRabatt } from '../rabattzuordnung';
 import { korrekturRappen } from './verrechnungskorrekturen';
 
 /** Reine Berechnung für eine Position ohne Rabatt oder frühere Wertkorrektur.
@@ -386,5 +387,34 @@ export function historischeKombinationsVerteilung(
     ...t, bisherNettoRappen: t.bisherRappen - t.bisherRabattRappen,
     neuNettoRappen: t.neuRappen - t.neuRabattRappen,
     nettoDifferenzRappen: t.bisherRappen - t.bisherRabattRappen - (t.neuRappen - t.neuRabattRappen)
+  }));
+}
+
+/** Behält den historischen manuellen Gesamtbetrag bei und verteilt ihn
+ * erneut auf die Nettobasis nach Regelrabatten. Keine stillschweigende
+ * Reduktion, falls der neue Warenkorb den Rabatt nicht mehr deckt. */
+export function historischeManuelleRabattVerteilung(
+  betrag: number,
+  teile: readonly { bisherRappen: number; neuRappen: number; bisherRabattRappen: number; neuRabattRappen: number; manuellerRabattRappen: number }[]
+) {
+  const rabatt = korrekturRappen(betrag);
+  if (!teile.length) throw new Error('Fehlende manuelle Rabattbasis.');
+  const rest = (neu: boolean) => teile.map(t => {
+    const brutto = neu ? t.neuRappen : t.bisherRappen;
+    const regel = neu ? t.neuRabattRappen : t.bisherRabattRappen;
+    if (![brutto, regel].every(n => Number.isSafeInteger(n) && n >= 0) || regel > brutto)
+      throw new Error('Inkonsistente manuelle Rabattbasis.');
+    return brutto - regel;
+  });
+  const altBasis = rest(false), neuBasis = rest(true);
+  const alt = verteileManuellenRabatt(altBasis, rabatt);
+  if (teile.some((t, i) => t.manuellerRabattRappen !== alt[i]))
+    throw new Error('Historischer manueller Rabatt stimmt nicht überein.');
+  const neu = verteileManuellenRabatt(neuBasis, rabatt);
+  return teile.map((t, i) => ({
+    positionsIndex: i,
+    bisherManuellerRabattRappen: alt[i], neuManuellerRabattRappen: neu[i],
+    bisherNettoRappen: altBasis[i] - alt[i], neuNettoRappen: neuBasis[i] - neu[i],
+    nettoDifferenzRappen: altBasis[i] - alt[i] - (neuBasis[i] - neu[i])
   }));
 }
