@@ -405,3 +405,72 @@ describe('Positionsübergreifende Betragsverteilung', () => {
     });
   });
 });
+
+describe('Historische Rabattkombinationen', () => {
+  const kombination = () => ({
+    ...verkauf(3),
+    positionen: [
+      { artikelId, groesseId: null, einzelpreis: 85, menge: 3 },
+      { artikelId: 'c'.repeat(24), groesseId: null, einzelpreis: 40, menge: 1 }
+    ],
+    rabattTotal: 112,
+    rabatte: [{ rabattId: 'fix', betrag: 85 }, { rabattId: 'prozent', betrag: 17 }, { rabattId: 'betrag', betrag: 10 }],
+    rabattRegelSnapshot: [
+      { rabattId: 'fix', rabattart: 'fixpreis', wert: 0, geltungsbereich: 'artikel', einmaligProMitglied: false },
+      { rabattId: 'prozent', rabattart: 'prozent', wert: 20, geltungsbereich: 'artikel', einmaligProMitglied: false },
+      { rabattId: 'betrag', rabattart: 'betrag', wert: 10, geltungsbereich: 'warenkorb', einmaligProMitglied: false }
+    ],
+    rabattUrsprungsbasis: [
+      { bruttoRappen: 25500, einzelpreisRappen: 8500, ursprungsMenge: 3, regelRabattRappen: 10880, manuellerRabattRappen: 0 },
+      { bruttoRappen: 4000, einzelpreisRappen: 4000, ursprungsMenge: 1, regelRabattRappen: 320, manuellerRabattRappen: 0 }
+    ],
+    rabattAbschnitte: [
+      { positionsIndex: 0, abStueck: 0, menge: 1, rabattRappen: 8500, regelId: 'fix' },
+      { positionsIndex: 0, abStueck: 1, menge: 1, rabattRappen: 1700, regelId: 'prozent' },
+      { positionsIndex: 0, abStueck: 2, menge: 1, rabattRappen: 680, regelId: 'betrag' },
+      { positionsIndex: 1, abStueck: 0, menge: 1, rabattRappen: 320, regelId: 'betrag' }
+    ]
+  });
+  it('rekonstruiert drei Regeln und indirekte Rabattänderungen', async () => {
+    m.sales.mockResolvedValue([kombination()]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: 1800, ausfuehrbar: false, positionen: [
+      { positionsIndex: 0, bisherRabattRappen: 10880, neuRabattRappen: 9652, nettoDifferenzRappen: 1772, rabattFolgeposition: false },
+      { positionsIndex: 1, bisherRabattRappen: 320, neuRabattRappen: 348, nettoDifferenzRappen: 28, rabattFolgeposition: true }
+    ] });
+  });
+  it.each(['manuell', 'retoure', 'erstbezug', 'basis', 'regelanzahl', 'einmalig', 'fixbereich', 'positionsbasis', 'ueberlappung', 'regelbetrag', 'regelid', 'positionsrabatt', 'gesamt'])(
+    'sperrt inkonsistente Kombination: %s', async fall => {
+      const v = kombination();
+      if (fall === 'manuell') v.zusaetzlicherRabatt = 1;
+      if (fall === 'basis') v.rabattUrsprungsbasis.pop();
+      if (fall === 'regelanzahl') v.rabatte.pop();
+      if (fall === 'einmalig') v.rabattRegelSnapshot[0].einmaligProMitglied = true;
+      if (fall === 'fixbereich') v.rabattRegelSnapshot[0].geltungsbereich = 'warenkorb';
+      if (fall === 'positionsbasis') v.rabattUrsprungsbasis[1].bruttoRappen = 3999;
+      if (fall === 'ueberlappung') v.rabattAbschnitte[1].abStueck = 0;
+      if (fall === 'regelbetrag') v.rabatte[0].betrag = 84;
+      if (fall === 'regelid') v.rabatte[0].rabattId = 'fremd';
+      if (fall === 'positionsrabatt') v.rabattUrsprungsbasis[0].regelRabattRappen--;
+      if (fall === 'gesamt') v.rabattTotal--;
+      m.sales.mockResolvedValue([{ ...v,
+        ...(fall === 'retoure' ? { retouren: [{ positionsIndex: 0, menge: 1 }] } : {}),
+        ...(fall === 'erstbezug' ? { erstbezugsPositionen: [{ positionsIndex: 0 }] } : {})
+      }]);
+      const response = await POST(event(eingabe));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ differenzRappen: 0, positionen: [{
+        nettoDifferenzRappen: null, ausfuehrbar: false,
+        hinweis: 'Historische Rabattkombination nicht eindeutig rekonstruierbar.'
+      }] });
+    }
+  );
+  it('sperrt Kombinationen mit früheren Gutschriften', async () => {
+    m.sales.mockResolvedValue([kombination()]);
+    m.credits.mockResolvedValue([{ verkaufId: verkauf()._id, typ: 'rabattkorrektur' }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({
+      differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }]
+    });
+  });
+});
