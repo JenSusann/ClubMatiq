@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { berechnePreisDifferenz } from '../../src/lib/server/vereinskleider-preiskorrektur';
+import { berechnePreisDifferenz, historischerPreisFilter } from '../../src/lib/server/vereinskleider-preiskorrektur';
 
 describe('berechnePreisDifferenz', () => {
   it('berechnet CHF 70 Differenz für sieben Einheiten in vier Verkäufen', () => {
@@ -23,5 +23,35 @@ describe('berechnePreisDifferenz', () => {
   });
   it('verwirft nicht sicher darstellbare Summen', () => {
     expect(() => berechnePreisDifferenz(85, 75, Number.MAX_SAFE_INTEGER)).toThrow();
+  });
+});
+
+describe('historischerPreisFilter', () => {
+  const artikelId = 'a'.repeat(24);
+  const groesseId = 'b'.repeat(24);
+  it('bindet Artikel, Grösse und Preis an dieselbe Position und denselben Verein', () => {
+    expect(historischerPreisFilter('verein-a', { artikelId, groesseId, bisher: 85 })).toEqual({
+      vereinId: 'verein-a', positionen: { $elemMatch: { artikelId, groesseId, einzelpreis: 85, preisOffen: { $ne: true } } }
+    });
+  });
+  it('unterscheidet alle Grössen von Artikeln ohne Grösse', () => {
+    expect(historischerPreisFilter('v', { artikelId, bisher: 85 }).positionen.$elemMatch).not.toHaveProperty('groesseId');
+    expect(historischerPreisFilter('v', { artikelId, groesseId: null, bisher: 85 }).positionen.$elemMatch).toHaveProperty('groesseId', null);
+  });
+  it('schliesst den gesamten letzten UTC-Tag ein', () => {
+    expect(historischerPreisFilter('v', { artikelId, bisher: 85, von: '2026-12-01', bis: '2026-12-07' }).erstelltAm).toEqual({
+      $gte: new Date('2026-12-01T00:00:00Z'), $lt: new Date('2026-12-08T00:00:00Z')
+    });
+  });
+  it.each(['2026-02-30', '2026-13-01', 'gestern'])('verwirft ungültiges Datum %s', von => {
+    expect(() => historischerPreisFilter('v', { artikelId, bisher: 85, von })).toThrow();
+  });
+  it('verwirft umgekehrten Zeitraum', () => {
+    expect(() => historischerPreisFilter('v', { artikelId, bisher: 85, von: '2026-12-08', bis: '2026-12-07' })).toThrow();
+  });
+  it('verwirft fehlenden Verein und ungültige IDs', () => {
+    expect(() => historischerPreisFilter('', { artikelId, bisher: 85 })).toThrow();
+    expect(() => historischerPreisFilter('v', { artikelId: 'x', bisher: 85 })).toThrow();
+    expect(() => historischerPreisFilter('v', { artikelId, groesseId: 'x', bisher: 85 })).toThrow();
   });
 });
