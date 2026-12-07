@@ -219,6 +219,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       let regelRabatteJePosition = geprueft.map(() => 0);
       const regelDetailsJePosition = geprueft.map(() => [] as { rabattId: string; rabattRappen: number; berechtigteMenge: number }[]);
       const angewendeteRabatte: Array<{ rabattId: string; name: string; betrag: number; einmaligProMitglied?: boolean }> = [];
+      // Historische Regelparameter unabhängig von späteren Stammdatenänderungen speichern.
+      const rabattRegelSnapshot: { rabattId: string; rabattart: Rabattregel['rabattart']; wert: number; geltungsbereich: Rabattregel['geltungsbereich']; einmaligProMitglied: boolean }[] = [];
       const erstbezugsIds: string[] = [];
       const erstbezugsZuordnungen: { anspruch: string; rabattId: string; warenkorbIndex: number; rabattRappen: number }[] = [];
       let rabattAbschnitte: RabattAbschnitt[] = [];
@@ -352,6 +354,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           if (erstbezugsAnspruch !== undefined) {
             erstbezugsZuordnungen.push({ anspruch: erstbezugsAnspruch, rabattId: regel._id.toString(), warenkorbIndex: geprueft.indexOf(passend[0]), rabattRappen: rabatt });
           }
+          rabattRegelSnapshot.push({ rabattId: regel._id.toString(), rabattart: regel.rabattart,
+            wert: regel.wert, geltungsbereich: regel.geltungsbereich, einmaligProMitglied: regel.einmaligProMitglied === true });
           angewendeteRabatte.push({ rabattId: regel._id.toString(), name: regel.name, betrag: rabatt / 100, ...(regel.einmaligProMitglied ? { einmaligProMitglied: true } : {}) });
         }
       }
@@ -525,6 +529,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         bemerkung: eingabe.bemerkung,
         positionen: aufgeteiltePositionen.map(({ kategorieId, positionsbetrag, ...p }) => ({ ...p, positionsbetrag: positionsbetrag / 100 })),
         rabatte: angewendeteRabatte,
+        ...(rabattRegelSnapshot.length ? { rabattRegelSnapshot } : {}),
         ...(positionsRabatte ? {
           positionsRabatte,
           rabattUrsprungsbasis: positionsRabatte.map((z, i) => ({
