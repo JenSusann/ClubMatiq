@@ -316,3 +316,92 @@ describe('Positionsübergreifende Prozentverteilung', () => {
     });
   });
 });
+
+describe('Positionsübergreifende Betragsverteilung', () => {
+  const warenkorb = (preise = [85, 40], rabatte = [1360, 640], betrag = 20) => {
+    const total = rabatte.reduce((s, r) => s + r, 0) / 100;
+    return {
+      ...verkauf(1), rabattTotal: total,
+      positionen: preise.map((einzelpreis, i) => ({
+        artikelId: i === 0 ? artikelId : 'c'.repeat(24), groesseId: null, einzelpreis, menge: 1
+      })),
+      rabatte: [{ rabattId: 'regel-1', betrag: total }],
+      rabattRegelSnapshot: [{ rabattId: 'regel-1', rabattart: 'betrag', wert: betrag,
+        geltungsbereich: 'warenkorb', einmaligProMitglied: false }],
+      rabattUrsprungsbasis: preise.map((preis, i) => ({
+        bruttoRappen: Math.round(preis * 100), einzelpreisRappen: Math.round(preis * 100),
+        ursprungsMenge: 1, regelRabattRappen: rabatte[i], manuellerRabattRappen: 0
+      })),
+      rabattAbschnitte: rabatte.map((rabattRappen, positionsIndex) => ({
+        positionsIndex, rabattRappen, abStueck: 0, menge: 1, regelId: 'regel-1'
+      }))
+    };
+  };
+
+  it('verteilt den festen Rabatt neu und zeigt Folgepositionen', async () => {
+    m.sales.mockResolvedValue([warenkorb()]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.positionen).toHaveLength(2);
+    expect(data).toMatchObject({ differenzRappen: 1000, ausfuehrbar: false, positionen: [
+      { positionsIndex: 0, bisherRabattRappen: 1360, neuRabattRappen: 1304, nettoDifferenzRappen: 944, rabattFolgeposition: false },
+      { positionsIndex: 1, bisherRabattRappen: 640, neuRabattRappen: 696, nettoDifferenzRappen: 56, rabattFolgeposition: true, ausfuehrbar: false }
+    ] });
+  });
+  it('begrenzt den Rabatt auf den neuen Warenkorbwert', async () => {
+    m.sales.mockResolvedValue([warenkorb([10, 5], [667, 333], 10)]);
+    const response = await POST(event({ ...eingabe, bisher: 10, neu: 1 }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: 500, positionen: [
+      { neuNettoRappen: 0, nettoDifferenzRappen: 333 },
+      { neuNettoRappen: 0, nettoDifferenzRappen: 167 }
+    ] });
+  });
+  it('berechnet eine Preiserhöhung ohne Ausführungsfreigabe', async () => {
+    m.sales.mockResolvedValue([warenkorb()]);
+    expect(await (await POST(event({ ...eingabe, neu: 95 }))).json()).toMatchObject({
+      differenzRappen: -1000, ausfuehrbar: false, positionen: [
+        { nettoDifferenzRappen: -948, ausfuehrbar: false },
+        { nettoDifferenzRappen: -52, rabattFolgeposition: true, ausfuehrbar: false }
+      ]
+    });
+  });
+  it('wendet den Betrag bei mehreren passenden Positionen nur einmal an', async () => {
+    const v = warenkorb([85, 85], [1000, 1000]);
+    v.positionen[1].artikelId = artikelId;
+    m.sales.mockResolvedValue([v]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({
+      differenzRappen: 2000, positionen: [{ nettoDifferenzRappen: 1000 }, { nettoDifferenzRappen: 1000 }]
+    });
+  });
+  it.each(['abschnitt', 'regel', 'basis', 'manuell', 'gesamt', 'verteilung', 'einmalig', 'wert'])(
+    'sperrt inkonsistente Betragsverteilung: %s', async fall => {
+      const v = warenkorb();
+      if (fall === 'abschnitt') v.rabattAbschnitte.pop();
+      if (fall === 'regel') v.rabattAbschnitte[1].regelId = 'fremd';
+      if (fall === 'basis') v.rabattUrsprungsbasis[1].bruttoRappen = 3999;
+      if (fall === 'manuell') v.rabattUrsprungsbasis[1].manuellerRabattRappen = 1;
+      if (fall === 'gesamt') v.rabattTotal = 19;
+      if (fall === 'verteilung') {
+        v.rabattAbschnitte[0].rabattRappen = v.rabattUrsprungsbasis[0].regelRabattRappen = 1359;
+        v.rabattAbschnitte[1].rabattRappen = v.rabattUrsprungsbasis[1].regelRabattRappen = 641;
+      }
+      if (fall === 'einmalig') v.rabattRegelSnapshot[0].einmaligProMitglied = true;
+      if (fall === 'wert') v.rabattRegelSnapshot[0].wert = -1;
+      m.sales.mockResolvedValue([v]);
+      const response = await POST(event(eingabe));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ differenzRappen: 0, positionen: [{
+        nettoDifferenzRappen: null, ausfuehrbar: false,
+        hinweis: 'Historische Betragsverteilung nicht eindeutig rekonstruierbar.'
+      }] });
+    });
+  it('sperrt frühere Gutschriften auch bei vollständiger Betragsverteilung', async () => {
+    m.sales.mockResolvedValue([warenkorb()]);
+    m.credits.mockResolvedValue([{ verkaufId: verkauf()._id, typ: 'rabattkorrektur' }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({
+      differenzRappen: 0, positionen: [{ nettoDifferenzRappen: null, ausfuehrbar: false }]
+    });
+  });
+});
