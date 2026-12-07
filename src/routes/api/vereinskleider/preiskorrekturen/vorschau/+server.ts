@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -51,6 +51,57 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         gesamtbetrag: b.gesamtbetrag, bezahltBetrag: b.bezahltBetrag, positionen: b.positionen
       })), vereinId);
       const treffer = historischePositionsVorschau(verkauf, vereinId, d, d.neu);
+      // Kombinierte Regeln nur bei vollständig rekonstruierbarer Historie.
+      if (treffer.length && v.status !== 'storniert' && (v.rabattRegelSnapshot?.length ?? 0) > 1) {
+        try {
+          const snapshots = v.rabattRegelSnapshot as { rabattId: string; rabattart: 'prozent' | 'betrag' | 'fixpreis'; wert: number; einmaligProMitglied: boolean; geltungsbereich: string }[];
+          const abschnitte = (v.rabattAbschnitte ?? []) as { positionsIndex: number; abStueck: number; menge: number; rabattRappen: number; regelId: string }[];
+          const angewendet = (v.rabatte ?? []) as { rabattId: string; betrag: number }[];
+          const indizes = new Set(treffer.map(p => p.positionsIndex));
+          if (v.zusaetzlicherRabatt !== 0 || (v.retouren ?? []).length ||
+              (v.erstbezugsPositionen ?? []).length ||
+              gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)) ||
+              v.rabattUrsprungsbasis?.length !== v.positionen.length ||
+              angewendet.length !== snapshots.length ||
+              snapshots.some(s => s.einmaligProMitglied !== false ||
+                (s.rabattart === 'fixpreis' && s.geltungsbereich === 'warenkorb')))
+            throw new Error('Unvollständige Kombinationshistorie.');
+          const preise = v.positionen.map((p: { menge: number; einzelpreis: number; preisOffen?: boolean; storniertMenge?: number; retourniertMenge?: number }, i: number) => {
+            const b = v.rabattUrsprungsbasis[i];
+            const mengen = verbleibendePreisMenge(p, [], i);
+            const brutto = berechnePreisDifferenz(p.einzelpreis, indizes.has(i) ? d.neu : p.einzelpreis, p.menge);
+            if (p.preisOffen || mengen.ursprungsMenge !== mengen.restMenge ||
+                b.ursprungsMenge !== p.menge || b.einzelpreisRappen !== korrekturRappen(p.einzelpreis) ||
+                b.bruttoRappen !== brutto.bisherRappen || b.manuellerRabattRappen !== 0)
+              throw new Error('Inkonsistente Rabattbasis.');
+            return { bisher: p.einzelpreis, neu: indizes.has(i) ? d.neu as number : p.einzelpreis, menge: p.menge };
+          });
+          const verteilt = historischeKombinationsVerteilung(preise,
+            snapshots.map(s => ({ id: s.rabattId, art: s.rabattart, wert: s.wert })), abschnitte);
+          for (const s of snapshots) {
+            const a = angewendet.filter(r => r.rabattId === s.rabattId);
+            if (a.length !== 1 || korrekturRappen(a[0].betrag) !== abschnitte.filter(t => t.regelId === s.rabattId).reduce((summe, t) => summe + t.rabattRappen, 0))
+              throw new Error('Inkonsistente Regelbeträge.');
+          }
+          if (verteilt.some(t => t.bisherRabattRappen !== v.rabattUrsprungsbasis[t.positionsIndex].regelRabattRappen) ||
+              verteilt.reduce((summe, t) => summe + t.bisherRabattRappen, 0) !== korrekturRappen(v.rabattTotal))
+            throw new Error('Inkonsistenter Gesamtrabatt.');
+          return verteilt.filter(t => indizes.has(t.positionsIndex) || t.nettoDifferenzRappen !== 0).map(t => {
+            const p = v.positionen[t.positionsIndex];
+            return {
+              ...t, verkaufId: v._id.toString(), kaeufer: v.kaeufer ?? '',
+              zahlungsstatus: v.zahlungsstatus ?? 'unbekannt', artikelId: p.artikelId,
+              groesseId: p.groesseId ?? null, menge: p.menge, belege: belegVorschau,
+              ausfuehrbar: false as const, ursprungsMenge: p.menge, restMenge: p.menge,
+              storniertMenge: 0, retourniertMenge: 0, rabattFolgeposition: !indizes.has(t.positionsIndex),
+              hinweis: 'Historische Rabattkombination bestätigt; Belegprüfung ausstehend.'
+            };
+          });
+        } catch {
+          return treffer.map(p => ({ ...p, belege: belegVorschau, nettoDifferenzRappen: null,
+            hinweis: 'Historische Rabattkombination nicht eindeutig rekonstruierbar.' }));
+        }
+      }
       // Nur vollständig belegte, unveränderte Warenkörbe mit einer Prozent- oder Betragsregel.
       if (treffer.length && v.status !== 'storniert' && v.positionen.length > 1 &&
           v.rabattRegelSnapshot?.length === 1 &&
