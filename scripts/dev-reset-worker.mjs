@@ -35,7 +35,14 @@ try {
           const position = zeile.match(/([\w-]+\.(?:ts|js|mjs)):(\d+):(\d+)\)?$/);
           if (position) console.error('  ' + position[1] + ':' + position[2] + ':' + position[3]);
         }
-        if (fehler instanceof TypeError) console.error('Fehlertyp: TypeError');
+        if (fehler instanceof TypeError) {
+          console.error('Fehlertyp: TypeError');
+          if (meldung === 'fetch failed') console.error('Netzwerkaufruf fehlgeschlagen.');
+          const code = fehler.cause?.code;
+          if (typeof code === 'string' && /^(?:UND_ERR_[A-Z_]+|E(?:CONNRESET|CONNREFUSED|TIMEDOUT|NOTFOUND|AI_AGAIN|HOSTUNREACH|NETUNREACH)|UNABLE_TO_VERIFY_LEAF_SIGNATURE|SELF_SIGNED_CERT_IN_CHAIN|CERT_HAS_EXPIRED|DEPTH_ZERO_SELF_SIGNED_CERT)$/.test(code)) console.error('Netzwerkcode: ' + code);
+          if (/is not a function/.test(meldung)) console.error('Funktionsaufruf ungültig.');
+          if (/Cannot read properties/.test(meldung)) console.error('Objekteigenschaft fehlt.');
+        }
         else if (fehler instanceof ReferenceError) console.error('Fehlertyp: ReferenceError');
         break;
       }
