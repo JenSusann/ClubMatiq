@@ -252,3 +252,33 @@ export function offenePreisKorrekturHistorie(
     return false;
   });
 }
+
+/** Historische, ausdrücklich belegte Regeltypen; keine Ableitung aus heutigen
+ * Rabattregeln. Teilmengen werden erst nach separater Prüfung freigegeben. */
+export function historischeAbschnittsVorschau(
+  bisher: number, neu: number, menge: number,
+  basis: { bruttoRappen: number | null; regelRabattRappen: number; manuellerRabattRappen: number; ursprungsMenge: number; einzelpreisRappen: number | null },
+  abschnitte: readonly { abStueck: number; menge: number; rabattRappen: number; rabatt: HistorischerPreisRabatt }[]
+) {
+  const brutto = berechnePreisDifferenz(bisher, neu, menge);
+  const sperre = { ausfuehrbar: false as const, nettoDifferenzRappen: null, hinweis: 'Historische Rabattabschnitte nicht eindeutig rekonstruierbar.' };
+  if (basis.ursprungsMenge !== menge || basis.bruttoRappen !== brutto.bisherRappen ||
+      basis.einzelpreisRappen !== korrekturRappen(bisher) || basis.manuellerRabattRappen !== 0 ||
+      !Number.isSafeInteger(basis.regelRabattRappen) || basis.regelRabattRappen < 0) return sperre;
+  let ende = 0, regelSumme = 0, neuerAbzug = 0;
+  for (const a of [...abschnitte].sort((a, b) => a.abStueck - b.abStueck)) {
+    if (!Number.isSafeInteger(a.abStueck) || !Number.isSafeInteger(a.menge) ||
+        a.abStueck < ende || a.menge <= 0 || a.abStueck + a.menge > menge) return sperre;
+    const v = berechneNettoPreisDifferenz(bisher, neu, a.menge, a.rabatt);
+    if (v.bisherRappen - v.bisherNettoRappen !== a.rabattRappen) return sperre;
+    ende = a.abStueck + a.menge;
+    regelSumme += a.rabattRappen;
+    neuerAbzug += v.neuRappen - v.neuNettoRappen;
+  }
+  if (regelSumme !== basis.regelRabattRappen) return sperre;
+  const bisherNettoRappen = brutto.bisherRappen - regelSumme;
+  const neuNettoRappen = brutto.neuRappen - neuerAbzug;
+  return { ...brutto, bisherNettoRappen, neuNettoRappen,
+    nettoDifferenzRappen: bisherNettoRappen - neuNettoRappen, ausfuehrbar: false as const,
+    hinweis: 'Historische Rabattabschnitte bestätigt; Belegprüfung ausstehend.' };
+}
