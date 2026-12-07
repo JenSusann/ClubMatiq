@@ -23,3 +23,11 @@ Kandidat: offen | Freigabe-Commit/Tag: offen | Datum: offen | Verantwortlich: of
 - [ ] Evaluation separat deployt und referenziert (falls relevant)
 
 Freigabeentscheidung: offen. Abweichungen und Nachweise ergänzen.
+
+## V2.0.0 – nachgelagerte produktive Abnahme (#88)
+
+- [ ] Vor PROD-Publish Reset-URL, Datenbankindizes und Vereins-Mailkonfiguration prüfen.
+- [ ] Nach PROD-Publish ST-88-18: Netlify Scheduled Function im Dashboard prüfen, automatische Verarbeitung und vollständigen Reset mit autorisiertem Testkonto bestätigen.
+- [ ] Ergebnis in `docs/entwicklung/Passwort-Reset-V2.md` dokumentieren; bei Fehler Release-Verantwortliche informieren.
+
+DEV-Abnahme vom 07.12.2026: 19/20 bestanden; ST-88-18 bis PROD-Release zurückgestellt.
