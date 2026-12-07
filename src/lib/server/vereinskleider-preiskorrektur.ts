@@ -166,3 +166,35 @@ export function pruefeHistorischeRabattbasis(
   }
   return { ausfuehrbar: false as const, hinweis: 'Rabattbasis rechnerisch bestätigt; Beleg- und Retourenprüfung ausstehend.', ...vorschau };
 }
+
+/** Aktuelle Positionsmenge enthält bereits die Stornoreduktion.
+ * Retouren werden anhand des Protokolls zusätzlich abgezogen.
+ */
+export function verbleibendePreisMenge(
+  position: { menge: number; storniertMenge?: number; retourniertMenge?: number },
+  retouren: readonly { positionsIndex: number; menge: number }[],
+  index: number
+) {
+  const { menge, storniertMenge = 0 } = position;
+  if (![menge, storniertMenge, index].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      !Number.isSafeInteger(menge + storniertMenge)) throw new Error('Inkonsistente Positionsmenge.');
+  let retourniert = 0;
+  for (const r of retouren) {
+    if (r.positionsIndex !== index) continue;
+    if (!Number.isSafeInteger(r.menge) || r.menge <= 0) throw new Error('Inkonsistente Retourenmenge.');
+    retourniert += r.menge;
+  }
+  if (!Number.isSafeInteger(retourniert) || retourniert > menge ||
+      (position.retourniertMenge !== undefined && position.retourniertMenge !== retourniert))
+    throw new Error('Retourenprotokoll stimmt nicht mit der Position überein.');
+  return { ursprungsMenge: menge + storniertMenge, storniertMenge, retourniertMenge: retourniert, restMenge: menge - retourniert };
+}
+
+/** Ohne eindeutig aufgelöste frühere Wertkorrekturen keine automatische
+ * Freigabe. Auch eine rechnerische Differenz darf nicht doppelt gebucht werden.
+ */
+export function pruefePreisKorrekturHistorie(gutschriften: readonly unknown[]) {
+  return gutschriften.length === 0
+    ? { eindeutig: true as const }
+    : { eindeutig: false as const, hinweis: 'Bestehende Gutschriften müssen positionsbezogen abgeglichen werden.' };
+}
