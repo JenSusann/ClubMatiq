@@ -440,6 +440,21 @@ describe('Historische Rabattkombinationen', () => {
       { positionsIndex: 1, bisherRabattRappen: 320, neuRabattRappen: 348, nettoDifferenzRappen: 28, rabattFolgeposition: true }
     ] });
   });
+  it('kombiniert Regelrabatte mit einem historischen Zusatzrabatt', async () => {
+    const v = kombination();
+    v.zusaetzlicherRabatt = 10;
+    v.rabattTotal += 10;
+    // Historische Restbasis 14620 + 3680 = 18300 Rappen.
+    v.rabattUrsprungsbasis[0].manuellerRabattRappen = 799;
+    v.rabattUrsprungsbasis[1].manuellerRabattRappen = 201;
+    m.sales.mockResolvedValue([v]);
+    const response = await POST(event(eingabe));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ differenzRappen: 1800, positionen: [
+      { positionsIndex: 0, bisherRabattRappen: 11679, neuRabattRappen: 10431, nettoDifferenzRappen: 1752 },
+      { positionsIndex: 1, bisherRabattRappen: 521, neuRabattRappen: 569, nettoDifferenzRappen: 48 }
+    ] });
+  });
   it.each(['manuell', 'retoure', 'erstbezug', 'basis', 'regelanzahl', 'einmalig', 'fixbereich', 'positionsbasis', 'ueberlappung', 'regelbetrag', 'regelid', 'positionsrabatt', 'gesamt'])(
     'sperrt inkonsistente Kombination: %s', async fall => {
       const v = kombination();
