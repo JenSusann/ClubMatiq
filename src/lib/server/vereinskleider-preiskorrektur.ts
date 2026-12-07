@@ -145,3 +145,24 @@ export function berechneNettoPreisDifferenz(bisher: number, neu: number, menge: 
   const neuNettoRappen = netto(brutto.neuRappen);
   return { ...brutto, bisherNettoRappen, neuNettoRappen, nettoDifferenzRappen: bisherNettoRappen - neuNettoRappen };
 }
+
+/** Prüft die rekonstruierte Rabattart gegen die tatsächlich gespeicherte
+ * Positionsbasis. Teilmengen und frühere Korrekturen sind separat aufzulösen.
+ */
+export function pruefeHistorischeRabattbasis(
+  bisher: number, neu: number, menge: number,
+  basis: { bruttoRappen: number | null; regelRabattRappen: number; manuellerRabattRappen: number; ursprungsMenge: number; einzelpreisRappen: number | null },
+  rabatt: HistorischerPreisRabatt
+) {
+  const vorschau = berechneNettoPreisDifferenz(bisher, neu, menge, rabatt);
+  const { regelRabattRappen: regel, manuellerRabattRappen: manuell } = basis;
+  if (basis.ursprungsMenge !== menge || basis.einzelpreisRappen !== korrekturRappen(bisher) ||
+      basis.bruttoRappen !== vorschau.bisherRappen ||
+      ![regel, manuell].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      !Number.isSafeInteger(regel + manuell) || regel + manuell > vorschau.bisherRappen ||
+      (regel > 0 && manuell > 0) ||
+      vorschau.bisherNettoRappen !== vorschau.bisherRappen - regel - manuell) {
+    return { ausfuehrbar: false as const, hinweis: 'Historische Rabattbasis nicht eindeutig rekonstruierbar.' };
+  }
+  return { ausfuehrbar: false as const, hinweis: 'Rabattbasis rechnerisch bestätigt; Beleg- und Retourenprüfung ausstehend.', ...vorschau };
+}
