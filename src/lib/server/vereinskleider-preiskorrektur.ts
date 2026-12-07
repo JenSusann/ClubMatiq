@@ -84,3 +84,29 @@ export function historischePositionsVorschau(verkauf: HistorischerVerkauf, verei
     }];
   });
 }
+
+type HistorischerBeleg = {
+  _id: { toString(): string };
+  vereinId: string;
+  verkaufId: string;
+  rechnungsnummer?: string;
+  gesamtbetrag?: number;
+  bezahltBetrag?: number;
+  positionen?: { positionsIndex?: number }[];
+};
+
+/** Ordnet Belege zu, ohne aus einer unklaren historischen Zuordnung
+ * bereits einen Korrekturanspruch abzuleiten.
+ */
+export function preisVorschauBelege(verkauf: HistorischerVerkauf, belege: readonly HistorischerBeleg[], vereinId: string) {
+  if (verkauf.vereinId !== vereinId) throw new Error('Ungültige Vereinszuordnung.');
+  return belege.filter(b => b.vereinId === vereinId && b.verkaufId === verkauf._id.toString()).map(b => ({
+    belegId: b._id.toString(),
+    rechnungsnummer: b.rechnungsnummer ?? '',
+    gesamtbetrag: b.gesamtbetrag ?? null,
+    bezahltBetrag: b.bezahltBetrag ?? null,
+    positionsIndizes: (b.positionen ?? []).flatMap(p =>
+      typeof p.positionsIndex === 'number' && Number.isSafeInteger(p.positionsIndex) &&
+      p.positionsIndex >= 0 && p.positionsIndex < verkauf.positionen.length ? [p.positionsIndex] : [])
+  }));
+}
