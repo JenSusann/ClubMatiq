@@ -62,6 +62,26 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             const historisch = v.rabattUrsprungsbasis?.[p.positionsIndex];
             const abschnitte = (v.rabattAbschnitte ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
             const ansprueche = (v.erstbezugsPositionen ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
+            // Einzelposition und Einzelregel: keine Umverteilung auf andere Artikel.
+            if (historisch && v.positionen.length === 1 && abschnitte.length === 1 &&
+                v.rabatte?.length === 1 && v.rabattRegelSnapshot?.length === 1) {
+              const a = abschnitte[0], regel = v.rabattRegelSnapshot[0];
+              if (regel.rabattId === a.regelId && v.rabatte[0].rabattId === a.regelId &&
+                  regel.einmaligProMitglied === false && ansprueche.length === 0 &&
+                  korrekturRappen(v.rabatte[0].betrag) === a.rabattRappen &&
+                  korrekturRappen(v.rabattTotal) === a.rabattRappen) {
+                const rabatt = regel.rabattart === 'prozent'
+                  ? { art: 'prozent' as const, basispunkte: korrekturRappen(regel.wert) }
+                  : regel.rabattart === 'betrag'
+                    ? { art: 'betrag' as const, wertRappen: korrekturRappen(regel.wert) }
+                    : regel.rabattart === 'fixpreis' && regel.geltungsbereich !== 'warenkorb'
+                      ? { art: 'fixpreis' as const, wertRappen: korrekturRappen(regel.wert) }
+                      : null;
+                if (rabatt) return { ...basis, ...einfach, ...historischeAbschnittsVorschau(d.bisher, d.neu,
+                  einfach.restMenge, historisch, [{ abStueck: a.abStueck, menge: a.menge,
+                    rabattRappen: a.rabattRappen, rabatt }]) };
+              }
+            }
             if (historisch && abschnitte.length === 1 && ansprueche.length === 1) {
               const a = abschnitte[0], e = ansprueche[0];
               if (a.regelId === e.rabattId && typeof e.anspruch === 'string' && e.anspruch.length > 0 &&
