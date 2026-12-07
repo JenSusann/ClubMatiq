@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { berechnePreisDifferenz, historischerPreisFilter, berechneNettoPreisDifferenz } from '../../src/lib/server/vereinskleider-preiskorrektur';
+import { berechnePreisDifferenz, historischerPreisFilter, berechneNettoPreisDifferenz, historischeProzentVerteilung } from '../../src/lib/server/vereinskleider-preiskorrektur';
 
 describe('berechnePreisDifferenz', () => {
   it('berechnet CHF 70 Differenz für sieben Einheiten in vier Verkäufen', () => {
@@ -156,5 +156,63 @@ describe('historischeAbschnittsVorschau', () => {
   });
   it('sperrt überlappende Abschnitte', () => {
     expect(historischeAbschnittsVorschau(85, 75, 3, basis, [erstbezug, erstbezug]).nettoDifferenzRappen).toBeNull();
+  });
+});
+
+describe('historischeProzentVerteilung', () => {
+  const teile = [
+    { positionsIndex: 0, bisherRappen: 8500, neuRappen: 7500, rabattRappen: 1700 },
+    { positionsIndex: 1, bisherRappen: 5000, neuRappen: 5000, rabattRappen: 1000 },
+    { positionsIndex: 2, bisherRappen: 2500, neuRappen: 2500, rabattRappen: 500 }
+  ];
+  it('rekonstruiert den gesamten Warenkorb unabhängig von der Eingabereihenfolge', () => {
+    const result = historischeProzentVerteilung(20, [...teile].reverse());
+    expect(result.map(t => t.positionsIndex)).toEqual([0, 1, 2]);
+    expect(result.map(t => t.nettoDifferenzRappen)).toEqual([800, 0, 0]);
+    expect(result.reduce((s, t) => s + t.neuRabattRappen, 0)).toBe(3000);
+  });
+  it('berücksichtigt einen Rundungsrappen auf einer unveränderten Position', () => {
+    const result = historischeProzentVerteilung(50, [
+      { positionsIndex: 0, bisherRappen: 1, neuRappen: 0, rabattRappen: 1 },
+      { positionsIndex: 1, bisherRappen: 1, neuRappen: 1, rabattRappen: 0 }
+    ]);
+    expect(result.map(t => t.neuRabattRappen)).toEqual([0, 1]);
+    expect(result.map(t => t.nettoDifferenzRappen)).toEqual([0, 1]);
+  });
+  it('verteilt einen gerundeten Gesamtrabatt kumulativ', () => {
+    const result = historischeProzentVerteilung(33.33, [
+      { positionsIndex: 0, bisherRappen: 1, neuRappen: 1, rabattRappen: 0 },
+      { positionsIndex: 1, bisherRappen: 1, neuRappen: 1, rabattRappen: 1 },
+      { positionsIndex: 2, bisherRappen: 1, neuRappen: 0, rabattRappen: 0 }
+    ]);
+    expect(result.map(t => t.neuRabattRappen)).toEqual([1, 0, 0]);
+    expect(result.reduce((s, t) => s + t.nettoDifferenzRappen, 0)).toBe(1);
+  });
+  it.each([0, 100])('berücksichtigt Grenzwert %s Prozent', prozent => {
+    const result = historischeProzentVerteilung(prozent, teile.map(t => ({
+      ...t, rabattRappen: prozent === 100 ? t.bisherRappen : 0
+    })));
+    expect(result.map(t => t.nettoDifferenzRappen)).toEqual([prozent === 100 ? 0 : 1000, 0, 0]);
+  });
+  it('behandelt eine vollständig entfallene Rabattbasis', () => {
+    expect(historischeProzentVerteilung(20, teile.map(t => ({ ...t, neuRappen: 0 })))
+      .map(t => t.neuRabattRappen)).toEqual([0, 0, 0]);
+  });
+  it.each([-1, 100.01, NaN, Infinity, 12.345])('verwirft ungültigen Prozentwert %s', prozent => {
+    expect(() => historischeProzentVerteilung(prozent, teile)).toThrow();
+  });
+  it('verwirft fehlende Abschnitte', () => {
+    expect(() => historischeProzentVerteilung(20, [])).toThrow();
+  });
+  it.each([
+    { positionsIndex: 1 }, { positionsIndex: -1 }, { bisherRappen: -1 },
+    { neuRappen: 1.5 }, { rabattRappen: 8501 }, { rabattRappen: 1699 }
+  ])('verwirft inkonsistente historische Daten %j', patch => {
+    expect(() => historischeProzentVerteilung(20, [{ ...teile[0], ...patch }, ...teile.slice(1)])).toThrow();
+  });
+  it('verwirft eine nicht sicher darstellbare Gesamtbasis', () => {
+    expect(() => historischeProzentVerteilung(0, teile.map(t => ({
+      ...t, bisherRappen: Number.MAX_SAFE_INTEGER, rabattRappen: 0
+    })))).toThrow();
   });
 });
