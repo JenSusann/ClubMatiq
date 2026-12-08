@@ -84,3 +84,36 @@ export function berechneNaechsteRechnungstranche(
   }
   return { positionen: tranche, gesamtbetrag: total / 100, offenePreispositionen };
 }
+
+
+/** Überträgt ausschliesslich noch nicht verrechnete Preiskorrekturen auf eine neue Tranche. */
+export function korrigiereRechnungstranche(
+  tranche: Rechnungstranche,
+  korrekturen: readonly { positionsIndex: number; korrekturRappen: number }[]
+): Rechnungstranche {
+  const summen = new Map<number, number>();
+  for (const k of korrekturen) {
+    if (!Number.isSafeInteger(k.positionsIndex) || k.positionsIndex < 0 ||
+        !Number.isSafeInteger(k.korrekturRappen) || k.korrekturRappen <= 0)
+      throw new Error('Ungültige offene Preiskorrektur.');
+    const summe = (summen.get(k.positionsIndex) ?? 0) + k.korrekturRappen;
+    if (!Number.isSafeInteger(summe)) throw new Error('Preiskorrektur zu gross.');
+    summen.set(k.positionsIndex, summe);
+  }
+  let total = 0;
+  const positionen = tranche.positionen.map(p => {
+    const korrektur = summen.get(p.positionsIndex) ?? 0;
+    summen.delete(p.positionsIndex);
+    if (!korrektur) return { ...p };
+    if (p.rabattRappen || !Number.isSafeInteger(p.menge) || p.menge <= 0 ||
+        korrektur % p.menge !== 0 || korrektur > rappen(p.betrag) ||
+        rappen(p.einzelpreis) * p.menge !== rappen(p.betrag))
+      throw new Error('Preiskorrektur nicht eindeutig auf Rechnungsposition übertragbar.');
+    total += korrektur;
+    return { ...p, einzelpreis: (rappen(p.einzelpreis) - korrektur / p.menge) / 100,
+      betrag: (rappen(p.betrag) - korrektur) / 100 };
+  });
+  if (summen.size || !Number.isSafeInteger(total) || total > rappen(tranche.gesamtbetrag))
+    throw new Error('Offene Preiskorrektur nicht vollständig verrechenbar.');
+  return { ...tranche, positionen, gesamtbetrag: (rappen(tranche.gesamtbetrag) - total) / 100 };
+}
