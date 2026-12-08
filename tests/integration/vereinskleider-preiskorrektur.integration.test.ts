@@ -274,3 +274,31 @@ describe('Transaktionale Speicherung der Teilpreiskorrektur (#206)', () => {
     } finally { await session.endSession(); }
   });
 });
+
+
+import { GET as verkaufshistorie } from '../../src/routes/api/vereinskleider/+server';
+
+describe('Zahlungsfilter bei korrigierten Teilverkäufen (#206)', () => {
+  it('zeigt bezahlte Teilrechnungen mit verbleibender offener Forderung weiterhin als offen', async () => {
+    const f = await fixture(), v = f.eigene[0], id = new ObjectId();
+    await db.collection(names[1]).insertOne({ _id: id, vereinId: f.vereinId,
+      verkaufId: v._id.toHexString(), gesamtbetrag: 85, bezahltBetrag: 75, gutgeschriebenBetrag: 10 });
+    await db.collection(names[0]).updateOne({ _id: v._id }, { $set: {
+      trancheRechnungIds: [id.toHexString()], bezahltBetrag: 75,
+      preiskorrekturen: [{ auftragId: randomUUID(), offenKorrekturRappen: 1000 }]
+    } });
+    const laden = async (zahlung: string) => {
+      const response = await verkaufshistorie({ locals: { benutzer: { id: new ObjectId().toHexString(), vereinId: f.vereinId, rolle: 'admin' } },
+        url: new URL('http://localhost/api/vereinskleider?zahlung=' + zahlung + '&suche=' + v._id.toHexString())
+      } as never);
+      expect(response.status).toBe(200);
+      return (await response.json()).verkaeufe;
+    };
+    expect(await laden('offen')).toHaveLength(1);
+    expect(await laden('bezahlt')).toHaveLength(0);
+    expect(await laden('gutschrift')).toHaveLength(1);
+    await db.collection(names[0]).updateOne({ _id: v._id }, { $set: { bezahltBetrag: 150 } });
+    expect(await laden('offen')).toHaveLength(0);
+    expect(await laden('bezahlt')).toHaveLength(1);
+  });
+});
