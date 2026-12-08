@@ -141,3 +141,55 @@ describe('Historische Betrags- und Fixpreisregeln', () => {
     expect(() => korrigiereOffenenVerkauf(regelVerkauf('betrag', 10, 9), plan, 75)).toThrow();
   });
 });
+
+describe('Historische Mehrpositionsregel', () => {
+  const suche = { artikelId: 'a', groesseId: 'm', bisher: 85 };
+  const warenkorb = () => {
+    const b = { bruttoRappen: 8500, regelRabattRappen: 850, manuellerRabattRappen: 0 };
+    return { ...verkauf(), positionen: ['m','l'].map(groesseId => ({
+      artikelId: 'a', groesseId, einzelpreis: 85, menge: 1, positionsbetrag: 85
+    })), rabattTotal: 17, endbetrag: 153, restbetragBekannt: 103,
+      positionsRabatte: [{ ...b }, { ...b }],
+      rabattUrsprungsbasis: [0,1].map(() => ({ ...b, ursprungsMenge: 1, einzelpreisRappen: 8500 })),
+      rabatte: [{ rabattId: 'r', betrag: 17 }],
+      rabattRegelSnapshot: [{ rabattId: 'r', rabattart: 'prozent', wert: 10, einmaligProMitglied: false }],
+      rabattAbschnitte: [0,1].map(positionsIndex => ({ positionsIndex, abStueck: 0, menge: 1, regelId: 'r', rabattRappen: 850 })) };
+  };
+  const plan = [{ verkaufId: 'v', positionsIndex: 0, korrekturRappen: 900 }];
+  it('korrigiert nur die ausgewählte Grösse', () => {
+    expect(korrigiereOffenenVerkauf(warenkorb(), plan, 75, suche)).toMatchObject({
+      positionen: [{ einzelpreis: 75 }, { einzelpreis: 85 }], rabattTotal: 16,
+      endbetrag: 144, restbetragBekannt: 94, zahlungsstatus: 'teilweise_bezahlt',
+      positionsRabatte: [{ regelRabattRappen: 750 }, { regelRabattRappen: 850 }]
+    });
+  });
+  it.each([{ rechnungId: 'r' }, { trancheRechnungIds: ['r'] }, { preisOffen: true },
+    { status: 'storniert' }, { retouren: [{}] }, { stornierungen: [{}] }, { erstbezugsIds: ['e'] },
+    { erstbezugsPositionen: [{}] }, { rabattRegelSnapshot: [] }, { rabatte: [] },
+    { positionsRabatte: [] }, { rabattUrsprungsbasis: [] }, { rabattAbschnitte: [] },
+    { endbetrag: 152 }, { zwischentotal: 169 }, { restbetragBekannt: 102 }])
+    ('blockiert inkonsistente Basis %j', patch => {
+      expect(() => korrigiereOffenenVerkauf({ ...warenkorb(), ...patch }, plan, 75, suche)).toThrow();
+    });
+  it.each([{ menge: 0 }, { menge: 1.5 }, { preisOffen: true }, { storniertMenge: 1 },
+    { retourniertMenge: 1 }, { positionsbetrag: 84 }])('blockiert ungültige Position %j', patch => {
+    const v = warenkorb();
+    Object.assign(v.positionen[0], patch);
+    expect(() => korrigiereOffenenVerkauf(v, plan, 75, suche)).toThrow();
+  });
+  it.each([[{ verkaufId: 'x', positionsIndex: 0, korrekturRappen: 900 }],
+    [{ verkaufId: 'v', positionsIndex: 9, korrekturRappen: 900 }],
+    [{ verkaufId: 'v', positionsIndex: 0, korrekturRappen: 0 }],
+    [...plan, ...plan], [], [{ ...plan[0], korrekturRappen: 899 }]])
+    ('blockiert ungültigen Plan %j', (...args) => {
+      // Vitest spreads array rows into arguments.
+      const teile = args as typeof plan;
+      expect(() => korrigiereOffenenVerkauf(warenkorb(), teile, 75, suche)).toThrow();
+    });
+  it('blockiert Überzahlung', () => {
+    expect(() => korrigiereOffenenVerkauf({ ...warenkorb(), bezahltBetrag: 150, restbetragBekannt: 3 }, plan, 75, suche)).toThrow();
+  });
+  it.each([[0,'offen'], [144,'bezahlt']] as const)('berechnet Zahlungsstatus bei %i', (bezahlt,status) => {
+    expect(korrigiereOffenenVerkauf({ ...warenkorb(), bezahltBetrag: bezahlt, restbetragBekannt: 153-bezahlt }, plan, 75, suche).zahlungsstatus).toBe(status);
+  });
+});
