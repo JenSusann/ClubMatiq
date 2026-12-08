@@ -96,3 +96,47 @@ describe('Korrekturaufträge mit MongoDB (#206)', () => {
     expect((await vorbereiten(f.ctx({ ...f.auftrag, grund: 'Anderer Grund' }))).status).toBe(409);
   });
 });
+
+
+import { client } from '../../src/lib/server/mongodb';
+import { bucheVorbereitetenPreisAuftrag } from '../../src/lib/server/vereinskleider-preiskorrektur-auftrag';
+
+describe('Transaktionale Auftragsausführung (#206)', () => {
+  async function belegFixture() {
+    const f = await fixture();
+    for (const v of f.eigene) {
+      const id = new ObjectId();
+      await db.collection(names[1]).insertOne({ _id: id, vereinId: f.vereinId,
+        verkaufId: v._id.toHexString(), rechnungsnummer: id.toHexString(),
+        gesamtbetrag: v.positionen[0].menge * 85, bezahltBetrag: 0, positionen: v.positionen });
+      await db.collection(names[0]).updateOne({ _id: v._id, vereinId: f.vereinId }, { $set: { rechnungId: id.toHexString() } });
+    }
+    const { fingerabdruck } = await (await POST(f.ctx())).json();
+    const auftrag = { fingerabdruck, auftragId: randomUUID(), ausgeschlossen: [] };
+    const buchen = async (id = auftrag.auftragId) => {
+      const session = client.startSession();
+      try {
+        return await session.withTransaction(() => bucheVorbereitetenPreisAuftrag(db, session, f.vereinId, id, 'test'));
+      } finally { await session.endSession(); }
+    };
+    return { ...f, auftrag, buchen };
+  }
+  it('bucht vier Gutschriften und liefert bei Wiederholung dieselben IDs', async () => {
+    const f = await belegFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    const result = await f.buchen();
+    expect(result.gutschriftIds).toHaveLength(4);
+    expect(await f.buchen()).toEqual({ wiederholung: true, gutschriftIds: result.gutschriftIds });
+    const credits = await db.collection(names[2]).find({ vereinId: f.vereinId }).toArray();
+    expect(credits.reduce((sum, g) => sum + g.betrag, 0)).toBe(70);
+  });
+  it('verwirft einen zweiten überlappenden Auftrag nach erster Buchung', async () => {
+    const f = await belegFixture();
+    const zweiter = { ...f.auftrag, auftragId: randomUUID() };
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    expect((await vorbereiten(f.ctx(zweiter))).status).toBe(201);
+    await f.buchen();
+    await expect(f.buchen(zweiter.auftragId)).rejects.toThrow('veraltet');
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(4);
+  });
+});
