@@ -302,3 +302,36 @@ describe('Zahlungsfilter bei korrigierten Teilverkäufen (#206)', () => {
     expect(await laden('bezahlt')).toHaveLength(1);
   });
 });
+
+
+import { PATCH as rechnungszahlung } from '../../src/routes/api/vereinskleider/verrechnung/[id]/+server';
+
+describe('Rechnungseingang nach Teilpreiskorrektur (#206)', () => {
+  it('aktualisiert die Verkaufsforderung und verhindert doppelte Zahlungseingänge', async () => {
+    const f = await fixture(), v = f.eigene[0], id = new ObjectId();
+    const verkaufId = v._id.toHexString(), rechnungId = id.toHexString();
+    await db.collection(names[1]).insertOne({ _id: id, vereinId: f.vereinId, verkaufId,
+      rechnungstranche: true, gesamtbetrag: 85, bezahltBetrag: 0, gutgeschriebenBetrag: 10,
+      status: 'offen', zahlungen: [] });
+    await db.collection(names[2]).insertOne({ vereinId: f.vereinId, verkaufId, rechnungId, betrag: 10 });
+    await db.collection(names[0]).updateOne({ _id: v._id, vereinId: f.vereinId }, { $set: {
+      trancheRechnungIds: [rechnungId], restbetragBekannt: 150,
+      preiskorrekturen: [{ auftragId: randomUUID(), offenKorrekturRappen: 1000 }]
+    } });
+    const body = { betrag: 75, datum: '2026-12-09', zahlungsart: 'bank', zahlungId: randomUUID() };
+    const zahlen = (patch = {}) => rechnungszahlung({
+      locals: { benutzer: { id: new ObjectId().toHexString(), vereinId: f.vereinId, rolle: 'admin' } },
+      params: { id: rechnungId },
+      request: new Request('http://localhost/api/test', { method: 'PATCH', body: JSON.stringify({ ...body, ...patch }) })
+    } as never);
+    expect((await zahlen()).status).toBe(200);
+    expect(await db.collection(names[0]).findOne({ _id: v._id })).toMatchObject({
+      endbetrag: 170, bezahltBetrag: 0, restbetragBekannt: 75, rueckerstattungOffen: 0,
+      zahlungsstatus: 'teilweise_bezahlt', positionen: v.positionen
+    });
+    expect(await (await zahlen()).json()).toMatchObject({ bereitsErfasst: true });
+    expect((await zahlen({ betrag: 1, zahlungId: randomUUID() })).status).toBe(409);
+    expect(await db.collection(names[1]).findOne({ _id: id })).toMatchObject({ bezahltBetrag: 75, status: 'bezahlt' });
+    expect(await db.collection(names[0]).findOne({ _id: v._id })).toMatchObject({ restbetragBekannt: 75 });
+  });
+});
