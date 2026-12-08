@@ -2,6 +2,8 @@ import { json } from '@sveltejs/kit';
 import { ObjectId, type Document } from 'mongodb';
 import { client, db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
+import { ladeAktuellenTeilVerkaufsSaldo } from '../../../../../lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { zahlungsstandNachTeilPreiskorrektur } from '../../../../../lib/server/vereinskleider-teilzahlungen';
 import type { RequestHandler } from './$types';
 
 type Zahlung = {
@@ -134,6 +136,17 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
       );
       if (aktualisiert.modifiedCount !== 1) {
         throw new Zahlungsfehler('Die Rechnung wurde zwischenzeitlich verändert. Bitte neu laden.', 409);
+      }
+      if (rechnung.rechnungstranche === true && ObjectId.isValid(rechnung.verkaufId)) {
+        const verkaeufe = db.collection('vereinskleider_verkaeufe');
+        const filter = { _id: new ObjectId(rechnung.verkaufId), vereinId };
+        const verkauf = await verkaeufe.findOne(filter, { session });
+        if (verkauf?.preiskorrekturen?.some((k: { offenKorrekturRappen?: number }) => k.offenKorrekturRappen !== undefined)) {
+          const saldo = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, rechnung.verkaufId);
+          const stand = zahlungsstandNachTeilPreiskorrektur(saldo, Math.max(1, Math.round((verkauf.bezahltBetrag ?? 0) * 100)));
+          const update = await verkaeufe.updateOne(filter, { $set: { ...stand, aktualisiertAm: jetzt } }, { session });
+          if (update.matchedCount !== 1) throw new Zahlungsfehler('Verkauf wurde geändert.', 409);
+        }
       }
       return { bereitsErfasst: false, bezahltBetrag: neuerBetrag / 100, status: neuerStatus };
     });
