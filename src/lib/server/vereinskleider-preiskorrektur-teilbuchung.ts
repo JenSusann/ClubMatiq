@@ -87,10 +87,13 @@ export function offeneTeilPreisKorrekturRappen(historie: readonly {
  * Historical invoice credits are supplied separately from open correction history.
  */
 export function aktuellerTeilVerkaufsSaldo(v: Document, belege: readonly {
-  gesamtRappen: number; bezahltRappen: number; gutgeschriebenRappen: number; rueckerstattetRappen: number
+  belegId: string; verkaufId: string; gesamtRappen: number; bezahltRappen: number; gutgeschriebenRappen: number; rueckerstattetRappen: number
 }[]) {
-  if (!v.trancheRechnungIds?.length || v.rechnungId ||
-      v.trancheRechnungIds.length !== belege.length)
+  const ids = v.trancheRechnungIds;
+  if (!Array.isArray(ids) || !ids.length || v.rechnungId || !v._id ||
+      ids.some(id => typeof id !== 'string' || !id) || new Set(ids).size !== ids.length ||
+      ids.length !== belege.length || new Set(belege.map(b => b.belegId)).size !== belege.length ||
+      belege.some(b => b.verkaufId !== v._id.toString() || !ids.includes(b.belegId)))
     throw new Error('Teilrechnungen nicht eindeutig zugeordnet.');
   return berechneAktuellenTeilPreisSaldo({
     gesamtRappen: korrekturRappen(v.endbetrag),
