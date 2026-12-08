@@ -469,3 +469,30 @@ export function historischeBelegMengen(
   }
   return result;
 }
+
+
+/** Teilmengen nur bei eindeutig gleichmässigem Nettopreis aufteilen.
+ * Nicht gleichmässige Rabattabschnitte benötigen eine eigene Belegbasis.
+ */
+export function historischeBelegBetragsAufteilung(
+  menge: number, bisherNettoRappen: number, neuNettoRappen: number,
+  zuordnung: { unverrechnetMenge: number; belege: readonly { belegId: string; menge: number }[] },
+  rabattfrei: boolean
+) {
+  if (!Number.isSafeInteger(menge) || menge <= 0 ||
+      ![bisherNettoRappen, neuNettoRappen, zuordnung.unverrechnetMenge].every(n => Number.isSafeInteger(n) && n >= 0) ||
+      zuordnung.belege.some(b => !b.belegId || !Number.isSafeInteger(b.menge) || b.menge <= 0) ||
+      new Set(zuordnung.belege.map(b => b.belegId)).size !== zuordnung.belege.length ||
+      zuordnung.belege.reduce((s, b) => s + b.menge, zuordnung.unverrechnetMenge) !== menge)
+    throw new Error('Inkonsistente finanzielle Belegbasis.');
+  const teile = [...zuordnung.belege.map(b => ({ ...b, belegId: b.belegId as string | null })),
+    ...(zuordnung.unverrechnetMenge ? [{ belegId: null, menge: zuordnung.unverrechnetMenge }] : [])];
+  if (teile.length > 1 && !rabattfrei) throw new Error('Rabattierte Teilmengen benötigen eine eindeutige Belegbasis.');
+  if (teile.length > 1 && (bisherNettoRappen % menge !== 0 || neuNettoRappen % menge !== 0))
+    throw new Error('Nicht eindeutiger Stückpreis.');
+  return teile.map(t => {
+    const alt = teile.length === 1 ? bisherNettoRappen : bisherNettoRappen / menge * t.menge;
+    const neu = teile.length === 1 ? neuNettoRappen : neuNettoRappen / menge * t.menge;
+    return { ...t, bisherNettoRappen: alt, neuNettoRappen: neu, nettoDifferenzRappen: alt - neu };
+  });
+}
