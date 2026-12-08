@@ -3,6 +3,8 @@ import { ObjectId } from 'mongodb';
 import { client, db } from '../../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturSaldo, korrekturGrund } from '../../../../../../lib/server/verrechnungskorrekturen';
+import { ladeAktuellenTeilVerkaufsSaldo } from '../../../../../../lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { zahlungsstandNachTeilPreiskorrektur } from '../../../../../../lib/server/vereinskleider-teilzahlungen';
 import type { RequestHandler } from './$types';
 
 class Korrekturfehler extends Error {
@@ -52,6 +54,13 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
           new Date(original.datum).getTime() !== new Date(body.original.datum).getTime()) {
         throw new Korrekturfehler('Zahlung wurde zwischenzeitlich geändert. Bitte neu laden.');
       }
+      const verkaeufe = db.collection('vereinskleider_verkaeufe');
+      const verkaufFilter = { _id: ObjectId.isValid(r.verkaufId) ? new ObjectId(r.verkaufId) : new ObjectId(), vereinId };
+      const verkauf = r.rechnungstranche === true && ObjectId.isValid(r.verkaufId)
+        ? await verkaeufe.findOne(verkaufFilter, { session }) : null;
+      const teilKorrigiert = verkauf?.preiskorrekturen?.some((k: { offenKorrekturRappen?: number }) => k.offenKorrekturRappen !== undefined);
+      if (teilKorrigiert && original.quelle === 'verkauf')
+        throw new Korrekturfehler('Zugeordnete Verkaufszahlungen müssen zuerst im ursprünglichen Verkauf korrigiert werden.');
       const alt = korrekturRappen(original.betrag);
       if (alt <= 0) throw new Korrekturfehler('Ungültige Originalzahlung.');
       const summe = r.zahlungen.reduce((s, z) => s + (z.korrigiert === true ? 0 : korrekturRappen(z.betrag)), 0);
@@ -74,6 +83,15 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
         status: saldo.status, rueckerstattungOffen: saldo.rueckerstattungOffen, aktualisiertAm: jetzt
       } }, { session });
       if (update.modifiedCount !== 1) throw new Korrekturfehler('Rechnung wurde zwischenzeitlich geändert.');
+      if (teilKorrigiert && verkauf) {
+        const aktuell = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, r.verkaufId);
+        const belege = await rechnungen.find({ vereinId, verkaufId: r.verkaufId }, { session }).toArray();
+        const bezahlt = korrekturRappen(verkauf.bezahltBetrag ?? 0) +
+          belege.reduce((s, b) => s + korrekturRappen(b.bezahltBetrag ?? 0), 0);
+        const stand = zahlungsstandNachTeilPreiskorrektur(aktuell, bezahlt);
+        const result = await verkaeufe.updateOne(verkaufFilter, { $set: { ...stand, aktualisiertAm: jetzt } }, { session });
+        if (result.matchedCount !== 1) throw new Korrekturfehler('Verkauf wurde geändert.');
+      }
       return { bezahltBetrag: neu / 100, ...saldo };
     });
     return json({ erfolg: true, ...ergebnis });
