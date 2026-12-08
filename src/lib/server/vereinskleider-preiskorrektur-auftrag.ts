@@ -5,7 +5,7 @@ import { berechnePreisVorschau } from './vereinskleider-preiskorrektur-vorschau'
 import { erstellePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
 import { korrekturRappen } from './verrechnungskorrekturen';
 
-import { bucheOffenePreisPositionen } from './vereinskleider-preiskorrektur-offen';
+import { bucheOffenePreisPositionen, korrigiereOffenenVerkauf } from './vereinskleider-preiskorrektur-offen';
 import { buchePreisGutschriften } from './vereinskleider-preiskorrektur-buchung';
 
 type Auftrag = ReturnType<typeof validierePreisAusfuehrung>;
@@ -69,6 +69,15 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
         gutgeschriebenRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.betrag), 0),
         rueckerstattetRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
     }), auftrag.ausgeschlossen);
+    // Validate open sales against the same historical reconstruction used for booking.
+    // Mixed sales remain blocked until their tranche accounting is supported.
+    const verrechnet = new Set(plan.gutschriften.map(g => g.verkaufId));
+    for (const id of new Set(plan.offen.map(t => t.verkaufId))) {
+      if (verrechnet.has(id)) continue;
+      const verkauf = verkaeufe.find(v => v._id.toString() === id);
+      if (!verkauf) throw new Error('Verkauf fehlt.');
+      korrigiereOffenenVerkauf(verkauf, plan.offen.filter(t => t.verkaufId === id), auftrag.suche.neu, auftrag.suche);
+    }
     result.auftrag.plan = plan;
     await db.collection<AuftragDokument & { plan?: typeof plan }>('vereinskleider_preiskorrekturauftraege')
       .updateOne({ _id: result.auftrag._id, vereinId }, { $set: { plan } }, { session });
