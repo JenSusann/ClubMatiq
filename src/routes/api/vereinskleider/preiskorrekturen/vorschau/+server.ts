@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { pruefeTrancheRabattbasis, bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -322,6 +322,16 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           throw new Error('Belegbasis nicht eindeutig.');
         const belegAufteilung = historischeBelegBetragsAufteilung(p.restMenge, p.bisherNettoRappen, p.neuNettoRappen, z,
           p.bisherNettoRappen === p.bisherRappen && p.neuNettoRappen === p.neuRappen);
+        for (const teil of belegAufteilung) {
+          if (teil.belegId === null) continue;
+          const beleg = belege.find(b => b._id.toString() === teil.belegId && b.vereinId === vereinId && b.verkaufId === p.verkaufId);
+          if (beleg?.rechnungstranche === true && (p.bisherRabattRappen ?? 0) > 0) {
+            pruefeTrancheRabattbasis({
+              positionen: beleg.positionen, positionsRabatte: beleg.positionsRabatte,
+              rabattTotal: beleg.rabattTotal, gesamtbetrag: beleg.gesamtbetrag
+            }, p.positionsIndex, teil.bisherNettoRappen);
+          }
+        }
         return { ...p, belegAufteilung, belegZuordnungStatus: 'zugeordnet' };
       } catch {
         return { ...p, belegAufteilung: [], belegZuordnungStatus: 'pruefung_erforderlich' };
