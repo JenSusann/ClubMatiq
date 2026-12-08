@@ -76,7 +76,8 @@ describe('Offene kombinierte Preisbuchung in MongoDB', () => {
         { positionsIndex: 0, abStueck: 1, menge: 1, regelId: 'p', rabattRappen: 850 }],
       erstbezugsIds: ['anspruch-e'], erstbezugsPositionen: [{ anspruch: 'anspruch-e', rabattId: 'e', positionsIndex: 0, rabattBetrag: 85 }] };
     await verkaeufe.insertOne(original);
-    const plan = { offen: [{ verkaufId: _id.toHexString(), positionsIndex: 0, korrekturRappen: 900 }], protokoll: [] } as ReturnType<typeof erstellePreisBuchungsplan>;
+    const plan = erstellePreisBuchungsplan([{ verkaufId: _id.toHexString(), positionsIndex: 0, nettoDifferenzRappen: 900,
+      belegZuordnungStatus: 'zugeordnet', belegAufteilung: [{ belegId: null, bisherNettoRappen: 7650, neuNettoRappen: 6750, nettoDifferenzRappen: 900 }] }], [], []);
     const buchen = async (rollback = false) => {
       const session = client.startSession();
       try {
