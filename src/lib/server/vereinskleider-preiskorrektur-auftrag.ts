@@ -2,7 +2,7 @@ import type { Db, ClientSession } from 'mongodb';
 import { historischerPreisFilter, preisVorschauFingerabdruck, validierePreisAusfuehrung } from './vereinskleider-preiskorrektur';
 
 import { berechnePreisVorschau } from './vereinskleider-preiskorrektur-vorschau';
-import { erstellePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
+import { erstellePreisBuchungsplan, gruppierePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
 import { korrekturRappen } from './verrechnungskorrekturen';
 
 import { bucheOffenePreisPositionen, korrigiereOffenenVerkauf } from './vereinskleider-preiskorrektur-offen';
@@ -71,12 +71,11 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
     }), auftrag.ausgeschlossen);
     // Validate open sales against the same historical reconstruction used for booking.
     // Mixed sales remain blocked until their tranche accounting is supported.
-    const verrechnet = new Set(plan.gutschriften.map(g => g.verkaufId));
-    for (const id of new Set(plan.offen.map(t => t.verkaufId))) {
-      if (verrechnet.has(id)) continue;
-      const verkauf = verkaeufe.find(v => v._id.toString() === id);
+    for (const gruppe of gruppierePreisBuchungsplan(plan)) {
+      if (!gruppe.offen.length || gruppe.teilweiseVerrechnet) continue;
+      const verkauf = verkaeufe.find(v => v._id.toString() === gruppe.verkaufId);
       if (!verkauf) throw new Error('Verkauf fehlt.');
-      korrigiereOffenenVerkauf(verkauf, plan.offen.filter(t => t.verkaufId === id), auftrag.suche.neu, auftrag.suche);
+      korrigiereOffenenVerkauf(verkauf, gruppe.offen, auftrag.suche.neu, auftrag.suche);
     }
     result.auftrag.plan = plan;
     await db.collection<AuftragDokument & { plan?: typeof plan }>('vereinskleider_preiskorrekturauftraege')
@@ -102,8 +101,9 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
   const sperre = await collection.updateOne({ ...filter, status: 'vorbereitet' },
     { $set: { status: 'gebucht', gebuchtAm: jetzt } }, { session });
   if (sperre.modifiedCount !== 1) throw new Error('Auftrag wurde geändert.');
-  const betroffen = new Set(dokument.plan.gutschriften.map(g => g.verkaufId));
-  if (dokument.plan.offen.some(t => betroffen.has(t.verkaufId))) throw new Error('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
+  const gruppen = gruppierePreisBuchungsplan(dokument.plan);
+  const betroffen = new Set(gruppen.filter(g => g.gutschriften.length).map(g => g.verkaufId));
+  if (gruppen.some(g => g.teilweiseVerrechnet)) throw new Error('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
   for (const v of verkaeufe.filter(v => betroffen.has(v._id.toString()))) {
     const update = await db.collection('vereinskleider_verkaeufe').updateOne({ _id: v._id, vereinId },
       { $set: { aktualisiertAm: jetzt, letztePreiskorrekturAuftragId: auftragId } }, { session });
