@@ -62,3 +62,20 @@ export function berechneZahlungsstand(
       : restRappen === 0 ? 'bezahlt' : bezahltRappen > 0 ? 'teilweise_bezahlt' : 'offen'
   };
 }
+
+
+/** Payment view for a corrected mixed sale. Refund liabilities remain separate from receivables. */
+export function zahlungsstandNachTeilPreiskorrektur(
+  saldo: ReturnType<typeof import('./vereinskleider-preiskorrektur-teilsaldo').berechneAktuellenTeilPreisSaldo>,
+  bezahltRappen: number
+) {
+  if (![saldo.restbetragRappen, saldo.rueckerstattungOffenRappen, bezahltRappen]
+      .every(n => Number.isSafeInteger(n) && n >= 0))
+    throw new Error('Ungültiger korrigierter Zahlungsstand.');
+  return {
+    restbetragBekannt: saldo.restbetragRappen / 100,
+    rueckerstattungOffen: saldo.rueckerstattungOffenRappen / 100,
+    zahlungsstatus: saldo.restbetragRappen === 0 ? 'bezahlt' as const
+      : bezahltRappen > 0 ? 'teilweise_bezahlt' as const : 'offen' as const
+  };
+}
