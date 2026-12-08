@@ -50,3 +50,30 @@ describe('Historischer manueller Einzelpositionsrabatt', () => {
     expect(() => korrigiereOffenenVerkauf(v, teile, 75)).toThrow();
   });
 });
+
+describe('Manueller Mehrpositionsrabatt', () => {
+  const suche = { artikelId: 'a', groesseId: 'm', bisher: 85 };
+  const warenkorb = () => {
+    const basis = { bruttoRappen: 8500, regelRabattRappen: 0, manuellerRabattRappen: 500 };
+    return { ...verkauf(), positionen: [
+      { artikelId: 'a', groesseId: 'm', einzelpreis: 85, menge: 1, positionsbetrag: 85 },
+      { artikelId: 'a', groesseId: 'l', einzelpreis: 85, menge: 1, positionsbetrag: 85 }
+    ], rabattTotal: 10, zusaetzlicherRabatt: 10, endbetrag: 160, restbetragBekannt: 110,
+      positionsRabatte: [{ ...basis }, { ...basis }],
+      rabattUrsprungsbasis: [0, 1].map(() => ({ ...basis, ursprungsMenge: 1, einzelpreisRappen: 8500 })) };
+  };
+  const plan = [{ verkaufId: 'v', positionsIndex: 0, korrekturRappen: 969 },
+    { verkaufId: 'v', positionsIndex: 1, korrekturRappen: 31 }];
+  it('ändert nur die ausgewählte Grösse und verteilt den Rabatt neu', () => {
+    expect(korrigiereOffenenVerkauf(warenkorb(), plan, 75, suche)).toMatchObject({
+      positionen: [{ einzelpreis: 75 }, { einzelpreis: 85 }], endbetrag: 150, restbetragBekannt: 100,
+      positionsRabatte: [{ manuellerRabattRappen: 469 }, { manuellerRabattRappen: 531 }]
+    });
+  });
+  it('blockiert eine fehlende Rabattfolgeposition', () => {
+    expect(() => korrigiereOffenenVerkauf(warenkorb(), plan.slice(0, 1), 75, suche)).toThrow('Nettodifferenz');
+  });
+  it('blockiert eine falsche Grössenzuordnung', () => {
+    expect(() => korrigiereOffenenVerkauf(warenkorb(), plan, 75, { ...suche, groesseId: 'l' })).toThrow('Nettodifferenz');
+  });
+});
