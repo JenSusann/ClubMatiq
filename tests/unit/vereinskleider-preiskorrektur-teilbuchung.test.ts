@@ -52,3 +52,43 @@ describe('Teilpreisbuchung', () => {
     expect(() => erstellen({ ...verkauf, endbetrag: 19 })).toThrow('Inkonsistente Teilbuchungspositionen.');
   });
 });
+
+
+import { offeneTeilPreisKorrekturRappen } from '../../src/lib/server/vereinskleider-preiskorrektur-teilbuchung';
+
+describe('Offene Teilpreiskorrekturen (#206)', () => {
+  it('liefert ohne Korrekturen null Rappen', () => {
+    expect(offeneTeilPreisKorrekturRappen()).toBe(0);
+  });
+  it('ignoriert historische Einträge ohne offene Teilkorrektur', () => {
+    expect(offeneTeilPreisKorrekturRappen([{ auftragId: 'alt' }])).toBe(0);
+  });
+  it('summiert nur offene Beträge und keine Rechnungsgutschriften', () => {
+    const historie = [
+      { auftragId: 'a', offenKorrekturRappen: 1000, gutschriftRappen: 2000 },
+      { auftragId: 'b', offenKorrekturRappen: 500, gutschriftRappen: 700 },
+      { auftragId: 'c', gutschriftRappen: 300 }
+    ];
+    expect(offeneTeilPreisKorrekturRappen(historie)).toBe(1500);
+  });
+  it('verwirft doppelte Aufträge', () => {
+    expect(() => offeneTeilPreisKorrekturRappen([
+      { auftragId: 'a', offenKorrekturRappen: 100 },
+      { auftragId: 'a', offenKorrekturRappen: 100 }
+    ])).toThrow('Inkonsistente offene Teilpreiskorrektur.');
+  });
+  it.each([-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])('verwirft ungültige Rappenbeträge %s', betrag => {
+    expect(() => offeneTeilPreisKorrekturRappen([{ auftragId: 'a', offenKorrekturRappen: betrag }]))
+      .toThrow('Inkonsistente offene Teilpreiskorrektur.');
+  });
+  it('verwirft fehlende Auftrags-ID', () => {
+    expect(() => offeneTeilPreisKorrekturRappen([{ auftragId: '', offenKorrekturRappen: 100 }]))
+      .toThrow('Inkonsistente offene Teilpreiskorrektur.');
+  });
+  it('verwirft Überlauf der Summe', () => {
+    expect(() => offeneTeilPreisKorrekturRappen([
+      { auftragId: 'a', offenKorrekturRappen: Number.MAX_SAFE_INTEGER },
+      { auftragId: 'b', offenKorrekturRappen: 1 }
+    ])).toThrow('Offene Teilpreiskorrektur zu gross.');
+  });
+});
