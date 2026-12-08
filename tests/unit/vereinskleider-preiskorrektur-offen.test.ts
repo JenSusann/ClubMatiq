@@ -271,3 +271,46 @@ describe('Mehrere historische Regeln innerhalb einer Position', () => {
     expect(() => korrigiereOffenenVerkauf(kombiniert(), plan, 75)).toThrow();
   });
 });
+
+describe('Historischer kostenloser Erstbezug bei kombinierter Preiskorrektur', () => {
+  const suche = { artikelId: 'a', bisher: 85 };
+  const plan = [{ verkaufId: 'v', positionsIndex: 0, korrekturRappen: 900 }];
+  const erstbezug = () => {
+    const basis = { bruttoRappen: 17000, regelRabattRappen: 9350, manuellerRabattRappen: 0 };
+    return { ...verkauf(), zusaetzlicherRabatt: 0, zwischentotal: 170, rabattTotal: 93.5,
+      endbetrag: 76.5, bezahltBetrag: 50, restbetragBekannt: 26.5,
+      positionen: [{ artikelId: 'a', einzelpreis: 85, menge: 2, positionsbetrag: 170 }],
+      positionsRabatte: [{ ...basis }],
+      rabattUrsprungsbasis: [{ ...basis, ursprungsMenge: 2, einzelpreisRappen: 8500 }],
+      rabatte: [{ rabattId: 'e', betrag: 85 }, { rabattId: 'p', betrag: 8.5 }],
+      rabattRegelSnapshot: [{ rabattId: 'e', rabattart: 'fixpreis', wert: 0, einmaligProMitglied: true },
+        { rabattId: 'p', rabattart: 'prozent', wert: 10, einmaligProMitglied: false }],
+      rabattAbschnitte: [{ positionsIndex: 0, abStueck: 0, menge: 1, regelId: 'e', rabattRappen: 8500 },
+        { positionsIndex: 0, abStueck: 1, menge: 1, regelId: 'p', rabattRappen: 850 }],
+      erstbezugsIds: ['anspruch-e'], erstbezugsPositionen: [{ anspruch: 'anspruch-e', rabattId: 'e', positionsIndex: 0, rabattBetrag: 85 }] };
+  };
+  it('erhält den eingelösten Anspruch und korrigiert nur den zahlbaren Nettobetrag', () => {
+    const v = erstbezug();
+    const result = korrigiereOffenenVerkauf(v, plan, 75, suche);
+    expect(result).toMatchObject({ rabattTotal: 82.5, endbetrag: 67.5, restbetragBekannt: 17.5,
+      erstbezugsPositionen: [{ anspruch: 'anspruch-e', rabattId: 'e', positionsIndex: 0, rabattBetrag: 75 }],
+      rabattAbschnitte: [{ rabattRappen: 7500 }, { rabattRappen: 750 }] });
+    expect(result).not.toHaveProperty('erstbezugsIds');
+    expect(v.erstbezugsPositionen[0].rabattBetrag).toBe(85);
+  });
+  it.each([{ erstbezugsIds: [] }, { erstbezugsPositionen: [] }, { erstbezugsIds: ['falsch'] }])
+    ('blockiert inkonsistente Ansprüche %j', patch => {
+      expect(() => korrigiereOffenenVerkauf({ ...erstbezug(), ...patch }, plan, 75, suche)).toThrow();
+    });
+  it.each([{ rabattBetrag: 84 }, { positionsIndex: 1 }, { rabattId: 'p' }, { anspruch: '' }])
+    ('blockiert inkonsistente Anspruchsdaten %j', patch => {
+      const v = erstbezug();
+      Object.assign(v.erstbezugsPositionen[0], patch);
+      expect(() => korrigiereOffenenVerkauf(v, plan, 75, suche)).toThrow();
+    });
+  it('blockiert einen nicht kostenlosen einmaligen Fixpreis', () => {
+    const v = erstbezug();
+    v.rabattRegelSnapshot[0].wert = 1;
+    expect(() => korrigiereOffenenVerkauf(v, plan, 75, suche)).toThrow();
+  });
+});
