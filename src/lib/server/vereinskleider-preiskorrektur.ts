@@ -600,7 +600,7 @@ export function preisVorschauFingerabdruck(
   gutschriften: readonly { _id: { toString(): string } }[]
 ) {
   const sortiert = (werte: readonly { _id: { toString(): string } }[]) =>
-    [...werte].sort((a, b) => a._id.toString().localeCompare(b._id.toString()));
+    [...werte].sort((a, b) => (a._id?.toString() ?? '').localeCompare(b._id?.toString() ?? ''));
   const daten = JSON.stringify({ version: 1, vereinId, eingabe,
     verkaeufe: sortiert(verkaeufe), belege: sortiert(belege), gutschriften: sortiert(gutschriften) },
     (_key, wert: unknown) => {
