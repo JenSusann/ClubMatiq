@@ -122,7 +122,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
             mengeBereitsKorrigiert: korrigierteMengen[positionsIndex]
           })), abgerechnet.filter(a => a.menge > 0)
         );
-        transfer = offeneTranchePreiskorrekturen(verkauf.preiskorrekturen ?? [], vorherige.map(r => r._id.toString()));
+        transfer = offeneTranchePreiskorrekturen(verkauf.preiskorrekturen ?? [], vorherige.map(r => r._id?.toString()).filter((id): id is string => typeof id === 'string'));
         if (transfer.positionen.length) tranche = korrigiereRechnungstranche(tranche, transfer.positionen);
       } catch (e) {
         throw new TrancheFehler(e instanceof Error ? e.message : 'Ungültige Bestellpositionen.');
