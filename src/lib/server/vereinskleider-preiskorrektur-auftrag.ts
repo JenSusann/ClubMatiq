@@ -1,5 +1,5 @@
 import type { Db, ClientSession } from 'mongodb';
-import { preisVorschauFingerabdruck, validierePreisAusfuehrung } from './vereinskleider-preiskorrektur';
+import { historischerPreisFilter, preisVorschauFingerabdruck, validierePreisAusfuehrung } from './vereinskleider-preiskorrektur';
 
 type Auftrag = ReturnType<typeof validierePreisAusfuehrung>;
 type AuftragDokument = {
@@ -31,4 +31,19 @@ export async function reservierePreisAuftrag(db: Db, session: ClientSession, ver
     anfrageHash, status: 'vorbereitet', auftrag, erstelltAm: new Date() };
   await collection.insertOne(dokument, { session });
   return { wiederholung: false, auftrag: dokument };
+}
+
+
+export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, vereinId: string, auftrag: Auftrag) {
+  if (!session.inTransaction()) throw new Error('Transaktion erforderlich.');
+  const filter = historischerPreisFilter(vereinId, auftrag.suche);
+  const verkaeufe = await db.collection('vereinskleider_verkaeufe').find(filter, { session }).sort({ erstelltAm: 1, _id: 1 }).limit(501).toArray();
+  if (verkaeufe.length > 500) throw new Error('Zu viele Verkäufe.');
+  const ids = verkaeufe.map(v => v._id.toString());
+  const belege = await db.collection('vereinskleider_rechnungen').find({ vereinId, verkaufId: { $in: ids } }, { session }).toArray();
+  const gutschriften = await db.collection('vereinskleider_gutschriften').find({
+    vereinId, $or: [{ verkaufId: { $in: ids } }, { rechnungId: { $in: belege.map(b => b._id.toString()) } }]
+  }, { session }).toArray();
+  const hash = preisVorschauFingerabdruck(vereinId, auftrag.suche, verkaeufe, belege, gutschriften);
+  return reservierePreisAuftrag(db, session, vereinId, auftrag, hash);
 }
