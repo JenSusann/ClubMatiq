@@ -1,4 +1,5 @@
 import { ObjectId, type Db, type ClientSession, type Document } from 'mongodb';
+import { verteileManuellenRabatt } from '../rabattzuordnung';
 import { korrekturRappen } from './verrechnungskorrekturen';
 import type { erstellePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
 
@@ -8,14 +9,15 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
   const rabatt = korrekturRappen(v.rabattTotal);
   const manuell = korrekturRappen(v.zusaetzlicherRabatt);
   if (rabatt !== manuell) throw new Error('Regelrabatt benötigt weitere Prüfung.');
-  const basis = v.rabattUrsprungsbasis?.[0];
-  const zuordnung = v.positionsRabatte?.[0];
-  if (rabatt > 0 && (v.positionen.length !== 1 || v.positionsRabatte?.length !== 1 ||
-      v.rabattUrsprungsbasis?.length !== 1 || !basis || !zuordnung ||
-      [basis, zuordnung].some(b => b.regelRabattRappen !== 0 || b.manuellerRabattRappen !== rabatt ||
-        b.bruttoRappen !== korrekturRappen(v.positionen[0].positionsbetrag)) ||
-      basis.ursprungsMenge !== v.positionen[0].menge ||
-      basis.einzelpreisRappen !== korrekturRappen(v.positionen[0].einzelpreis)))
+  const basis: Document[] = v.rabattUrsprungsbasis ?? [];
+  const zuordnung: Document[] = v.positionsRabatte ?? [];
+  const altBrutto: number[] = v.positionen.map((p: Document) => korrekturRappen(p.positionsbetrag));
+  const altRabatte = rabatt > 0 ? verteileManuellenRabatt(altBrutto, rabatt) : altBrutto.map(() => 0);
+  if (rabatt > 0 && (basis.length !== altBrutto.length || zuordnung.length !== altBrutto.length ||
+      basis.some((b, i) => [b, zuordnung[i]].some(z => z.regelRabattRappen !== 0 ||
+        z.manuellerRabattRappen !== altRabatte[i] || z.bruttoRappen !== altBrutto[i]) ||
+        b.ursprungsMenge !== v.positionen[i].menge ||
+        b.einzelpreisRappen !== korrekturRappen(v.positionen[i].einzelpreis))))
     throw new Error('Historischer manueller Rabatt nicht eindeutig.');
   if (v.rechnungId || v.trancheRechnungIds?.length || v.preisOffen || v.status === 'storniert' ||
       v.retouren?.length || v.stornierungen?.length || v.rabatte?.length || v.rabattAbschnitte?.length ||
@@ -37,21 +39,32 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
       bezahlt > alt - rabatt || korrekturRappen(v.restbetragBekannt) !== alt - rabatt - bezahlt)
     throw new Error('Inkonsistenter Verkaufssaldo.');
   const indizes = new Set<number>();
+
   for (const t of teile) {
     const p = positionen[t.positionsIndex];
     if (t.verkaufId !== v._id.toString() || !p || indizes.has(t.positionsIndex) ||
-        t.korrekturRappen <= 0 || (korrekturRappen(p.einzelpreis) - preis) * p.menge !== t.korrekturRappen)
+        t.korrekturRappen <= 0 || (rabatt === 0 && (korrekturRappen(p.einzelpreis) - preis) * p.menge !== t.korrekturRappen))
       throw new Error('Inkonsistente Preiskorrektur.');
     indizes.add(t.positionsIndex);
-    p.einzelpreis = neu;
-    p.positionsbetrag = preis * p.menge / 100;
+    if (rabatt === 0 || positionen.length === 1) {
+      p.einzelpreis = neu;
+      p.positionsbetrag = preis * p.menge / 100;
+    }
   }
+  if (rabatt > 0 && positionen.length > 1) throw new Error('Mehrpositionsrabatt benötigt explizite Preiszuordnung.');
   const total = summe();
   if (!teile.length || bezahlt > total - rabatt || total < rabatt || !Number.isSafeInteger(total))
     throw new Error('Überzahlung ohne Rechnung benötigt weitere Prüfung.');
+  const neuBrutto = positionen.map(p => korrekturRappen(p.positionsbetrag));
+  const neuRabatte = rabatt > 0 ? verteileManuellenRabatt(neuBrutto, rabatt) : neuBrutto.map(() => 0);
+  for (let i = 0; i < positionen.length; i++) {
+    const diff = altBrutto[i] - altRabatte[i] - neuBrutto[i] + neuRabatte[i];
+    if (diff !== (teile.find(t => t.positionsIndex === i)?.korrekturRappen ?? 0))
+      throw new Error('Nettodifferenz weicht von Vorschau ab.');
+  }
   return { positionen, zwischentotal: total / 100, endbetrag: (total - rabatt) / 100,
-    ...(rabatt > 0 ? { positionsRabatte: [{ ...zuordnung, bruttoRappen: total }],
-      rabattUrsprungsbasis: [{ ...basis, bruttoRappen: total, einzelpreisRappen: preis }] } : {}),
+    ...(rabatt > 0 ? { positionsRabatte: zuordnung.map((z,i) => ({ ...z, bruttoRappen: neuBrutto[i], manuellerRabattRappen: neuRabatte[i] })),
+      rabattUrsprungsbasis: basis.map((z,i) => ({ ...z, bruttoRappen: neuBrutto[i], manuellerRabattRappen: neuRabatte[i], einzelpreisRappen: korrekturRappen(positionen[i].einzelpreis) })) } : {}),
     restbetragBekannt: (total - rabatt - bezahlt) / 100,
     zahlungsstatus: bezahlt === total - rabatt ? 'bezahlt' : bezahlt > 0 ? 'teilweise_bezahlt' : 'offen' };
 }
