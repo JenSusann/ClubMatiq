@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { erstellePreisBuchungsplan } from '../../src/lib/server/vereinskleider-preiskorrektur-buchungsplan';
+import { erstellePreisBuchungsplan, gruppierePreisBuchungsplan } from '../../src/lib/server/vereinskleider-preiskorrektur-buchungsplan';
 
 const teil = (belegId: string | null = 'r') => ({ belegId, bisherNettoRappen: 8500, neuNettoRappen: 7500, nettoDifferenzRappen: 1000 });
 const position = (positionsIndex = 0, belegId: string | null = 'r') => ({
@@ -52,4 +52,37 @@ describe('Preis-Buchungsplan', () => {
       if (fall === 'saldo') b.gutgeschriebenRappen = 16500;
       expect(() => erstellePreisBuchungsplan(ps, bs, [])).toThrow();
     });
+});
+
+
+describe('Verkaufsgruppen für Preisbuchung', () => {
+  it('trennt offene und verrechnete Teilmengen derselben Position', () => {
+    const p = { ...position(), nettoDifferenzRappen: 2000, belegAufteilung: [teil(), teil(null)] };
+    const plan = erstellePreisBuchungsplan([p], [beleg()], []);
+    expect(gruppierePreisBuchungsplan(plan)).toEqual([{
+      verkaufId: 'v', offen: plan.offen, gutschriften: plan.gutschriften, protokoll: plan.protokoll,
+      offenRappen: 1000, gutschriftRappen: 1000, totalRappen: 2000, teilweiseVerrechnet: true
+    }]);
+  });
+  it('trennt verschiedene Verkäufe ohne falsche Mischklassifikation', () => {
+    const plan = erstellePreisBuchungsplan([position(), { ...position(0, null), verkaufId: 'w' }], [beleg()], []);
+    expect(gruppierePreisBuchungsplan(plan)).toEqual([
+      expect.objectContaining({ verkaufId: 'w', offenRappen: 1000, gutschriftRappen: 0, teilweiseVerrechnet: false }),
+      expect.objectContaining({ verkaufId: 'v', offenRappen: 0, gutschriftRappen: 1000, teilweiseVerrechnet: false })
+    ]);
+  });
+  it('erkennt gemischte Belegzuordnung auch bei unverändertem offenen Nettobetrag', () => {
+    const p = { ...position(), belegAufteilung: [teil(), { belegId: null, bisherNettoRappen: 0, neuNettoRappen: 0, nettoDifferenzRappen: 0 }] };
+    const plan = erstellePreisBuchungsplan([p], [beleg()], []);
+    expect(gruppierePreisBuchungsplan(plan)[0]).toMatchObject({ teilweiseVerrechnet: true, offenRappen: 0, totalRappen: 1000 });
+  });
+  it('verwirft Abweichungen vom Buchungsprotokoll', () => {
+    const plan = erstellePreisBuchungsplan([position(0, null)], [], []);
+    plan.offen[0].korrekturRappen = 999;
+    expect(() => gruppierePreisBuchungsplan(plan)).toThrow('Verkaufsgruppe weicht vom Buchungsprotokoll ab.');
+  });
+  it('übernimmt ausgeschlossene Verkäufe nicht', () => {
+    const plan = erstellePreisBuchungsplan([position(), { ...position(0, null), verkaufId: 'w' }], [beleg()], ['v']);
+    expect(gruppierePreisBuchungsplan(plan).map(g => g.verkaufId)).toEqual(['w']);
+  });
 });
