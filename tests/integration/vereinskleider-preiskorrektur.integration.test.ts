@@ -335,3 +335,51 @@ describe('Rechnungseingang nach Teilpreiskorrektur (#206)', () => {
     expect(await db.collection(names[0]).findOne({ _id: v._id })).toMatchObject({ restbetragBekannt: 75 });
   });
 });
+
+
+import { PATCH as gutschriftStatus } from '../../src/routes/api/vereinskleider/gutschriften/status/+server';
+import { POST as zahlungskorrektur } from '../../src/routes/api/vereinskleider/verrechnung/[id]/zahlungskorrektur/+server';
+
+describe('Folgebuchungen nach Teilpreiskorrektur (#206)', () => {
+  async function folgeFixture(bezahlt: number) {
+    const f = await fixture(), v = f.eigene[0], id = new ObjectId(), credit = new ObjectId();
+    const verkaufId = v._id.toHexString(), rechnungId = id.toHexString();
+    const original = { zahlungId: randomUUID(), betrag: bezahlt, datum: new Date('2026-12-09T12:00:00Z'), zahlungsart: 'bank' };
+    await db.collection(names[1]).insertOne({ _id: id, vereinId: f.vereinId, verkaufId,
+      rechnungstranche: true, gesamtbetrag: 85, bezahltBetrag: bezahlt, gutgeschriebenBetrag: 10,
+      status: 'bezahlt', zahlungen: [original] });
+    await db.collection(names[2]).insertOne({ _id: credit, vereinId: f.vereinId, verkaufId, rechnungId, betrag: 10 });
+    await db.collection(names[0]).updateOne({ _id: v._id, vereinId: f.vereinId }, { $set: {
+      trancheRechnungIds: [rechnungId], restbetragBekannt: 75,
+      preiskorrekturen: [{ auftragId: randomUUID(), offenKorrekturRappen: 1000 }]
+    } });
+    const ctx = (body: object, method: string) => ({
+      locals: { benutzer: { id: new ObjectId().toHexString(), vereinId: f.vereinId, rolle: 'admin' } },
+      params: { id: rechnungId },
+      request: new Request('http://localhost/api/test', { method, body: JSON.stringify(body) })
+    }) as never;
+    return { ...f, v, id, credit, original, ctx };
+  }
+  it('reduziert die offene Rückerstattung ohne Änderung der Restforderung', async () => {
+    const f = await folgeFixture(85);
+    const body = { gutschriftId: f.credit.toHexString(), aktion: 'rueckerstattet',
+      betrag: 4, datum: '2026-12-09', zahlungsart: 'bank', bemerkung: 'Test' };
+    expect((await gutschriftStatus(f.ctx(body, 'PATCH'))).status).toBe(200);
+    expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({
+      restbetragBekannt: 75, rueckerstattungOffen: 6, zahlungsstatus: 'teilweise_bezahlt'
+    });
+    expect((await gutschriftStatus(f.ctx({ ...body, betrag: 7 }, 'PATCH'))).status).toBe(409);
+    expect(await db.collection(names[2]).findOne({ _id: f.credit })).toMatchObject({ rueckerstattetBetrag: 4 });
+  });
+  it('erhöht die Restforderung nach Reduktion eines direkten Rechnungseingangs', async () => {
+    const f = await folgeFixture(75);
+    const body = { index: 0, korrekturId: randomUUID(), original: f.original,
+      betrag: 50, datum: '2026-12-09', zahlungsart: 'bank', grund: 'Falscher Zahlungseingang' };
+    expect((await zahlungskorrektur(f.ctx(body, 'POST'))).status).toBe(200);
+    expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({
+      restbetragBekannt: 100, rueckerstattungOffen: 0, zahlungsstatus: 'teilweise_bezahlt'
+    });
+    expect((await zahlungskorrektur(f.ctx(body, 'POST'))).status).toBe(409);
+    expect(await db.collection(names[1]).findOne({ _id: f.id })).toMatchObject({ bezahltBetrag: 50 });
+  });
+});
