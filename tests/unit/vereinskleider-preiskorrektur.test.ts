@@ -371,3 +371,75 @@ describe('historischeManuelleRabattVerteilung', () => {
     ])[0].nettoDifferenzRappen).toBe(1000);
   });
 });
+
+
+import { historischeBelegMengen } from '../../src/lib/server/vereinskleider-preiskorrektur';
+
+describe('Historische Belegmengen', () => {
+  const sale = () => ({ _id: 'verkauf', vereinId: 'verein-a',
+    positionen: [{ artikelId: 'artikel-a', groesseId: null, einzelpreis: 85, menge: 3 }] });
+  const beleg = (id = 'teil-a', menge = 1) => ({
+    _id: id, vereinId: 'verein-a', verkaufId: 'verkauf', rechnungstranche: true,
+    positionen: [{ ...sale().positionen[0], positionsIndex: 0, menge }]
+  });
+  it('erkennt unverrechnete Mengen', () => {
+    expect(historischeBelegMengen(sale(), [], 'verein-a')).toEqual([
+      { positionsIndex: 0, unverrechnetMenge: 3, belege: [] }
+    ]);
+  });
+  it('ordnet Vollbelege ohne Positionsindex zu', () => {
+    expect(historischeBelegMengen({ ...sale(), rechnungId: 'voll' }, [
+      { ...beleg('voll', 3), rechnungstranche: false, positionen: sale().positionen }
+    ], 'verein-a')).toEqual([{ positionsIndex: 0, unverrechnetMenge: 0, belege: [{ belegId: 'voll', menge: 3 }] }]);
+  });
+  it('ordnet mehrere Teilbelege und unverrechnete Restmengen zu', () => {
+    expect(historischeBelegMengen({ ...sale(), trancheRechnungIds: ['teil-a', 'teil-b'] },
+      [beleg('teil-b'), beleg()], 'verein-a')).toEqual([
+      { positionsIndex: 0, unverrechnetMenge: 1, belege: [{ belegId: 'teil-a', menge: 1 }, { belegId: 'teil-b', menge: 1 }] }
+    ]);
+  });
+  it('ignoriert fremde Vereine und Verkäufe', () => {
+    expect(historischeBelegMengen(sale(), [
+      { ...beleg(), vereinId: 'fremd' }, { ...beleg(), verkaufId: 'fremd' }
+    ], 'verein-a')[0].unverrechnetMenge).toBe(3);
+  });
+  it.each(['fehlend', 'zusaetzlich', 'doppelt', 'doppelterBeleg', 'fremd', 'falscherVerkauf', 'art', 'leer', 'index', 'doppelterIndex', 'artikel', 'groesse', 'preis', 'menge', 'nullmenge', 'bruchmenge'])(
+    'sperrt inkonsistente Teilbelege: %s', fall => {
+      const v = { ...sale(), trancheRechnungIds: ['teil-a'] };
+      const b = beleg();
+      const bs = [b];
+      if (fall === 'fehlend') bs.pop();
+      if (fall === 'zusaetzlich') bs.push(beleg('teil-b'));
+      if (fall === 'doppelt') v.trancheRechnungIds.push('teil-a');
+      if (fall === 'doppelterBeleg') bs.push(beleg());
+      if (fall === 'fremd') b.vereinId = 'fremd';
+      if (fall === 'falscherVerkauf') b.verkaufId = 'fremd';
+      if (fall === 'art') b.rechnungstranche = false;
+      if (fall === 'leer') b.positionen.pop();
+      if (fall === 'index') b.positionen[0].positionsIndex = 1;
+      if (fall === 'doppelterIndex') b.positionen.push({ ...b.positionen[0] });
+      if (fall === 'artikel') b.positionen[0].artikelId = 'fremd';
+      if (fall === 'groesse') Object.assign(b.positionen[0], { groesseId: 'fremd' });
+      if (fall === 'preis') b.positionen[0].einzelpreis = 75;
+      if (fall === 'menge') b.positionen[0].menge = 4;
+      if (fall === 'nullmenge') b.positionen[0].menge = 0;
+      if (fall === 'bruchmenge') b.positionen[0].menge = 0.5;
+      expect(() => historischeBelegMengen(v, bs, 'verein-a')).toThrow();
+    }
+  );
+  it('sperrt gemischte Voll- und Teilbelegreferenzen', () => {
+    expect(() => historischeBelegMengen({ ...sale(), rechnungId: 'voll', trancheRechnungIds: ['teil-a'] }, [], 'verein-a')).toThrow();
+  });
+  it('sperrt zu kleine Vollbelegmengen', () => {
+    expect(() => historischeBelegMengen({ ...sale(), rechnungId: 'voll' }, [
+      { ...beleg('voll'), rechnungstranche: false }
+    ], 'verein-a')).toThrow();
+  });
+  it('sperrt falschen Vereinskontext', () => {
+    expect(() => historischeBelegMengen(sale(), [], 'fremd')).toThrow();
+  });
+  it('sperrt ungültige Verkaufsmengen', () => {
+    const v = sale(); v.positionen[0].menge = 0;
+    expect(() => historischeBelegMengen(v, [], 'verein-a')).toThrow();
+  });
+});
