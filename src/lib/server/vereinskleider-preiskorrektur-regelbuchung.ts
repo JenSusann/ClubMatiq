@@ -7,6 +7,15 @@ type Abschnitt = { positionsIndex: number; abStueck: number; menge: number; raba
 
 export function rekonstruiereRegelbuchung(preise: readonly Preis[], regeln: readonly Regel[],
   abschnitte: readonly Abschnitt[], manuell: number, alteManuelleRabatte: readonly number[]) {
+  // Die Buchung benötigt eine eindeutige Zuordnung des Regelbetrags je Position.
+  // Mehrere Abschnitte derselben Regel auf derselben Position dürfen nicht
+  // jeweils den gesamten Positionsrabatt erhalten.
+  const schluessel = new Set<string>();
+  for (const a of abschnitte) {
+    const key = JSON.stringify([a.regelId, a.positionsIndex]);
+    if (schluessel.has(key)) throw new Error('Mehrdeutige Regelabschnitte für Buchung.');
+    schluessel.add(key);
+  }
   const verteilt = historischeKombinationsVerteilung(preise, regeln, abschnitte, true);
   if (alteManuelleRabatte.length !== preise.length) throw new Error('Manuelle Rabattbasis fehlt.');
   const zusatz = historischeManuelleRabattVerteilung(manuell, verteilt.map((t, i) => ({
