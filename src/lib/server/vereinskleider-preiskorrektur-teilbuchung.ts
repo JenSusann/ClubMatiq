@@ -57,10 +57,14 @@ export async function bucheTeilPreisKorrektur(db: Db, session: ClientSession, ve
   gruppe: Gruppe, saldo: Saldo, auftragId: string, benutzerId: string, grund: string) {
   const { buchePreisGutschriften } = await import('./vereinskleider-preiskorrektur-buchung');
   await speichereTeilPreisKorrektur(db, session, vereinId, gruppe, saldo, auftragId, benutzerId, grund);
-  return buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, grund, {
+  const ids = await buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, grund, {
     totalRappen: gruppe.gutschriftRappen, offen: [], gutschriften: gruppe.gutschriften,
     protokoll: gruppe.protokoll.filter(p => p.belegId !== null)
   });
+  const aktuell = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, gruppe.verkaufId);
+  if (Object.keys(saldo).some(k => saldo[k as keyof Saldo] !== aktuell[k as keyof Saldo]))
+    throw new Error('Gebuchter Teilrechnungssaldo weicht von der Vorschau ab.');
+  return ids;
 }
 
 
