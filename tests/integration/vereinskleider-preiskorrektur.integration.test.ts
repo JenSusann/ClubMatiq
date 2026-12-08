@@ -14,7 +14,9 @@ async function fixture() {
   const sale = (v: string, menge: number) => ({
     _id: new ObjectId(), vereinId: v, kaeufer: 'Test', status: 'abgeschlossen',
     zahlungsstatus: 'offen', rabattTotal: 0, zusaetzlicherRabatt: 0, rabatte: [],
-    erstelltAm: new Date('2026-12-01T12:00:00Z'), positionen: [{ ...position, menge }]
+    erstelltAm: new Date('2026-12-01T12:00:00Z'),
+    zwischentotal: 85 * menge, endbetrag: 85 * menge, bezahltBetrag: 0, restbetragBekannt: 85 * menge,
+    positionen: [{ ...position, menge, positionsbetrag: 85 * menge }]
   });
   const eigene = [2, 1, 3, 1].map(m => sale(vereinId, m));
   await db.collection(names[0]).insertMany([...eigene, sale(fremd, 99), {
@@ -68,7 +70,7 @@ describe('Korrekturaufträge mit MongoDB (#206)', () => {
     expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
     const erneut = await vorbereiten(f.ctx(f.auftrag));
     expect(erneut.status).toBe(200);
-    expect(await erneut.json()).toMatchObject({ wiederholung: true, ausfuehrbar: false });
+    expect(await erneut.json()).toMatchObject({ wiederholung: true, ausfuehrbar: true });
     expect(await db.collection(names[3]).countDocuments({ vereinId: f.vereinId })).toBe(1);
     expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
   });
