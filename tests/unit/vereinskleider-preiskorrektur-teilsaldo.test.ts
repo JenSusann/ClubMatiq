@@ -87,3 +87,39 @@ describe('Historische Teilrechnungssaldi', () => {
       .toThrow('Teilrechnungen nicht eindeutig zugeordnet.');
   });
 });
+
+
+import { berechneAktuellenTeilPreisSaldo } from '../../src/lib/server/vereinskleider-preiskorrektur-teilsaldo';
+
+describe('Aktuelle Teilpreissaldi (#206)', () => {
+  const basis = { gesamtRappen: 17000, bezahltRappen: 0, offeneKorrekturenRappen: 1000,
+    belege: [{ gesamtRappen: 8500, bezahltRappen: 0, gutgeschriebenRappen: 1000, rueckerstattetRappen: 0 }] };
+  it('zieht offene Korrektur und bestehende Gutschrift jeweils genau einmal ab', () => {
+    expect(berechneAktuellenTeilPreisSaldo(basis)).toMatchObject({
+      offenNeuRappen: 7500, offenRestRappen: 7500, belegRestRappen: 7500, restbetragRappen: 15000 });
+  });
+  it('berücksichtigt bereits bezahlte Rechnungen und Rückerstattungen', () => {
+    expect(berechneAktuellenTeilPreisSaldo({ ...basis, bezahltRappen: 8500,
+      belege: [{ ...basis.belege[0], bezahltRappen: 8500, rueckerstattetRappen: 400 }] }))
+      .toMatchObject({ restbetragRappen: 7500, belegRueckerstattungRappen: 600 });
+  });
+  it('berücksichtigt offene Zahlungen getrennt von Rechnungszahlungen', () => {
+    expect(berechneAktuellenTeilPreisSaldo({ ...basis, bezahltRappen: 8000 }))
+      .toMatchObject({ offenRestRappen: 0, offenUeberzahlungRappen: 500, restbetragRappen: 7500 });
+  });
+  it('verwirft Korrekturen über dem offenen Ausgangsbetrag', () => {
+    expect(() => berechneAktuellenTeilPreisSaldo({ ...basis, offeneKorrekturenRappen: 8501 })).toThrow();
+  });
+  it('verwirft Rechnungszahlungen über der gesamten Verkaufszahlung', () => {
+    expect(() => berechneAktuellenTeilPreisSaldo({ ...basis,
+      belege: [{ ...basis.belege[0], bezahltRappen: 1 }] })).toThrow();
+  });
+  it('verwirft ungültige historische Gesamtbeträge', () => {
+    expect(() => berechneAktuellenTeilPreisSaldo({ ...basis, gesamtRappen: NaN })).toThrow();
+  });
+  it('berechnet mehrere Rechnungen unabhängig voneinander', () => {
+    expect(berechneAktuellenTeilPreisSaldo({ ...basis, gesamtRappen: 25500,
+      belege: [...basis.belege, { ...basis.belege[0], gutgeschriebenRappen: 500 }] }))
+      .toMatchObject({ offenRestRappen: 7500, belegRestRappen: 15500, restbetragRappen: 23000 });
+  });
+});
