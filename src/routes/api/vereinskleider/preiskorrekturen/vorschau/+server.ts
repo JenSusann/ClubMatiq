@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { historischeBelegMengen, historischeBelegBetragsAufteilung, historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -289,9 +289,40 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         }
       });
     });
+    const belegZuordnungen = new Map(verkaeufe.map(v => {
+      const id = v._id.toString();
+      try {
+        if ((v.retouren ?? []).length || (v.stornierungen ?? []).length ||
+            gutschriften.some(g => g.verkaufId === id || belege.some(b => b.verkaufId === id && b._id.toString() === g.rechnungId)))
+          throw new Error('Korrekturhistorie vorhanden.');
+        return [id, historischeBelegMengen({
+          _id: v._id, vereinId: v.vereinId, positionen: v.positionen,
+          rechnungId: v.rechnungId, trancheRechnungIds: v.trancheRechnungIds
+        }, belege.map(b => ({
+          _id: b._id, vereinId: b.vereinId, verkaufId: b.verkaufId,
+          rechnungstranche: b.rechnungstranche, positionen: b.positionen
+        })), vereinId)] as const;
+      } catch {
+        return [id, null] as const;
+      }
+    }));
+    const mitBelegAufteilung = positionen.map(p => {
+      try {
+        const z = belegZuordnungen.get(p.verkaufId)?.[p.positionsIndex];
+        if (!z || p.nettoDifferenzRappen === null || p.bisherNettoRappen === undefined ||
+            p.neuNettoRappen === undefined || p.restMenge !== p.menge ||
+            p.storniertMenge !== 0 || p.retourniertMenge !== 0)
+          throw new Error('Belegbasis nicht eindeutig.');
+        const belegAufteilung = historischeBelegBetragsAufteilung(p.menge, p.bisherNettoRappen, p.neuNettoRappen, z,
+          p.bisherNettoRappen === p.bisherRappen && p.neuNettoRappen === p.neuRappen);
+        return { ...p, belegAufteilung, belegZuordnungStatus: 'zugeordnet' };
+      } catch {
+        return { ...p, belegAufteilung: [], belegZuordnungStatus: 'pruefung_erforderlich' };
+      }
+    });
     const differenzRappen = positionen.reduce((summe, p) => summe + (p.nettoDifferenzRappen ?? 0), 0);
     if (!Number.isSafeInteger(differenzRappen)) return json({ fehler: 'Gesamtsumme zu gross.' }, { status: 422 });
-    return json({ positionen, anzahlVerkaeufe: verkaeufe.length, differenzRappen, ausfuehrbar: false }, { headers: { 'Cache-Control': 'no-store' } });
+    return json({ positionen: mitBelegAufteilung, anzahlVerkaeufe: verkaeufe.length, differenzRappen, ausfuehrbar: false }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return json({ fehler: 'Vorschau konnte nicht erstellt werden.' }, { status: 500 });
   }
