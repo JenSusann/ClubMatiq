@@ -11,6 +11,71 @@ type Plan = ReturnType<typeof erstellePreisBuchungsplan>;
 export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu: number, suche?: PreisSuchfilter) {
   const rabatt = korrekturRappen(v.rabattTotal);
   const manuell = korrekturRappen(v.zusaetzlicherRabatt);
+  if (rabatt !== manuell && v.positionen?.length > 1) {
+    const ps: Document[] = v.positionen;
+    const bs: Document[] = v.rabattUrsprungsbasis ?? [];
+    const zs: Document[] = v.positionsRabatte ?? [];
+    const abs: Document[] = v.rabattAbschnitte ?? [];
+    const r = v.rabattRegelSnapshot?.[0], angewendet = v.rabatte?.[0];
+    if (!suche || v.rechnungId || v.trancheRechnungIds?.length || v.preisOffen ||
+        v.status === 'storniert' || v.retouren?.length || v.stornierungen?.length ||
+        v.erstbezugsPositionen?.length || v.erstbezugsIds?.length ||
+        v.rabattRegelSnapshot?.length !== 1 || v.rabatte?.length !== 1 ||
+        !r || !angewendet || r.einmaligProMitglied !== false ||
+        !['prozent', 'betrag'].includes(r.rabattart) || angewendet.rabattId !== r.rabattId ||
+        bs.length !== ps.length || zs.length !== ps.length || abs.length !== ps.length)
+      throw new Error('Mehrpositionsregel benötigt weitere Prüfung.');
+    const preise = ps.map((p, i) => {
+      const b = bs[i], z = zs[i], a = abs.filter(a => a.positionsIndex === i);
+      const brutto = korrekturRappen(p.einzelpreis) * p.menge;
+      if (!Number.isSafeInteger(p.menge) || p.menge <= 0 || !Number.isSafeInteger(brutto) ||
+          p.preisOffen || p.storniertMenge || p.retourniertMenge ||
+          korrekturRappen(p.positionsbetrag) !== brutto || a.length !== 1 ||
+          a[0].regelId !== r.rabattId || a[0].abStueck !== 0 || a[0].menge !== p.menge ||
+          b.ursprungsMenge !== p.menge || b.einzelpreisRappen !== korrekturRappen(p.einzelpreis) ||
+          [b,z].some(x => x.bruttoRappen !== brutto || x.regelRabattRappen !== a[0].rabattRappen ||
+            x.manuellerRabattRappen !== b.manuellerRabattRappen))
+        throw new Error('Inkonsistente historische Mehrpositionsbasis.');
+      const treffer = p.artikelId === suche.artikelId &&
+        (suche.groesseId === undefined || p.groesseId === suche.groesseId) && p.einzelpreis === suche.bisher;
+      return { bisher: p.einzelpreis as number, neu: treffer ? neu : p.einzelpreis as number, menge: p.menge as number };
+    });
+    const alt = bs.reduce((s,b) => s + b.bruttoRappen, 0);
+    const regelAlt = abs.reduce((s,a) => s + a.rabattRappen, 0);
+    const bezahlt = korrekturRappen(v.bezahltBetrag ?? 0);
+    if (!preise.some(p => p.neu < p.bisher) || preise.some(p => p.neu > p.bisher) ||
+        regelAlt !== korrekturRappen(angewendet.betrag) || regelAlt + manuell !== rabatt ||
+        korrekturRappen(v.zwischentotal) !== alt || korrekturRappen(v.endbetrag) !== alt - rabatt ||
+        korrekturRappen(v.restbetragBekannt) !== alt - rabatt - bezahlt)
+      throw new Error('Inkonsistenter Mehrpositionssaldo.');
+    const result = rekonstruiereRegelbuchung(preise, [{ id: r.rabattId, art: r.rabattart, wert: r.wert }],
+      abs.map(a => ({ positionsIndex: a.positionsIndex, abStueck: a.abStueck, menge: a.menge,
+        regelId: a.regelId, rabattRappen: a.rabattRappen })), v.zusaetzlicherRabatt, bs.map(b => b.manuellerRabattRappen));
+    const ids = new Set<number>();
+    for (const t of teile) {
+      if (t.verkaufId !== v._id.toString() || !ps[t.positionsIndex] || ids.has(t.positionsIndex) || t.korrekturRappen <= 0)
+        throw new Error('Inkonsistente Mehrpositionskorrektur.');
+      ids.add(t.positionsIndex);
+    }
+    for (const t of result.positionen) {
+      if (t.nettoDifferenzRappen !== (teile.find(p => p.positionsIndex === t.positionsIndex)?.korrekturRappen ?? 0))
+        throw new Error('Nettodifferenz weicht von Vorschau ab.');
+    }
+    const bruttoNeu = preise.map(p => korrekturRappen(p.neu) * p.menge);
+    const total = bruttoNeu.reduce((s,b) => s+b,0);
+    const netto = total - korrekturRappen(result.rabattTotal);
+    if (!teile.length || bezahlt > netto || netto !== result.positionen.reduce((s,t) => s+t.neuNettoRappen,0))
+      throw new Error('Mehrpositionssaldo benötigt weitere Prüfung.');
+    const basisNeu = result.positionen.map((t,i) => ({ bruttoRappen: bruttoNeu[i],
+      regelRabattRappen: t.neuRabattRappen, manuellerRabattRappen: t.neuManuellerRabattRappen }));
+    return { positionen: ps.map((p,i) => ({ ...p, einzelpreis: preise[i].neu, positionsbetrag: bruttoNeu[i]/100 })),
+      zwischentotal: total/100, endbetrag: netto/100, rabattTotal: result.rabattTotal,
+      rabatte: [{ ...angewendet, betrag: result.regelbetraege[0].betrag }], rabattAbschnitte: result.abschnitte,
+      positionsRabatte: zs.map((z,i) => ({ ...z, ...basisNeu[i] })),
+      rabattUrsprungsbasis: bs.map((b,i) => ({ ...b, ...basisNeu[i], einzelpreisRappen: korrekturRappen(preise[i].neu) })),
+      restbetragBekannt: (netto-bezahlt)/100,
+      zahlungsstatus: bezahlt === netto ? 'bezahlt' : bezahlt > 0 ? 'teilweise_bezahlt' : 'offen' };
+  }
   if (rabatt !== manuell) {
     const p = v.positionen?.[0], b = v.rabattUrsprungsbasis?.[0], z = v.positionsRabatte?.[0];
     const r = v.rabattRegelSnapshot?.[0], a = v.rabattAbschnitte?.[0], angewendet = v.rabatte?.[0];
