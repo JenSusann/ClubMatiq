@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { berechnePreisTeilSaldo } from '../../src/lib/server/vereinskleider-preiskorrektur-teilsaldo';
+import { berechnePreisTeilSaldo, rekonstruierePreisTeilSaldo } from '../../src/lib/server/vereinskleider-preiskorrektur-teilsaldo';
 
 const beleg = { gesamtRappen: 20000, bezahltRappen: 15000, gutgeschriebenRappen: 0,
   korrekturRappen: 3000, rueckerstattetRappen: 0 };
@@ -39,5 +39,51 @@ describe('Teilrechnungssaldo bei Preiskorrektur', () => {
   it('verwirft nicht sicher darstellbare Gesamtsummen', () => {
     expect(() => berechnePreisTeilSaldo({ ...basis, belege: [{ ...beleg, gesamtRappen: Number.MAX_SAFE_INTEGER,
       bezahltRappen: 0, korrekturRappen: 0 }] })).toThrow('Teilrechnungssaldo zu gross.');
+  });
+});
+
+
+import { erstellePreisBuchungsplan, gruppierePreisBuchungsplan } from '../../src/lib/server/vereinskleider-preiskorrektur-buchungsplan';
+
+describe('Historische Teilrechnungssaldi', () => {
+  const rechnung = { belegId: 'r', verkaufId: 'v', gesamtRappen: 20000, bezahltRappen: 15000,
+    gutgeschriebenRappen: 0, rueckerstattetRappen: 0 };
+  const plan = erstellePreisBuchungsplan([{ verkaufId: 'v', positionsIndex: 0,
+    nettoDifferenzRappen: 5000, belegZuordnungStatus: 'zugeordnet', belegAufteilung: [
+      { belegId: 'r', bisherNettoRappen: 20000, neuNettoRappen: 17000, nettoDifferenzRappen: 3000 },
+      { belegId: null, bisherNettoRappen: 10000, neuNettoRappen: 8000, nettoDifferenzRappen: 2000 }
+    ] }], [rechnung], []);
+  const gruppe = gruppierePreisBuchungsplan(plan)[0];
+  const eingabe = { verkaufId: 'v', gesamtRappen: 30000, bezahltRappen: 15000, belege: [rechnung], gruppe };
+  it('rekonstruiert den offenen Rest aus Verkauf und Teilrechnung', () => {
+    expect(rekonstruierePreisTeilSaldo(eingabe)).toMatchObject({ offenNeuRappen: 8000,
+      belegRestRappen: 2000, restbetragRappen: 10000 });
+  });
+  it('berücksichtigt Zahlungen auf unverrechnete Positionen', () => {
+    expect(rekonstruierePreisTeilSaldo({ ...eingabe, bezahltRappen: 18000 }))
+      .toMatchObject({ offenRestRappen: 5000, restbetragRappen: 7000 });
+  });
+  it.each([
+    { verkaufId: '' }, { verkaufId: 'fremd' }, { belege: [rechnung, rechnung] },
+    { belege: [{ ...rechnung, verkaufId: 'fremd' }] }, { belege: [{ ...rechnung, belegId: '' }] },
+    { belege: [] }, { belege: [{ ...rechnung, belegId: 'andere' }] }
+  ])('verwirft uneindeutige Zuordnungen: %j', patch => {
+    expect(() => rekonstruierePreisTeilSaldo({ ...eingabe, ...patch })).toThrow('Teilrechnungen nicht eindeutig zugeordnet.');
+  });
+  it.each([{ gesamtRappen: -1 }, { bezahltRappen: 0.5 }])('verwirft ungültige Verkaufssummen: %j', patch => {
+    expect(() => rekonstruierePreisTeilSaldo({ ...eingabe, ...patch })).toThrow('Ungültiger historischer Verkaufssaldo.');
+  });
+  it('verwirft eine zu kleine offene Positionsbasis', () => {
+    expect(() => rekonstruierePreisTeilSaldo({ ...eingabe, gesamtRappen: 29999 }))
+      .toThrow('Offene Positionsbasis übersteigt Verkaufssaldo.');
+  });
+  it('verwirft Zahlungen, die nicht mit den Teilrechnungen vereinbar sind', () => {
+    expect(() => rekonstruierePreisTeilSaldo({ ...eingabe, bezahltRappen: 14999 }))
+      .toThrow('Ungültiger offener Verkaufssaldo.');
+  });
+  it('verwirft eine Gutschrift ohne zugehörigen Beleg', () => {
+    const falsch = { ...gruppe, gutschriften: [{ ...gruppe.gutschriften[0], belegId: 'fehlt' }] };
+    expect(() => rekonstruierePreisTeilSaldo({ ...eingabe, gruppe: falsch }))
+      .toThrow('Teilrechnungen nicht eindeutig zugeordnet.');
   });
 });
