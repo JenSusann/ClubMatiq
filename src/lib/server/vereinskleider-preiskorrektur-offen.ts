@@ -20,13 +20,28 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
     const angewendet: Document[] = v.rabatte ?? [];
     if (!suche || v.rechnungId || v.trancheRechnungIds?.length || v.preisOffen ||
         v.status === 'storniert' || v.retouren?.length || v.stornierungen?.length ||
-        v.erstbezugsPositionen?.length || v.erstbezugsIds?.length ||
         !regeln.length || regeln.length !== angewendet.length ||
         new Set(regeln.map(r => r.rabattId)).size !== regeln.length ||
-        regeln.some(r => r.einmaligProMitglied !== false || !['prozent', 'betrag'].includes(r.rabattart) ||
+        regeln.some(r => (r.einmaligProMitglied === true ? r.rabattart !== 'fixpreis' || r.wert !== 0 :
+          r.einmaligProMitglied !== false || !['prozent', 'betrag'].includes(r.rabattart)) ||
           angewendet.filter(a => a.rabattId === r.rabattId).length !== 1) ||
         bs.length !== ps.length || zs.length !== ps.length || abs.length < ps.length)
       throw new Error('Mehrpositionsregel benötigt weitere Prüfung.');
+    const ansprueche: Document[] = v.erstbezugsPositionen ?? [];
+    const anspruchIds: string[] = v.erstbezugsIds ?? [];
+    const einmalige = regeln.filter(r => r.einmaligProMitglied === true);
+    if (ansprueche.length !== einmalige.length || anspruchIds.length !== ansprueche.length ||
+        new Set(anspruchIds).size !== anspruchIds.length ||
+        new Set(ansprueche.map(e => e.anspruch)).size !== ansprueche.length ||
+        ansprueche.some(e => typeof e.anspruch !== 'string' || !e.anspruch || !anspruchIds.includes(e.anspruch)))
+      throw new Error('Inkonsistente Erstbezugsansprüche.');
+    for (const r of einmalige) {
+      const e = ansprueche.filter(e => e.rabattId === r.rabattId);
+      const a = abs.filter(a => a.regelId === r.rabattId);
+      if (e.length !== 1 || a.length !== 1 || a[0].menge !== 1 ||
+          e[0].positionsIndex !== a[0].positionsIndex || korrekturRappen(e[0].rabattBetrag) !== a[0].rabattRappen)
+        throw new Error('Erstbezug nicht eindeutig belegt.');
+    }
     const preise = ps.map((p, i) => {
       const b = bs[i], z = zs[i], a = abs.filter(a => a.positionsIndex === i).sort((x,y) => x.abStueck-y.abStueck);
       let ende = 0;
@@ -80,6 +95,8 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
     return { positionen: ps.map((p,i) => ({ ...p, einzelpreis: preise[i].neu, positionsbetrag: bruttoNeu[i]/100 })),
       zwischentotal: total/100, endbetrag: netto/100, rabattTotal: result.rabattTotal,
       rabatte: angewendet.map(r => ({ ...r, betrag: result.regelbetraege.find(b => b.rabattId === r.rabattId)!.betrag })), rabattAbschnitte: result.abschnitte,
+      ...(ansprueche.length ? { erstbezugsPositionen: ansprueche.map(e => ({ ...e,
+        rabattBetrag: result.abschnitte.find(a => a.regelId === e.rabattId && a.positionsIndex === e.positionsIndex)!.rabattRappen / 100 })) } : {}),
       positionsRabatte: zs.map((z,i) => ({ ...z, ...basisNeu[i] })),
       rabattUrsprungsbasis: bs.map((b,i) => ({ ...b, ...basisNeu[i], einzelpreisRappen: korrekturRappen(preise[i].neu) })),
       restbetragBekannt: (netto-bezahlt)/100,
@@ -214,6 +231,7 @@ export async function bucheOffenePreisPositionen(db: Db, session: ClientSession,
       preiskorrekturen: [...(v.preiskorrekturen ?? []), { auftragId, benutzerId, grund, erstelltAm: jetzt,
         positionen: plan.protokoll.filter(p => p.verkaufId === id), vorher: { positionen: v.positionen,
           rabattTotal: v.rabattTotal, rabatte: v.rabatte ?? null, rabattAbschnitte: v.rabattAbschnitte ?? null,
+          erstbezugsPositionen: v.erstbezugsPositionen ?? null,
           positionsRabatte: v.positionsRabatte ?? null, rabattUrsprungsbasis: v.rabattUrsprungsbasis ?? null,
           endbetrag: v.endbetrag, zwischentotal: v.zwischentotal, restbetragBekannt: v.restbetragBekannt, zahlungsstatus: v.zahlungsstatus } }] } }, { session });
     if (update.modifiedCount !== 1) throw new Error('Verkauf wurde geändert.');
