@@ -54,3 +54,21 @@ export function erstellePreisBuchungsplan(positionen: readonly Position[], beleg
   }));
   return { totalRappen, offen, gutschriften, protokoll };
 }
+
+
+/** Separate open and invoiced amounts per sale without losing position-level provenance. */
+export function gruppierePreisBuchungsplan(plan: ReturnType<typeof erstellePreisBuchungsplan>) {
+  const ids = new Set([...plan.offen.map(t => t.verkaufId), ...plan.gutschriften.map(t => t.verkaufId)]);
+  return [...ids].map(verkaufId => {
+    const offen = plan.offen.filter(t => t.verkaufId === verkaufId);
+    const gutschriften = plan.gutschriften.filter(t => t.verkaufId === verkaufId);
+    const protokoll = plan.protokoll.filter(t => t.verkaufId === verkaufId);
+    const offenRappen = offen.reduce((s,t) => s + t.korrekturRappen, 0);
+    const gutschriftRappen = gutschriften.reduce((s,t) => s + t.korrekturRappen, 0);
+    const totalRappen = offenRappen + gutschriftRappen;
+    if (totalRappen !== protokoll.reduce((s,t) => s + t.nettoDifferenzRappen, 0))
+      throw new Error('Verkaufsgruppe weicht vom Buchungsprotokoll ab.');
+    return { verkaufId, offen, gutschriften, protokoll, offenRappen, gutschriftRappen, totalRappen,
+      teilweiseVerrechnet: protokoll.some(t => t.belegId === null) && protokoll.some(t => t.belegId !== null) };
+  });
+}
