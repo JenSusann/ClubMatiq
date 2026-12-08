@@ -260,7 +260,9 @@ describe('Transaktionale Speicherung der Teilpreiskorrektur (#206)', () => {
       expect(await db.collection(names[1]).findOne({ _id: new ObjectId(f.belegId) })).toMatchObject({
         gesamtbetrag: 85, gutgeschriebenBetrag: 10 });
       expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({
-        positionen: f.v.positionen, preiskorrekturen: [{ auftragId: f.auftragId, offenKorrekturRappen: 1000 }] });
+        positionen: f.v.positionen, endbetrag: 170, restbetragBekannt: 150,
+        rueckerstattungOffen: 0, zahlungsstatus: 'offen',
+        preiskorrekturen: [{ auftragId: f.auftragId, offenKorrekturRappen: 1000 }] });
     } finally { await session.endSession(); }
   });
   it('rollt die offene Korrektur zurück, wenn die Rechnung fehlt', async () => {
