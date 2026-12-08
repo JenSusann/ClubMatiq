@@ -233,3 +233,41 @@ describe('Kombinierte historische Rabattbuchung', () => {
       expect(() => korrigiereOffenenVerkauf(v, plan, 75, suche)).toThrow();
     });
 });
+
+describe('Mehrere historische Regeln innerhalb einer Position', () => {
+  const suche = { artikelId: 'a', bisher: 85 };
+  const plan = [{ verkaufId: 'v', positionsIndex: 0, korrekturRappen: 1900 }];
+  const kombiniert = () => {
+    const basis = { bruttoRappen: 17000, regelRabattRappen: 1850, manuellerRabattRappen: 0 };
+    return { ...verkauf(), zusaetzlicherRabatt: 0, zwischentotal: 170, rabattTotal: 18.5,
+      endbetrag: 151.5, bezahltBetrag: 50, restbetragBekannt: 101.5,
+      positionen: [{ artikelId: 'a', einzelpreis: 85, menge: 2, positionsbetrag: 170 }],
+      positionsRabatte: [{ ...basis }],
+      rabattUrsprungsbasis: [{ ...basis, ursprungsMenge: 2, einzelpreisRappen: 8500 }],
+      rabatte: [{ rabattId: 'p', betrag: 8.5 }, { rabattId: 'b', betrag: 10 }],
+      rabattRegelSnapshot: [{ rabattId: 'p', rabattart: 'prozent', wert: 10, einmaligProMitglied: false },
+        { rabattId: 'b', rabattart: 'betrag', wert: 10, einmaligProMitglied: false }],
+      rabattAbschnitte: [{ positionsIndex: 0, abStueck: 0, menge: 1, regelId: 'p', rabattRappen: 850 },
+        { positionsIndex: 0, abStueck: 1, menge: 1, regelId: 'b', rabattRappen: 1000 }] };
+  };
+  it('bucht zwei getrennte Mengenabschnitte mit unterschiedlichen Regeln', () => {
+    const v = kombiniert();
+    expect(korrigiereOffenenVerkauf(v, plan, 75, suche)).toMatchObject({
+      positionen: [{ einzelpreis: 75, positionsbetrag: 150 }], rabattTotal: 17.5,
+      endbetrag: 132.5, restbetragBekannt: 82.5,
+      rabattAbschnitte: [{ rabattRappen: 750 }, { rabattRappen: 1000 }],
+      positionsRabatte: [{ regelRabattRappen: 1750 }]
+    });
+    expect(v.rabattAbschnitte[0].rabattRappen).toBe(850);
+  });
+  it.each([{ abStueck: 0 }, { abStueck: 2 }, { abStueck: 1.5 }, { menge: 0 },
+    { menge: 2 }, { menge: 0.5 }, { regelId: 'unbekannt' }])
+    ('blockiert fehlerhaften Mengenabschnitt %j', patch => {
+      const v = kombiniert();
+      Object.assign(v.rabattAbschnitte[1], patch);
+      expect(() => korrigiereOffenenVerkauf(v, plan, 75, suche)).toThrow();
+    });
+  it('blockiert eine fehlende Vorschauzuordnung', () => {
+    expect(() => korrigiereOffenenVerkauf(kombiniert(), plan, 75)).toThrow();
+  });
+});
