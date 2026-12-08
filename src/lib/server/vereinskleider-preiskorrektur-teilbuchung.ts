@@ -35,7 +35,7 @@ export function erstelleTeilPreisKorrektur(v: Document, gruppe: Gruppe, saldo: S
 export async function speichereTeilPreisKorrektur(db: Db, session: ClientSession, vereinId: string,
   gruppe: Gruppe, saldo: Saldo, auftragId: string, benutzerId: string, grund: string) {
   if (!session.inTransaction() || !vereinId) throw new Error('Ungültiger Buchungskontext.');
-  const collection = db.collection<Document & { preiskorrekturen?: ReturnType<typeof erstelleTeilPreisKorrektur>[] }>('vereinskleider_verkaeufe');
+  const collection = db.collection<{ _id: ObjectId; vereinId: string; preiskorrekturen?: ReturnType<typeof erstelleTeilPreisKorrektur>[]; aktualisiertAm?: Date; letztePreiskorrekturAuftragId?: string }>('vereinskleider_verkaeufe');
   const filter = { _id: new ObjectId(gruppe.verkaufId), vereinId };
   const v = await collection.findOne(filter, { session });
   if (!v) throw new Error('Verkauf fehlt.');
