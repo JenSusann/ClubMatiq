@@ -1,6 +1,10 @@
 import type { Db, ClientSession } from 'mongodb';
 import { historischerPreisFilter, preisVorschauFingerabdruck, validierePreisAusfuehrung } from './vereinskleider-preiskorrektur';
 
+import { berechnePreisVorschau } from './vereinskleider-preiskorrektur-vorschau';
+import { erstellePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
+import { korrekturRappen } from './verrechnungskorrekturen';
+
 type Auftrag = ReturnType<typeof validierePreisAusfuehrung>;
 type AuftragDokument = {
   _id: string; vereinId: string; auftragId: string; anfrageHash: string;
@@ -45,5 +49,19 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
     vereinId, $or: [{ verkaufId: { $in: ids } }, { rechnungId: { $in: belege.map(b => b._id.toString()) } }]
   }, { session }).toArray();
   const hash = preisVorschauFingerabdruck(vereinId, auftrag.suche, verkaeufe, belege, gutschriften);
-  return reservierePreisAuftrag(db, session, vereinId, auftrag, hash);
+  const result = await reservierePreisAuftrag(db, session, vereinId, auftrag, hash);
+  if (!result.wiederholung) {
+    const vorschau = berechnePreisVorschau(vereinId, auftrag.suche, verkaeufe, belege, gutschriften);
+    const plan = erstellePreisBuchungsplan(vorschau.positionen, belege.map(b => {
+      const id = b._id.toString();
+      const credits = gutschriften.filter(g => g.rechnungId === id);
+      return { belegId: id, verkaufId: b.verkaufId,
+        gesamtRappen: korrekturRappen(b.gesamtbetrag), bezahltRappen: korrekturRappen(b.bezahltBetrag ?? 0),
+        gutgeschriebenRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.betrag), 0),
+        rueckerstattetRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
+    }), auftrag.ausgeschlossen);
+    await db.collection<AuftragDokument & { plan?: typeof plan }>('vereinskleider_preiskorrekturauftraege')
+      .updateOne({ _id: result.auftrag._id, vereinId }, { $set: { plan } }, { session });
+  }
+  return result;
 }
