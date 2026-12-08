@@ -27,3 +27,26 @@ describe('Unverrechnete Preiskorrektur', () => {
     expect(() => korrigiereOffenenVerkauf(verkauf(), [...teile, ...teile], 75)).toThrow();
   });
 });
+
+describe('Historischer manueller Einzelpositionsrabatt', () => {
+  const rabattVerkauf = () => {
+    const basis = { bruttoRappen: 17000, regelRabattRappen: 0, manuellerRabattRappen: 1000 };
+    return { ...verkauf(), rabattTotal: 10, zusaetzlicherRabatt: 10, endbetrag: 160, restbetragBekannt: 110,
+      positionsRabatte: [basis], rabattUrsprungsbasis: [{ ...basis, ursprungsMenge: 2, einzelpreisRappen: 8500 }] };
+  };
+  it('erhält den absoluten Rabatt und aktualisiert seine Berechnungsbasis', () => {
+    const v = rabattVerkauf();
+    expect(korrigiereOffenenVerkauf(v, teile, 75)).toMatchObject({ endbetrag: 140, zwischentotal: 150,
+      restbetragBekannt: 90, positionsRabatte: [{ bruttoRappen: 15000, manuellerRabattRappen: 1000 }],
+      rabattUrsprungsbasis: [{ einzelpreisRappen: 7500, bruttoRappen: 15000, manuellerRabattRappen: 1000 }] });
+    expect(v.rabattUrsprungsbasis[0].einzelpreisRappen).toBe(8500);
+  });
+  it('blockiert fehlende historische Basis', () => {
+    expect(() => korrigiereOffenenVerkauf({ ...rabattVerkauf(), rabattUrsprungsbasis: [] }, teile, 75)).toThrow();
+  });
+  it('blockiert abweichende historische Rabattzuordnung', () => {
+    const v = rabattVerkauf();
+    v.positionsRabatte[0].manuellerRabattRappen = 900;
+    expect(() => korrigiereOffenenVerkauf(v, teile, 75)).toThrow();
+  });
+});
