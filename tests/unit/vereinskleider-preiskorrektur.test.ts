@@ -518,3 +518,28 @@ describe('Vorschau-Fingerabdruck', () => {
       expect(preisVorschauFingerabdruck(fall === 'verein' ? 'verein-b' : 'verein-a', e, vs, bs, gs)).not.toBe(hash());
     });
 });
+
+
+import { normalisierePreisVorschau, validierePreisAusfuehrung } from '../../src/lib/server/vereinskleider-preiskorrektur';
+describe('Korrekturauftrag', () => {
+  const d = { artikelId: 'a'.repeat(24), bisher: 85, neu: 75, grund: ' Preis ',
+    fingerabdruck: 'a'.repeat(64), auftragId: '12345678-1234-4123-8123-123456789abc',
+    ausgeschlossen: ['c'.repeat(24), 'b'.repeat(24)] };
+  it('normalisiert Suchparameter und ignoriert fremde Vereinsangaben', () => {
+    expect(normalisierePreisVorschau('verein-a', { ...d, vereinId: 'fremd', von: '' })).toEqual({
+      artikelId: d.artikelId, bisher: 85, neu: 75, grund: 'Preis', groesseId: undefined, von: undefined, bis: undefined
+    });
+  });
+  it('sortiert Ausschlüsse und übernimmt die Auftrags-ID', () => {
+    expect(validierePreisAusfuehrung('verein-a', d)).toMatchObject({
+      auftragId: d.auftragId, fingerabdruck: d.fingerabdruck, ausgeschlossen: [...d.ausgeschlossen].sort()
+    });
+  });
+  it.each([{ fingerabdruck: '' }, { auftragId: 'x' }, { ausgeschlossen: null },
+    { ausgeschlossen: ['x'] }, { ausgeschlossen: ['b'.repeat(24), 'b'.repeat(24)] },
+    { ausgeschlossen: Array.from({ length: 501 }, (_, i) => i.toString(16).padStart(24, '0')) },
+    { neu: 90 }, { neu: 85 }, { grund: '' }, { von: 1 }, { bis: null }, { artikelId: 'x' }])(
+    'verwirft ungültige Aufträge %j', patch => {
+      expect(() => validierePreisAusfuehrung('verein-a', { ...d, ...patch })).toThrow();
+    });
+});
