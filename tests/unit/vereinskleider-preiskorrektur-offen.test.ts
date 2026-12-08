@@ -193,3 +193,43 @@ describe('Historische Mehrpositionsregel', () => {
     expect(korrigiereOffenenVerkauf({ ...warenkorb(), bezahltBetrag: bezahlt, restbetragBekannt: 153-bezahlt }, plan, 75, suche).zahlungsstatus).toBe(status);
   });
 });
+
+describe('Kombinierte historische Rabattbuchung', () => {
+  const suche = { artikelId: 'a', groesseId: 'm', bisher: 85 };
+  const plan = [{ verkaufId: 'v', positionsIndex: 0, korrekturRappen: 900 }];
+  const kombiniert = () => {
+    const basis = [850, 1000].map(regelRabattRappen => ({ bruttoRappen: 8500, regelRabattRappen, manuellerRabattRappen: 0 }));
+    return { ...verkauf(), zusaetzlicherRabatt: 0, zwischentotal: 170, rabattTotal: 18.5,
+      endbetrag: 151.5, bezahltBetrag: 50, restbetragBekannt: 101.5,
+      positionen: ['m','l'].map(groesseId => ({ artikelId: 'a', groesseId, einzelpreis: 85, menge: 1, positionsbetrag: 85 })),
+      positionsRabatte: basis.map(b => ({ ...b })),
+      rabattUrsprungsbasis: basis.map(b => ({ ...b, ursprungsMenge: 1, einzelpreisRappen: 8500 })),
+      rabatte: [{ rabattId: 'p', betrag: 8.5 }, { rabattId: 'b', betrag: 10 }],
+      rabattRegelSnapshot: [{ rabattId: 'p', rabattart: 'prozent', wert: 10, einmaligProMitglied: false },
+        { rabattId: 'b', rabattart: 'betrag', wert: 10, einmaligProMitglied: false }],
+      rabattAbschnitte: basis.map((b, positionsIndex) => ({ positionsIndex, abStueck: 0, menge: 1,
+        regelId: positionsIndex === 0 ? 'p' : 'b', rabattRappen: b.regelRabattRappen })) };
+  };
+  it('berechnet beide historischen Regeln getrennt und erhält die unveränderte Position', () => {
+    const v = kombiniert();
+    expect(korrigiereOffenenVerkauf(v, plan, 75, suche)).toMatchObject({
+      rabattTotal: 17.5, endbetrag: 142.5, restbetragBekannt: 92.5,
+      rabatte: [{ rabattId: 'p', betrag: 7.5 }, { rabattId: 'b', betrag: 10 }],
+      rabattAbschnitte: [{ rabattRappen: 750 }, { rabattRappen: 1000 }]
+    });
+    expect(v.rabatte[0].betrag).toBe(8.5);
+  });
+  it.each(['doppelte Regel', 'doppelte Zuordnung', 'falscher Betrag', 'unbekannte Regel', 'einmalige Regel', 'unvollständiger Abschnitt'])
+    ('blockiert %s', fall => {
+      const v = kombiniert();
+      switch (fall) {
+        case 'doppelte Regel': v.rabattRegelSnapshot[1].rabattId = 'p'; break;
+        case 'doppelte Zuordnung': v.rabatte[1].rabattId = 'p'; break;
+        case 'falscher Betrag': v.rabatte[1].betrag = 9; break;
+        case 'unbekannte Regel': v.rabattAbschnitte[1].regelId = 'x'; break;
+        case 'einmalige Regel': v.rabattRegelSnapshot[1].einmaligProMitglied = true; break;
+        case 'unvollständiger Abschnitt': v.rabattAbschnitte[1].menge = 0; break;
+      }
+      expect(() => korrigiereOffenenVerkauf(v, plan, 75, suche)).toThrow();
+    });
+});
