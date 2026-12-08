@@ -3,9 +3,11 @@ import { verteileManuellenRabatt } from '../rabattzuordnung';
 import { korrekturRappen } from './verrechnungskorrekturen';
 import type { erstellePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
 
+import type { PreisSuchfilter } from './vereinskleider-preiskorrektur';
+
 type Plan = ReturnType<typeof erstellePreisBuchungsplan>;
 
-export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu: number) {
+export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu: number, suche?: PreisSuchfilter) {
   const rabatt = korrekturRappen(v.rabattTotal);
   const manuell = korrekturRappen(v.zusaetzlicherRabatt);
   if (rabatt !== manuell) throw new Error('Regelrabatt benötigt weitere Prüfung.');
@@ -46,12 +48,20 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
         t.korrekturRappen <= 0 || (rabatt === 0 && (korrekturRappen(p.einzelpreis) - preis) * p.menge !== t.korrekturRappen))
       throw new Error('Inkonsistente Preiskorrektur.');
     indizes.add(t.positionsIndex);
-    if (rabatt === 0 || positionen.length === 1) {
+    if (!suche && (rabatt === 0 || positionen.length === 1)) {
       p.einzelpreis = neu;
       p.positionsbetrag = preis * p.menge / 100;
     }
   }
-  if (rabatt > 0 && positionen.length > 1) throw new Error('Mehrpositionsrabatt benötigt explizite Preiszuordnung.');
+  if (suche) {
+    for (const p of positionen) {
+      if (p.artikelId === suche.artikelId && (suche.groesseId === undefined || p.groesseId === suche.groesseId) &&
+          p.einzelpreis === suche.bisher) {
+        p.einzelpreis = neu;
+        p.positionsbetrag = preis * p.menge / 100;
+      }
+    }
+  } else if (rabatt > 0 && positionen.length > 1) throw new Error('Mehrpositionsrabatt benötigt explizite Preiszuordnung.');
   const total = summe();
   if (!teile.length || bezahlt > total - rabatt || total < rabatt || !Number.isSafeInteger(total))
     throw new Error('Überzahlung ohne Rechnung benötigt weitere Prüfung.');
@@ -70,7 +80,7 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
 }
 
 export async function bucheOffenePreisPositionen(db: Db, session: ClientSession, vereinId: string,
-  auftragId: string, benutzerId: string, grund: string, plan: Plan, neu: number) {
+  auftragId: string, benutzerId: string, grund: string, plan: Plan, neu: number, suche?: PreisSuchfilter) {
   if (!session.inTransaction() || !vereinId || !auftragId || !benutzerId || !grund.trim()) throw new Error('Ungültiger Buchungskontext.');
   const collection = db.collection('vereinskleider_verkaeufe');
   for (const id of new Set(plan.offen.map(t => t.verkaufId))) {
@@ -78,7 +88,7 @@ export async function bucheOffenePreisPositionen(db: Db, session: ClientSession,
     const v = await collection.findOne(filter, { session });
     if (!v || v.preiskorrekturen?.some((k: Document) => k.auftragId === auftragId)) throw new Error('Verkauf fehlt oder bereits korrigiert.');
     const teile = plan.offen.filter(t => t.verkaufId === id);
-    const korrektur = korrigiereOffenenVerkauf(v, teile, neu);
+    const korrektur = korrigiereOffenenVerkauf(v, teile, neu, suche);
     const jetzt = new Date();
     const update = await collection.updateOne(filter, { $set: { ...korrektur, aktualisiertAm: jetzt,
       preiskorrekturen: [...(v.preiskorrekturen ?? []), { auftragId, benutzerId, grund, erstelltAm: jetzt,
