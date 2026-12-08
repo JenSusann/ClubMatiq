@@ -657,3 +657,54 @@ describe('Einzelregel mit manuellem Zusatzrabatt', () => {
     });
   });
 });
+
+
+describe('Finanzielle Belegaufteilung', () => {
+  const teil = (id: string, menge: number) => ({
+    _id: id, vereinId: 'verein-a', verkaufId: verkauf()._id, rechnungstranche: true,
+    positionen: [{ ...verkauf(menge).positionen[0], positionsIndex: 0 }]
+  });
+  it('ordnet unverrechnete Verkäufe zu', async () => {
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{
+      belegZuordnungStatus: 'zugeordnet', belegAufteilung: [{ belegId: null, menge: 2, nettoDifferenzRappen: 2000 }]
+    }] });
+  });
+  it('verteilt sieben Stück auf zwei Teilbelege und Rest', async () => {
+    m.sales.mockResolvedValue([{ ...verkauf(7), trancheRechnungIds: ['a', 'b'] }]);
+    m.bills.mockResolvedValue([teil('a', 3), teil('b', 2)]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 7000, positionen: [{
+      belegZuordnungStatus: 'zugeordnet', belegAufteilung: [
+        { belegId: 'a', menge: 3, nettoDifferenzRappen: 3000 },
+        { belegId: 'b', menge: 2, nettoDifferenzRappen: 2000 },
+        { belegId: null, menge: 2, nettoDifferenzRappen: 2000 }
+      ]
+    }] });
+  });
+  it('ordnet vollständige Rechnungen zu', async () => {
+    m.sales.mockResolvedValue([{ ...verkauf(), rechnungId: 'voll' }]);
+    m.bills.mockResolvedValue([{ ...teil('voll', 2), rechnungstranche: false }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{
+      belegZuordnungStatus: 'zugeordnet', belegAufteilung: [{ belegId: 'voll', nettoDifferenzRappen: 2000 }]
+    }] });
+  });
+  it('zeigt Preiserhöhungen getrennt als negative Differenz', async () => {
+    expect(await (await POST(event({ ...eingabe, neu: 90 }))).json()).toMatchObject({ positionen: [{
+      belegAufteilung: [{ nettoDifferenzRappen: -1000 }]
+    }] });
+  });
+  it('sperrt fehlende Belegreferenzen ohne Nettovorschau zu verlieren', async () => {
+    m.sales.mockResolvedValue([{ ...verkauf(), rechnungId: 'fehlend' }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 2000, positionen: [{
+      belegZuordnungStatus: 'pruefung_erforderlich', belegAufteilung: [], ausfuehrbar: false
+    }] });
+  });
+  it('sperrt rabattierte Teilmengen ohne eindeutige Belegbasis', async () => {
+    m.sales.mockResolvedValue([{ ...verkauf(), trancheRechnungIds: ['a'], rabattTotal: 10, zusaetzlicherRabatt: 10,
+      rabattUrsprungsbasis: [{ bruttoRappen: 17000, einzelpreisRappen: 8500, ursprungsMenge: 2, regelRabattRappen: 0, manuellerRabattRappen: 1000 }]
+    }]);
+    m.bills.mockResolvedValue([teil('a', 1)]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 2000, positionen: [{
+      belegZuordnungStatus: 'pruefung_erforderlich', belegAufteilung: []
+    }] });
+  });
+});
