@@ -28,3 +28,29 @@ export function berechnePreisTeilSaldo(e: {
   return { offenNeuRappen, offenRestRappen, offenUeberzahlungRappen, belegRestRappen,
     belegRueckerstattungRappen, restbetragRappen, rueckerstattungOffenRappen };
 }
+
+
+/** Reconcile explicit historical balances before any mixed-sale write. */
+export function rekonstruierePreisTeilSaldo(e: {
+  verkaufId: string; gesamtRappen: number; bezahltRappen: number;
+  belege: readonly { belegId: string; verkaufId: string; gesamtRappen: number; bezahltRappen: number;
+    gutgeschriebenRappen: number; rueckerstattetRappen: number }[];
+  gruppe: ReturnType<typeof import('./vereinskleider-preiskorrektur-buchungsplan').gruppierePreisBuchungsplan>[number];
+}) {
+  const { gruppe, belege } = e;
+  if (!e.verkaufId || gruppe.verkaufId !== e.verkaufId ||
+      new Set(belege.map(b => b.belegId)).size !== belege.length ||
+      belege.some(b => !b.belegId || b.verkaufId !== e.verkaufId) ||
+      gruppe.protokoll.some(p => p.belegId !== null && !belege.some(b => b.belegId === p.belegId)) ||
+      gruppe.gutschriften.some(g => !belege.some(b => b.belegId === g.belegId)))
+    throw new Error('Teilrechnungen nicht eindeutig zugeordnet.');
+  if (![e.gesamtRappen, e.bezahltRappen].every(n => Number.isSafeInteger(n) && n >= 0))
+    throw new Error('Ungültiger historischer Verkaufssaldo.');
+  const offenBisherRappen = e.gesamtRappen - belege.reduce((s,b) => s+b.gesamtRappen,0);
+  const offenBezahltRappen = e.bezahltRappen - belege.reduce((s,b) => s+b.bezahltRappen,0);
+  if (gruppe.protokoll.filter(p => p.belegId === null).reduce((s,p) => s+p.bisherNettoRappen,0) > offenBisherRappen)
+    throw new Error('Offene Positionsbasis übersteigt Verkaufssaldo.');
+  return berechnePreisTeilSaldo({ offenBisherRappen, offenBezahltRappen,
+    offenKorrekturRappen: gruppe.offenRappen,
+    belege: belege.map(b => ({ ...b, korrekturRappen: gruppe.gutschriften.find(g => g.belegId === b.belegId)?.korrekturRappen ?? 0 })) });
+}
