@@ -8,10 +8,13 @@ import { korrekturRappen } from './verrechnungskorrekturen';
 import { bucheOffenePreisPositionen, korrigiereOffenenVerkauf } from './vereinskleider-preiskorrektur-offen';
 import { buchePreisGutschriften } from './vereinskleider-preiskorrektur-buchung';
 
+import { rekonstruierePreisTeilSaldo } from './vereinskleider-preiskorrektur-teilsaldo';
+
 type Auftrag = ReturnType<typeof validierePreisAusfuehrung>;
 type AuftragDokument = {
   _id: string; vereinId: string; auftragId: string; anfrageHash: string;
   status: 'vorbereitet' | 'gebucht'; auftrag: Auftrag; erstelltAm: Date;
+  teilsaldi?: { verkaufId: string; saldo: ReturnType<typeof rekonstruierePreisTeilSaldo> }[];
   plan?: ReturnType<typeof erstellePreisBuchungsplan>; gutschriftIds?: string[]; gebuchtAm?: Date;
 };
 
@@ -61,25 +64,36 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
   const result = await reservierePreisAuftrag(db, session, vereinId, auftrag, hash);
   if (!result.wiederholung) {
     const vorschau = berechnePreisVorschau(vereinId, auftrag.suche, verkaeufe, belege, gutschriften);
-    const plan = erstellePreisBuchungsplan(vorschau.positionen, belege.map(b => {
+    const belegSaldi = belege.map(b => {
       const id = b._id.toString();
       const credits = gutschriften.filter(g => g.rechnungId === id);
       return { belegId: id, verkaufId: b.verkaufId,
         gesamtRappen: korrekturRappen(b.gesamtbetrag), bezahltRappen: korrekturRappen(b.bezahltBetrag ?? 0),
         gutgeschriebenRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.betrag), 0),
         rueckerstattetRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
-    }), auftrag.ausgeschlossen);
+    });
+    const plan = erstellePreisBuchungsplan(vorschau.positionen, belegSaldi, auftrag.ausgeschlossen);
+    const teilsaldi: NonNullable<AuftragDokument['teilsaldi']> = [];
     // Validate open sales against the same historical reconstruction used for booking.
     // Mixed sales remain blocked until their tranche accounting is supported.
     for (const gruppe of gruppierePreisBuchungsplan(plan)) {
-      if (!gruppe.offen.length || gruppe.teilweiseVerrechnet) continue;
+      if (!gruppe.offen.length && !gruppe.teilweiseVerrechnet) continue;
       const verkauf = verkaeufe.find(v => v._id.toString() === gruppe.verkaufId);
       if (!verkauf) throw new Error('Verkauf fehlt.');
-      korrigiereOffenenVerkauf(verkauf, gruppe.offen, auftrag.suche.neu, auftrag.suche);
+      if (gruppe.teilweiseVerrechnet) {
+        const saldo = rekonstruierePreisTeilSaldo({ verkaufId: gruppe.verkaufId,
+          gesamtRappen: korrekturRappen(verkauf.endbetrag),
+          bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0),
+          belege: belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId), gruppe });
+        teilsaldi.push({ verkaufId: gruppe.verkaufId, saldo });
+      } else {
+        korrigiereOffenenVerkauf(verkauf, gruppe.offen, auftrag.suche.neu, auftrag.suche);
+      }
     }
     result.auftrag.plan = plan;
+    result.auftrag.teilsaldi = teilsaldi;
     await db.collection<AuftragDokument & { plan?: typeof plan }>('vereinskleider_preiskorrekturauftraege')
-      .updateOne({ _id: result.auftrag._id, vereinId }, { $set: { plan } }, { session });
+      .updateOne({ _id: result.auftrag._id, vereinId }, { $set: { plan, teilsaldi } }, { session });
   }
   return result;
 }
