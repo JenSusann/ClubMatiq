@@ -2,21 +2,18 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
-import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { pruefeTrancheRabattbasis, bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { korrekturRappen } from '../../../../../lib/server/verrechnungskorrekturen';
+import { normalisierePreisVorschau, preisVorschauFingerabdruck, pruefeTrancheRabattbasis, bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
   if (fehler) return fehler;
   const vereinId = locals.benutzer!.vereinId;
-  const d = await request.json().catch(() => null);
+  const eingabe = await request.json().catch(() => null);
+  let d: ReturnType<typeof normalisierePreisVorschau>;
   let filter: ReturnType<typeof historischerPreisFilter>;
   try {
-    if (!d || typeof d !== 'object' || Array.isArray(d) ||
-        (d.von !== undefined && typeof d.von !== 'string') ||
-        (d.bis !== undefined && typeof d.bis !== 'string')) throw new Error('Ungültige Eingabe.');
-    korrekturRappen(d.neu);
-    korrekturGrund(d.grund);
+    d = normalisierePreisVorschau(vereinId, eingabe);
     filter = historischerPreisFilter(vereinId, d);
   } catch {
     return json({ fehler: 'Ungültige Suchparameter, Preise oder Begründung.' }, { status: 400 });
@@ -339,7 +336,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     });
     const differenzRappen = positionen.reduce((summe, p) => summe + (p.nettoDifferenzRappen ?? 0), 0);
     if (!Number.isSafeInteger(differenzRappen)) return json({ fehler: 'Gesamtsumme zu gross.' }, { status: 422 });
-    return json({ positionen: mitBelegAufteilung, anzahlVerkaeufe: verkaeufe.length, differenzRappen, ausfuehrbar: false }, { headers: { 'Cache-Control': 'no-store' } });
+    const fingerabdruck = preisVorschauFingerabdruck(vereinId, d, verkaeufe, belege, gutschriften);
+    return json({ fingerabdruck, positionen: mitBelegAufteilung, anzahlVerkaeufe: verkaeufe.length, differenzRappen, ausfuehrbar: false }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return json({ fehler: 'Vorschau konnte nicht erstellt werden.' }, { status: 500 });
   }
