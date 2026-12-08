@@ -3,7 +3,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { korrekturRappen, korrekturGrund } from '../../../../../lib/server/verrechnungskorrekturen';
-import { historischeBelegMengen, historischeBelegBetragsAufteilung, historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
+import { bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischerPreisFilter, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from '../../../../../lib/server/vereinskleider-preiskorrektur';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
@@ -292,16 +292,24 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const belegZuordnungen = new Map(verkaeufe.map(v => {
       const id = v._id.toString();
       try {
-        if ((v.retouren ?? []).length || (v.stornierungen ?? []).length ||
-            gutschriften.some(g => g.verkaufId === id || belege.some(b => b.verkaufId === id && b._id.toString() === g.rechnungId)))
-          throw new Error('Korrekturhistorie vorhanden.');
-        return [id, historischeBelegMengen({
-          _id: v._id, vereinId: v.vereinId, positionen: v.positionen,
-          rechnungId: v.rechnungId, trancheRechnungIds: v.trancheRechnungIds
-        }, belege.map(b => ({
+        const historie = gutschriften.filter(g => g.verkaufId === id || belege.some(b => b.verkaufId === id && b._id.toString() === g.rechnungId));
+        const verkauf = { _id: v._id, vereinId: v.vereinId, positionen: v.positionen,
+          rechnungId: v.rechnungId, trancheRechnungIds: v.trancheRechnungIds };
+        const dokumente = belege.map(b => ({
           _id: b._id, vereinId: b.vereinId, verkaufId: b.verkaufId,
           rechnungstranche: b.rechnungstranche, positionen: b.positionen
-        })), vereinId)] as const;
+        }));
+        if ((v.retouren ?? []).length || (v.stornierungen ?? []).length || historie.length) {
+          if (v.rabattTotal !== 0 || v.zusaetzlicherRabatt !== 0 || (v.rabatte ?? []).length ||
+              (v.erstbezugsPositionen ?? []).length || (v.rabattRegelSnapshot ?? []).length)
+            throw new Error('Rabattierte Korrekturhistorie vorhanden.');
+          return [id, bereinigteBelegMengen(verkauf, dokumente, vereinId, v.positionen,
+            v.retouren ?? [], v.stornierungen ?? [], historie.map(g => ({
+              retourId: g.retourId, positionsIndex: g.positionsIndex, menge: g.menge,
+              betrag: g.betrag, rechnungId: g.rechnungId, typ: g.typ
+            })))] as const;
+        }
+        return [id, historischeBelegMengen(verkauf, dokumente, vereinId)] as const;
       } catch {
         return [id, null] as const;
       }
@@ -310,10 +318,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       try {
         const z = belegZuordnungen.get(p.verkaufId)?.[p.positionsIndex];
         if (!z || p.nettoDifferenzRappen === null || p.bisherNettoRappen === undefined ||
-            p.neuNettoRappen === undefined || p.restMenge !== p.menge ||
-            p.storniertMenge !== 0 || p.retourniertMenge !== 0)
+            p.neuNettoRappen === undefined || p.restMenge === undefined)
           throw new Error('Belegbasis nicht eindeutig.');
-        const belegAufteilung = historischeBelegBetragsAufteilung(p.menge, p.bisherNettoRappen, p.neuNettoRappen, z,
+        const belegAufteilung = historischeBelegBetragsAufteilung(p.restMenge, p.bisherNettoRappen, p.neuNettoRappen, z,
           p.bisherNettoRappen === p.bisherRappen && p.neuNettoRappen === p.neuRappen);
         return { ...p, belegAufteilung, belegZuordnungStatus: 'zugeordnet' };
       } catch {
