@@ -102,3 +102,25 @@ export function aktuellerTeilVerkaufsSaldo(v: Document, belege: readonly {
     belege
   });
 }
+
+
+/** Re-read persisted invoice and credit balances within the booking transaction. */
+export async function ladeAktuellenTeilVerkaufsSaldo(db: Db, session: ClientSession, vereinId: string, verkaufId: string) {
+  if (!session.inTransaction() || !vereinId || !ObjectId.isValid(verkaufId))
+    throw new Error('Ungültiger Buchungskontext.');
+  const v = await db.collection('vereinskleider_verkaeufe').findOne({ _id: new ObjectId(verkaufId), vereinId }, { session });
+  if (!v) throw new Error('Verkauf fehlt.');
+  const belege = await db.collection('vereinskleider_rechnungen').find({ vereinId, verkaufId }, { session }).toArray();
+  const credits = await db.collection('vereinskleider_gutschriften').find({
+    vereinId, rechnungId: { $in: belege.map(b => b._id.toString()) }
+  }, { session }).toArray();
+  return aktuellerTeilVerkaufsSaldo(v, belege.map(b => {
+    const belegId = b._id.toString();
+    const zugeordnet = credits.filter(g => g.rechnungId === belegId);
+    if (zugeordnet.some(g => g.verkaufId !== verkaufId)) throw new Error('Gutschrift nicht eindeutig zugeordnet.');
+    return { belegId, verkaufId: b.verkaufId,
+      gesamtRappen: korrekturRappen(b.gesamtbetrag), bezahltRappen: korrekturRappen(b.bezahltBetrag ?? 0),
+      gutgeschriebenRappen: zugeordnet.reduce((s,g) => s + korrekturRappen(g.betrag), 0),
+      rueckerstattetRappen: zugeordnet.reduce((s,g) => s + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
+  }));
+}
