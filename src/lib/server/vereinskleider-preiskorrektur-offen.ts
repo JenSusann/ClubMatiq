@@ -16,13 +16,15 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
     const bs: Document[] = v.rabattUrsprungsbasis ?? [];
     const zs: Document[] = v.positionsRabatte ?? [];
     const abs: Document[] = v.rabattAbschnitte ?? [];
-    const r = v.rabattRegelSnapshot?.[0], angewendet = v.rabatte?.[0];
+    const regeln: Document[] = v.rabattRegelSnapshot ?? [];
+    const angewendet: Document[] = v.rabatte ?? [];
     if (!suche || v.rechnungId || v.trancheRechnungIds?.length || v.preisOffen ||
         v.status === 'storniert' || v.retouren?.length || v.stornierungen?.length ||
         v.erstbezugsPositionen?.length || v.erstbezugsIds?.length ||
-        v.rabattRegelSnapshot?.length !== 1 || v.rabatte?.length !== 1 ||
-        !r || !angewendet || r.einmaligProMitglied !== false ||
-        !['prozent', 'betrag'].includes(r.rabattart) || angewendet.rabattId !== r.rabattId ||
+        !regeln.length || regeln.length !== angewendet.length ||
+        new Set(regeln.map(r => r.rabattId)).size !== regeln.length ||
+        regeln.some(r => r.einmaligProMitglied !== false || !['prozent', 'betrag'].includes(r.rabattart) ||
+          angewendet.filter(a => a.rabattId === r.rabattId).length !== 1) ||
         bs.length !== ps.length || zs.length !== ps.length || abs.length !== ps.length)
       throw new Error('Mehrpositionsregel benötigt weitere Prüfung.');
     const preise = ps.map((p, i) => {
@@ -31,7 +33,7 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
       if (!Number.isSafeInteger(p.menge) || p.menge <= 0 || !Number.isSafeInteger(brutto) ||
           p.preisOffen || p.storniertMenge || p.retourniertMenge ||
           korrekturRappen(p.positionsbetrag) !== brutto || a.length !== 1 ||
-          a[0].regelId !== r.rabattId || a[0].abStueck !== 0 || a[0].menge !== p.menge ||
+          !regeln.some(r => r.rabattId === a[0].regelId) || a[0].abStueck !== 0 || a[0].menge !== p.menge ||
           b.ursprungsMenge !== p.menge || b.einzelpreisRappen !== korrekturRappen(p.einzelpreis) ||
           [b,z].some(x => x.bruttoRappen !== brutto || x.regelRabattRappen !== a[0].rabattRappen ||
             x.manuellerRabattRappen !== b.manuellerRabattRappen))
@@ -44,11 +46,11 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
     const regelAlt = abs.reduce((s,a) => s + a.rabattRappen, 0);
     const bezahlt = korrekturRappen(v.bezahltBetrag ?? 0);
     if (!preise.some(p => p.neu < p.bisher) || preise.some(p => p.neu > p.bisher) ||
-        regelAlt !== korrekturRappen(angewendet.betrag) || regelAlt + manuell !== rabatt ||
+        angewendet.some(r => korrekturRappen(r.betrag) !== abs.filter(a => a.regelId === r.rabattId).reduce((s,a) => s+a.rabattRappen,0)) || regelAlt + manuell !== rabatt ||
         korrekturRappen(v.zwischentotal) !== alt || korrekturRappen(v.endbetrag) !== alt - rabatt ||
         korrekturRappen(v.restbetragBekannt) !== alt - rabatt - bezahlt)
       throw new Error('Inkonsistenter Mehrpositionssaldo.');
-    const result = rekonstruiereRegelbuchung(preise, [{ id: r.rabattId, art: r.rabattart, wert: r.wert }],
+    const result = rekonstruiereRegelbuchung(preise, regeln.map(r => ({ id: r.rabattId, art: r.rabattart, wert: r.wert })),
       abs.map(a => ({ positionsIndex: a.positionsIndex, abStueck: a.abStueck, menge: a.menge,
         regelId: a.regelId, rabattRappen: a.rabattRappen })), v.zusaetzlicherRabatt, bs.map(b => b.manuellerRabattRappen));
     const ids = new Set<number>();
@@ -70,7 +72,7 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
       regelRabattRappen: t.neuRabattRappen, manuellerRabattRappen: t.neuManuellerRabattRappen }));
     return { positionen: ps.map((p,i) => ({ ...p, einzelpreis: preise[i].neu, positionsbetrag: bruttoNeu[i]/100 })),
       zwischentotal: total/100, endbetrag: netto/100, rabattTotal: result.rabattTotal,
-      rabatte: [{ ...angewendet, betrag: result.regelbetraege[0].betrag }], rabattAbschnitte: result.abschnitte,
+      rabatte: angewendet.map(r => ({ ...r, betrag: result.regelbetraege.find(b => b.rabattId === r.rabattId)!.betrag })), rabattAbschnitte: result.abschnitte,
       positionsRabatte: zs.map((z,i) => ({ ...z, ...basisNeu[i] })),
       rabattUrsprungsbasis: bs.map((b,i) => ({ ...b, ...basisNeu[i], einzelpreisRappen: korrekturRappen(preise[i].neu) })),
       restbetragBekannt: (netto-bezahlt)/100,
