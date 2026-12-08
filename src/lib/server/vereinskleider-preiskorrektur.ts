@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { verteileManuellenRabatt } from '../rabattzuordnung';
 import { korrekturRappen } from './verrechnungskorrekturen';
 
@@ -587,4 +588,27 @@ export function pruefeTrancheRabattbasis(
   }
   if (!gefunden || netto !== korrekturRappen(beleg.gesamtbetrag) || rabatt !== korrekturRappen(beleg.rabattTotal))
     throw new Error('Historische Belegsumme weicht ab.');
+}
+
+
+/** Fingerabdruck über die vollständigen gelesenen Daten und Suchparameter.
+ * Kein Berechtigungsnachweis: bei Ausführung innerhalb der Transaktion neu bilden. */
+export function preisVorschauFingerabdruck(
+  vereinId: string, eingabe: unknown,
+  verkaeufe: readonly { _id: { toString(): string } }[],
+  belege: readonly { _id: { toString(): string } }[],
+  gutschriften: readonly { _id: { toString(): string } }[]
+) {
+  const sortiert = (werte: readonly { _id: { toString(): string } }[]) =>
+    [...werte].sort((a, b) => a._id.toString().localeCompare(b._id.toString()));
+  const daten = JSON.stringify({ version: 1, vereinId, eingabe,
+    verkaeufe: sortiert(verkaeufe), belege: sortiert(belege), gutschriften: sortiert(gutschriften) },
+    (_key, wert: unknown) => {
+      if (wert && typeof wert === 'object' && !Array.isArray(wert)) {
+        const objekt = wert as Record<string, unknown>;
+        return Object.fromEntries(Object.keys(objekt).sort().map(k => [k, objekt[k]]));
+      }
+      return wert;
+    });
+  return createHash('sha256').update(daten).digest('hex');
 }
