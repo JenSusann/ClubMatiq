@@ -5,6 +5,7 @@ import { berechnePreisVorschau } from './vereinskleider-preiskorrektur-vorschau'
 import { erstellePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
 import { korrekturRappen } from './verrechnungskorrekturen';
 
+import { bucheOffenePreisPositionen } from './vereinskleider-preiskorrektur-offen';
 import { buchePreisGutschriften } from './vereinskleider-preiskorrektur-buchung';
 
 type Auftrag = ReturnType<typeof validierePreisAusfuehrung>;
@@ -75,7 +76,7 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
 }
 
 
-/** Interne Ausführung für vollständig verrechnete Aufträge. Keine öffentliche Freigabe. */
+/** Interne Ausführung für vollständig verrechnete und einfache unverrechnete Verkäufe. Keine öffentliche Freigabe. */
 export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSession, vereinId: string, auftragId: string, benutzerId: string) {
   if (!session.inTransaction() || !vereinId || !benutzerId) throw new Error('Ungültiger Buchungskontext.');
   const collection = db.collection<AuftragDokument>('vereinskleider_preiskorrekturauftraege');
@@ -83,7 +84,7 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
   const dokument = await collection.findOne(filter, { session });
   if (!dokument) throw new Error('Auftrag fehlt.');
   if (dokument.status === 'gebucht') return { wiederholung: true, gutschriftIds: dokument.gutschriftIds ?? [] };
-  if (!dokument.plan || dokument.plan.offen.length || !dokument.plan.gutschriften.length)
+  if (!dokument.plan || (!dokument.plan.offen.length && !dokument.plan.gutschriften.length))
     throw new Error('Auftrag noch nicht buchbar.');
   const { verkaeufe, hash } = await ladeAuftragsdaten(db, session, vereinId, dokument.auftrag);
   if (hash !== dokument.auftrag.fingerabdruck) throw new Error('Vorschau ist veraltet.');
@@ -92,6 +93,7 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
     { $set: { status: 'gebucht', gebuchtAm: jetzt } }, { session });
   if (sperre.modifiedCount !== 1) throw new Error('Auftrag wurde geändert.');
   const betroffen = new Set(dokument.plan.gutschriften.map(g => g.verkaufId));
+  if (dokument.plan.offen.some(t => betroffen.has(t.verkaufId))) throw new Error('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
   for (const v of verkaeufe.filter(v => betroffen.has(v._id.toString()))) {
     const update = await db.collection('vereinskleider_verkaeufe').updateOne({ _id: v._id, vereinId },
       { $set: { aktualisiertAm: jetzt, letztePreiskorrekturAuftragId: auftragId } }, { session });
@@ -99,7 +101,8 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
     betroffen.delete(v._id.toString());
   }
   if (betroffen.size) throw new Error('Verkauf fehlt.');
-  const gutschriftIds = await buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, dokument.plan);
+  await bucheOffenePreisPositionen(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, dokument.plan, dokument.auftrag.suche.neu);
+  const gutschriftIds = await buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, { ...dokument.plan, offen: [] });
   await collection.updateOne(filter, { $set: { gutschriftIds } }, { session });
   return { wiederholung: false, gutschriftIds };
 }
