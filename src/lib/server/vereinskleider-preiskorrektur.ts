@@ -419,3 +419,53 @@ export function historischeManuelleRabattVerteilung(
     nettoDifferenzRappen: altBasis[i] - alt[i] - (neuBasis[i] - neu[i])
   }));
 }
+
+
+/** Konservative Mengenzuordnung für unveränderte Verkaufspositionen.
+ * Vollbelege verwenden die ursprüngliche Reihenfolge, Teilbelege explizite Indizes.
+ * Noch keine finanzielle Freigabe; Retouren und Stornos separat prüfen.
+ */
+export function historischeBelegMengen(
+  verkauf: HistorischerVerkauf & { rechnungId?: string; trancheRechnungIds?: string[] },
+  belege: readonly (Omit<HistorischerBeleg, 'positionen'> & {
+    rechnungstranche?: boolean;
+    positionen?: { positionsIndex?: number; artikelId?: string; groesseId?: string | null; einzelpreis?: number | null; menge?: number }[];
+  })[],
+  vereinId: string
+) {
+  if (verkauf.vereinId !== vereinId) throw new Error('Ungültige Vereinszuordnung.');
+  const teilIds = verkauf.trancheRechnungIds ?? [];
+  const ids = verkauf.rechnungId ? [verkauf.rechnungId] : teilIds;
+  const relevant = belege.filter(b => b.vereinId === vereinId && b.verkaufId === verkauf._id.toString());
+  if ((verkauf.rechnungId && teilIds.length) || new Set(ids).size !== ids.length ||
+      relevant.length !== ids.length || ids.some(id => relevant.filter(b => b._id.toString() === id).length !== 1))
+    throw new Error('Inkonsistente Belegreferenzen.');
+  const result = verkauf.positionen.map((p, positionsIndex) => {
+    if (!Number.isSafeInteger(p.menge) || p.menge <= 0) throw new Error('Ungültige Verkaufsmenge.');
+    return { positionsIndex, unverrechnetMenge: p.menge, belege: [] as { belegId: string; menge: number }[] };
+  });
+  for (const id of ids) {
+    const b = relevant.find(b => b._id.toString() === id)!;
+    const voll = id === verkauf.rechnungId;
+    if ((b.rechnungstranche === true) === voll || !b.positionen?.length ||
+        (voll && b.positionen.length !== verkauf.positionen.length))
+      throw new Error('Inkonsistente Belegart.');
+    const gesehen = new Set<number>();
+    for (const [i, bp] of b.positionen.entries()) {
+      const index = voll ? i : bp.positionsIndex;
+      if (typeof index !== 'number' || !Number.isSafeInteger(index) || !result[index] ||
+          gesehen.has(index) || (voll && bp.positionsIndex !== undefined && bp.positionsIndex !== index))
+        throw new Error('Mehrdeutige Belegposition.');
+      gesehen.add(index);
+      const p = verkauf.positionen[index], z = result[index], menge = bp.menge;
+      if (bp.artikelId !== p.artikelId || (bp.groesseId ?? null) !== (p.groesseId ?? null) ||
+          bp.einzelpreis !== p.einzelpreis || typeof menge !== 'number' ||
+          !Number.isSafeInteger(menge) || menge <= 0 || menge > z.unverrechnetMenge ||
+          (voll && menge !== p.menge))
+        throw new Error('Inkonsistente Belegmenge oder Artikelzuordnung.');
+      z.unverrechnetMenge -= menge;
+      z.belege.push({ belegId: id, menge });
+    }
+  }
+  return result;
+}
