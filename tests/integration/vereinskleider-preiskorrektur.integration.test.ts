@@ -194,7 +194,7 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
 });
 
 
-import { speichereTeilPreisKorrektur } from '../../src/lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { speichereTeilPreisKorrektur, bucheTeilPreisKorrektur } from '../../src/lib/server/vereinskleider-preiskorrektur-teilbuchung';
 import { erstellePreisBuchungsplan, gruppierePreisBuchungsplan } from '../../src/lib/server/vereinskleider-preiskorrektur-buchungsplan';
 import { rekonstruierePreisTeilSaldo } from '../../src/lib/server/vereinskleider-preiskorrektur-teilsaldo';
 
@@ -215,7 +215,9 @@ describe('Transaktionale Speicherung der Teilpreiskorrektur (#206)', () => {
     const auftragId = randomUUID();
     const speichern = (session: ReturnType<typeof client.startSession>, vereinId = f.vereinId) =>
       speichereTeilPreisKorrektur(db, session, vereinId, gruppe, saldo, auftragId, 'test', 'Korrektur');
-    return { ...f, v, auftragId, speichern };
+    const buchen = (session: ReturnType<typeof client.startSession>) =>
+      bucheTeilPreisKorrektur(db, session, f.vereinId, gruppe, saldo, auftragId, 'test', 'Korrektur');
+    return { ...f, v, auftragId, speichern, buchen, belegId };
   }
   it('speichert die Historie genau einmal und bewahrt die ursprünglichen Positionen', async () => {
     const f = await speicherFixture(), session = client.startSession();
@@ -244,6 +246,29 @@ describe('Transaktionale Speicherung der Teilpreiskorrektur (#206)', () => {
       await expect(f.speichern(session)).rejects.toThrow('Ungültiger Buchungskontext.');
       await expect(session.withTransaction(() => f.speichern(session, f.fremd))).rejects.toThrow('Verkauf fehlt.');
       expect((await db.collection(names[0]).findOne({ _id: f.v._id }))?.preiskorrekturen).toBeUndefined();
+    } finally { await session.endSession(); }
+  });
+  it('bucht Historie und Gutschrift gemeinsam ohne Änderung des Rechnungsbetrags', async () => {
+    const f = await speicherFixture(), session = client.startSession();
+    try {
+      await db.collection(names[1]).insertOne({ _id: new ObjectId(f.belegId), vereinId: f.vereinId,
+        verkaufId: f.v._id.toHexString(), rechnungsnummer: 'TEST', gesamtbetrag: 85, bezahltBetrag: 0 });
+      const ids = await session.withTransaction(() => f.buchen(session));
+      expect(ids).toHaveLength(1);
+      expect(await db.collection(names[2]).findOne({ vereinId: f.vereinId })).toMatchObject({
+        betrag: 10, rechnungId: f.belegId, preiskorrekturAuftragId: f.auftragId });
+      expect(await db.collection(names[1]).findOne({ _id: new ObjectId(f.belegId) })).toMatchObject({
+        gesamtbetrag: 85, gutgeschriebenBetrag: 10 });
+      expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({
+        positionen: f.v.positionen, preiskorrekturen: [{ auftragId: f.auftragId, offenKorrekturRappen: 1000 }] });
+    } finally { await session.endSession(); }
+  });
+  it('rollt die offene Korrektur zurück, wenn die Rechnung fehlt', async () => {
+    const f = await speicherFixture(), session = client.startSession();
+    try {
+      await expect(session.withTransaction(() => f.buchen(session))).rejects.toThrow('Rechnung fehlt.');
+      expect((await db.collection(names[0]).findOne({ _id: f.v._id }))?.preiskorrekturen).toBeUndefined();
+      expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
     } finally { await session.endSession(); }
   });
 });
