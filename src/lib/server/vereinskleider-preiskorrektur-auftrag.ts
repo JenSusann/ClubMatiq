@@ -66,6 +66,9 @@ function historischeBelegSaldi(belege: Awaited<ReturnType<typeof ladeAuftragsdat
       const credits = gutschriften.filter(g => g.rechnungId === id);
       return { belegId: id, verkaufId: b.verkaufId,
         gesamtRappen: korrekturRappen(b.gesamtbetrag), bezahltRappen: korrekturRappen(b.bezahltBetrag ?? 0),
+        verkaufszahlungRappen: Array.isArray(b.zahlungen) && b.zahlungen.length
+          ? b.zahlungen.filter(z => z.quelle === 'verkauf').reduce((s,z) => s + korrekturRappen(z.betrag), 0)
+          : korrekturRappen(b.bezahltBetrag ?? 0),
         gutgeschriebenRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.betrag), 0),
         rueckerstattetRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
     });
@@ -88,7 +91,8 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
       if (gruppe.teilweiseVerrechnet) {
         const saldo = rekonstruierePreisTeilSaldo({ verkaufId: gruppe.verkaufId,
           gesamtRappen: korrekturRappen(verkauf.endbetrag),
-          bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0),
+          bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0) + belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId)
+            .reduce((s,b) => s + b.bezahltRappen - b.verkaufszahlungRappen, 0),
           belege: belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId), gruppe });
         teilsaldi.push({ verkaufId: gruppe.verkaufId, saldo });
       } else {
@@ -130,7 +134,8 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
       if (!verkauf) throw new Error('Verkauf fehlt.');
       const saldo = rekonstruierePreisTeilSaldo({ verkaufId: gruppe.verkaufId,
         gesamtRappen: korrekturRappen(verkauf.endbetrag),
-        bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0),
+        bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0) + belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId)
+          .reduce((s,b) => s + b.bezahltRappen - b.verkaufszahlungRappen, 0),
         belege: belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId), gruppe });
       const gespeichert = dokument.teilsaldi?.find(t => t.verkaufId === gruppe.verkaufId)?.saldo;
       if (!gespeichert || Object.keys(saldo).some(k => saldo[k as keyof typeof saldo] !== gespeichert[k as keyof typeof saldo]))
