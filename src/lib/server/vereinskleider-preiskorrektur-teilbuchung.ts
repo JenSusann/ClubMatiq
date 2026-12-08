@@ -1,3 +1,4 @@
+import { berechneAktuellenTeilPreisSaldo } from './vereinskleider-preiskorrektur-teilsaldo';
 import { ObjectId, type Document, type Db, type ClientSession } from 'mongodb';
 import { korrekturRappen } from './verrechnungskorrekturen';
 import type { gruppierePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
@@ -79,4 +80,22 @@ export function offeneTeilPreisKorrekturRappen(historie: readonly {
     if (!Number.isSafeInteger(summe)) throw new Error('Offene Teilpreiskorrektur zu gross.');
   }
   return summe;
+}
+
+
+/** Read model for a mixed sale before any further invoice allocation.
+ * Historical invoice credits are supplied separately from open correction history.
+ */
+export function aktuellerTeilVerkaufsSaldo(v: Document, belege: readonly {
+  gesamtRappen: number; bezahltRappen: number; gutgeschriebenRappen: number; rueckerstattetRappen: number
+}[]) {
+  if (!v.trancheRechnungIds?.length || v.rechnungId ||
+      v.trancheRechnungIds.length !== belege.length)
+    throw new Error('Teilrechnungen nicht eindeutig zugeordnet.');
+  return berechneAktuellenTeilPreisSaldo({
+    gesamtRappen: korrekturRappen(v.endbetrag),
+    bezahltRappen: korrekturRappen(v.bezahltBetrag ?? 0),
+    offeneKorrekturenRappen: offeneTeilPreisKorrekturRappen(v.preiskorrekturen),
+    belege
+  });
 }
