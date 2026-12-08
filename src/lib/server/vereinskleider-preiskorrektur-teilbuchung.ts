@@ -99,7 +99,7 @@ export function offeneTeilPreisKorrekturRappen(historie: readonly {
  * Historical invoice credits are supplied separately from open correction history.
  */
 export function aktuellerTeilVerkaufsSaldo(v: Document, belege: readonly {
-  belegId: string; verkaufId: string; gesamtRappen: number; bezahltRappen: number; gutgeschriebenRappen: number; rueckerstattetRappen: number
+  belegId: string; verkaufId: string; gesamtRappen: number; bezahltRappen: number; verkaufszahlungRappen?: number; gutgeschriebenRappen: number; rueckerstattetRappen: number
 }[]) {
   const ids = v.trancheRechnungIds;
   if (!Array.isArray(ids) || !ids.length || v.rechnungId || !v._id ||
@@ -109,7 +109,12 @@ export function aktuellerTeilVerkaufsSaldo(v: Document, belege: readonly {
     throw new Error('Teilrechnungen nicht eindeutig zugeordnet.');
   return berechneAktuellenTeilPreisSaldo({
     gesamtRappen: korrekturRappen(v.endbetrag),
-    bezahltRappen: korrekturRappen(v.bezahltBetrag ?? 0),
+    bezahltRappen: korrekturRappen(v.bezahltBetrag ?? 0) + belege.reduce((sum, b) => {
+      const zugeordnet = b.verkaufszahlungRappen ?? b.bezahltRappen;
+      if (!Number.isSafeInteger(zugeordnet) || zugeordnet < 0 || zugeordnet > b.bezahltRappen)
+        throw new Error('Ungültige Zahlungszuordnung.');
+      return sum + b.bezahltRappen - zugeordnet;
+    }, 0),
     offeneKorrekturenRappen: offeneTeilPreisKorrekturRappen(v.preiskorrekturen),
     belege
   });
@@ -132,6 +137,9 @@ export async function ladeAktuellenTeilVerkaufsSaldo(db: Db, session: ClientSess
     if (zugeordnet.some(g => g.verkaufId !== verkaufId)) throw new Error('Gutschrift nicht eindeutig zugeordnet.');
     return { belegId, verkaufId: b.verkaufId,
       gesamtRappen: korrekturRappen(b.gesamtbetrag), bezahltRappen: korrekturRappen(b.bezahltBetrag ?? 0),
+      verkaufszahlungRappen: Array.isArray(b.zahlungen) && b.zahlungen.length
+        ? b.zahlungen.filter(z => z.quelle === 'verkauf').reduce((s,z) => s + korrekturRappen(z.betrag), 0)
+        : korrekturRappen(b.bezahltBetrag ?? 0),
       gutgeschriebenRappen: zugeordnet.reduce((s,g) => s + korrekturRappen(g.betrag), 0),
       rueckerstattetRappen: zugeordnet.reduce((s,g) => s + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
   }));
