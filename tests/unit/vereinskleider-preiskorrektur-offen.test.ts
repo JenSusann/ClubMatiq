@@ -77,3 +77,36 @@ describe('Manueller Mehrpositionsrabatt', () => {
     expect(() => korrigiereOffenenVerkauf(warenkorb(), plan, 75, { ...suche, groesseId: 'l' })).toThrow('Nettodifferenz');
   });
 });
+
+describe('Historischer prozentualer Einzelpositionsrabatt', () => {
+  const regelVerkauf = () => {
+    const basis = { bruttoRappen: 17000, regelRabattRappen: 1700, manuellerRabattRappen: 500 };
+    return { ...verkauf(), rabattTotal: 22, zusaetzlicherRabatt: 5, endbetrag: 148, restbetragBekannt: 98,
+      positionsRabatte: [{ ...basis }], rabattUrsprungsbasis: [{ ...basis, ursprungsMenge: 2, einzelpreisRappen: 8500 }],
+      rabatte: [{ rabattId: 'r', betrag: 17 }],
+      rabattRegelSnapshot: [{ rabattId: 'r', rabattart: 'prozent', wert: 10, einmaligProMitglied: false }],
+      rabattAbschnitte: [{ positionsIndex: 0, abStueck: 0, menge: 2, regelId: 'r', rabattRappen: 1700 }] };
+  };
+  const plan = [{ verkaufId: 'v', positionsIndex: 0, korrekturRappen: 1800 }];
+  it('rekonstruiert Regelrabatt und Zusatzrabatt ohne Mutation', () => {
+    const v = regelVerkauf();
+    expect(korrigiereOffenenVerkauf(v, plan, 75)).toMatchObject({
+      positionen: [{ einzelpreis: 75, positionsbetrag: 150 }],
+      rabattTotal: 20, endbetrag: 130, restbetragBekannt: 80, zahlungsstatus: 'teilweise_bezahlt',
+      rabatte: [{ rabattId: 'r', betrag: 15 }],
+      rabattAbschnitte: [{ rabattRappen: 1500 }],
+      positionsRabatte: [{ bruttoRappen: 15000, regelRabattRappen: 1500, manuellerRabattRappen: 500 }],
+      rabattUrsprungsbasis: [{ einzelpreisRappen: 7500, regelRabattRappen: 1500 }]
+    });
+    expect(v.rabattAbschnitte[0].rabattRappen).toBe(1700);
+    expect(v.rabatte[0].betrag).toBe(17);
+  });
+  it.each([{ rechnungId: 'r' }, { retouren: [{}] }, { erstbezugsIds: ['e'] },
+    { rabattTotal: 21 }, { rabattAbschnitte: [] }, { bezahltBetrag: 140, restbetragBekannt: 8 }])
+    ('blockiert unsichere Regelbuchung %j', patch => {
+      expect(() => korrigiereOffenenVerkauf({ ...regelVerkauf(), ...patch }, plan, 75)).toThrow();
+    });
+  it('blockiert abweichende Vorschau', () => {
+    expect(() => korrigiereOffenenVerkauf(regelVerkauf(), [{ ...plan[0], korrekturRappen: 1799 }], 75)).toThrow();
+  });
+});
