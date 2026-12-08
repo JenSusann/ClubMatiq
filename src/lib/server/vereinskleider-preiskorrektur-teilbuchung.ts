@@ -1,3 +1,4 @@
+import { zahlungsstandNachTeilPreiskorrektur } from './vereinskleider-teilzahlungen';
 import { berechneAktuellenTeilPreisSaldo } from './vereinskleider-preiskorrektur-teilsaldo';
 import { ObjectId, type Document, type Db, type ClientSession } from 'mongodb';
 import { korrekturRappen } from './verrechnungskorrekturen';
@@ -64,6 +65,13 @@ export async function bucheTeilPreisKorrektur(db: Db, session: ClientSession, ve
   const aktuell = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, gruppe.verkaufId);
   if (Object.keys(saldo).some(k => saldo[k as keyof Saldo] !== aktuell[k as keyof Saldo]))
     throw new Error('Gebuchter Teilrechnungssaldo weicht von der Vorschau ab.');
+  const collection = db.collection('vereinskleider_verkaeufe');
+  const filter = { _id: new ObjectId(gruppe.verkaufId), vereinId, letztePreiskorrekturAuftragId: auftragId };
+  const verkauf = await collection.findOne(filter, { session });
+  if (!verkauf) throw new Error('Verkauf wurde geändert.');
+  const zahlungsstand = zahlungsstandNachTeilPreiskorrektur(aktuell, korrekturRappen(verkauf.bezahltBetrag ?? 0));
+  const update = await collection.updateOne(filter, { $set: zahlungsstand }, { session });
+  if (update.matchedCount !== 1) throw new Error('Verkauf wurde geändert.');
   return ids;
 }
 
