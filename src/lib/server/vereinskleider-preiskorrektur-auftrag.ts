@@ -69,6 +69,7 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
         gutgeschriebenRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.betrag), 0),
         rueckerstattetRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
     }), auftrag.ausgeschlossen);
+    result.auftrag.plan = plan;
     await db.collection<AuftragDokument & { plan?: typeof plan }>('vereinskleider_preiskorrekturauftraege')
       .updateOne({ _id: result.auftrag._id, vereinId }, { $set: { plan } }, { session });
   }
