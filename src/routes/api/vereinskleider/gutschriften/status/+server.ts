@@ -2,6 +2,8 @@ import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { client, db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
+import { ladeAktuellenTeilVerkaufsSaldo } from '../../../../../lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { zahlungsstandNachTeilPreiskorrektur } from '../../../../../lib/server/vereinskleider-teilzahlungen';
 import type { RequestHandler } from './$types';
 
 class StatusFehler extends Error {
@@ -122,6 +124,19 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
         aktualisiertAm: jetzt
       } }, { session });
       if (rechnungsUpdate.modifiedCount !== 1) throw new StatusFehler('Rechnung wurde zwischenzeitlich geändert.');
+      if (rechnung.rechnungstranche === true && idGueltig(rechnung.verkaufId)) {
+        const verkaeufe = db.collection('vereinskleider_verkaeufe');
+        const filter = { _id: new ObjectId(rechnung.verkaufId), vereinId };
+        const verkauf = await verkaeufe.findOne(filter, { session });
+        if (verkauf?.preiskorrekturen?.some((k: { offenKorrekturRappen?: number }) => k.offenKorrekturRappen !== undefined)) {
+          const saldo = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, rechnung.verkaufId);
+          const belege = await rechnungen.find({ vereinId, verkaufId: rechnung.verkaufId }, { session }).toArray();
+          const eingang = geld(verkauf.bezahltBetrag ?? 0) + belege.reduce((s,b) => s + geld(b.bezahltBetrag ?? 0), 0);
+          const stand = zahlungsstandNachTeilPreiskorrektur(saldo, eingang);
+          const result = await verkaeufe.updateOne(filter, { $set: { ...stand, aktualisiertAm: jetzt } }, { session });
+          if (result.matchedCount !== 1) throw new StatusFehler('Verkauf wurde geändert.');
+        }
+      }
       return { status, rueckerstattungOffen };
     });
     return json({ erfolg: true, ...ergebnis });
