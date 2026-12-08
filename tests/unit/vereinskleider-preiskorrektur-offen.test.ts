@@ -110,3 +110,34 @@ describe('Historischer prozentualer Einzelpositionsrabatt', () => {
     expect(() => korrigiereOffenenVerkauf(regelVerkauf(), [{ ...plan[0], korrekturRappen: 1799 }], 75)).toThrow();
   });
 });
+
+describe('Historische Betrags- und Fixpreisregeln', () => {
+  const regelVerkauf = (art: 'betrag' | 'fixpreis', wert: number, rabatt: number) => {
+    const basis = { bruttoRappen: 8500, regelRabattRappen: rabatt * 100, manuellerRabattRappen: 0 };
+    return { ...verkauf(), positionen: [{ einzelpreis: 85, menge: 1, positionsbetrag: 85 }],
+      bezahltBetrag: 0, zwischentotal: 85, rabattTotal: rabatt, endbetrag: 85 - rabatt,
+      restbetragBekannt: 85 - rabatt, positionsRabatte: [basis],
+      rabattUrsprungsbasis: [{ ...basis, ursprungsMenge: 1, einzelpreisRappen: 8500 }],
+      rabatte: [{ rabattId: 'r', betrag: rabatt }],
+      rabattRegelSnapshot: [{ rabattId: 'r', rabattart: art, wert, einmaligProMitglied: false, geltungsbereich: 'artikel' }],
+      rabattAbschnitte: [{ positionsIndex: 0, abStueck: 0, menge: 1, regelId: 'r', rabattRappen: rabatt * 100 }] };
+  };
+  const plan = [{ verkaufId: 'v', positionsIndex: 0, korrekturRappen: 1000 }];
+  it('erhält den absoluten Rabatt bei sinkendem Artikelpreis', () => {
+    expect(korrigiereOffenenVerkauf(regelVerkauf('betrag', 10, 10), plan, 75)).toMatchObject({
+      rabattTotal: 10, endbetrag: 65, restbetragBekannt: 65,
+      rabattAbschnitte: [{ rabattRappen: 1000 }], zahlungsstatus: 'offen'
+    });
+  });
+  it('blockiert eine positive Nettokorrektur bei unverändertem Fixpreis', () => {
+    expect(() => korrigiereOffenenVerkauf(regelVerkauf('fixpreis', 50, 35), plan, 75)).toThrow();
+  });
+  it('blockiert einen Fixpreis auf Warenkorbebene', () => {
+    const v = regelVerkauf('fixpreis', 50, 35);
+    v.rabattRegelSnapshot[0].geltungsbereich = 'warenkorb';
+    expect(() => korrigiereOffenenVerkauf(v, plan, 75)).toThrow('Regelrabatt benötigt weitere Prüfung.');
+  });
+  it('blockiert eine inkonsistente historische Betragsregel', () => {
+    expect(() => korrigiereOffenenVerkauf(regelVerkauf('betrag', 10, 9), plan, 75)).toThrow();
+  });
+});
