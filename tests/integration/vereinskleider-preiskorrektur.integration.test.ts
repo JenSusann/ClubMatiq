@@ -4,7 +4,7 @@ import { db } from '../../src/lib/server/mongodb';
 import { POST } from '../../src/routes/api/vereinskleider/preiskorrekturen/vorschau/+server';
 
 const vereine: string[] = [];
-const names = ['vereinskleider_verkaeufe', 'vereinskleider_rechnungen', 'vereinskleider_gutschriften'];
+const names = ['vereinskleider_verkaeufe', 'vereinskleider_rechnungen', 'vereinskleider_gutschriften', 'vereinskleider_preiskorrekturauftraege'];
 async function fixture() {
   if (db.databaseName !== 'clubmatiq_test') throw new Error('Nur Testdatenbank erlaubt');
   const vereinId = new ObjectId().toHexString(), fremd = new ObjectId().toHexString();
@@ -50,5 +50,49 @@ describe('Preisvorschau mit MongoDB (#206)', () => {
   it('verweigert Mitgliedern die Finanzvorschau', async () => {
     const f = await fixture();
     expect((await POST(f.ctx({}, 'mitglied'))).status).toBe(403);
+  });
+});
+
+
+import { POST as vorbereiten } from '../../src/routes/api/vereinskleider/preiskorrekturen/vorbereiten/+server';
+import { randomUUID } from 'node:crypto';
+
+async function auftragFixture() {
+  const f = await fixture();
+  const { fingerabdruck } = await (await POST(f.ctx())).json();
+  return { ...f, auftrag: { fingerabdruck, auftragId: randomUUID(), ausgeschlossen: [] } };
+}
+describe('Korrekturaufträge mit MongoDB (#206)', () => {
+  it('reserviert einmal und wiederholt ohne neue Buchung', async () => {
+    const f = await auftragFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    const erneut = await vorbereiten(f.ctx(f.auftrag));
+    expect(erneut.status).toBe(200);
+    expect(await erneut.json()).toMatchObject({ wiederholung: true, ausfuehrbar: false });
+    expect(await db.collection(names[3]).countDocuments({ vereinId: f.vereinId })).toBe(1);
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+  it('verwirft veränderte Verkäufe', async () => {
+    const f = await auftragFixture();
+    await db.collection(names[0]).updateOne({ _id: f.eigene[0]._id, vereinId: f.vereinId }, { $set: { zahlungsstatus: 'bezahlt' } });
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(409);
+    expect(await db.collection(names[3]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+  it('reserviert parallele identische Anfragen höchstens einmal', async () => {
+    const f = await auftragFixture();
+    const responses = await Promise.all([vorbereiten(f.ctx(f.auftrag)), vorbereiten(f.ctx(f.auftrag))]);
+    expect(responses.map(r => r.status)).toContain(201);
+    expect(responses.every(r => [200, 201, 409].includes(r.status))).toBe(true);
+    expect(await db.collection(names[3]).countDocuments({ vereinId: f.vereinId })).toBe(1);
+  });
+  it('verweigert Mitgliedern die Reservierung', async () => {
+    const f = await auftragFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag, 'mitglied'))).status).toBe(403);
+    expect(await db.collection(names[3]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+  it('verwirft dieselbe ID mit geänderter Anfrage', async () => {
+    const f = await auftragFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    expect((await vorbereiten(f.ctx({ ...f.auftrag, grund: 'Anderer Grund' }))).status).toBe(409);
   });
 });
