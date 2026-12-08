@@ -708,3 +708,55 @@ describe('Finanzielle Belegaufteilung', () => {
     }] });
   });
 });
+
+
+describe('Bereinigte Belegaufteilung', () => {
+  const retoure = () => ({ _id: 'retoure-a', positionsIndex: 0, menge: 1, betrag: 85, rechnungId: 'voll' });
+  const rechnung = () => ({ _id: 'voll', vereinId: 'verein-a', verkaufId: verkauf()._id,
+    positionen: verkauf(3).positionen });
+  const gutschrift = () => ({ verkaufId: verkauf()._id, rechnungId: 'voll', retourId: 'retoure-a',
+    positionsIndex: 0, menge: 1, betrag: 85 });
+  it('zieht eindeutig gutgeschriebene Retouren vom Vollbeleg ab', async () => {
+    m.sales.mockResolvedValue([{ ...verkauf(3), rechnungId: 'voll', retouren: [retoure()] }]);
+    m.bills.mockResolvedValue([rechnung()]);
+    m.credits.mockResolvedValue([gutschrift()]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ differenzRappen: 2000, positionen: [{
+      belegZuordnungStatus: 'zugeordnet', belegAufteilung: [{ belegId: 'voll', menge: 2, nettoDifferenzRappen: 2000 }]
+    }] });
+  });
+  it('zieht unverrechnete Retouren ab', async () => {
+    m.sales.mockResolvedValue([{ ...verkauf(3), retouren: [{ ...retoure(), rechnungId: undefined }] }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{
+      belegZuordnungStatus: 'zugeordnet', belegAufteilung: [{ belegId: null, menge: 2, nettoDifferenzRappen: 2000 }]
+    }] });
+  });
+  it('berücksichtigt protokollierte unverrechnete Stornos', async () => {
+    const v = verkauf(2);
+    m.sales.mockResolvedValue([{ ...v, positionen: [{ ...v.positionen[0], storniertMenge: 1 }],
+      stornierungen: [{ positionsIndex: 0, menge: 1 }] }]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{
+      belegZuordnungStatus: 'zugeordnet', belegAufteilung: [{ belegId: null, menge: 2, nettoDifferenzRappen: 2000 }]
+    }] });
+  });
+  it.each(['fehlend', 'doppelt', 'falscherBeleg', 'betrag', 'menge', 'position', 'weitereGutschrift', 'retourenbetrag', 'doppelteRetoure', 'fehlendeReferenz'])(
+    'sperrt inkonsistente Retourenbelege: %s', async fall => {
+      const r = retoure(), g = gutschrift();
+      const rs = [r], gs = [g];
+      if (fall === 'fehlend') gs.pop();
+      if (fall === 'doppelt') gs.push({ ...g });
+      if (fall === 'falscherBeleg') g.rechnungId = 'fremd';
+      if (fall === 'betrag') g.betrag = 84;
+      if (fall === 'menge') g.menge = 2;
+      if (fall === 'position') g.positionsIndex = 1;
+      if (fall === 'weitereGutschrift') gs.push({ ...g, retourId: 'fremd' });
+      if (fall === 'retourenbetrag') { r.betrag = 84; g.betrag = 84; }
+      if (fall === 'doppelteRetoure') rs.push({ ...r });
+      if (fall === 'fehlendeReferenz') r._id = '';
+      m.sales.mockResolvedValue([{ ...verkauf(3), rechnungId: 'voll', retouren: rs }]);
+      m.bills.mockResolvedValue([rechnung()]); m.credits.mockResolvedValue(gs);
+      expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{
+        belegZuordnungStatus: 'pruefung_erforderlich', belegAufteilung: [], ausfuehrbar: false
+      }] });
+    }
+  );
+});
