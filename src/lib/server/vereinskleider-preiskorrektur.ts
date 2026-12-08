@@ -496,3 +496,57 @@ export function historischeBelegBetragsAufteilung(
     return { ...t, bisherNettoRappen: alt, neuNettoRappen: neu, nettoDifferenzRappen: alt - neu };
   });
 }
+
+
+/** Nur eindeutig belegte rabattfreie Mengenänderungen berücksichtigen.
+ * Stornos mit Rechnung ohne eindeutige Gutschriftreferenz bleiben gesperrt. */
+export function bereinigteBelegMengen(
+  verkauf: Parameters<typeof historischeBelegMengen>[0],
+  belege: Parameters<typeof historischeBelegMengen>[1],
+  vereinId: string,
+  positionen: readonly { menge: number; storniertMenge?: number; retourniertMenge?: number }[],
+  retouren: readonly { _id: string; positionsIndex: number; menge: number; betrag: number; rechnungId?: string }[],
+  stornos: readonly { positionsIndex: number; menge: number; rechnungId?: string }[],
+  gutschriften: readonly { retourId?: string; positionsIndex?: number; menge?: number; betrag?: number; rechnungId?: string; typ?: string }[]
+) {
+  if (positionen.length !== verkauf.positionen.length ||
+      stornos.some(s => !positionen[s.positionsIndex] || !Number.isSafeInteger(s.menge) || s.menge <= 0 || s.rechnungId) ||
+      retouren.some(r => !positionen[r.positionsIndex] || !r._id) ||
+      new Set(retouren.map(r => r._id)).size !== retouren.length)
+    throw new Error('Inkonsistente Mengenhistorie.');
+  if (positionen.some((p, i) => p.menge !== verkauf.positionen[i].menge ||
+      stornos.filter(s => s.positionsIndex === i).reduce((s, t) => s + t.menge, 0) !== (p.storniertMenge ?? 0)) ||
+      (stornos.length && (verkauf.rechnungId || verkauf.trancheRechnungIds?.length)))
+    throw new Error('Stornobelege nicht eindeutig.');
+  const result = historischeBelegMengen(verkauf, belege, vereinId);
+  const verwendet = new Set<number>();
+  for (const r of retouren) {
+    const p = verkauf.positionen[r.positionsIndex];
+    const z = result[r.positionsIndex];
+    if (!Number.isSafeInteger(r.menge) || r.menge <= 0 ||
+        korrekturRappen(r.betrag) !== korrekturRappen(p.einzelpreis) * r.menge)
+      throw new Error('Inkonsistenter Retourenbetrag.');
+    if (r.rechnungId) {
+      const b = z.belege.find(b => b.belegId === r.rechnungId);
+      const treffer = gutschriften.map((g, i) => ({ g, i })).filter(({g}) =>
+        !g.typ && g.retourId === r._id && g.rechnungId === r.rechnungId &&
+        g.positionsIndex === r.positionsIndex && g.menge === r.menge &&
+        korrekturRappen(g.betrag) === korrekturRappen(r.betrag));
+      if (!b || b.menge < r.menge || treffer.length !== 1 || verwendet.has(treffer[0].i))
+        throw new Error('Retourengutschrift nicht eindeutig.');
+      verwendet.add(treffer[0].i);
+      b.menge -= r.menge;
+    } else {
+      if (z.unverrechnetMenge < r.menge) throw new Error('Retourenmenge nicht eindeutig.');
+      z.unverrechnetMenge -= r.menge;
+    }
+  }
+  if (verwendet.size !== gutschriften.length) throw new Error('Weitere Gutschriften vorhanden.');
+  return result.map((z, i) => {
+    const m = verbleibendePreisMenge(positionen[i], retouren, i);
+    const belege = z.belege.filter(b => b.menge > 0);
+    if (belege.reduce((s, b) => s + b.menge, z.unverrechnetMenge) !== m.restMenge)
+      throw new Error('Inkonsistente Restmenge.');
+    return { ...z, belege };
+  });
+}
