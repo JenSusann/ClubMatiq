@@ -18,7 +18,8 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
         v.positionsRabatte?.length !== 1 || v.rabattRegelSnapshot?.length !== 1 ||
         v.rabattAbschnitte?.length !== 1 || v.rabatte?.length !== 1 ||
         !p || !b || !z || !r || !a || !angewendet ||
-        r.rabattart !== 'prozent' || r.einmaligProMitglied !== false ||
+        !['prozent', 'betrag', 'fixpreis'].includes(r.rabattart) || r.einmaligProMitglied !== false ||
+        (r.rabattart === 'fixpreis' && r.geltungsbereich !== 'artikel') ||
         a.regelId !== r.rabattId || angewendet.rabattId !== r.rabattId ||
         a.positionsIndex !== 0 || a.abStueck !== 0 || a.menge !== p.menge ||
         v.rechnungId || v.trancheRechnungIds?.length || v.preisOffen || v.status === 'storniert' ||
@@ -40,7 +41,7 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
         korrekturRappen(v.endbetrag) !== alt - rabatt || korrekturRappen(v.restbetragBekannt) !== alt - rabatt - bezahlt)
       throw new Error('Inkonsistente historische Regelbasis.');
     const result = rekonstruiereRegelbuchung([{ bisher: p.einzelpreis, neu, menge: p.menge }],
-      [{ id: r.rabattId, art: 'prozent', wert: r.wert }], [a], v.zusaetzlicherRabatt, [manuell]);
+      [{ id: r.rabattId, art: r.rabattart, wert: r.wert }], [a], v.zusaetzlicherRabatt, [manuell]);
     const t = result.positionen[0], netto = t.neuNettoRappen;
     if (teile.length !== 1 || teile[0].verkaufId !== v._id.toString() || teile[0].positionsIndex !== 0 ||
         teile[0].korrekturRappen <= 0 || teile[0].korrekturRappen !== t.nettoDifferenzRappen ||
