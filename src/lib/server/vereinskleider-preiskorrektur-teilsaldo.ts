@@ -54,3 +54,22 @@ export function rekonstruierePreisTeilSaldo(e: {
     offenKorrekturRappen: gruppe.offenRappen,
     belege: belege.map(b => ({ ...b, korrekturRappen: gruppe.gutschriften.find(g => g.belegId === b.belegId)?.korrekturRappen ?? 0 })) });
 }
+
+
+/** Current balance after persisted adjustments, without subtracting invoice credits twice.
+ * Only use while the original invoice allocations and open principal remain unchanged.
+ */
+export function berechneAktuellenTeilPreisSaldo(e: {
+  gesamtRappen: number; bezahltRappen: number; offeneKorrekturenRappen: number;
+  belege: readonly { gesamtRappen: number; bezahltRappen: number;
+    gutgeschriebenRappen: number; rueckerstattetRappen: number }[];
+}) {
+  if (![e.gesamtRappen, e.bezahltRappen].every(n => Number.isSafeInteger(n) && n >= 0))
+    throw new Error('Ungültiger historischer Verkaufssaldo.');
+  return berechnePreisTeilSaldo({
+    offenBisherRappen: e.gesamtRappen - e.belege.reduce((s,b) => s+b.gesamtRappen,0),
+    offenBezahltRappen: e.bezahltRappen - e.belege.reduce((s,b) => s+b.bezahltRappen,0),
+    offenKorrekturRappen: e.offeneKorrekturenRappen,
+    belege: e.belege.map(b => ({ ...b, korrekturRappen: 0 }))
+  });
+}
