@@ -59,12 +59,9 @@ async function ladeAuftragsdaten(db: Db, session: ClientSession, vereinId: strin
   return { verkaeufe, belege, gutschriften, hash };
 }
 
-export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, vereinId: string, auftrag: Auftrag) {
-  const { verkaeufe, belege, gutschriften, hash } = await ladeAuftragsdaten(db, session, vereinId, auftrag);
-  const result = await reservierePreisAuftrag(db, session, vereinId, auftrag, hash);
-  if (!result.wiederholung) {
-    const vorschau = berechnePreisVorschau(vereinId, auftrag.suche, verkaeufe, belege, gutschriften);
-    const belegSaldi = belege.map(b => {
+function historischeBelegSaldi(belege: Awaited<ReturnType<typeof ladeAuftragsdaten>>['belege'],
+  gutschriften: Awaited<ReturnType<typeof ladeAuftragsdaten>>['gutschriften']) {
+  return belege.map(b => {
       const id = b._id.toString();
       const credits = gutschriften.filter(g => g.rechnungId === id);
       return { belegId: id, verkaufId: b.verkaufId,
@@ -72,6 +69,14 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
         gutgeschriebenRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.betrag), 0),
         rueckerstattetRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
     });
+}
+
+export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, vereinId: string, auftrag: Auftrag) {
+  const { verkaeufe, belege, gutschriften, hash } = await ladeAuftragsdaten(db, session, vereinId, auftrag);
+  const result = await reservierePreisAuftrag(db, session, vereinId, auftrag, hash);
+  if (!result.wiederholung) {
+    const vorschau = berechnePreisVorschau(vereinId, auftrag.suche, verkaeufe, belege, gutschriften);
+    const belegSaldi = historischeBelegSaldi(belege, gutschriften);
     const plan = erstellePreisBuchungsplan(vorschau.positionen, belegSaldi, auftrag.ausgeschlossen);
     const teilsaldi: NonNullable<AuftragDokument['teilsaldi']> = [];
     // Validate open sales against the same historical reconstruction used for booking.
@@ -109,7 +114,7 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
   if (dokument.status === 'gebucht') return { wiederholung: true, gutschriftIds: dokument.gutschriftIds ?? [] };
   if (!dokument.plan || (!dokument.plan.offen.length && !dokument.plan.gutschriften.length))
     throw new Error('Auftrag noch nicht buchbar.');
-  const { verkaeufe, hash } = await ladeAuftragsdaten(db, session, vereinId, dokument.auftrag);
+  const { verkaeufe, belege, gutschriften, hash } = await ladeAuftragsdaten(db, session, vereinId, dokument.auftrag);
   if (hash !== dokument.auftrag.fingerabdruck) throw new Error('Vorschau ist veraltet.');
   const jetzt = new Date();
   const sperre = await collection.updateOne({ ...filter, status: 'vorbereitet' },
@@ -117,7 +122,22 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
   if (sperre.modifiedCount !== 1) throw new Error('Auftrag wurde geändert.');
   const gruppen = gruppierePreisBuchungsplan(dokument.plan);
   const betroffen = new Set(gruppen.filter(g => g.gutschriften.length).map(g => g.verkaufId));
-  if (gruppen.some(g => g.teilweiseVerrechnet)) throw new Error('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
+  const gemischt = gruppen.filter(g => g.teilweiseVerrechnet);
+  if (gemischt.length) {
+    const belegSaldi = historischeBelegSaldi(belege, gutschriften);
+    for (const gruppe of gemischt) {
+      const verkauf = verkaeufe.find(v => v._id.toString() === gruppe.verkaufId);
+      if (!verkauf) throw new Error('Verkauf fehlt.');
+      const saldo = rekonstruierePreisTeilSaldo({ verkaufId: gruppe.verkaufId,
+        gesamtRappen: korrekturRappen(verkauf.endbetrag),
+        bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0),
+        belege: belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId), gruppe });
+      const gespeichert = dokument.teilsaldi?.find(t => t.verkaufId === gruppe.verkaufId)?.saldo;
+      if (!gespeichert || Object.keys(saldo).some(k => saldo[k as keyof typeof saldo] !== gespeichert[k as keyof typeof saldo]))
+        throw new Error('Vorschau ist veraltet.');
+    }
+    throw new Error('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
+  }
   for (const v of verkaeufe.filter(v => betroffen.has(v._id.toString()))) {
     const update = await db.collection('vereinskleider_verkaeufe').updateOne({ _id: v._id, vereinId },
       { $set: { aktualisiertAm: jetzt, letztePreiskorrekturAuftragId: auftragId } }, { session });
