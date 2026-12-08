@@ -126,3 +126,30 @@ describe('Aktueller Verkaufssaldo mit Rechnungszuordnung (#206)', () => {
     }
   });
 });
+
+
+describe('Zahlungsquellen bei Teilpreiskorrekturen (#206)', () => {
+  const v = { _id: 'v', trancheRechnungIds: ['r'], endbetrag: 170, bezahltBetrag: 0,
+    preiskorrekturen: [{ auftragId: 'a', offenKorrekturRappen: 1000 }] };
+  const r = { belegId: 'r', verkaufId: 'v', gesamtRappen: 8500, bezahltRappen: 7500,
+    gutgeschriebenRappen: 1000, rueckerstattetRappen: 0 };
+  it('berücksichtigt direkte Rechnungseingänge ohne Verkaufseingang', () => {
+    expect(aktuellerTeilVerkaufsSaldo(v, [{ ...r, verkaufszahlungRappen: 0 }]))
+      .toMatchObject({ offenRestRappen: 7500, belegRestRappen: 0, restbetragRappen: 7500 });
+  });
+  it('zieht zugeordnete Verkaufszahlungen nur einmal ab', () => {
+    expect(aktuellerTeilVerkaufsSaldo({ ...v, bezahltBetrag: 100 },
+      [{ ...r, verkaufszahlungRappen: 7500 }]))
+      .toMatchObject({ offenRestRappen: 5000, belegRestRappen: 0, restbetragRappen: 5000 });
+  });
+  it('trennt gemischte Zahlungseingänge', () => {
+    expect(aktuellerTeilVerkaufsSaldo({ ...v, bezahltBetrag: 50 },
+      [{ ...r, verkaufszahlungRappen: 2500 }]))
+      .toMatchObject({ offenRestRappen: 5000, belegRestRappen: 0, restbetragRappen: 5000 });
+  });
+  it('verwirft unzulässige Zahlungszuordnungen', () => {
+    for (const wert of [-1, 7501, 0.5, NaN]) {
+      expect(() => aktuellerTeilVerkaufsSaldo(v, [{ ...r, verkaufszahlungRappen: wert }])).toThrow();
+    }
+  });
+});
