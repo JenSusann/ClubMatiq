@@ -760,3 +760,31 @@ describe('Bereinigte Belegaufteilung', () => {
     }
   );
 });
+
+
+describe('Rabattierte Tranche in der Preisvorschau', () => {
+  const v = () => ({ ...verkauf(), trancheRechnungIds: ['teil'], rabattTotal: 10, zusaetzlicherRabatt: 10,
+    rabattUrsprungsbasis: [{ bruttoRappen: 17000, einzelpreisRappen: 8500, ursprungsMenge: 2, regelRabattRappen: 0, manuellerRabattRappen: 1000 }] });
+  const b = () => ({ _id: 'teil', vereinId: 'verein-a', verkaufId: verkauf()._id, rechnungstranche: true,
+    positionen: [{ ...verkauf().positionen[0], positionsIndex: 0, positionsbetrag: 170 }],
+    positionsRabatte: [{ bruttoRappen: 17000, regelRabattRappen: 0, manuellerRabattRappen: 1000 }],
+    rabattTotal: 10, gesamtbetrag: 160 });
+  it('ordnet eine vollständig verrechnete Rabattposition zu', async () => {
+    m.sales.mockResolvedValue([v()]); m.bills.mockResolvedValue([b()]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{
+      belegZuordnungStatus: 'zugeordnet', belegAufteilung: [{ belegId: 'teil', bisherNettoRappen: 16000,
+        neuNettoRappen: 14000, nettoDifferenzRappen: 2000 }], ausfuehrbar: false
+    }] });
+  });
+  it.each(['netto', 'rabatt', 'basis', 'brutto'])('sperrt widersprüchliche Tranche: %s', async fall => {
+    const beleg = b();
+    if (fall === 'netto') beleg.gesamtbetrag = 159;
+    if (fall === 'rabatt') beleg.rabattTotal = 11;
+    if (fall === 'basis') beleg.positionsRabatte = [];
+    if (fall === 'brutto') beleg.positionen[0].positionsbetrag = 169;
+    m.sales.mockResolvedValue([v()]); m.bills.mockResolvedValue([beleg]);
+    expect(await (await POST(event(eingabe))).json()).toMatchObject({ positionen: [{
+      belegZuordnungStatus: 'pruefung_erforderlich', belegAufteilung: [], ausfuehrbar: false
+    }] });
+  });
+});
