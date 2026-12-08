@@ -92,3 +92,37 @@ describe('Offene Teilpreiskorrekturen (#206)', () => {
     ])).toThrow('Offene Teilpreiskorrektur zu gross.');
   });
 });
+
+
+import { aktuellerTeilVerkaufsSaldo } from '../../src/lib/server/vereinskleider-preiskorrektur-teilbuchung';
+
+describe('Aktueller Verkaufssaldo mit Rechnungszuordnung (#206)', () => {
+  const v = { _id: 'v', trancheRechnungIds: ['r'], endbetrag: 170, bezahltBetrag: 0,
+    preiskorrekturen: [{ auftragId: 'a', offenKorrekturRappen: 1000, gutschriftRappen: 1000 }] };
+  const r = { belegId: 'r', verkaufId: 'v', gesamtRappen: 8500, bezahltRappen: 0,
+    gutgeschriebenRappen: 1000, rueckerstattetRappen: 0 };
+  it('berechnet den aktuellen Saldo aus der gespeicherten Historie', () => {
+    expect(aktuellerTeilVerkaufsSaldo(v, [r])).toMatchObject({ offenRestRappen: 7500,
+      belegRestRappen: 7500, restbetragRappen: 15000 });
+  });
+  it('verwirft fremde Verkäufe und falsche Rechnungsreferenzen', () => {
+    expect(() => aktuellerTeilVerkaufsSaldo(v, [{ ...r, verkaufId: 'fremd' }])).toThrow();
+    expect(() => aktuellerTeilVerkaufsSaldo(v, [{ ...r, belegId: 'fremd' }])).toThrow();
+  });
+  it('verwirft fehlende und zusätzliche Rechnungen', () => {
+    expect(() => aktuellerTeilVerkaufsSaldo(v, [])).toThrow();
+    expect(() => aktuellerTeilVerkaufsSaldo(v, [r, { ...r, belegId: 's' }])).toThrow();
+  });
+  it('verwirft doppelte Referenzen und doppelte Belege', () => {
+    expect(() => aktuellerTeilVerkaufsSaldo({ ...v, trancheRechnungIds: ['r', 'r'] }, [r, r])).toThrow();
+    expect(() => aktuellerTeilVerkaufsSaldo({ ...v, trancheRechnungIds: ['r', 's'] }, [r, r])).toThrow();
+  });
+  it('verwirft widersprüchliche Gesamt- und Teilrechnungen', () => {
+    expect(() => aktuellerTeilVerkaufsSaldo({ ...v, rechnungId: 'gesamt' }, [r])).toThrow();
+  });
+  it('verwirft ungültige Referenzlisten', () => {
+    for (const ids of [null, 'r', [], [''], [1]]) {
+      expect(() => aktuellerTeilVerkaufsSaldo({ ...v, trancheRechnungIds: ids }, [r])).toThrow();
+    }
+  });
+});
