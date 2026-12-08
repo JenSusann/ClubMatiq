@@ -1,4 +1,4 @@
-import type { Document } from 'mongodb';
+import { ObjectId, type Document, type Db, type ClientSession } from 'mongodb';
 import { korrekturRappen } from './verrechnungskorrekturen';
 import type { gruppierePreisBuchungsplan } from './vereinskleider-preiskorrektur-buchungsplan';
 import type { rekonstruierePreisTeilSaldo } from './vereinskleider-preiskorrektur-teilsaldo';
@@ -28,4 +28,22 @@ export function erstelleTeilPreisKorrektur(v: Document, gruppe: Gruppe, saldo: S
     vorher: { endbetrag: v.endbetrag, restbetragBekannt: v.restbetragBekannt,
       zahlungsstatus: v.zahlungsstatus, positionen: v.positionen }
   };
+}
+
+
+/** Internal transaction-only persistence. Does not modify original invoice or sale positions. */
+export async function speichereTeilPreisKorrektur(db: Db, session: ClientSession, vereinId: string,
+  gruppe: Gruppe, saldo: Saldo, auftragId: string, benutzerId: string, grund: string) {
+  if (!session.inTransaction() || !vereinId) throw new Error('Ungültiger Buchungskontext.');
+  const collection = db.collection('vereinskleider_verkaeufe');
+  const filter = { _id: new ObjectId(gruppe.verkaufId), vereinId };
+  const v = await collection.findOne(filter, { session });
+  if (!v) throw new Error('Verkauf fehlt.');
+  const jetzt = new Date();
+  const korrektur = erstelleTeilPreisKorrektur(v, gruppe, saldo, auftragId, benutzerId, grund, jetzt);
+  const result = await collection.updateOne({ ...filter, 'preiskorrekturen.auftragId': { $ne: auftragId } },
+    { $push: { preiskorrekturen: korrektur }, $set: { aktualisiertAm: jetzt,
+      letztePreiskorrekturAuftragId: auftragId } }, { session });
+  if (result.modifiedCount !== 1) throw new Error('Verkauf wurde geändert.');
+  return korrektur;
 }
