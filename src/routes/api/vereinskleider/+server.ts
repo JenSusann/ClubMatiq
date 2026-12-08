@@ -654,12 +654,28 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       { $set: {
         gutschriftFilter: { $sum: '$rechnungen.gutgeschriebenBetrag' },
         offenFilter: { $cond: [
+          { $gt: [{ $size: { $ifNull: ['$trancheRechnungIds', []] } }, 0] },
+          { $add: [
+            { $max: [0, { $subtract: [
+              { $subtract: [{ $ifNull: ['$endbetrag', 0] }, { $sum: '$rechnungen.gesamtbetrag' }] },
+              { $add: [
+                { $subtract: [{ $ifNull: ['$bezahltBetrag', 0] }, { $sum: '$rechnungen.bezahltBetrag' }] },
+                { $divide: [{ $sum: '$preiskorrekturen.offenKorrekturRappen' }, 100] }
+              ] }
+            ] }] },
+            { $sum: { $map: { input: '$rechnungen', as: 'r', in: { $max: [0, { $subtract: [
+              { $subtract: [{ $ifNull: ['$r.gesamtbetrag', 0] }, { $ifNull: ['$r.gutgeschriebenBetrag', 0] }] },
+              { $ifNull: ['$r.bezahltBetrag', 0] }
+            ] }] } } } }
+          ] },
+          { $cond: [
           { $gt: [{ $size: '$rechnungen' }, 0] },
           { $sum: { $map: { input: '$rechnungen', as: 'r', in: { $max: [0, { $subtract: [
             { $subtract: [{ $ifNull: ['$$r.gesamtbetrag', 0] }, { $ifNull: ['$$r.gutgeschriebenBetrag', 0] }] },
             { $ifNull: ['$$r.bezahltBetrag', 0] }
           ] }] } } } },
           { $max: [0, { $subtract: [{ $ifNull: ['$endbetrag', 0] }, { $ifNull: ['$bezahltBetrag', 0] }] }] }
+        ] }
         ] }
       } }
     ];
