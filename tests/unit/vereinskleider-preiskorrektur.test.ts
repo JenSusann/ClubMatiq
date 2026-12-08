@@ -443,3 +443,43 @@ describe('Historische Belegmengen', () => {
     expect(() => historischeBelegMengen(v, [], 'verein-a')).toThrow();
   });
 });
+
+
+import { pruefeTrancheRabattbasis } from '../../src/lib/server/vereinskleider-preiskorrektur';
+describe('Historische Tranche-Rabattbasis', () => {
+  const beleg = () => ({
+    positionen: [{ positionsIndex: 3, menge: 2, einzelpreis: 85, positionsbetrag: 170 },
+      { positionsIndex: 1, menge: 1, einzelpreis: 40, positionsbetrag: 40 }],
+    positionsRabatte: [{ bruttoRappen: 17000, regelRabattRappen: 3400, manuellerRabattRappen: 100 },
+      { bruttoRappen: 4000, regelRabattRappen: 0, manuellerRabattRappen: 0 }],
+    rabattTotal: 35, gesamtbetrag: 175
+  });
+  it('prüft den Rabatt anhand des lokalen Belegindex', () => {
+    expect(() => pruefeTrancheRabattbasis(beleg(), 3, 13500)).not.toThrow();
+    expect(() => pruefeTrancheRabattbasis(beleg(), 1, 4000)).not.toThrow();
+  });
+  it.each(['leer', 'basis', 'index', 'doppelt', 'menge', 'brutto', 'positionsbetrag', 'regel', 'manuell', 'zuhoch', 'netto', 'total', 'rabatt', 'fehlend'])(
+    'verwirft inkonsistente Belege: %s', fall => {
+      const b = beleg();
+      let index = 3, netto = 13500;
+      if (fall === 'leer') b.positionen = [];
+      if (fall === 'basis') b.positionsRabatte.pop();
+      if (fall === 'index') b.positionen[0].positionsIndex = -1;
+      if (fall === 'doppelt') b.positionen[1].positionsIndex = 3;
+      if (fall === 'menge') b.positionen[0].menge = 0;
+      if (fall === 'brutto') b.positionsRabatte[0].bruttoRappen = 1;
+      if (fall === 'positionsbetrag') b.positionen[0].positionsbetrag = 169;
+      if (fall === 'regel') b.positionsRabatte[0].regelRabattRappen = -1;
+      if (fall === 'manuell') b.positionsRabatte[0].manuellerRabattRappen = 0.5;
+      if (fall === 'zuhoch') b.positionsRabatte[0].regelRabattRappen = 18000;
+      if (fall === 'netto') netto = 13501;
+      if (fall === 'total') b.gesamtbetrag = 174;
+      if (fall === 'rabatt') b.rabattTotal = 34;
+      if (fall === 'fehlend') index = 9;
+      expect(() => pruefeTrancheRabattbasis(b, index, netto)).toThrow();
+    });
+  it('akzeptiert rabattfreie Belege ohne Rabattarray', () => {
+    const b = beleg();
+    expect(() => pruefeTrancheRabattbasis({ ...b, positionsRabatte: undefined, rabattTotal: 0, gesamtbetrag: 210 }, 3, 17000)).not.toThrow();
+  });
+});
