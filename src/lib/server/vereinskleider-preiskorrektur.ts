@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { verteileManuellenRabatt } from '../rabattzuordnung';
-import { korrekturRappen } from './verrechnungskorrekturen';
+import { korrekturGrund, korrekturRappen } from './verrechnungskorrekturen';
 
 /** Reine Berechnung für eine Position ohne Rabatt oder frühere Wertkorrektur.
  * Komplexere Positionen benötigen eine gesonderte Berechnung vor der Freigabe.
@@ -611,4 +611,30 @@ export function preisVorschauFingerabdruck(
       return wert;
     });
   return createHash('sha256').update(daten).digest('hex');
+}
+
+
+export function normalisierePreisVorschau(vereinId: string, eingabe: unknown) {
+  if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe)) throw new Error('Ungültige Eingabe.');
+  const d = eingabe as PreisSuchfilter & { neu: number; grund: string };
+  if ((d.von !== undefined && typeof d.von !== 'string') ||
+      (d.bis !== undefined && typeof d.bis !== 'string')) throw new Error('Ungültiger Zeitraum.');
+  historischerPreisFilter(vereinId, d);
+  korrekturRappen(d.neu);
+  return { artikelId: d.artikelId, groesseId: d.groesseId, bisher: d.bisher, neu: d.neu,
+    von: d.von || undefined, bis: d.bis || undefined, grund: korrekturGrund(d.grund) };
+}
+
+export function validierePreisAusfuehrung(vereinId: string, eingabe: unknown) {
+  const suche = normalisierePreisVorschau(vereinId, eingabe);
+  const d = eingabe as { fingerabdruck?: unknown; auftragId?: unknown; ausgeschlossen?: unknown };
+  if (typeof d.fingerabdruck !== 'string' || !/^[a-f0-9]{64}$/.test(d.fingerabdruck) ||
+      typeof d.auftragId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(d.auftragId) ||
+      !Array.isArray(d.ausgeschlossen) || d.ausgeschlossen.length > 500 ||
+      d.ausgeschlossen.some(id => typeof id !== 'string' || !/^[a-f0-9]{24}$/.test(id)) ||
+      new Set(d.ausgeschlossen).size !== d.ausgeschlossen.length ||
+      suche.neu >= suche.bisher)
+    throw new Error('Ungültiger Korrekturauftrag.');
+  return { suche, fingerabdruck: d.fingerabdruck, auftragId: d.auftragId,
+    ausgeschlossen: [...d.ausgeschlossen].sort() as string[] };
 }
