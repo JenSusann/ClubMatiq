@@ -483,3 +483,38 @@ describe('Historische Tranche-Rabattbasis', () => {
     expect(() => pruefeTrancheRabattbasis({ ...b, positionsRabatte: undefined, rabattTotal: 0, gesamtbetrag: 210 }, 3, 17000)).not.toThrow();
   });
 });
+
+
+import { preisVorschauFingerabdruck } from '../../src/lib/server/vereinskleider-preiskorrektur';
+describe('Vorschau-Fingerabdruck', () => {
+  const eingabe = { bisher: 85, neu: 75, grund: 'Preis' };
+  const sale = { _id: 'a', positionen: [{ menge: 2, einzelpreis: 85 }], aktualisiertAm: new Date('2026-12-01') };
+  const beleg = { _id: 'b', bezahltBetrag: 0 };
+  const kredit = { _id: 'c', betrag: 10 };
+  const hash = () => preisVorschauFingerabdruck('verein-a', eingabe, [sale], [beleg], [kredit]);
+  it('ist deterministisch und unabhängig von Objektschlüsselreihenfolge', () => {
+    expect(hash()).toMatch(/^[a-f0-9]{64}$/);
+    expect(preisVorschauFingerabdruck('verein-a', { neu: 75, grund: 'Preis', bisher: 85 }, [sale], [beleg], [kredit])).toBe(hash());
+  });
+  it('ist unabhängig von der Datenbankreihenfolge', () => {
+    const zweiter = { ...sale, _id: 'z' };
+    expect(preisVorschauFingerabdruck('verein-a', eingabe, [sale, zweiter], [], []))
+      .toBe(preisVorschauFingerabdruck('verein-a', eingabe, [zweiter, sale], [], []));
+  });
+  it.each(['verein', 'preis', 'grund', 'menge', 'datum', 'zahlung', 'gutschrift', 'neuerVerkauf', 'neuerBeleg', 'neueGutschrift'])(
+    'erkennt Änderungen: %s', fall => {
+      const e = { ...eingabe }, v = { ...sale, positionen: sale.positionen.map(p => ({ ...p })) };
+      const b = { ...beleg }, g = { ...kredit };
+      const vs = [v], bs = [b], gs = [g];
+      if (fall === 'preis') e.neu = 76;
+      if (fall === 'grund') e.grund = 'Anderer Grund';
+      if (fall === 'menge') v.positionen[0].menge = 1;
+      if (fall === 'datum') v.aktualisiertAm = new Date('2026-12-02');
+      if (fall === 'zahlung') b.bezahltBetrag = 10;
+      if (fall === 'gutschrift') g.betrag = 11;
+      if (fall === 'neuerVerkauf') vs.push({ ...v, _id: 'z' });
+      if (fall === 'neuerBeleg') bs.push({ ...b, _id: 'z' });
+      if (fall === 'neueGutschrift') gs.push({ ...g, _id: 'z' });
+      expect(preisVorschauFingerabdruck(fall === 'verein' ? 'verein-b' : 'verein-a', e, vs, bs, gs)).not.toBe(hash());
+    });
+});
