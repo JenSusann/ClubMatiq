@@ -646,7 +646,13 @@ export const GET: RequestHandler = async ({ locals, url }) => {
             { $eq: ['$verkaufId', '$$verkaufSchluessel'] }, { $eq: ['$vereinId', '$$verein'] }
           ] } } },
           { $project: { rechnungsnummer: 1, status: 1, gesamtbetrag: 1, bezahltBetrag: 1,
-            gutgeschriebenBetrag: 1, rueckerstattungOffen: 1 } },
+            gutgeschriebenBetrag: 1, rueckerstattungOffen: 1,
+            verkaufszahlung: { $cond: [
+              { $gt: [{ $size: { $ifNull: ['$zahlungen', []] } }, 0] },
+              { $sum: { $map: { input: { $filter: { input: '$zahlungen', as: 'z',
+                cond: { $eq: ['$z.quelle', 'verkauf'] } } }, as: 'z', in: '$z.betrag' } } },
+              { $ifNull: ['$bezahltBetrag', 0] }
+            ] } } },
           { $sort: { _id: 1 } }
         ], as: 'rechnungsTreffer'
       } },
@@ -659,7 +665,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
             { $max: [0, { $subtract: [
               { $subtract: [{ $ifNull: ['$endbetrag', 0] }, { $sum: '$rechnungen.gesamtbetrag' }] },
               { $add: [
-                { $subtract: [{ $ifNull: ['$bezahltBetrag', 0] }, { $sum: '$rechnungen.bezahltBetrag' }] },
+                { $subtract: [{ $ifNull: ['$bezahltBetrag', 0] }, { $sum: '$rechnungen.verkaufszahlung' }] },
                 { $divide: [{ $sum: '$preiskorrekturen.offenKorrekturRappen' }, 100] }
               ] }
             ] }] },
