@@ -101,7 +101,7 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
     betroffen.delete(v._id.toString());
   }
   if (betroffen.size) throw new Error('Verkauf fehlt.');
-  await bucheOffenePreisPositionen(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, dokument.plan, dokument.auftrag.suche.neu);
+  await bucheOffenePreisPositionen(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, dokument.plan, dokument.auftrag.suche.neu, dokument.auftrag.suche);
   const gutschriftIds = await buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, { ...dokument.plan, offen: [] });
   await collection.updateOne(filter, { $set: { gutschriftIds } }, { session });
   return { wiederholung: false, gutschriftIds };
