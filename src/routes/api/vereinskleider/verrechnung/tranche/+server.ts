@@ -38,6 +38,12 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const _id = new ObjectId(verkaufId);
       const verkauf = await verkaeufe.findOne({ _id, vereinId }, { session });
       if (!verkauf) throw new TrancheFehler('Bestellung nicht gefunden.', 404);
+      // Until corrected principal can be transferred to a new invoice without
+      // losing its historical allocation, fail closed rather than invoice it twice.
+      if ((verkauf.preiskorrekturen ?? []).some((k: { offenKorrekturRappen?: number }) =>
+        (k.offenKorrekturRappen ?? 0) !== 0)) {
+        throw new TrancheFehler('Für diese Bestellung besteht eine offene Preiskorrektur. Die weitere Verrechnung benötigt eine Prüfung.');
+      }
       if (verkauf.rechnungId) throw new TrancheFehler('Für diese Bestellung existiert bereits ein vollständiger Beleg.');
       if (!Array.isArray(verkauf.positionen) || !verkauf.positionen.length) {
         throw new TrancheFehler('Ungültige Bestellpositionen.');
