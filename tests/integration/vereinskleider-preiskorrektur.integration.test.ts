@@ -142,3 +142,53 @@ describe('Transaktionale Auftragsausführung (#206)', () => {
     expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(4);
   });
 });
+
+
+describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
+  async function teilFixture() {
+    const f = await fixture();
+    const v = f.eigene[0], id = new ObjectId();
+    await db.collection(names[1]).insertOne({ _id: id, vereinId: f.vereinId,
+      verkaufId: v._id.toHexString(), rechnungsnummer: id.toHexString(), rechnungstranche: true,
+      gesamtbetrag: 85, bezahltBetrag: 0,
+      positionen: [{ ...v.positionen[0], positionsIndex: 0, menge: 1, positionsbetrag: 85 }] });
+    await db.collection(names[0]).updateOne({ _id: v._id, vereinId: f.vereinId },
+      { $set: { trancheRechnungIds: [id.toHexString()] } });
+    const { fingerabdruck } = await (await POST(f.ctx())).json();
+    const auftrag = { fingerabdruck, auftragId: randomUUID(), ausgeschlossen: f.eigene.slice(1).map(s => s._id.toHexString()) };
+    const filter = { vereinId: f.vereinId, auftragId: auftrag.auftragId };
+    const buchen = async () => {
+      const session = client.startSession();
+      try {
+        return await session.withTransaction(() => bucheVorbereitetenPreisAuftrag(db, session, f.vereinId, auftrag.auftragId, 'test'));
+      } finally { await session.endSession(); }
+    };
+    return { ...f, v, id, auftrag, filter, buchen };
+  }
+  it('speichert getrennte Saldi ohne finanzielle Buchung', async () => {
+    const f = await teilFixture();
+    const response = await vorbereiten(f.ctx(f.auftrag));
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ ausfuehrbar: false, teilweiseVerrechnet: true });
+    expect(await db.collection(names[3]).findOne(f.filter)).toMatchObject({
+      status: 'vorbereitet', teilsaldi: [{ verkaufId: f.v._id.toHexString(),
+        saldo: { offenNeuRappen: 7500, belegRestRappen: 7500, restbetragRappen: 15000 } }]
+    });
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+  it('rollt die Auftragssperre bei noch gesperrter Teilbuchung zurück', async () => {
+    const f = await teilFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    await expect(f.buchen()).rejects.toThrow('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
+    expect(await db.collection(names[3]).findOne(f.filter)).toMatchObject({ status: 'vorbereitet' });
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+  it('verwirft manipulierte gespeicherte Saldi und rollt zurück', async () => {
+    const f = await teilFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    await db.collection(names[3]).updateOne(f.filter, { $set: { 'teilsaldi.0.saldo.restbetragRappen': 1 } });
+    await expect(f.buchen()).rejects.toThrow('Vorschau ist veraltet.');
+    expect(await db.collection(names[3]).findOne(f.filter)).toMatchObject({ status: 'vorbereitet' });
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+});
