@@ -550,3 +550,41 @@ export function bereinigteBelegMengen(
     return { ...z, belege };
   });
 }
+
+
+/** Tranchen speichern Rabattzuordnungen in lokaler Belegreihenfolge,
+ * nicht in der Reihenfolge des ursprünglichen Verkaufs. */
+export function pruefeTrancheRabattbasis(
+  beleg: { positionen: readonly { positionsIndex?: number; menge: number; einzelpreis: number; positionsbetrag: number }[];
+    positionsRabatte?: readonly { bruttoRappen: number; regelRabattRappen: number; manuellerRabattRappen: number }[];
+    rabattTotal: number; gesamtbetrag: number },
+  positionsIndex: number, bisherNettoRappen: number
+) {
+  if (!beleg.positionen.length || (beleg.positionsRabatte && beleg.positionsRabatte.length !== beleg.positionen.length))
+    throw new Error('Unvollständige Belegbasis.');
+  let netto = 0, rabatt = 0;
+  const indices = new Set<number>();
+  let gefunden = false;
+  for (const [i, p] of beleg.positionen.entries()) {
+    const index = p.positionsIndex;
+    if (typeof index !== 'number' || !Number.isSafeInteger(index) || index < 0 || indices.has(index) ||
+        !Number.isSafeInteger(p.menge) || p.menge <= 0)
+      throw new Error('Ungültige Belegposition.');
+    indices.add(index);
+    const brutto = korrekturRappen(p.einzelpreis) * p.menge;
+    const z = beleg.positionsRabatte?.[i];
+    const regel = z?.regelRabattRappen ?? 0, manuell = z?.manuellerRabattRappen ?? 0;
+    if (!Number.isSafeInteger(brutto) || korrekturRappen(p.positionsbetrag) !== brutto ||
+        (z && z.bruttoRappen !== brutto) || ![regel, manuell].every(n => Number.isSafeInteger(n) && n >= 0) ||
+        regel + manuell > brutto)
+      throw new Error('Inkonsistente Belegbeträge.');
+    const wert = brutto - regel - manuell;
+    netto += wert; rabatt += regel + manuell;
+    if (index === positionsIndex) {
+      if (wert !== bisherNettoRappen) throw new Error('Historischer Nettobetrag weicht ab.');
+      gefunden = true;
+    }
+  }
+  if (!gefunden || netto !== korrekturRappen(beleg.gesamtbetrag) || rabatt !== korrekturRappen(beleg.rabattTotal))
+    throw new Error('Historische Belegsumme weicht ab.');
+}
