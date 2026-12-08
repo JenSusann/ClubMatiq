@@ -383,3 +383,41 @@ describe('Folgebuchungen nach Teilpreiskorrektur (#206)', () => {
     expect(await db.collection(names[1]).findOne({ _id: f.id })).toMatchObject({ bezahltBetrag: 50 });
   });
 });
+
+
+import { POST as trancheErstellen } from '../../src/routes/api/vereinskleider/verrechnung/tranche/+server';
+describe('Weitere Rechnung nach Teilpreiskorrektur (#206)', () => {
+  it('überträgt die offene Korrektur einmalig und erhält die ursprüngliche Forderungshistorie', async () => {
+    const f = await fixture(), v = f.eigene[0], id = new ObjectId(), auftragId = randomUUID();
+    const verkaufId = v._id.toHexString(), rechnungId = id.toHexString();
+    try {
+      await db.collection(names[1]).insertOne({ _id: id, vereinId: f.vereinId, verkaufId,
+        rechnungstranche: true, gesamtbetrag: 85, bezahltBetrag: 0, status: 'offen',
+        positionen: [{ ...v.positionen[0], positionsIndex: 0, menge: 1, positionsbetrag: 85 }] });
+      await db.collection(names[2]).insertOne({ vereinId: f.vereinId, verkaufId, rechnungId, betrag: 10 });
+      await db.collection(names[0]).updateOne({ _id: v._id }, { $set: {
+        trancheRechnungIds: [rechnungId], aktualisiertAm: new Date(), restbetragBekannt: 150,
+        preiskorrekturen: [{ auftragId, offenKorrekturRappen: 1000,
+          positionen: [{ positionsIndex: 0, belegId: null, nettoDifferenzRappen: 1000 }] }]
+      } });
+      const call = () => trancheErstellen({ locals: { benutzer: { id: new ObjectId().toHexString(), vereinId: f.vereinId, rolle: 'admin' } },
+        request: new Request('http://localhost/api/test', { method: 'POST', body: JSON.stringify({ verkaufId }) }) } as never);
+      const response = await call();
+      expect(response.status).toBe(201);
+      const { rechnung } = await response.json();
+      expect(rechnung.gesamtbetrag).toBe(75);
+      expect(await db.collection(names[1]).findOne({ _id: new ObjectId(rechnung._id) })).toMatchObject({
+        gesamtbetrag: 75, preiskorrekturAuftragIds: [auftragId], positionen: [{ einzelpreis: 75, menge: 1, positionsbetrag: 75 }]
+      });
+      expect(await db.collection(names[0]).findOne({ _id: v._id })).toMatchObject({
+        endbetrag: 170, restbetragBekannt: 150, positionen: v.positionen,
+        preiskorrekturen: [{ auftragId, trancheRechnungId: rechnung._id }]
+      });
+      expect((await call()).status).toBe(409);
+      expect(await db.collection(names[1]).countDocuments({ vereinId: f.vereinId })).toBe(2);
+      expect(await db.collection(names[1]).findOne({ _id: id })).toMatchObject({ gesamtbetrag: 85 });
+    } finally {
+      await db.collection('vereinskleider_rechnungsnummern').deleteMany({ vereinId: f.vereinId });
+    }
+  });
+});
