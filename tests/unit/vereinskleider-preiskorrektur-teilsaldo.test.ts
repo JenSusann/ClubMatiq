@@ -123,3 +123,33 @@ describe('Aktuelle Teilpreissaldi (#206)', () => {
       .toMatchObject({ offenRestRappen: 7500, belegRestRappen: 15500, restbetragRappen: 23000 });
   });
 });
+
+
+import { zahlungsstandNachTeilPreiskorrektur } from '../../src/lib/server/vereinskleider-teilzahlungen';
+
+describe('Zahlungsstatus nach Teilpreiskorrektur (#206)', () => {
+  const saldo = berechneAktuellenTeilPreisSaldo({
+    gesamtRappen: 17000, bezahltRappen: 0, offeneKorrekturenRappen: 1000,
+    belege: [{ gesamtRappen: 8500, bezahltRappen: 0, gutgeschriebenRappen: 1000, rueckerstattetRappen: 0 }]
+  });
+  it('weist unbezahlte Forderungen in Franken aus', () => {
+    expect(zahlungsstandNachTeilPreiskorrektur(saldo, 0)).toEqual({
+      restbetragBekannt: 150, rueckerstattungOffen: 0, zahlungsstatus: 'offen'
+    });
+  });
+  it('weist Teilzahlungen aus', () => {
+    expect(zahlungsstandNachTeilPreiskorrektur({ ...saldo, restbetragRappen: 7500 }, 7500))
+      .toMatchObject({ restbetragBekannt: 75, zahlungsstatus: 'teilweise_bezahlt' });
+  });
+  it('trennt Rückerstattungen von vollständig beglichenen Forderungen', () => {
+    expect(zahlungsstandNachTeilPreiskorrektur({ ...saldo, restbetragRappen: 0,
+      rueckerstattungOffenRappen: 2000 }, 17000)).toEqual({
+      restbetragBekannt: 0, rueckerstattungOffen: 20, zahlungsstatus: 'bezahlt'
+    });
+  });
+  it('verwirft ungültige Zahlungs- und Saldobeträge', () => {
+    expect(() => zahlungsstandNachTeilPreiskorrektur(saldo, -1)).toThrow();
+    expect(() => zahlungsstandNachTeilPreiskorrektur({ ...saldo, restbetragRappen: NaN }, 0)).toThrow();
+    expect(() => zahlungsstandNachTeilPreiskorrektur({ ...saldo, rueckerstattungOffenRappen: 0.5 }, 0)).toThrow();
+  });
+});
