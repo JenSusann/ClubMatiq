@@ -47,3 +47,17 @@ export async function speichereTeilPreisKorrektur(db: Db, session: ClientSession
   if (result.modifiedCount !== 1) throw new Error('Verkauf wurde geändert.');
   return korrektur;
 }
+
+
+/** Internal combined write; caller must have revalidated the complete order and its balances.
+ * Public execution stays blocked until all downstream consumers honour open adjustments.
+ */
+export async function bucheTeilPreisKorrektur(db: Db, session: ClientSession, vereinId: string,
+  gruppe: Gruppe, saldo: Saldo, auftragId: string, benutzerId: string, grund: string) {
+  const { buchePreisGutschriften } = await import('./vereinskleider-preiskorrektur-buchung');
+  await speichereTeilPreisKorrektur(db, session, vereinId, gruppe, saldo, auftragId, benutzerId, grund);
+  return buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, grund, {
+    totalRappen: gruppe.gutschriftRappen, offen: [], gutschriften: gruppe.gutschriften,
+    protokoll: gruppe.protokoll.filter(p => p.belegId !== null)
+  });
+}
