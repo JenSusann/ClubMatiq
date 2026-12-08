@@ -61,3 +61,22 @@ export async function bucheTeilPreisKorrektur(db: Db, session: ClientSession, ve
     protokoll: gruppe.protokoll.filter(p => p.belegId !== null)
   });
 }
+
+
+/** Only open adjustments reduce the unbilled principal; invoice credits belong to invoice balances. */
+export function offeneTeilPreisKorrekturRappen(historie: readonly {
+  auftragId: string; offenKorrekturRappen?: number
+}[] = []) {
+  const ids = new Set<string>();
+  let summe = 0;
+  for (const k of historie) {
+    if (k.offenKorrekturRappen === undefined) continue;
+    if (!k.auftragId || ids.has(k.auftragId) ||
+        !Number.isSafeInteger(k.offenKorrekturRappen) || k.offenKorrekturRappen < 0)
+      throw new Error('Inkonsistente offene Teilpreiskorrektur.');
+    ids.add(k.auftragId);
+    summe += k.offenKorrekturRappen;
+    if (!Number.isSafeInteger(summe)) throw new Error('Offene Teilpreiskorrektur zu gross.');
+  }
+  return summe;
+}
