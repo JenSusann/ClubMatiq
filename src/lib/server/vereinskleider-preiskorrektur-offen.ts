@@ -5,10 +5,22 @@ import type { erstellePreisBuchungsplan } from './vereinskleider-preiskorrektur-
 type Plan = ReturnType<typeof erstellePreisBuchungsplan>;
 
 export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu: number) {
+  const rabatt = korrekturRappen(v.rabattTotal);
+  const manuell = korrekturRappen(v.zusaetzlicherRabatt);
+  if (rabatt !== manuell) throw new Error('Regelrabatt benötigt weitere Prüfung.');
+  const basis = v.rabattUrsprungsbasis?.[0];
+  const zuordnung = v.positionsRabatte?.[0];
+  if (rabatt > 0 && (v.positionen.length !== 1 || v.positionsRabatte?.length !== 1 ||
+      v.rabattUrsprungsbasis?.length !== 1 || !basis || !zuordnung ||
+      [basis, zuordnung].some(b => b.regelRabattRappen !== 0 || b.manuellerRabattRappen !== rabatt ||
+        b.bruttoRappen !== korrekturRappen(v.positionen[0].positionsbetrag)) ||
+      basis.ursprungsMenge !== v.positionen[0].menge ||
+      basis.einzelpreisRappen !== korrekturRappen(v.positionen[0].einzelpreis)))
+    throw new Error('Historischer manueller Rabatt nicht eindeutig.');
   if (v.rechnungId || v.trancheRechnungIds?.length || v.preisOffen || v.status === 'storniert' ||
       v.retouren?.length || v.stornierungen?.length || v.rabatte?.length || v.rabattAbschnitte?.length ||
-      v.erstbezugsPositionen?.length || v.positionsRabatte?.length || v.rabattUrsprungsbasis?.length ||
-      korrekturRappen(v.rabattTotal) !== 0 || korrekturRappen(v.zusaetzlicherRabatt) !== 0)
+      v.erstbezugsPositionen?.length || v.erstbezugsIds?.length || v.rabattRegelSnapshot?.length ||
+      (rabatt === 0 && (v.positionsRabatte?.length || v.rabattUrsprungsbasis?.length)))
     throw new Error('Unverrechneter Verkauf benötigt weitere Prüfung.');
   const bezahlt = korrekturRappen(v.bezahltBetrag ?? 0);
   const preis = korrekturRappen(neu);
@@ -21,8 +33,8 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
     return s + brutto;
   }, 0);
   const alt = summe();
-  if (!Number.isSafeInteger(alt) || alt !== korrekturRappen(v.endbetrag) || alt !== korrekturRappen(v.zwischentotal) ||
-      bezahlt > alt || korrekturRappen(v.restbetragBekannt) !== alt - bezahlt)
+  if (!Number.isSafeInteger(alt) || alt - rabatt !== korrekturRappen(v.endbetrag) || alt !== korrekturRappen(v.zwischentotal) ||
+      bezahlt > alt - rabatt || korrekturRappen(v.restbetragBekannt) !== alt - rabatt - bezahlt)
     throw new Error('Inkonsistenter Verkaufssaldo.');
   const indizes = new Set<number>();
   for (const t of teile) {
@@ -35,11 +47,13 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
     p.positionsbetrag = preis * p.menge / 100;
   }
   const total = summe();
-  if (!teile.length || bezahlt > total || !Number.isSafeInteger(total))
+  if (!teile.length || bezahlt > total - rabatt || total < rabatt || !Number.isSafeInteger(total))
     throw new Error('Überzahlung ohne Rechnung benötigt weitere Prüfung.');
-  return { positionen, zwischentotal: total / 100, endbetrag: total / 100,
-    restbetragBekannt: (total - bezahlt) / 100,
-    zahlungsstatus: bezahlt === total ? 'bezahlt' : bezahlt > 0 ? 'teilweise_bezahlt' : 'offen' };
+  return { positionen, zwischentotal: total / 100, endbetrag: (total - rabatt) / 100,
+    ...(rabatt > 0 ? { positionsRabatte: [{ ...zuordnung, bruttoRappen: total }],
+      rabattUrsprungsbasis: [{ ...basis, bruttoRappen: total, einzelpreisRappen: preis }] } : {}),
+    restbetragBekannt: (total - rabatt - bezahlt) / 100,
+    zahlungsstatus: bezahlt === total - rabatt ? 'bezahlt' : bezahlt > 0 ? 'teilweise_bezahlt' : 'offen' };
 }
 
 export async function bucheOffenePreisPositionen(db: Db, session: ClientSession, vereinId: string,
@@ -56,6 +70,7 @@ export async function bucheOffenePreisPositionen(db: Db, session: ClientSession,
     const update = await collection.updateOne(filter, { $set: { ...korrektur, aktualisiertAm: jetzt,
       preiskorrekturen: [...(v.preiskorrekturen ?? []), { auftragId, benutzerId, grund, erstelltAm: jetzt,
         positionen: plan.protokoll.filter(p => p.verkaufId === id), vorher: { positionen: v.positionen,
+          positionsRabatte: v.positionsRabatte ?? null, rabattUrsprungsbasis: v.rabattUrsprungsbasis ?? null,
           endbetrag: v.endbetrag, zwischentotal: v.zwischentotal, restbetragBekannt: v.restbetragBekannt, zahlungsstatus: v.zahlungsstatus } }] } }, { session });
     if (update.modifiedCount !== 1) throw new Error('Verkauf wurde geändert.');
   }
