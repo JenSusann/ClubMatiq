@@ -192,3 +192,58 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
     expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
   });
 });
+
+
+import { speichereTeilPreisKorrektur } from '../../src/lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { erstellePreisBuchungsplan, gruppierePreisBuchungsplan } from '../../src/lib/server/vereinskleider-preiskorrektur-buchungsplan';
+import { rekonstruierePreisTeilSaldo } from '../../src/lib/server/vereinskleider-preiskorrektur-teilsaldo';
+
+describe('Transaktionale Speicherung der Teilpreiskorrektur (#206)', () => {
+  async function speicherFixture() {
+    const f = await fixture();
+    const v = f.eigene[0], verkaufId = v._id.toHexString(), belegId = new ObjectId().toHexString();
+    await db.collection(names[0]).updateOne({ _id: v._id, vereinId: f.vereinId },
+      { $set: { trancheRechnungIds: [belegId] } });
+    const beleg = { belegId, verkaufId, gesamtRappen: 8500, bezahltRappen: 0,
+      gutgeschriebenRappen: 0, rueckerstattetRappen: 0 };
+    const gruppe = gruppierePreisBuchungsplan(erstellePreisBuchungsplan([{
+      verkaufId, positionsIndex: 0, nettoDifferenzRappen: 2000, belegZuordnungStatus: 'zugeordnet',
+      belegAufteilung: [null, belegId].map(id => ({ belegId: id, bisherNettoRappen: 8500,
+        neuNettoRappen: 7500, nettoDifferenzRappen: 1000 }))
+    }], [beleg], []))[0];
+    const saldo = rekonstruierePreisTeilSaldo({ verkaufId, gesamtRappen: 17000, bezahltRappen: 0, belege: [beleg], gruppe });
+    const auftragId = randomUUID();
+    const speichern = (session: ReturnType<typeof client.startSession>, vereinId = f.vereinId) =>
+      speichereTeilPreisKorrektur(db, session, vereinId, gruppe, saldo, auftragId, 'test', 'Korrektur');
+    return { ...f, v, auftragId, speichern };
+  }
+  it('speichert die Historie genau einmal und bewahrt die ursprünglichen Positionen', async () => {
+    const f = await speicherFixture(), session = client.startSession();
+    try {
+      await session.withTransaction(() => f.speichern(session));
+      await expect(session.withTransaction(() => f.speichern(session))).rejects.toThrow('Teilbuchung nicht eindeutig.');
+      expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({
+        positionen: f.v.positionen, endbetrag: 170, letztePreiskorrekturAuftragId: f.auftragId,
+        preiskorrekturen: [{ auftragId: f.auftragId, offenKorrekturRappen: 1000, gutschriftRappen: 1000 }]
+      });
+    } finally { await session.endSession(); }
+  });
+  it('rollt die Speicherung bei einem späteren Buchungsfehler zurück', async () => {
+    const f = await speicherFixture(), session = client.startSession();
+    try {
+      await expect(session.withTransaction(async () => {
+        await f.speichern(session);
+        throw new Error('Testabbruch');
+      })).rejects.toThrow('Testabbruch');
+      expect((await db.collection(names[0]).findOne({ _id: f.v._id }))?.preiskorrekturen).toBeUndefined();
+    } finally { await session.endSession(); }
+  });
+  it('verweigert fremde Vereine und Aufrufe ohne Transaktion', async () => {
+    const f = await speicherFixture(), session = client.startSession();
+    try {
+      await expect(f.speichern(session)).rejects.toThrow('Ungültiger Buchungskontext.');
+      await expect(session.withTransaction(() => f.speichern(session, f.fremd))).rejects.toThrow('Verkauf fehlt.');
+      expect((await db.collection(names[0]).findOne({ _id: f.v._id }))?.preiskorrekturen).toBeUndefined();
+    } finally { await session.endSession(); }
+  });
+});
