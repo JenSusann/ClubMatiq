@@ -11,7 +11,7 @@ type Plan = ReturnType<typeof erstellePreisBuchungsplan>;
 export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu: number, suche?: PreisSuchfilter) {
   const rabatt = korrekturRappen(v.rabattTotal);
   const manuell = korrekturRappen(v.zusaetzlicherRabatt);
-  if (rabatt !== manuell && v.positionen?.length > 1) {
+  if (rabatt !== manuell && (v.positionen?.length > 1 || v.rabattRegelSnapshot?.length > 1)) {
     const ps: Document[] = v.positionen;
     const bs: Document[] = v.rabattUrsprungsbasis ?? [];
     const zs: Document[] = v.positionsRabatte ?? [];
@@ -25,17 +25,24 @@ export function korrigiereOffenenVerkauf(v: Document, teile: Plan['offen'], neu:
         new Set(regeln.map(r => r.rabattId)).size !== regeln.length ||
         regeln.some(r => r.einmaligProMitglied !== false || !['prozent', 'betrag'].includes(r.rabattart) ||
           angewendet.filter(a => a.rabattId === r.rabattId).length !== 1) ||
-        bs.length !== ps.length || zs.length !== ps.length || abs.length !== ps.length)
+        bs.length !== ps.length || zs.length !== ps.length || abs.length < ps.length)
       throw new Error('Mehrpositionsregel benötigt weitere Prüfung.');
     const preise = ps.map((p, i) => {
-      const b = bs[i], z = zs[i], a = abs.filter(a => a.positionsIndex === i);
+      const b = bs[i], z = zs[i], a = abs.filter(a => a.positionsIndex === i).sort((x,y) => x.abStueck-y.abStueck);
+      let ende = 0;
+      const abschnitteGueltig = a.every(x => {
+        if (!Number.isSafeInteger(x.abStueck) || !Number.isSafeInteger(x.menge) || x.menge <= 0 ||
+            x.abStueck !== ende || !regeln.some(r => r.rabattId === x.regelId)) return false;
+        ende += x.menge;
+        return ende <= p.menge;
+      });
+      const regelRabatt = a.reduce((s,x) => s+x.rabattRappen,0);
       const brutto = korrekturRappen(p.einzelpreis) * p.menge;
       if (!Number.isSafeInteger(p.menge) || p.menge <= 0 || !Number.isSafeInteger(brutto) ||
           p.preisOffen || p.storniertMenge || p.retourniertMenge ||
-          korrekturRappen(p.positionsbetrag) !== brutto || a.length !== 1 ||
-          !regeln.some(r => r.rabattId === a[0].regelId) || a[0].abStueck !== 0 || a[0].menge !== p.menge ||
+          korrekturRappen(p.positionsbetrag) !== brutto || !abschnitteGueltig || ende !== p.menge ||
           b.ursprungsMenge !== p.menge || b.einzelpreisRappen !== korrekturRappen(p.einzelpreis) ||
-          [b,z].some(x => x.bruttoRappen !== brutto || x.regelRabattRappen !== a[0].rabattRappen ||
+          [b,z].some(x => x.bruttoRappen !== brutto || x.regelRabattRappen !== regelRabatt ||
             x.manuellerRabattRappen !== b.manuellerRabattRappen))
         throw new Error('Inkonsistente historische Mehrpositionsbasis.');
       const treffer = p.artikelId === suche.artikelId &&
