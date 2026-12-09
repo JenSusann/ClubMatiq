@@ -66,7 +66,7 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
       };
       const auswahl = a.hatGroessen ? groessen.filter(g => varianten.some(v => v.artikelId === p.artikelId && String(v.groesseId) === String(g._id) && (!p.variantenIds.length || p.variantenIds.includes(String(v._id))))).map(g => ({ name: String(g.bezeichnung), preis: preis(String(g._id)) })) : [{ name: 'Standard', preis: preis(null) }];
       if (!auswahl.length) throw new Error('Keine aktiven Grössen verfügbar.');
-      return { name: String(a.name), hinweis: [p.hinweis,...druckhinweise,...(vorlage.felder.erstbezug ? person?.erstpreis.get(p.artikelId) ?? [] : [])].filter(Boolean).join(' | '), obligatorisch: p.obligatorisch, groessen: auswahl };
+      return { name: String(a.name)+(p.groessenkategorie ? ' – '+p.groessenkategorie : ''), hinweis: [p.hinweis,...druckhinweise,...(vorlage.felder.erstbezug ? person?.erstpreis.get(p.artikelId) ?? [] : [])].filter(Boolean).join(' | '), obligatorisch: p.obligatorisch, groessen: auswahl };
     })
   }));
   return { vorlage, revision, aussteller: erstelleAusstellerdaten(verein ?? {}), abschnitte, ...(person ? {mitglied:person.mitglied, riegen:person.riegen, erstbezug:person.erstbezug} : {}) };
