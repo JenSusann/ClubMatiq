@@ -1,5 +1,6 @@
 export type Preisart = 'aktuell' | 'fix' | 'richtpreis' | 'offen';
 export interface FormularArtikel {
+  groessenkategorie?: 'Kinder' | 'Damen' | 'Herren' | 'Unisex';
   artikelId: string;
   variantenIds: string[];
   preisart: Preisart;
@@ -58,7 +59,9 @@ export function validiereFormularVorlage(eingabe: unknown): FormularVorlage {
         if (preisart !== 'aktuell' && preisart !== 'fix' && preisart !== 'richtpreis' && preisart !== 'offen') throw new Error('Ungültige Preisart.');
         const preis = p.preis;
         if ((preisart === 'fix' || preisart === 'richtpreis') && (typeof preis !== 'number' || !Number.isFinite(preis) || preis < 0 || preis > 1000000)) throw new Error('Ungültiger Preis.');
-        return { artikelId: text(p.artikelId, 100, true), variantenIds: ids(p.variantenIds ?? []), preisart, ...(preisart === 'fix' || preisart === 'richtpreis' ? { preis: preis as number } : {}), hinweis: text(p.hinweis, 1000), obligatorisch: bool(p.obligatorisch) };
+        const k = p.groessenkategorie;
+        if (k !== undefined && k !== '' && k !== 'Kinder' && k !== 'Damen' && k !== 'Herren' && k !== 'Unisex') throw new Error('Ungültige Grössenkategorie.');
+        return { ...(k ? {groessenkategorie:k as FormularArtikel['groessenkategorie']} : {}), artikelId: text(p.artikelId, 100, true), variantenIds: ids(p.variantenIds ?? []), preisart, ...(preisart === 'fix' || preisart === 'richtpreis' ? { preis: preis as number } : {}), hinweis: text(p.hinweis, 1000), obligatorisch: bool(p.obligatorisch) };
       })
     };
   });
