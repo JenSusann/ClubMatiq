@@ -20,19 +20,21 @@ DEV-/DEMO-Seed enthält Hoodie, Grösse M, CHF 55, vier Verkäufe ST-206 Test 1�
 | ST-206-10 | Teilrechnung: offene und verrechnete Mengen korrekt aufteilen; nächste Tranche übernimmt offene Korrektur. | Offen |
 | ST-206-11 | Folgekorrektur CHF 45 auf CHF 40 berücksichtigt bereits gebuchte Gutschriften; bei unveränderten Originalrechnungen nach historischem Preis CHF 55 suchen. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-12 | Änderung eines Verkaufs nach Vorschau verhindert veraltete Buchung. | Offen |
-| ST-206-13 | Wiederaufnahme mit Auftrags-ID und erneuter Ausführungsversuch erzeugen keine doppelten Gutschriften. | Offen |
+| ST-206-13 | Wiederaufnahme mit Auftrags-ID und erneuter Ausführungsversuch erzeugen keine doppelten Gutschriften. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-14 | Zukünftige Preise bleiben ohne separate Bestätigung unverändert; bestätigte Auswahl wird angepasst. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-15 | Kassier darf historische Korrektur buchen, aber keine zukünftigen Preise ändern; Mitglied und Leiter erhalten keinen Zugriff. | Offen |
 | ST-206-16 | Fremder Verein kann weder Auftrag noch Gutschrift lesen oder buchen. | Offen |
 | ST-206-17 | Lagerbestand und Lagerjournal vor/nach Korrektur identisch. | Offen |
-| ST-206-18 | Gutschriftenabgleich CSV enthält Preiskorrektur, Betrag und Auftragsreferenz. | Offen |
-| ST-206-19 | Preiserhöhung wird nicht automatisch gebucht. | Offen |
+| ST-206-18 | Gutschriftenabgleich CSV enthält Preiskorrektur, Betrag und Auftragsreferenz. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-19 | Preiserhöhung wird nicht automatisch gebucht. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-20 | Mehrere Grössen und mobile Darstellung prüfen; PDF-Links und Rechnungsnummern stimmen. | Offen |
 
 ## DEV-Zwischenstand 09.12.2026
 
 Manuelle Rückmeldung: CHF 70 Erstkorrektur (CHF 40 offen, CHF 30 Gutschriften), CHF 15 Folgekorrektur, zukünftiger Preis CHF 45 gespeichert. Vorschau, Ausschluss und Bestätigung bestätigt. Einzelne Negativvarianten (ungültige Preise/fehlender Grund) und explizite Zeitraumgrenzen nicht separat protokolliert.
 
+Zusätzliche manuelle Abnahme: separate Historienseite, Systembuttons, Wiederaufnahme, Löschen vorbereiteter Aufträge, Sicherheitsabfrage und Erfolgsmeldung bestätigt. CSV und Sperre für Preiserhöhungen bestätigt. Direkter erneuter API-Ausführungsversuch und automatisierte Historien-/Löschtests nicht separat geprüft.
+
 ## Abnahme
 
-DEV: 9/20 gemäss manueller Rückmeldung bestanden; Rest offen. DEMO: offen. Automatisierte CI ersetzt keine manuelle Abnahme. Abweichungen mit Auftrags-ID, erwarteten und tatsächlichen Beträgen dokumentieren.
+DEV: 12/20 gemäss manueller Rückmeldung bestanden; Rest offen. DEMO: offen. Automatisierte CI ersetzt keine manuelle Abnahme. Abweichungen mit Auftrags-ID, erwarteten und tatsächlichen Beträgen dokumentieren.
