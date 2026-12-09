@@ -38,6 +38,13 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
   const alt = await sammlung().findOne(filter);
   if (!alt) return fehler('Vorlage nicht gefunden.', 404);
   if (alt.revision !== roh.revision) return fehler('Vorlage wurde zwischenzeitlich geändert.', 409);
+  if (roh.aktion === 'loeschen') {
+    const stand = await db.collection('vereinskleider_bestellformular_staende').findOne({vereinId:benutzer.vereinId,vorlageId:String(alt._id)});
+    if (stand) return fehler('Vorlagen mit gespeicherten Formularständen können nur archiviert werden.',409);
+    const result = await sammlung().deleteOne({...filter,revision:alt.revision,archiviert:true});
+    if (!result.deletedCount) return fehler('Vorlage zuerst archivieren oder aktualisieren.',409);
+    return json({erfolg:true});
+  }
   const jetzt = new Date();
   if (roh.aktion === 'duplizieren') {
     const { _id, ...kopie } = alt;
