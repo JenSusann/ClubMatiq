@@ -1445,3 +1445,8 @@ Ergebnis: Demo 13/13, Produktion 15/15. Separate Release-Prüfungen, nicht zur h
 ## V2 – Issue #79 Kassier/in
 
 06.12.2026: Projektleitung bestätigt ST-79-01 bis ST-79-10 vollständig bestanden (10/10). Einzelprüfungen siehe [DEV-Seed und Kassier-Abnahme](DEV-Seed.md). CI #1338 erfolgreich. DEMO-Abnahme und Veröffentlichung nicht bestätigt.
+
+
+## V2 – Issue #208 Kleiderbestellformulare
+
+09.12.2026: Automatisierte Prüfungen und Quality Gate erfolgreich ([CI 48413683216](https://github.com/JenSusann/ClubMatiq/actions/runs/48413683216)). Technische Umsetzung und 13 vorbereitete manuelle Prüfungen siehe [ST-208 – Kleiderbestellformulare](ST-208-Kleiderbestellformulare.md). DEV- und DEMO-Abnahme noch offen; keine Aufnahme in die historische Abnahmequote. PR #214 noch offen.

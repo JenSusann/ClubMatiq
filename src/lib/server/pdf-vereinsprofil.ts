@@ -2,7 +2,7 @@ import type { PDFDocument, PDFPage, PDFFont } from 'pdf-lib';
 import { rgb } from 'pdf-lib';
 import type { Ausstellerdaten } from './vereinseinstellungen';
 
-export async function zeichneVereinsprofil(pdf: PDFDocument, seite: PDFPage, aussteller: Ausstellerdaten, normal: PDFFont, fett: PDFFont, x: number, y: number, breite: number, text: (wert: unknown) => string): Promise<number> {
+export async function zeichneVereinsprofil(pdf: PDFDocument, seite: PDFPage, aussteller: Ausstellerdaten, normal: PDFFont, fett: PDFFont, x: number, y: number, breite: number, text: (wert: unknown) => string, kompakt = false): Promise<number> {
   let logo = false;
   if (aussteller.logo && process.env.CLOUDINARY_CLOUD_NAME) {
     try {
@@ -46,6 +46,7 @@ export async function zeichneVereinsprofil(pdf: PDFDocument, seite: PDFPage, aus
     }
   };
   zeile(aussteller.name, fett, 17);
+  if (kompakt) return Math.min(y - 4, start - (logo ? 76 : 24));
   for (const wert of [aussteller.adresse.strasse, [aussteller.adresse.plz, aussteller.adresse.ort].filter(Boolean).join(' '), aussteller.kontakt.email, aussteller.kontakt.telefon, aussteller.kontakt.website]) {
     if (wert) zeile(wert, normal, 9);
   }

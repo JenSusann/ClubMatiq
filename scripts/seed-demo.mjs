@@ -60,6 +60,7 @@ for (const [name,einzelwert] of clothing) {
     movement(name,size,quantities[i]);
   }
 }
+add('vereinskleider_bestellformulare','vereinskleider_bestellformular_staende','beispiel',{titel:'Kleiderbestellung – Beispiel',aktion:'2027',hinweise:'Fiktive Testvorlage. Preise vor Ausgabe prüfen.',abschnitte:[{titel:'Jugend',riegenIds:[ref('riegen','JUKO')],artikel:[{artikelId:ref('artikel','T-Shirt'),variantenIds:['128','140','152','164'].map(s=>ref('artikelvarianten','T-Shirt:'+s)),preisart:'aktuell',hinweis:'Erstbezug gemäss Anspruch prüfen',obligatorisch:true}]},{titel:'Aktive',riegenIds:[ref('riegen','TI'),ref('riegen','TU'),ref('riegen','TV')],artikel:[{artikelId:ref('artikel','Hoodie'),variantenIds:[],preisart:'richtpreis',preis:55,hinweis:'Definitiver Preis folgt',obligatorisch:false},{artikelId:ref('artikel','Trainerjacke'),variantenIds:[],preisart:'offen',hinweis:'Preis auf Anfrage',obligatorisch:false}]}],felder:{datum:true,unterschrift:true,bemerkungen:true,gesamtbetrag:true,erstbezug:true},bestellfrist:'',zahlungshinweise:'Zahlungsinformationen folgen.',archiviert:false,revision:1,erstelltAm:now,aktualisiertAm:now,erstelltVon:ref('benutzer','admin')});
 const first=['Alex','Robin','Kim','Noah','Mia','Lina','Lea','Jan','Sam','Nina'];
 const last=['Muster','Beispiel','Testperson','Demoperson'];
 const groups=['ELKI','KITU','JUKO','TI','TU','TV'];
@@ -145,7 +146,7 @@ try {
   console.log('vereinskleider_verkaeufe: '+sales.length+' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_rechnungen: 3 vorgesehene Rechnungen');
   console.log('inventuren: 1 vorgesehene Inventur mit aktuellen Soll-Beständen');
-  const resetCollections = ['passwort_reset_limits','passwort_reset_anfragen','clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
+  const resetCollections = ['vereinskleider_bestellformulare','passwort_reset_limits','passwort_reset_anfragen','clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
   if(reset) {
     const actual=(await db.listCollections({}, {nameOnly:true}).toArray()).map(c=>c.name);
     if(actual.some(c=>!resetCollections.includes(c))) throw new Error('Unbekannte Collection: Reset abgebrochen.');
