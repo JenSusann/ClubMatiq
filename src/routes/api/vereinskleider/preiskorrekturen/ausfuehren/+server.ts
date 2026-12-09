@@ -21,7 +21,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const session = client.startSession();
   try {
     const result = await session.withTransaction(() =>
-      bucheVorbereitetenPreisAuftrag(db, session, benutzer.vereinId, auftragId, benutzer.id),
+      bucheVorbereitetenPreisAuftrag(db, session, benutzer.vereinId, auftragId, benutzer.id, true),
       { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
     return json({ auftragId, status: 'gebucht', ...result });
   } catch (e) {
