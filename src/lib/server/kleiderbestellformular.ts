@@ -9,6 +9,7 @@ export interface FormularArtikel {
   obligatorisch: boolean;
 }
 export interface FormularAbschnitt {
+  auswahloptionen?: string[];
   titel: string;
   riegenIds: string[];
   artikel: FormularArtikel[];
@@ -52,6 +53,7 @@ export function validiereFormularVorlage(eingabe: unknown): FormularVorlage {
     const a = objekt(e);
     return {
       titel: text(a.titel, 150, true),
+      ...(a.auswahloptionen === undefined ? {} : {auswahloptionen: liste(a.auswahloptionen,20).map(o=>text(o,200,true))}),
       riegenIds: ids(a.riegenIds ?? []),
       artikel: liste(a.artikel, 200).map((eintrag): FormularArtikel => {
         const p = objekt(eintrag);
