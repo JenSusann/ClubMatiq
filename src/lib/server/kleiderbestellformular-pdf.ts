@@ -83,6 +83,14 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
     if(z.zweck) absatz('Zahlungszweck: '+z.zweck);
     if(z.frist) absatz('Zahlungsfrist: '+z.frist);
   }
+  if(daten.vorlage.twintQr) {
+    const bild=await pdf.embedPng(daten.vorlage.twintQr);
+    const mass=bild.scaleToFit(150,150);
+    platz(mass.height+40);
+    absatz('TWINT-Zahlung',fett,12);
+    seite!.drawImage(bild,{x:rand,y:y-mass.height,width:mass.width,height:mass.height});
+    y-=mass.height+15;
+  }
   if(daten.vorlage.zahlungshinweise) absatz(daten.vorlage.zahlungshinweise);
   if(f.datum) feld('Datum');
   if(f.unterschrift) feld('Unterschrift');
