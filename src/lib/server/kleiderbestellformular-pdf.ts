@@ -4,7 +4,7 @@ import type { Ausstellerdaten } from './vereinseinstellungen';
 import { zeichneVereinsprofil } from './pdf-vereinsprofil';
 
 export type DruckPosition = { name: string; hinweis: string; obligatorisch: boolean; groessen: { name: string; preis: string }[] };
-export type DruckFormular = { vorlage: FormularVorlage; revision: number; aussteller: Ausstellerdaten; abschnitte: { titel: string; positionen: DruckPosition[] }[]; mitglied?: string; riegen?: string; erstbezug?: string };
+export type DruckFormular = { vorlage: FormularVorlage; revision: number; aussteller: Ausstellerdaten; abschnitte: { titel: string; auswahloptionen?: string[]; positionen: DruckPosition[] }[]; mitglied?: string; riegenOptionen?: string[]; riegen?: string; erstbezug?: string };
 const text = (wert: unknown) => String(wert ?? '').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7e\u00a0-\u00ff]/g, ' ');
 export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -41,12 +41,19 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
   function feld(label: string) {
     platz(30); schreiben(label,rand,y,fett); seite.drawLine({start:{x:rand+120,y:y-2},end:{x:breite-rand,y:y-2},thickness:.6,color:linie}); y-=30;
   }
+  function auswahlfeld(label:string) {
+    platz(18); seite.drawRectangle({x:rand,y:y-1,width:8,height:8,borderColor:linie,borderWidth:.7});
+    schreiben(label,rand+13,y,normal,9); y-=15;
+  }
   neueSeite();
   y = await zeichneVereinsprofil(pdf, seite!, daten.aussteller, normal, fett, rand, y, breite-2*rand, text);
   absatz(daten.vorlage.titel,fett,20);
   if (daten.vorlage.aktion) absatz(daten.vorlage.aktion,fett,12);
   if (daten.mitglied) absatz('Mitglied: '+daten.mitglied); else feld('Name / Vorname');
-  if (daten.mitglied) absatz('Riege: '+(daten.riegen || 'Keine Zuordnung')); else feld('Riege');
+  if (daten.mitglied) absatz('Riege: '+(daten.riegen || 'Keine Zuordnung')); else if(daten.riegenOptionen?.length) {
+    absatz('Riege(n):',fett);
+    for(const r of daten.riegenOptionen) auswahlfeld(r);
+  } else feld('Riege');
   if (daten.vorlage.bestellfrist) absatz('Bestellfrist: '+daten.vorlage.bestellfrist,fett);
   if (daten.vorlage.hinweise) absatz(daten.vorlage.hinweise);
   function balken(titel:string) {
@@ -57,6 +64,7 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
   for (const abschnitt of daten.abschnitte) {
     if (!abschnitt.positionen.length) continue;
     balken(abschnitt.titel);
+    for(const option of abschnitt.auswahloptionen ?? []) auswahlfeld(option);
     let vorher='';
     for (const p of abschnitt.positionen) {
       const teile=p.name.match(/^(.*) – (Kinder|Damen|Herren|Unisex)$/);
