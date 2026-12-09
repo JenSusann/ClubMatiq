@@ -42,13 +42,17 @@ describe('Preisauftrag vorbereiten API', () => {
   it.each([
     { status: 'gebucht', plan },
     { status: 'vorbereitet', plan: undefined },
-    { status: 'vorbereitet', plan: { ...plan, offen: [] } },
-    { status: 'vorbereitet', plan: { ...plan, gutschriften: [{ verkaufId: 'v' }] } }
+    { status: 'vorbereitet', plan: { ...plan, offen: [] } }
   ])('sperrt nicht buchbaren Auftrag %j', async auftrag => {
     m.prepare.mockResolvedValue({ wiederholung: true, auftrag });
     const r = await POST(event());
     expect(r.status).toBe(200);
     expect(await r.json()).toMatchObject({ ausfuehrbar: false, wiederholung: true });
+  });
+  it('erlaubt vorbereitete gemischte Buchungen', async () => {
+    m.prepare.mockResolvedValue({ wiederholung: true, auftrag: { status: 'vorbereitet',
+      plan: { ...plan, gutschriften: [{ verkaufId: 'v' }] } } });
+    expect(await (await POST(event())).json()).toMatchObject({ ausfuehrbar: true, teilweiseVerrechnet: true });
   });
   it('erlaubt getrennte offene und verrechnete Verkäufe', async () => {
     m.prepare.mockResolvedValue({ wiederholung: true, auftrag: { status: 'vorbereitet',
