@@ -621,8 +621,8 @@ export function normalisierePreisVorschau(vereinId: string, eingabe: unknown) {
       (d.bis !== undefined && typeof d.bis !== 'string')) throw new Error('Ungültiger Zeitraum.');
   historischerPreisFilter(vereinId, d);
   korrekturRappen(d.neu);
-  return { artikelId: d.artikelId, groesseId: d.groesseId, bisher: d.bisher, neu: d.neu,
-    von: d.von || undefined, bis: d.bis || undefined, grund: korrekturGrund(d.grund) };
+  return { artikelId: d.artikelId, ...(d.groesseId !== undefined ? { groesseId: d.groesseId } : {}), bisher: d.bisher, neu: d.neu,
+    ...(d.von ? { von: d.von } : {}), ...(d.bis ? { bis: d.bis } : {}), grund: korrekturGrund(d.grund) };
 }
 
 export function validierePreisAusfuehrung(vereinId: string, eingabe: unknown) {
