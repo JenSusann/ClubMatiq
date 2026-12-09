@@ -100,7 +100,7 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
         vorher=name;
       }
       if(p.hinweis) {
-        const hinweis=p.hinweis.split(' | ').filter(h=>!/: Druckkosten CHF .*\\(separat ausgewiesen\\)$/.test(h)).join(' | ');
+        const hinweis=p.hinweis.split(' | ').filter(h=>!/: Druckkosten CHF .*\(separat ausgewiesen\)$/.test(h)).join(' | ');
         if(hinweis) absatz(hinweis,normal,8);
       }
       y-=3;
