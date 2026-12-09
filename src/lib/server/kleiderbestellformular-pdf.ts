@@ -4,7 +4,7 @@ import type { Ausstellerdaten } from './vereinseinstellungen';
 import { zeichneVereinsprofil } from './pdf-vereinsprofil';
 
 export type DruckPosition = { name: string; hinweis: string; obligatorisch: boolean; groessen: { name: string; preis: string }[] };
-export type DruckFormular = { vorlage: FormularVorlage; revision: number; aussteller: Ausstellerdaten; abschnitte: { titel: string; positionen: DruckPosition[] }[]; mitglied?: string };
+export type DruckFormular = { vorlage: FormularVorlage; revision: number; aussteller: Ausstellerdaten; abschnitte: { titel: string; positionen: DruckPosition[] }[]; mitglied?: string; riegen?: string; erstbezug?: string };
 const text = (wert: unknown) => String(wert ?? '').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7e\u00a0-\u00ff]/g, ' ');
 export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
@@ -46,7 +46,7 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
   absatz(daten.vorlage.titel,fett,20);
   if (daten.vorlage.aktion) absatz(daten.vorlage.aktion,fett,12);
   if (daten.mitglied) absatz('Mitglied: '+daten.mitglied); else feld('Name / Vorname');
-  feld('Riege');
+  if (daten.mitglied) absatz('Riege: '+(daten.riegen || 'Keine Zuordnung')); else feld('Riege');
   if (daten.vorlage.bestellfrist) absatz('Bestellfrist: '+daten.vorlage.bestellfrist,fett);
   if (daten.vorlage.hinweise) absatz(daten.vorlage.hinweise);
   for (const abschnitt of daten.abschnitte) {
@@ -72,7 +72,7 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
     }
   }
   const f=daten.vorlage.felder;
-  if(f.erstbezug) absatz('Erstbezug: Anspruch wird durch den Verein geprüft.');
+  if(f.erstbezug) absatz('Erstbezug: '+(daten.erstbezug || 'Anspruch wird durch den Verein geprüft.'));
   if(f.gesamtbetrag) feld('Gesamtbetrag CHF');
   if(f.bemerkungen) { feld('Bemerkungen'); feld(''); }
   if(daten.vorlage.zahlungshinweise) absatz(daten.vorlage.zahlungshinweise);
