@@ -19,4 +19,8 @@ describe('Gespeicherte Gutschriften (#206)', () => {
   it('verwirft fremde Verkaufszuordnung', () => expect(() => effektiveBelegPositionsBasis(8500,'r','v',0,[{...credit(a),verkaufId:'fremd'}])).toThrow());
   it('verwirft fehlende Auftragsreferenz', () => expect(() => effektiveBelegPositionsBasis(8500,'r','v',0,[{...credit(a),preiskorrekturAuftragId:undefined}])).toThrow());
   it('verwirft falsche Positionsreferenz', () => expect(() => effektiveBelegPositionsBasis(8500,'r','v',0,[{...credit(a),positionsKorrekturen:[{...credit(a).positionsKorrekturen[0],belegId:'fremd'}]}])).toThrow());
+  it('rekonstruiert unsortierte Gutschriften', () => expect(effektiveBelegPositionsBasis(8500,'r','v',0,[credit(b),credit(a)])).toEqual({ aktuellRappen:7000,korrigiertRappen:1500 }));
+  it('verwirft konkurrierende Korrekturen derselben Basis', () => expect(() => effektiveBelegPositionsBasis(8500,'r','v',0,[credit(a),credit({...a,auftragId:'c'})])).toThrow());
+  it('verwirft eine fehlende erste Gutschrift', () => expect(() => effektiveBelegPositionsBasis(8500,'r','v',0,[credit(b)])).toThrow());
+  it('verwirft Korrekturen ohne Senkung', () => expect(() => effektiveBelegPositionsBasis(8500,'r','v',0,[credit({...a,neuNettoRappen:8500,nettoDifferenzRappen:0})])).toThrow());
 });
