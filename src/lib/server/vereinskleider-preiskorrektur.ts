@@ -653,3 +653,14 @@ export function effektivePreisBasis(ursprungRappen: number, korrekturen: readonl
   }
   return { aktuellRappen: aktuell, korrigiertRappen: ursprungRappen - aktuell };
 }
+
+/** Extracts a single allocation's correction chain from persisted credit documents. */
+export function effektiveBelegPositionsBasis(ursprungRappen: number, belegId: string, verkaufId: string, positionsIndex: number,
+  gutschriften: readonly { rechnungId?: string; verkaufId?: string; typ?: string; preiskorrekturAuftragId?: string; positionsKorrekturen?: readonly { belegId: string | null; verkaufId: string; positionsIndex: number; bisherNettoRappen: number; neuNettoRappen: number; nettoDifferenzRappen: number }[] }[]) {
+  const korrekturen = gutschriften.filter(g => g.rechnungId === belegId && g.typ === 'preiskorrektur').flatMap(g => {
+    if (g.verkaufId !== verkaufId || !g.preiskorrekturAuftragId || !Array.isArray(g.positionsKorrekturen)) throw new Error('Inkonsistente Gutschrifthistorie.');
+    if (g.positionsKorrekturen.some(p => p.belegId !== belegId || p.verkaufId !== verkaufId)) throw new Error('Inkonsistente Gutschriftzuordnung.');
+    return g.positionsKorrekturen.filter(p => p.positionsIndex === positionsIndex).map(p => ({ ...p, auftragId: g.preiskorrekturAuftragId! }));
+  });
+  return effektivePreisBasis(ursprungRappen, korrekturen);
+}
