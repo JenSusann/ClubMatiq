@@ -11,7 +11,7 @@
   type Groesse = { _id: string; bezeichnung: string };
   type Teil = { belegId: string | null; nettoDifferenzRappen: number };
   type Position = { verkaufId: string; positionsIndex: number; kaeufer: string; groesseId: string | null; menge: number; bisherNettoRappen?: number; neuNettoRappen?: number; nettoDifferenzRappen?: number | null; belegZuordnungStatus: string; belegAufteilung: Teil[]; hinweis?: string };
-  type Vorschau = { fingerabdruck: string; positionen: Position[] };
+  type Vorschau = { fingerabdruck: string; positionen: Position[]; belegReferenzen?: { id: string; nummer: string }[] };
   type Preis = { _id: string; artikelId: string; groesseId: string | null; verkaufspreis: number | null; preisOffen?: boolean };
   let artikel = $state<Artikel[]>([]);
   let groessen = $state<Groesse[]>([]);
@@ -40,6 +40,8 @@
   let busy = $state(false);
   let fehler = $state('');
   const ausgewaehlt = $derived(vorschau?.positionen.filter(p => !ausgeschlossen.includes(p.verkaufId)) ?? []);
+  const offenTotal = $derived(ausgewaehlt.flatMap(p => p.belegAufteilung).filter(t => t.belegId === null).reduce((s,t) => s+t.nettoDifferenzRappen,0));
+  const gutschriftTotal = $derived(ausgewaehlt.flatMap(p => p.belegAufteilung).filter(t => t.belegId !== null).reduce((s,t) => s+t.nettoDifferenzRappen,0));
   const buchbar = $derived(ausgewaehlt.length > 0 && ausgewaehlt.every(p => p.belegZuordnungStatus === 'zugeordnet' && p.nettoDifferenzRappen != null && p.nettoDifferenzRappen >= 0) && ausgewaehlt.some(p => (p.nettoDifferenzRappen ?? 0) > 0));
   const total = $derived(wiederaufnahmeTotal ?? ausgewaehlt.reduce((s,p) => s + (p.nettoDifferenzRappen ?? 0),0));
   const zukunft = $derived(preise.filter(p => p.artikelId === eingabe.artikelId && (eingabe.groesseId === undefined || p.groesseId === eingabe.groesseId) && p.verkaufspreis !== null && !p.preisOffen));
@@ -138,9 +140,10 @@
   {#if vorschau}
     <h2>2. Vorschau</h2>
     <p>Ausgewählte Nettokorrektur: <strong>{chf(total)}</strong>. Nicht eindeutig zuordenbare Verkäufe müssen ausgeschlossen werden.</p>
+    <p>Offene Verkäufe: {chf(offenTotal)} · Gutschriften: {chf(gutschriftTotal)}</p>
     <div class="scroll"><table><thead><tr><th>Einbeziehen</th><th>Mitglied / Verkauf</th><th>Grösse / Menge</th><th>Netto vorher</th><th>Netto nachher</th><th>Differenz</th><th>Belegzuordnung</th></tr></thead><tbody>
     {#each vorschau.positionen as p}
-      <tr><td><input aria-label={'Verkauf '+p.verkaufId+' einbeziehen'} type="checkbox" checked={!ausgeschlossen.includes(p.verkaufId)} disabled={busy || vorbereitet || gebucht} onchange={(e)=>ausschluss(p.verkaufId,e.currentTarget.checked)}/></td><td>{p.kaeufer}<small>{p.verkaufId}</small></td><td>{groessenname(p.groesseId)} / {p.menge}</td><td>{chf(p.bisherNettoRappen)}</td><td>{chf(p.neuNettoRappen)}</td><td>{chf(p.nettoDifferenzRappen)}</td><td>{#if p.belegZuordnungStatus !== 'zugeordnet'}Prüfung erforderlich{:else}{#each p.belegAufteilung as t}<div>{t.belegId ? 'Rechnung '+t.belegId : 'Unverrechnet'}: {chf(t.nettoDifferenzRappen)}</div>{/each}{/if}</td></tr>
+      <tr><td><input aria-label={'Verkauf '+p.verkaufId+' einbeziehen'} type="checkbox" checked={!ausgeschlossen.includes(p.verkaufId)} disabled={busy || vorbereitet || gebucht} onchange={(e)=>ausschluss(p.verkaufId,e.currentTarget.checked)}/></td><td>{p.kaeufer}<small>{p.verkaufId}</small></td><td>{groessenname(p.groesseId)} / {p.menge}</td><td>{chf(p.bisherNettoRappen)}</td><td>{chf(p.neuNettoRappen)}</td><td>{chf(p.nettoDifferenzRappen)}</td><td>{#if p.belegZuordnungStatus !== 'zugeordnet'}Prüfung erforderlich{#if p.hinweis}<small>{p.hinweis}</small>{/if}{:else}{#each p.belegAufteilung as t}<div>{t.belegId ? 'Rechnung '+(vorschau?.belegReferenzen?.find(b => b.id === t.belegId)?.nummer || t.belegId) : 'Unverrechnet'}: {chf(t.nettoDifferenzRappen)}</div>{/each}{/if}</td></tr>
     {/each}
     </tbody></table></div>
     {#if !vorschau.positionen.length}<p>Keine passenden Verkäufe gefunden.</p>{/if}
