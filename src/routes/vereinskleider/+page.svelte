@@ -5,7 +5,9 @@
   const rollenVorschau = verwendeRollenVorschau();
   const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
   const darfPreiskorrektur = $derived(['admin','kassier','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
+  const darfBestellformulare = $derived(['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   const menues = [
+    { titel: 'Bestellformulare', beschreibung: 'Kleiderbestellformulare konfigurieren und verwalten.', icon: '📝', pfad: '/vereinskleider/bestellformulare' },
     { titel: 'Preiskorrekturen', beschreibung: 'Historische Verkaufspreise korrigieren und Gutschriften erstellen.', icon: '💰', pfad: '/vereinskleider/preiskorrekturen' },
     {
       titel: 'Verkauf erfassen',
@@ -74,7 +76,7 @@
   </header>
 
   <section class="menue-grid" aria-label="Vereinskleider-Menü">
-    {#each menues.filter(m => m.pfad === '/vereinskleider/preiskorrekturen' ? darfPreiskorrektur : !istKassier || ['/vereinskleider/bestellungen', '/vereinskleider/verrechnung', '/vereinskleider/historie'].includes(m.pfad)) as menue}
+    {#each menues.filter(m => m.pfad === '/vereinskleider/bestellformulare' ? darfBestellformulare : m.pfad === '/vereinskleider/preiskorrekturen' ? darfPreiskorrektur : !istKassier || ['/vereinskleider/bestellungen', '/vereinskleider/verrechnung', '/vereinskleider/historie'].includes(m.pfad)) as menue}
       <a class="menue-karte" href={menue.pfad}>
         <div class="symbol">{menue.icon}</div>
 
