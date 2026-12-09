@@ -55,7 +55,11 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
   const benutzerId = new ObjectId(params.id);
   try {
     const collection = db.collection('benutzer');
-    const ziel = await collection.findOne({ _id: benutzerId, vereinId });
+    return await client.withSession(session => session.withTransaction(async () => {
+    await db.collection('vereine').updateOne({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session });
+    const akteur = await collection.findOne({ _id: new ObjectId(locals.benutzer!.id), vereinId, rolle: 'admin', aktiv: true }, { session });
+    if (!akteur) return json({ fehler: 'Administrator erforderlich.' }, { status: 403 });
+    const ziel = await collection.findOne({ _id: benutzerId, vereinId }, { session });
     if (!ziel) return json({ fehler: 'Benutzer nicht gefunden.' }, { status: 404 });
 
     if (aenderungen.aktiv === false && params.id === locals.benutzer!.id) {
@@ -69,18 +73,19 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
     if (adminEntzug) {
       const andereAdmins = await collection.countDocuments({
         vereinId, rolle: 'admin', aktiv: true, _id: { $ne: benutzerId }
-      });
+      }, { session });
       if (andereAdmins === 0) {
         return json({ fehler: 'Der letzte aktive Administrator muss erhalten bleiben.' }, { status: 409 });
       }
     }
 
-    const ergebnis = await collection.updateOne({ _id: benutzerId, vereinId }, { $set: aenderungen });
+    const ergebnis = await collection.updateOne({ _id: benutzerId, vereinId }, { $set: aenderungen }, { session });
     if (!ergebnis.matchedCount) return json({ fehler: 'Benutzer wurde zwischenzeitlich entfernt.' }, { status: 409 });
     if (aenderungen.aktiv === false || (aenderungen.rolle !== undefined && aenderungen.rolle !== ziel.rolle)) {
-      await db.collection('sessions').deleteMany({ benutzerId: params.id, vereinId });
+      await db.collection('sessions').deleteMany({ benutzerId: params.id, vereinId }, { session });
     }
     return json({ erfolg: true, ...aenderungen });
+    }));
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
       return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
@@ -151,6 +156,13 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 
     await client.withSession(async (session) => {
       await session.withTransaction(async () => {
+        await db.collection('vereine').updateOne({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session });
+        const akteur = await collection.findOne({ _id: new ObjectId(locals.benutzer!.id), vereinId, rolle: 'admin', aktiv: true }, { session });
+        if (!akteur) throw new Error('BENUTZER_KONFLIKT');
+        if (ziel.rolle === 'admin' && ziel.aktiv !== false) {
+          const andereAdmins = await collection.countDocuments({ vereinId, rolle: 'admin', aktiv: true, _id: { $ne: _id } }, { session });
+          if (!andereAdmins) throw new Error('BENUTZER_KONFLIKT');
+        }
         const ergebnis = await collection.deleteOne({ _id, vereinId, rolle: ziel.rolle, aktiv: ziel.aktiv }, { session });
         if (!ergebnis.deletedCount) throw new Error('BENUTZER_KONFLIKT');
         await db.collection('sessions').deleteMany({ vereinId, benutzerId: params.id }, { session });
