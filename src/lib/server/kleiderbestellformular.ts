@@ -50,7 +50,7 @@ export function validiereFormularVorlage(eingabe: unknown): FormularVorlage {
     return {
       titel: text(a.titel, 150, true),
       riegenIds: ids(a.riegenIds ?? []),
-      artikel: liste(a.artikel, 200).map(eintrag => {
+      artikel: liste(a.artikel, 200).map((eintrag): FormularArtikel => {
         const p = objekt(eintrag);
         const preisart = p.preisart;
         if (preisart !== 'aktuell' && preisart !== 'fix' && preisart !== 'richtpreis' && preisart !== 'offen') throw new Error('Ungültige Preisart.');
