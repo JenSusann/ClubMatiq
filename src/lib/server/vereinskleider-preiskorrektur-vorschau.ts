@@ -269,6 +269,28 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         }
       });
     });
+    // Validate transferred open adjustments against the actual tranche unit price.
+    const trancheBasis = (v: Document, b: Document, index: number, menge: number) => {
+      const original = korrekturRappen(v.positionen[index].einzelpreis) * menge;
+      const ids = new Set<string>();
+      let aktuell = original;
+      for (const k of v.preiskorrekturen ?? []) {
+        if (k.trancheRechnungId !== b._id.toString()) continue;
+        if (!k.auftragId || ids.has(k.auftragId) || !b.preiskorrekturAuftragIds?.includes(k.auftragId))
+          throw new Error('Übertragene Korrektur nicht eindeutig.');
+        ids.add(k.auftragId);
+        for (const p of k.positionen ?? []) {
+          if (p.belegId !== null || p.positionsIndex !== index || !p.nettoDifferenzRappen) continue;
+          if (p.bisherNettoRappen !== aktuell || p.neuNettoRappen !== aktuell - p.nettoDifferenzRappen || p.neuNettoRappen < 0)
+            throw new Error('Inkonsistente übertragene Preisbasis.');
+          aktuell = p.neuNettoRappen;
+        }
+      }
+      const bp = b.positionen.find((p: Document) => p.positionsIndex === index);
+      if (!bp || korrekturRappen(bp.einzelpreis) * menge !== aktuell)
+        throw new Error('Übertragener Rechnungspreis stimmt nicht.');
+      return aktuell;
+    };
     const belegZuordnungen = new Map(verkaeufe.map(v => {
       const id = v._id.toString();
       try {
@@ -304,8 +326,13 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
           return [id, z] as const;
         }
         if (reineFolge && !v.rechnungId) {
-          if (v.preiskorrekturen?.some((k: Document) => k.trancheRechnungId)) throw new Error('Übertragene Teilkorrektur benötigt weitere Prüfung.');
-          return [id, historischeBelegMengen(verkauf, dokumente, vereinId)] as const;
+          const normalisiert = dokumente.map(b => b.verkaufId !== id ? b : ({ ...b,
+            positionen: b.positionen.map((p: Document) => {
+              trancheBasis(v, belege.find(x => x._id.toString() === b._id.toString())!, p.positionsIndex, p.menge);
+              return { ...p, einzelpreis: v.positionen[p.positionsIndex].einzelpreis };
+            })
+          }));
+          return [id, historischeBelegMengen(verkauf, normalisiert, vereinId)] as const;
         }
         if (reineFolge) {
           const zuordnung = historischeBelegMengen(verkauf, dokumente, vereinId);
@@ -354,15 +381,14 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         if (z && v?.trancheRechnungIds?.length && !v.rechnungId && v.status !== 'storniert' &&
             !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length &&
             !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length &&
-            (historie.length || v.preiskorrekturen?.length) && historie.every(g => g.typ === 'preiskorrektur') &&
-            !v.preiskorrekturen?.some((k: Document) => k.trancheRechnungId)) {
+            (historie.length || v.preiskorrekturen?.length) && historie.every(g => g.typ === 'preiskorrektur')) {
           const menge = p.menge;
           const teile = historischeBelegBetragsAufteilung(menge, p.bisherRappen, p.neuRappen, z, true);
           const belegAufteilung = teile.map(t => {
             const alt = t.belegId !== null
-              ? effektiveBelegPositionsBasis(t.bisherNettoRappen, t.belegId, p.verkaufId, p.positionsIndex,
+              ? effektiveBelegPositionsBasis(trancheBasis(v, belege.find(b => b._id.toString() === t.belegId)!, p.positionsIndex, t.menge), t.belegId, p.verkaufId, p.positionsIndex,
                   historie as Parameters<typeof effektiveBelegPositionsBasis>[4]).aktuellRappen
-              : effektivePreisBasis(t.bisherNettoRappen, (v.preiskorrekturen ?? []).flatMap((k: Document) =>
+              : effektivePreisBasis(t.bisherNettoRappen, (v.preiskorrekturen ?? []).filter((k: Document) => !k.trancheRechnungId).flatMap((k: Document) =>
                   (k.positionen ?? []).filter((x: Document) => x.belegId === null && x.positionsIndex === p.positionsIndex && x.nettoDifferenzRappen > 0)
                     .map((x: Document) => ({ auftragId: k.auftragId, bisherNettoRappen: x.bisherNettoRappen, neuNettoRappen: x.neuNettoRappen, nettoDifferenzRappen: x.nettoDifferenzRappen })))).aktuellRappen;
             if (t.neuNettoRappen > alt) throw new Error('Preiserhöhung nicht zulässig.');
