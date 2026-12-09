@@ -22,8 +22,8 @@ DEV-/DEMO-Seed enthält Hoodie, Grösse M, CHF 55, vier Verkäufe ST-206 Test 1�
 | ST-206-12 | Änderung eines Verkaufs nach Vorschau verhindert veraltete Buchung. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-13 | Wiederaufnahme mit Auftrags-ID und erneuter Ausführungsversuch erzeugen keine doppelten Gutschriften. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-14 | Zukünftige Preise bleiben ohne separate Bestätigung unverändert; bestätigte Auswahl wird angepasst. | DEV bestanden (09.12.2026); DEMO offen |
-| ST-206-15 | Kassier darf historische Korrektur buchen, aber keine zukünftigen Preise ändern; Mitglied und Leiter erhalten keinen Zugriff. | Offen |
-| ST-206-16 | Fremder Verein kann weder Auftrag noch Gutschrift lesen oder buchen. | Offen |
+| ST-206-15 | Kassier darf historische Korrektur buchen, aber keine zukünftigen Preise ändern; Mitglied und Leiter erhalten keinen Zugriff. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-16 | Fremder Verein kann weder Auftrag noch Gutschrift lesen oder buchen. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-17 | Lagerbestand und Lagerjournal vor/nach Korrektur identisch. | Offen |
 | ST-206-18 | Gutschriftenabgleich CSV enthält Preiskorrektur, Betrag und Auftragsreferenz. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-19 | Preiserhöhung wird nicht automatisch gebucht. | DEV bestanden (09.12.2026); DEMO offen |
@@ -37,4 +37,4 @@ Zusätzliche manuelle Abnahme: separate Historienseite, Systembuttons, Wiederauf
 
 ## Abnahme
 
-DEV: 13/20 gemäss manueller Rückmeldung bestanden; Rest offen. DEMO: offen. Automatisierte CI ersetzt keine manuelle Abnahme. Abweichungen mit Auftrags-ID, erwarteten und tatsächlichen Beträgen dokumentieren.
+DEV: 15/20 gemäss manueller Rückmeldung bestanden; Rest offen. DEMO: offen. Automatisierte CI ersetzt keine manuelle Abnahme. Abweichungen mit Auftrags-ID, erwarteten und tatsächlichen Beträgen dokumentieren.
