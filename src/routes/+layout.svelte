@@ -46,7 +46,7 @@
   const navigation: { titel:string; link:string; rollen:Rolle[] }[] = [
     { titel:'Dashboard', link:'/dashboard', rollen:['admin','materialverantwortlich','leiter','mitglied', 'kassier'] },
     { titel:'Inventar', link:'/inventar', rollen:['admin','materialverantwortlich','leiter','mitglied', 'kassier'] },
-    { titel:'QR-Code', link:'/qr-code', rollen:['admin','materialverantwortlich','leiter','mitglied'] },
+    { titel:'QR-Code', link:'/qr-code', rollen:['admin','materialverantwortlich'] },
     { titel:'Ausleihen', link:'/ausleihen', rollen:['admin','materialverantwortlich','leiter'] },
     { titel:'Vereinskleider', link:'/vereinskleider', rollen:['admin','materialverantwortlich', 'kassier'] },
     { titel:'Inventur', link:'/inventur', rollen:['admin','materialverantwortlich'] },
