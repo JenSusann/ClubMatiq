@@ -75,6 +75,19 @@ describe('Bestellformular PDF',()=>{
     await db.collection('clubdesk_mitglieder').updateOne({_id:m},{$set:{vereinId:f.fremd}});
     await expect(f.call('mitgliedId='+m)).rejects.toMatchObject({status:409});
   });
+  it('validiert und druckt strukturierte Zahlungsinformationen',async()=>{
+    const f=await fixture();
+    const vorlage=validiereFormularVorlage({...f.vorlage,zahlung:{empfaenger:'Testverein',iban:'ch93 0076 2011 6238 5295 7',zweck:'Kleider 2027',frist:'31.12.2027'}});
+    expect(vorlage.zahlung).toEqual({empfaenger:'Testverein',iban:'CH9300762011623852957',zweck:'Kleider 2027',frist:'31.12.2027'});
+    expect(()=>validiereFormularVorlage({...f.vorlage,zahlung:{iban:'ungültig'}})).toThrow('Ungültiges IBAN-Format.');
+    expect(()=>validiereFormularVorlage({...f.vorlage,zahlung:null})).toThrow();
+    const d=await ladeDruckdaten(f.vereinId,vorlage,1);
+    expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
+    d.vorlage.zahlung={empfaenger:'',iban:'',zweck:'',frist:'31.12.'};
+    expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
+    d.vorlage.zahlung={empfaenger:'',iban:'',zweck:'',frist:''};
+    expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
+  });
   it('unterscheidet alle Preisarten und ungültige Preise',async()=>{
     const f=await fixture();const p=f.vorlage.abschnitte[0].artikel[0];
     expect(druckpreis({...p,preisart:'fix',preis:0})).toBe('CHF 0.00');
