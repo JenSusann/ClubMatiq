@@ -26,8 +26,13 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
   function absatz(wert: string, font = normal, size = 10) {
     let rest = text(wert);
     while (rest.length) {
-      let n = rest.length;
-      while (n > 1 && font.widthOfTextAtSize(rest.slice(0,n),size) > breite - 2*rand) n--;
+      let lo = 1, hi = rest.length;
+      while (lo < hi) {
+        const mitte = Math.ceil((lo + hi) / 2);
+        if (font.widthOfTextAtSize(rest.slice(0,mitte),size) <= breite - 2*rand) lo = mitte;
+        else hi = mitte - 1;
+      }
+      let n = lo;
       if (n < rest.length) { const leer = rest.lastIndexOf(' ', n); if (leer > 0) n = leer; }
       platz(size+5); schreiben(rest.slice(0,n),rand,y,font,size); y -= size+5; rest = rest.slice(n).trimStart();
     }
@@ -56,7 +61,7 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
         gruppe.forEach((g,j)=>{
           const x=rand+j*w;
           seite.drawRectangle({x,y:y-52,width:w,height:60,borderColor:linie,borderWidth:.6});
-          const kurz=(s:string)=>{let t=text(s);while(t.length>1&&normal.widthOfTextAtSize(t,9)>w-12)t=t.slice(0,-1);return t;};
+          const kurz=(s:string)=>{const t=text(s);let lo=0,hi=t.length;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(normal.widthOfTextAtSize(t.slice(0,m),9)<=w-12)lo=m;else hi=m-1;}return t.slice(0,lo);};
           schreiben(kurz(g.name),x+6,y-5,fett,9);
           schreiben(kurz(g.preis),x+6,y-19,normal,9);
           seite.drawRectangle({x:x+6,y:y-39,width:10,height:10,borderColor:linie,borderWidth:.7});
