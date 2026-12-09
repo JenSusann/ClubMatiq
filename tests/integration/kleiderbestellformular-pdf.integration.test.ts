@@ -95,7 +95,7 @@ describe('Bestellformular PDF',()=>{
     await expect(save({revision:1},'admin',f.vereinId,'x')).rejects.toMatchObject({status:400});
     for(const body of [null,{}, {revision:0},{revision:1,mitgliedId:42},{revision:1,mitgliedId:'x'}]) await expect(save(body)).rejects.toMatchObject({status:400});
     await expect(save({revision:1},'admin',f.fremd)).rejects.toMatchObject({status:404});
-    expect(await (await f.call('historie=1')).json()).toEqual(historie);
+    expect(await (await f.call('historie=1')).json()).toEqual([]);
     await expect(save({revision:2})).rejects.toMatchObject({status:409});
     await expect(save({revision:1,mitgliedId:String(new ObjectId())})).rejects.toMatchObject({status:409});
     const response=await save({revision:1});
@@ -113,6 +113,7 @@ describe('Bestellformular PDF',()=>{
     await db.collection('vereinskleider_preise').updateOne({vereinId:f.vereinId},{$set:{verkaufspreis:99}});
     await db.collection('vereinskleider_bestellformulare').updateOne({_id:f.insertedId},{$set:{archiviert:true,revision:2}});
     expect(await (await f.call('stand='+id+'&download=1')).arrayBuffer()).toEqual(original);
+    expect(await (await f.call('historie=1')).json()).toEqual(historie);
     await expect(save({revision:2})).rejects.toMatchObject({status:409});
     await expect(f.call('stand=x')).rejects.toMatchObject({status:400});
     await expect(f.call('stand='+new ObjectId())).rejects.toMatchObject({status:404});
