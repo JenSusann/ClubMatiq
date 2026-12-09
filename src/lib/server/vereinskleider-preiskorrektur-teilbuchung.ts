@@ -15,6 +15,8 @@ export function erstelleTeilPreisKorrektur(v: Document, gruppe: Gruppe, saldo: S
       !auftragId || !benutzerId || !grund.trim() || !v.trancheRechnungIds?.length || v.rechnungId ||
       v.preiskorrekturen?.some((k: Document) => k.auftragId === auftragId))
     throw new Error('Teilbuchung nicht eindeutig.');
+  if (v.preiskorrekturen?.some((k: Document) => k.offenKorrekturRappen !== undefined))
+    throw new Error('Wiederholte Teilpreiskorrektur benötigt weitere Prüfung.');
   if (v.preisOffen || v.status === 'storniert' || v.retouren?.length || v.stornierungen?.length ||
       v.rabatte?.length || v.rabattTotal || v.zusaetzlicherRabatt || v.erstbezugsIds?.length)
     throw new Error('Teilbuchung benötigt weitere Prüfung.');
@@ -138,7 +140,7 @@ export async function ladeAktuellenTeilVerkaufsSaldo(db: Db, session: ClientSess
     return { belegId, verkaufId: b.verkaufId,
       gesamtRappen: korrekturRappen(b.gesamtbetrag), bezahltRappen: korrekturRappen(b.bezahltBetrag ?? 0),
       verkaufszahlungRappen: Array.isArray(b.zahlungen) && b.zahlungen.length
-        ? b.zahlungen.filter(z => z.quelle === 'verkauf').reduce((s,z) => s + korrekturRappen(z.betrag), 0)
+        ? b.zahlungen.filter(z => z.quelle === 'verkauf' && z.korrigiert !== true).reduce((s,z) => s + korrekturRappen(z.betrag), 0)
         : korrekturRappen(b.bezahltBetrag ?? 0),
       gutgeschriebenRappen: zugeordnet.reduce((s,g) => s + korrekturRappen(g.betrag), 0),
       rueckerstattetRappen: zugeordnet.reduce((s,g) => s + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
