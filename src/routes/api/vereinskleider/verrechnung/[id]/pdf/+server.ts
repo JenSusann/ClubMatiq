@@ -8,6 +8,7 @@ import { zeichneVereinsprofil } from '../../../../../../lib/server/pdf-vereinspr
 import type { RequestHandler } from './$types';
 
 type Position = {
+  positionsIndex?: number;
   artikelname?: string;
   groesseId?: string | null;
   menge?: number;
@@ -19,6 +20,7 @@ type Zahlung = { betrag: number; datum: Date | string; zahlungsart: string; korr
 type Gutschrift = {
   aussteller?: Ausstellerdaten;
   typ?: string;
+  positionsKorrekturen?: { positionsIndex: number; belegId: string; menge: number; bisherNettoRappen: number; neuNettoRappen: number; nettoDifferenzRappen: number }[];
   nettoVorher?: number;
   nettoNachher?: number;
   vereinId: string;
@@ -117,7 +119,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
       const pdfGutschrift = await PDFDocument.create();
       const normal = await pdfGutschrift.embedFont(StandardFonts.Helvetica);
       const fettGutschrift = await pdfGutschrift.embedFont(StandardFonts.HelveticaBold);
-      const seiteGutschrift = pdfGutschrift.addPage([595.28, 841.89]);
+      let seiteGutschrift = pdfGutschrift.addPage([595.28, 841.89]);
       const dunkel = rgb(0.13, 0.19, 0.29);
       const grauGutschrift = rgb(0.36, 0.42, 0.50);
       let yGutschrift = 785;
@@ -131,22 +133,41 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
           while (teil.length > 1 && font.widthOfTextAtSize(teil, groesseSchrift) > 495) {
             teil = teil.slice(0, -1);
           }
+          if (yGutschrift < 75) {
+            seiteGutschrift = pdfGutschrift.addPage([595.28, 841.89]);
+            yGutschrift = 785;
+          }
           seiteGutschrift.drawText(teil, {
             x: 48, y: yGutschrift, size: groesseSchrift, font, color: fettSchrift ? dunkel : grauGutschrift
           });
           yGutschrift -= abstand;
           rest = rest.slice(teil.length);
-        } while (rest.length > 0 && yGutschrift > 75);
+        } while (rest.length > 0);
       };
       yGutschrift = await zeichneVereinsprofil(pdfGutschrift, seiteGutschrift, ausstellerGutschrift, normal, fettGutschrift, 48, yGutschrift, 495, pdfText);
       const istRabatt = gutschrift.typ === 'rabattkorrektur';
-      zeile(istRabatt ? 'RABATTKORREKTUR' : 'GUTSCHRIFT', 22, true, 36);
+      const istPreis = gutschrift.typ === 'preiskorrektur';
+      zeile(istPreis ? 'PREISKORREKTUR / GUTSCHRIFT' : istRabatt ? 'RABATTKORREKTUR' : 'GUTSCHRIFT', 22, true, 36);
       zeile(`Gutschriftnummer: ${gutschrift.gutschriftnummer}`);
       zeile(`Zur Rechnung / Quittung: ${gutschrift.rechnungsnummer}`);
       zeile(`Ausstellungsdatum: ${datum(new Date(gutschrift.erstelltAm))}`);
       yGutschrift -= 15;
       zeile(`Empfaenger: ${rechnung.empfaenger}`, 11, true, 35);
-      if (istRabatt) {
+      if (istPreis) {
+        const korrekturen = gutschrift.positionsKorrekturen;
+        if (!korrekturen?.length || korrekturen.reduce((s,p) => s + p.nettoDifferenzRappen, 0) !== Math.round(gutschrift.betrag * 100))
+          return json({ fehler: 'Inkonsistente Preiskorrektur.' }, { status: 409 });
+        for (const p of korrekturen) {
+          const original = rechnung.positionen.find((r,i) => (r.positionsIndex ?? i) === p.positionsIndex);
+          if (!original || p.belegId !== params.id || ![p.bisherNettoRappen,p.neuNettoRappen,p.nettoDifferenzRappen].every(n => Number.isSafeInteger(n) && n >= 0) ||
+              p.bisherNettoRappen - p.neuNettoRappen !== p.nettoDifferenzRappen || p.nettoDifferenzRappen <= 0)
+            return json({ fehler: 'Inkonsistente Preiskorrekturposition.' }, { status: 409 });
+          zeile(original.artikelname ?? 'Artikel', 12, true);
+          zeile(`Menge: ${p.menge} | Groessenreferenz: ${original.groesseId ?? 'Ohne Groesse'}`);
+          zeile(`Netto vorher: ${chf(p.bisherNettoRappen / 100)} | Netto nachher: ${chf(p.neuNettoRappen / 100)}`);
+          zeile(`Gutschrift Position: ${chf(p.nettoDifferenzRappen / 100)}`, 10, true, 30);
+        }
+      } else if (istRabatt) {
         zeile('Nachtraeglicher Rabatt', 12, true, 28);
         zeile(`Forderung vorher: ${chf(gutschrift.nettoVorher ?? 0)}`);
         zeile(`Forderung nachher: ${chf(gutschrift.nettoNachher ?? 0)}`);
@@ -157,7 +178,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
         zeile(`Einzelpreis: ${chf(gutschrift.einzelpreis)}`);
       }
       zeile(`Gutschriftbetrag: ${chf(gutschrift.betrag)}`, 13, true, 35);
-      zeile(istRabatt ? 'Korrekturgrund:' : 'Stornierungsgrund:', 10, true);
+      zeile(istRabatt || istPreis ? 'Korrekturgrund:' : 'Stornierungsgrund:', 10, true);
       zeile(gutschrift.grund || 'Nicht angegeben');
       yGutschrift -= 20;
       zeile('Diese Gutschrift korrigiert den oben genannten Originalbeleg.', 9);
@@ -167,7 +188,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
       return new Response(new Uint8Array(bytesGutschrift), {
         headers: {
           'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="${istRabatt ? 'Rabattkorrektur' : 'Gutschrift'}-${dateiname}.pdf"`,
+          'Content-Disposition': `attachment; filename="${istPreis ? 'Preiskorrektur' : istRabatt ? 'Rabattkorrektur' : 'Gutschrift'}-${dateiname}.pdf"`,
           'Cache-Control': 'no-store'
         }
       });
