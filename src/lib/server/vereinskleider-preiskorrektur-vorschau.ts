@@ -25,13 +25,19 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         gesamtbetrag: b.gesamtbetrag, bezahltBetrag: b.bezahltBetrag, positionen: b.positionen
       })), vereinId);
       const treffer = historischePositionsVorschau(verkauf, vereinId, d, d.neu);
+      // For a fully invoiced basket, reconstruct the original discount rules without
+      // treating price credits as returns. The allocation stage validates every credit.
+      const rabattFolge = !!v.rechnungId && !v.trancheRechnungIds?.length &&
+        !v.retouren?.length && !v.stornierungen?.length &&
+        gutschriften.filter(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)).every(g => g.typ === 'preiskorrektur');
+      const rabattHistorie = rabattFolge ? gutschriften.filter(g => g.typ !== 'preiskorrektur') : gutschriften;
       // Reine manuelle Zusatzrabatte: gesamter historischer Warenkorb ist erforderlich.
       if (treffer.length && v.status !== 'storniert' && v.zusaetzlicherRabatt > 0 &&
           !(v.rabatte ?? []).length && !(v.rabattRegelSnapshot ?? []).length) {
         try {
           if ((v.retouren ?? []).length || (v.erstbezugsPositionen ?? []).length ||
               (v.rabattAbschnitte ?? []).length ||
-              gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)) ||
+              rabattHistorie.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)) ||
               v.rabattUrsprungsbasis?.length !== v.positionen.length ||
               korrekturRappen(v.rabattTotal) !== korrekturRappen(v.zusaetzlicherRabatt))
             throw new Error('Unvollständige manuelle Rabattbasis.');
@@ -74,7 +80,7 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
           const indizes = new Set(treffer.map(p => p.positionsIndex));
           if ((v.retouren ?? []).length ||
               
-              gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)) ||
+              rabattHistorie.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId)) ||
               v.rabattUrsprungsbasis?.length !== v.positionen.length ||
               angewendet.length !== snapshots.length ||
               snapshots.some(s => typeof s.einmaligProMitglied !== 'boolean' ||
@@ -147,7 +153,7 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
           ['prozent', 'betrag'].includes(v.rabattRegelSnapshot[0].rabattart) &&
           v.rabatte?.length === 1 && v.zusaetzlicherRabatt === 0 &&
           !(v.erstbezugsPositionen ?? []).length && !(v.retouren ?? []).length &&
-          !gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId))) {
+          !rabattHistorie.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId))) {
         const verteilungsart = v.rabattRegelSnapshot[0].rabattart === 'prozent' ? 'Prozentverteilung' : 'Betragsverteilung';
         try {
           const regel = v.rabattRegelSnapshot[0];
@@ -215,7 +221,7 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
               einfach.hinweis === 'Historische Rabattzuordnung erforderlich.' &&
               einfach.restMenge === einfach.ursprungsMenge &&
               einfach.restMenge > 0 && v.zusaetzlicherRabatt === 0 &&
-              !gutschriften.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId))) {
+              !rabattHistorie.some(g => g.verkaufId === v._id.toString() || belegIds.has(g.rechnungId))) {
             const historisch = v.rabattUrsprungsbasis?.[p.positionsIndex];
             const abschnitte = (v.rabattAbschnitte ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
             const ansprueche = (v.erstbezugsPositionen ?? []).filter((a: { positionsIndex: number }) => a.positionsIndex === p.positionsIndex);
@@ -285,6 +291,18 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         }));
         const reineFolge = (!!v.rechnungId || !!v.trancheRechnungIds?.length) && historie.length > 0 && historie.every(g => g.typ === 'preiskorrektur') &&
           !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length && !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length;
+        if (v.rechnungId && historie.length && historie.every(g => g.typ === 'preiskorrektur') &&
+            !v.retouren?.length && !v.stornierungen?.length && (v.rabattTotal || v.zusaetzlicherRabatt || v.rabatte?.length)) {
+          const z = historischeBelegMengen(verkauf, dokumente, vereinId);
+          if (v.rabattUrsprungsbasis?.length !== v.positionen.length) throw new Error('Rabattbasis fehlt.');
+          for (const t of z) {
+            const basis = v.rabattUrsprungsbasis[t.positionsIndex];
+            const netto = basis.bruttoRappen - basis.regelRabattRappen - basis.manuellerRabattRappen;
+            effektiveBelegPositionsBasis(netto, v.rechnungId, id, t.positionsIndex,
+              historie as Parameters<typeof effektiveBelegPositionsBasis>[4]);
+          }
+          return [id, z] as const;
+        }
         if (reineFolge && !v.rechnungId) {
           if (v.preiskorrekturen?.some((k: Document) => k.trancheRechnungId)) throw new Error('Übertragene Teilkorrektur benötigt weitere Prüfung.');
           return [id, historischeBelegMengen(verkauf, dokumente, vereinId)] as const;
@@ -321,6 +339,18 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         const z = belegZuordnungen.get(p.verkaufId)?.[p.positionsIndex];
         const v = verkaeufe.find(v => v._id.toString() === p.verkaufId);
         const historie = gutschriften.filter(g => g.verkaufId === p.verkaufId || g.rechnungId === v?.rechnungId);
+        if (z && v?.rechnungId && historie.length && historie.every(g => g.typ === 'preiskorrektur') &&
+            (v.rabattTotal || v.zusaetzlicherRabatt || v.rabatte?.length) &&
+            p.bisherNettoRappen !== undefined && p.neuNettoRappen !== undefined && p.restMenge !== undefined &&
+            p.nettoDifferenzRappen !== null && z.unverrechnetMenge === 0 && z.belege.length === 1) {
+          const alt = effektiveBelegPositionsBasis(p.bisherNettoRappen, v.rechnungId, p.verkaufId, p.positionsIndex,
+            historie as Parameters<typeof effektiveBelegPositionsBasis>[4]).aktuellRappen;
+          const neu = p.neuNettoRappen;
+          if (neu > alt) throw new Error('Preiserhöhung nicht zulässig.');
+          return { ...p, bisherNettoRappen: alt, nettoDifferenzRappen: alt-neu,
+            belegAufteilung: historischeBelegBetragsAufteilung(p.restMenge, alt, neu, z, false),
+            belegZuordnungStatus: 'zugeordnet' };
+        }
         if (z && v?.trancheRechnungIds?.length && !v.rechnungId && v.status !== 'storniert' &&
             !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length &&
             !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length &&
