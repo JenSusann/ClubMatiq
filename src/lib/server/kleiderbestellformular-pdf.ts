@@ -75,6 +75,14 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
   if(f.erstbezug) absatz('Erstbezug: '+(daten.erstbezug || 'Anspruch wird durch den Verein geprüft.'));
   if(f.gesamtbetrag) feld('Gesamtbetrag CHF');
   if(f.bemerkungen) { feld('Bemerkungen'); feld(''); }
+  const z=daten.vorlage.zahlung;
+  if(z && (z.empfaenger || z.iban || z.zweck || z.frist)) {
+    platz(60); absatz('Zahlungsinformationen',fett,12);
+    if(z.empfaenger) absatz('Empfänger: '+z.empfaenger);
+    if(z.iban) absatz('IBAN: '+z.iban.replace(/(.{4})(?=.)/g,'$1 '));
+    if(z.zweck) absatz('Zahlungszweck: '+z.zweck);
+    if(z.frist) absatz('Zahlungsfrist: '+z.frist);
+  }
   if(daten.vorlage.zahlungshinweise) absatz(daten.vorlage.zahlungshinweise);
   if(f.datum) feld('Datum');
   if(f.unterschrift) feld('Unterschrift');
