@@ -40,6 +40,7 @@
   let preisGespeichert = $state(false);
   let busy = $state(false);
   let fehler = $state('');
+  let erfolg = $state('');
   const ausgewaehlt = $derived(vorschau?.positionen.filter(p => !ausgeschlossen.includes(p.verkaufId)) ?? []);
   const offenTotal = $derived(ausgewaehlt.flatMap(p => p.belegAufteilung).filter(t => t.belegId === null).reduce((s,t) => s+t.nettoDifferenzRappen,0));
   const gutschriftTotal = $derived(ausgewaehlt.flatMap(p => p.belegAufteilung).filter(t => t.belegId !== null).reduce((s,t) => s+t.nettoDifferenzRappen,0));
@@ -56,7 +57,7 @@
   }
   async function aktion(fn: () => Promise<void>) {
     if (busy) return;
-    busy = true; fehler = '';
+    busy = true; fehler = ''; erfolg = '';
     try { await fn(); } catch(e) { fehler = e instanceof Error ? e.message : 'Anfrage fehlgeschlagen.'; } finally { busy = false; }
   }
   onMount(() => { void aktion(async () => {
@@ -107,6 +108,7 @@
     await aktion(async () => {
       const r = await request('/api/vereinskleider/preiskorrekturen/ausfuehren', {auftragId, bestaetigt:true});
       gutschriftIds = r.gutschriftIds ?? []; gebucht = true;
+      erfolg = `Preiskorrektur von ${chf(total)} erfolgreich gebucht. ${gutschriftIds.length} Gutschrift(en) erstellt.`;
       const status = await request('/api/vereinskleider/preiskorrekturen/status?auftragId=' + encodeURIComponent(auftragId));
       gutschriften = status.gutschriften ?? [];
     });
@@ -115,8 +117,9 @@
     if (!gebucht || !preisBestaetigt || !preisIds.length) return;
     await aktion(async () => {
       await request('/api/vereinskleider/preiskorrekturen/zukunftspreise', {auftragId,bestaetigt:true,preise:zukunft.filter(p => preisIds.includes(p._id)).map(p => ({preisId:p._id,bisher:p.verkaufspreis}))});
-      preise = await request("/api/vereinskleider/preise");
       preisGespeichert = true;
+      erfolg = 'Zukünftige Verkaufspreise erfolgreich gespeichert.';
+      preise = await request("/api/vereinskleider/preise");
     });
   }
 </script>
@@ -125,7 +128,7 @@
   <a href="/vereinskleider">← Vereinskleider</a>
   <h1>Artikelbezogene Preiskorrektur</h1>
   <p>Historische Verkäufe prüfen und Preissenkungen buchen. Originalrechnungen und Lagerbestände bleiben unverändert.</p>
-  <Aktionsmeldung {fehler} fehlerSchliessen={() => fehler = ''} />
+  <Aktionsmeldung {fehler} {erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
   {#if !vorbereitet && !gebucht}
     <form onsubmit={(e) => { e.preventDefault(); void fortsetzen(); }}>
       <label>Bestehenden Auftrag wiederaufnehmen<input bind:value={wiederaufnahmeId} placeholder="Auftrags-ID" disabled={busy}/></label>
