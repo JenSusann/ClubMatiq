@@ -34,3 +34,22 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     return json({ fehler: 'Auftragsstatus konnte nicht geladen werden.' }, { status: 500, headers });
   }
 };
+
+export const DELETE: RequestHandler = async ({ url, locals }) => {
+  const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+  if (fehler) return fehler;
+  const vereinId = locals.benutzer!.vereinId;
+  const auftragId = url.searchParams.get('auftragId');
+  const headers = { 'Cache-Control': 'no-store' };
+  if (!auftragId || !auftragId.trim() || auftragId.length > 128)
+    return json({ fehler: 'Ungültige Auftrags-ID.' }, { status: 400, headers });
+  try {
+    const result = await db.collection<{ _id: string; vereinId: string; status: string }>('vereinskleider_preiskorrekturauftraege')
+      .deleteOne({ _id: JSON.stringify([vereinId, auftragId]), vereinId, status: 'vorbereitet' });
+    if (!result.deletedCount)
+      return json({ fehler: 'Nur vorbereitete Aufträge können gelöscht werden.' }, { status: 409, headers });
+    return json({ geloescht: true }, { headers });
+  } catch {
+    return json({ fehler: 'Auftrag konnte nicht gelöscht werden.' }, { status: 500, headers });
+  }
+};
