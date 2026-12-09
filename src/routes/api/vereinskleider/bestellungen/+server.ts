@@ -62,6 +62,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
           positionsIndex: index,
           erstelltAm: vorgang.erstelltAm,
           kaeufer: String(vorgang.kaeufer ?? ''),
+          bemerkung: typeof vorgang.bemerkung === 'string' ? vorgang.bemerkung : '',
           riegen: Array.isArray(vorgang.riegen) ? vorgang.riegen : [],
           zahlungsart: vorgang.zahlungsart,
           zahlungsstatus: vorgang.zahlungsstatus ?? 'offen',
@@ -87,7 +88,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
         };
         if (status !== 'alle' && status !== positionsstatus &&
             !(status === 'offen' && positionsstatus === 'teilweise')) return [];
-        if (suche && ![eintrag.kaeufer, eintrag.artikelname, ...eintrag.riegen]
+        if (suche && ![eintrag.kaeufer, eintrag.artikelname, eintrag.bemerkung, ...eintrag.riegen]
           .some((wert) => String(wert).toLocaleLowerCase('de-CH').includes(suche))) return [];
         return [eintrag];
       });
