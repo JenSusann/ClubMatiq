@@ -37,3 +37,25 @@ describe('Dashboard Rollen', () => {
     expect(await load(event('mitglied'))).toMatchObject({ kennzahlen: null, kennzahlenFehler: 'Kennzahlen konnten nicht geladen werden.' });
   });
 });
+
+describe('Dashboard Kennzahlenberechnung', () => {
+  it('summiert aktive Varianten und normale Artikel und zählt Warnungen', async () => {
+    m.toArray.mockResolvedValueOnce([
+      { _id: 'a', menge: 3, mindestbestand: 5 },
+      { _id: 'b', hatGroessen: true, menge: 999 }
+    ]).mockResolvedValueOnce([
+      { artikelId: 'b', menge: 4, mindestbestand: 5 },
+      { artikelId: 'b', menge: 2 },
+      { artikelId: 'b', menge: 100, aktiv: false }
+    ]).mockResolvedValueOnce([{ _id: 'loan' }]).mockResolvedValueOnce([
+      { positionen: [
+        { verkaufsart: 'bestellung', menge: 3, uebergebenMenge: 1 },
+        { verkaufsart: 'bestellung', menge: 1, uebergebenMenge: 1 },
+        { verkaufsart: 'direkt', menge: 2 },
+        { verkaufsart: 'bestellung', menge: 2, reserviertMenge: 3 }
+      ] },
+      { positionen: null }
+    ]);
+    expect(await load(event('admin'))).toMatchObject({ kennzahlen: { artikel: 2, bestand: 9, unterMindestbestand: 2, ausleihen: 1, bestellungen: 1 } });
+  });
+});
