@@ -154,35 +154,35 @@
       </fieldset>
       {#each entwurf.abschnitte as abschnitt, i}
         <fieldset disabled={beschaeftigt}>
-          <legend>Abschnitt {i + 1}</legend>
+          <legend>{abschnitt.titel || `Abschnitt ${i + 1}`}</legend>
           <label>Titel<input required maxlength="150" bind:value={abschnitt.titel}/></label>
           <label>Riegen (optional)<select multiple bind:value={abschnitt.riegenIds}>{#each data.riegen as r}<option value={r.id}>{r.name}</option>{/each}</select></label>
           <button type="button" disabled={i === 0} onclick={() => verschieben(entwurf!.abschnitte, i, -1)}>Nach oben</button>
           <button type="button" disabled={i === entwurf.abschnitte.length - 1} onclick={() => verschieben(entwurf!.abschnitte, i, 1)}>Nach unten</button>
           <button type="button" onclick={() => entwurf!.abschnitte.splice(i, 1)}>Abschnitt entfernen</button>
           {#each abschnitt.artikel as position, j}
-            <section>
+            <div class="artikelzeile">
               <label>Artikel<select required bind:value={position.artikelId} onchange={() => { position.variantenIds = []; }}><option value="">Bitte wählen</option>{#each data.artikel as a}<option value={a.id}>{a.name}</option>{/each}</select></label>
               {#if data.artikel.find(a=>a.id===position.artikelId)?.hatGroessen}
                 {@const varianten = data.varianten.filter(v=>v.artikelId===position.artikelId)}
-                <fieldset><legend>Grössen auswählen</legend>
+                <div class="groessenblock"><strong>Grössen</strong>
                   <label><input type="checkbox" checked={position.variantenIds.length===0} onchange={(e)=>{position.variantenIds=e.currentTarget.checked ? [] : varianten.map(v=>v.id);}}/> Alle verfügbaren Grössen (auch zukünftige)</label>
                   <div class="groessenwahl">
                     {#each varianten as v (v.id)}
                       <label><input type="checkbox" checked={!position.variantenIds.length || position.variantenIds.includes(v.id)} onchange={(e)=>{const ids=position.variantenIds.length ? [...position.variantenIds] : varianten.map(x=>x.id); const neu=e.currentTarget.checked ? [...new Set([...ids,v.id])] : ids.filter(id=>id!==v.id); if(!neu.length){e.currentTarget.checked=true;fehler='Mindestens eine Grösse auswählen.';return;} position.variantenIds=neu;fehler='';}}/> {v.name}</label>
                     {/each}
                   </div>
-                </fieldset>
+                </div>
               {/if}
               <label>Grössenkategorie<select bind:value={position.groessenkategorie}><option value="">Keine Angabe</option><option value="Kinder">Kinder</option><option value="Damen">Damen</option><option value="Herren">Herren</option><option value="Unisex">Unisex</option></select></label>
               <label>Preisart<select bind:value={position.preisart}><option value="aktuell">Aktueller Preis</option><option value="fix">Fixpreis</option><option value="richtpreis">Richtpreis</option><option value="offen">Offener Preis</option></select></label>
               {#if position.preisart === 'fix' || position.preisart === 'richtpreis'}<label>Preis CHF<input type="number" min="0" step="0.01" required bind:value={position.preis}/></label>{/if}
-              <label>Hinweis<input bind:value={position.hinweis}/></label>
+              <details class="optionen"><summary>Weitere Optionen</summary><label>Hinweis<input bind:value={position.hinweis}/></label>
               <label><input type="checkbox" bind:checked={position.obligatorisch}/> Obligatorisch</label>
-              <button type="button" disabled={j === 0} onclick={() => verschieben(abschnitt.artikel, j, -1)}>Nach oben</button>
+              </details><div class="zeilenaktionen"><button type="button" onclick={()=>abschnitt.artikel.splice(j+1,0,{...neuerArtikel(),artikelId:position.artikelId,preisart:position.preisart,preis:position.preis})}>+ Kategorie</button><button type="button" disabled={j === 0} onclick={() => verschieben(abschnitt.artikel, j, -1)}>Nach oben</button>
               <button type="button" disabled={j === abschnitt.artikel.length - 1} onclick={() => verschieben(abschnitt.artikel, j, 1)}>Nach unten</button>
-              <button type="button" onclick={() => abschnitt.artikel.splice(j, 1)}>Artikel entfernen</button>
-            </section>
+              <button type="button" onclick={() => abschnitt.artikel.splice(j, 1)}>Entfernen</button></div>
+            </div>
           {/each}
           <button type="button" onclick={() => abschnitt.artikel.push(neuerArtikel())}>Artikel hinzufügen</button>
         </fieldset>
@@ -199,6 +199,11 @@
   label { display: block; margin: .6rem 0; }
   input:not([type="checkbox"]), select, textarea { display: block; width: 100%; box-sizing: border-box; padding: .5rem; }
   button { margin: .25rem; padding: .5rem .8rem; cursor: pointer; }
+  .artikelzeile { display:grid; grid-template-columns:minmax(130px,1fr) minmax(180px,2fr) minmax(100px,1fr) minmax(110px,1fr); gap:.4rem .8rem; align-items:start; border-bottom:1px solid #cbd5e1; padding:.6rem 0; }
+  .artikelzeile > label { margin:0; }
+  .groessenblock { grid-column:2; grid-row:1 / span 2; }
+  .optionen, .zeilenaktionen { grid-column:1 / -1; }
+  @media(max-width:700px){ .artikelzeile { grid-template-columns:1fr 1fr; } .groessenblock { grid-column:1 / -1; grid-row:auto; } }
   .groessenwahl { display:flex; flex-wrap:wrap; gap:.5rem 1rem; }
   .fehler { color: #b91c1c; }
 </style>
