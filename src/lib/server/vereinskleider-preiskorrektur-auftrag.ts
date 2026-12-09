@@ -8,7 +8,8 @@ import { korrekturRappen } from './verrechnungskorrekturen';
 import { bucheOffenePreisPositionen, korrigiereOffenenVerkauf } from './vereinskleider-preiskorrektur-offen';
 import { buchePreisGutschriften } from './vereinskleider-preiskorrektur-buchung';
 
-import { erstelleTeilPreisKorrektur, bucheTeilPreisKorrektur, offeneTeilPreisKorrekturRappen } from './vereinskleider-preiskorrektur-teilbuchung';
+import { erstelleTeilPreisKorrektur, bucheTeilPreisKorrektur, offeneTeilPreisKorrekturRappen, ladeAktuellenTeilVerkaufsSaldo } from './vereinskleider-preiskorrektur-teilbuchung';
+import { zahlungsstandNachTeilPreiskorrektur } from './vereinskleider-teilzahlungen';
 import { rekonstruierePreisTeilSaldo } from './vereinskleider-preiskorrektur-teilsaldo';
 
 type Auftrag = ReturnType<typeof validierePreisAusfuehrung>;
@@ -172,6 +173,15 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
   };
   await bucheOffenePreisPositionen(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, restplan, dokument.auftrag.suche.neu, dokument.auftrag.suche);
   const gutschriftIds = [...teilGutschriftIds, ...await buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, { ...restplan, offen: [] })];
+  // Credit-only corrections of tranche invoices must also refresh the aggregate sale balance.
+  for (const v of verkaeufe.filter(v => v.trancheRechnungIds?.length && !gemischteIds.has(v._id.toString()) &&
+      restplan.gutschriften.some(g => g.verkaufId === v._id.toString()))) {
+    const saldo = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, v._id.toString());
+    const update = await db.collection('vereinskleider_verkaeufe').updateOne(
+      { _id: v._id, vereinId, letztePreiskorrekturAuftragId: auftragId },
+      { $set: zahlungsstandNachTeilPreiskorrektur(saldo, korrekturRappen(v.bezahltBetrag ?? 0)) }, { session });
+    if (update.matchedCount !== 1) throw new Error('Verkauf wurde geändert.');
+  }
   await collection.updateOne(filter, { $set: { gutschriftIds } }, { session });
   return { wiederholung: false, gutschriftIds };
 }
