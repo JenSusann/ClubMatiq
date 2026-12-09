@@ -4,7 +4,7 @@
   import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
   const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
-  const darfPreiskorrektur = $derived(['admin','kassier'].includes(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
+  const darfPreiskorrektur = $derived(['admin','kassier','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   const menues = [
     { titel: 'Preiskorrekturen', beschreibung: 'Historische Verkaufspreise korrigieren und Gutschriften erstellen.', icon: '💰', pfad: '/vereinskleider/preiskorrekturen' },
     {
