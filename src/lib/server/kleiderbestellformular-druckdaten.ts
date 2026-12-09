@@ -26,7 +26,7 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
   ]);
   let person: { mitglied: string; riegen: string; erstbezug: string; riegenIds: string[] } | undefined;
   if (mitgliedId) {
-    const m = await db.collection<{vereinId:string; aktiv:boolean; vorname:string; nachname:string; herkunft?:string; riegen?:string[]; clubdeskGruppen?:string[]; clubdeskHauptgruppe?:string; clubdeskGruppendetails?:{gruppe:string;funktion:string|null}[]; erstbezugsRabattIds?:string[]}>('clubdesk_mitglieder').findOne({ _id: new ObjectId(mitgliedId), vereinId, aktiv:true });
+    const m = await db.collection<{vereinId:string; aktiv:boolean; vorname:string; nachname:string; herkunft?:'manuell' | 'clubdesk'; riegen?:string[]; clubdeskGruppen?:string[]; clubdeskHauptgruppe?:string; clubdeskGruppendetails?:{gruppe:string;funktion:string|null}[]; erstbezugsRabattIds?:string[]}>('clubdesk_mitglieder').findOne({ _id: new ObjectId(mitgliedId), vereinId, aktiv:true });
     if (!m) throw new Error('Mitglied nicht verfügbar.');
     const [riegen, zuordnungen, regeln, anspruchsartikel] = await Promise.all([
       db.collection<Zuordnungsriege & {vereinId:string}>('riegen').find({vereinId,aktiv:true}).toArray(),
