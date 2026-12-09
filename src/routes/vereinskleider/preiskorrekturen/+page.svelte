@@ -65,6 +65,12 @@
   function reset() {
     wiederaufnahme = false; wiederaufnahmeTotal = null; vorschau = null; ausgeschlossen = []; auftragId = ''; vorbereitet = false; bestaetigt = false; gebucht = false; gutschriftIds = []; gutschriften = []; preisIds = []; preisBestaetigt = false; preisGespeichert = false;
   }
+  const passendePreise = $derived(preise.filter(p => p.artikelId === artikelId && (!groesse || p.groesseId === (groesse === 'ohne' ? null : groesse))));
+  const eindeutigerPreis = $derived(passendePreise.length > 0 && passendePreise.every(p => !p.preisOffen && p.verkaufspreis !== null && p.verkaufspreis === passendePreise[0].verkaufspreis) ? passendePreise[0].verkaufspreis : null);
+  function preisLaden() {
+    reset();
+    bisher = eindeutigerPreis ?? undefined;
+  }
   async function fortsetzen() {
     await aktion(async () => {
       const id = wiederaufnahmeId.trim();
@@ -108,6 +114,7 @@
     if (!gebucht || !preisBestaetigt || !preisIds.length) return;
     await aktion(async () => {
       await request('/api/vereinskleider/preiskorrekturen/zukunftspreise', {auftragId,bestaetigt:true,preise:zukunft.filter(p => preisIds.includes(p._id)).map(p => ({preisId:p._id,bisher:p.verkaufspreis}))});
+      preise = await request("/api/vereinskleider/preise");
       preisGespeichert = true;
     });
   }
@@ -127,9 +134,9 @@
   <form onsubmit={(e) => { e.preventDefault(); void suchen(); }}>
     <fieldset disabled={busy || vorbereitet || gebucht}>
       <legend>1. Suchkriterien</legend>
-      <label>Artikel<select required bind:value={artikelId} onchange={reset}><option value="">Bitte wählen</option>{#each artikel as a}<option value={a._id}>{a.name}</option>{/each}</select></label>
-      <label>Grösse<select bind:value={groesse} onchange={reset}><option value="">Alle Grössen</option><option value="ohne">Ohne Grösse</option>{#each groessen as g}<option value={g._id}>{g.bezeichnung}</option>{/each}</select></label>
-      <label>Bisheriger Einzelpreis (CHF)<input required type="number" min="0" step="0.01" bind:value={bisher} oninput={reset}/></label>
+      <label>Artikel<select required bind:value={artikelId} onchange={() => { groesse = ""; preisLaden(); }}><option value="">Bitte wählen</option>{#each artikel as a}<option value={a._id}>{a.name}</option>{/each}</select></label>
+      <label>Grösse<select bind:value={groesse} onchange={preisLaden}><option value="">Alle Grössen</option><option value="ohne">Ohne Grösse</option>{#each groessen as g}<option value={g._id}>{g.bezeichnung}</option>{/each}</select></label>
+      <label>Bisheriger Einzelpreis (CHF)<input required type="number" min="0" step="0.01" bind:value={bisher} oninput={reset}/><small>{eindeutigerPreis !== null ? "Aktueller Verkaufspreis übernommen; historischen Preis bei Bedarf anpassen." : "Kein eindeutiger aktueller Preis. Grösse wählen oder historischen Preis manuell eingeben."}</small></label>
       <label>Neuer Einzelpreis (CHF)<input required type="number" min="0" step="0.01" bind:value={neu} oninput={reset}/></label>
       <label>Von<input type="date" bind:value={von} oninput={reset}/></label>
       <label>Bis<input type="date" bind:value={bis} oninput={reset}/></label>
