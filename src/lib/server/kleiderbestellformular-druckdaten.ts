@@ -55,13 +55,18 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
     positionen: abschnitt.artikel.map(p => {
       const a = artikel.find(a => String(a._id) === p.artikelId);
       if (!a) throw new Error('Artikel nicht mehr verfügbar.');
+      const druckhinweise = new Set<string>();
       const preis = (groesseId: string | null) => {
         const eintrag = preise.find(v => v.artikelId === p.artikelId && (v.groesseId ?? null) === groesseId);
+        if (eintrag && typeof eintrag.druckkosten === 'number' && Number.isFinite(eintrag.druckkosten) && eintrag.druckkosten > 0) {
+          const label = groesseId ? String(groessen.find(g=>String(g._id)===groesseId)?.bezeichnung ?? '') : 'Standard';
+          druckhinweise.add(label+': Druckkosten CHF '+eintrag.druckkosten.toFixed(2)+' (separat ausgewiesen)');
+        }
         return druckpreis(p, eintrag ? { verkaufspreis: eintrag.verkaufspreis, preisOffen: eintrag.preisOffen } : undefined);
       };
       const auswahl = a.hatGroessen ? groessen.filter(g => varianten.some(v => v.artikelId === p.artikelId && String(v.groesseId) === String(g._id) && (!p.variantenIds.length || p.variantenIds.includes(String(v._id))))).map(g => ({ name: String(g.bezeichnung), preis: preis(String(g._id)) })) : [{ name: 'Standard', preis: preis(null) }];
       if (!auswahl.length) throw new Error('Keine aktiven Grössen verfügbar.');
-      return { name: String(a.name), hinweis: [p.hinweis,...(vorlage.felder.erstbezug ? person?.erstpreis.get(p.artikelId) ?? [] : [])].filter(Boolean).join(' | '), obligatorisch: p.obligatorisch, groessen: auswahl };
+      return { name: String(a.name), hinweis: [p.hinweis,...druckhinweise,...(vorlage.felder.erstbezug ? person?.erstpreis.get(p.artikelId) ?? [] : [])].filter(Boolean).join(' | '), obligatorisch: p.obligatorisch, groessen: auswahl };
     })
   }));
   return { vorlage, revision, aussteller: erstelleAusstellerdaten(verein ?? {}), abschnitte, ...(person ? {mitglied:person.mitglied, riegen:person.riegen, erstbezug:person.erstbezug} : {}) };
