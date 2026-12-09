@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import type { PageData } from './$types';
   import type { FormularVorlage, FormularArtikel } from '../../../lib/server/kleiderbestellformular';
   let { data }: { data: PageData } = $props();
@@ -55,14 +56,14 @@
     entwurf = kopie;
     fehler = ''; meldung = '';
   }
-  async function senden(body: unknown, method: string) {
+  async function senden(body: unknown, method: string, erfolgstext = 'Vorlage gespeichert.') {
     beschaeftigt = true; fehler = ''; meldung = '';
     try {
       const r = await fetch(api, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const antwort = await r.json();
       if (!r.ok) throw new Error(antwort.fehler ?? 'Aktion fehlgeschlagen.');
       entwurf = null; auswahl = null;
-      meldung = 'Vorlage gespeichert.';
+      meldung = erfolgstext;
       await laden();
     } catch (e) { fehler = e instanceof Error ? e.message : 'Aktion fehlgeschlagen.'; }
     finally { beschaeftigt = false; }
@@ -105,7 +106,7 @@
   }
   function aktion(v: Gespeichert, name: string) {
     if (name === 'archivieren' && !confirm('Vorlage archivieren?')) return;
-    return senden({ id: v._id, revision: v.revision, aktion: name }, 'PATCH');
+    return senden({ id: v._id, revision: v.revision, aktion: name }, 'PATCH', name === 'archivieren' ? 'Vorlage archiviert.' : name === 'reaktivieren' ? 'Vorlage reaktiviert.' : 'Vorlage dupliziert.');
   }
   function verschieben<T>(liste: T[], index: number, richtung: number) {
     const ziel = index + richtung;
@@ -121,8 +122,7 @@
 <main>
   <a href="/vereinskleider">← Vereinskleider</a>
   <h1>Kleiderbestellformulare</h1>
-  {#if fehler}<p role="alert" class="fehler">{fehler}</p>{/if}
-  {#if meldung}<p role="status">{meldung}</p>{/if}
+  <Aktionsmeldung {fehler} erfolg={meldung} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => meldung = ''} />
   {#if !entwurf}
     <button disabled={beschaeftigt} onclick={() => bearbeiten(null)}>Neue Vorlage</button>
     <fieldset><legend>PDF-Ausgabe</legend>
@@ -244,5 +244,4 @@
   .optionen, .zeilenaktionen { grid-column:1 / -1; }
   @media(max-width:700px){ .artikelzeile { grid-template-columns:1fr 1fr; } .groessenblock { grid-column:1 / -1; grid-row:auto; } }
   .groessenwahl { display:flex; flex-wrap:wrap; gap:.5rem 1rem; }
-  .fehler { color: #b91c1c; }
 </style>
