@@ -157,10 +157,10 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
     const { fingerabdruck } = await (await POST(f.ctx())).json();
     const auftrag = { fingerabdruck, auftragId: randomUUID(), ausgeschlossen: f.eigene.slice(1).map(s => s._id.toHexString()) };
     const filter = { vereinId: f.vereinId, auftragId: auftrag.auftragId };
-    const buchen = async () => {
+    const buchen = async (intern = false) => {
       const session = client.startSession();
       try {
-        return await session.withTransaction(() => bucheVorbereitetenPreisAuftrag(db, session, f.vereinId, auftrag.auftragId, 'test'));
+        return await session.withTransaction(() => bucheVorbereitetenPreisAuftrag(db, session, f.vereinId, auftrag.auftragId, 'test', intern));
       } finally { await session.endSession(); }
     };
     return { ...f, v, id, auftrag, filter, buchen };
@@ -182,6 +182,20 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
     await expect(f.buchen()).rejects.toThrow('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
     expect(await db.collection(names[3]).findOne(f.filter)).toMatchObject({ status: 'vorbereitet' });
     expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+  it('bucht gemischte Aufträge intern genau einmal', async () => {
+    const f = await teilFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    const result = await f.buchen(true);
+    expect(result.gutschriftIds).toHaveLength(1);
+    expect(await f.buchen(true)).toEqual({ wiederholung: true, gutschriftIds: result.gutschriftIds });
+    expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({
+      endbetrag: 170, restbetragBekannt: 150, positionen: f.v.positionen,
+      preiskorrekturen: [{ auftragId: f.auftrag.auftragId, offenKorrekturRappen: 1000 }]
+    });
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(1);
+    expect(await db.collection(names[1]).findOne({ _id: f.id })).toMatchObject({ gesamtbetrag: 85, gutgeschriebenBetrag: 10 });
+    expect(await db.collection(names[3]).findOne(f.filter)).toMatchObject({ status: 'gebucht' });
   });
   it('verwirft manipulierte gespeicherte Saldi und rollt zurück', async () => {
     const f = await teilFixture();
