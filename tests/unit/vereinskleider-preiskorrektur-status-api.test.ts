@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
-const m = vi.hoisted(() => ({ permission: vi.fn(), findOne: vi.fn(), collection: vi.fn(), find: vi.fn(), toArray: vi.fn() }));
+const m = vi.hoisted(() => ({ deleteOne: vi.fn(), permission: vi.fn(), findOne: vi.fn(), collection: vi.fn(), find: vi.fn(), toArray: vi.fn() }));
 vi.mock('../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
 vi.mock('../../src/lib/server/mongodb', () => ({ db: { collection: m.collection } }));
-import { GET } from '../../src/routes/api/vereinskleider/preiskorrekturen/status/+server';
+import { GET, DELETE } from '../../src/routes/api/vereinskleider/preiskorrekturen/status/+server';
 const event = (id?: string) => ({
   locals: { benutzer: { vereinId: 'verein-a', id: 'admin' } },
   url: new URL('http://localhost/?vereinId=fremd' + (id === undefined ? '' : '&auftragId=' + encodeURIComponent(id)))
@@ -13,7 +13,7 @@ const auftrag = { status: 'vorbereitet', erstelltAm: new Date('2026-12-08'), pla
 beforeEach(() => {
   vi.resetAllMocks();
   m.permission.mockReturnValue(null);
-  m.collection.mockReturnValue({ findOne: m.findOne, find: m.find });
+  m.collection.mockReturnValue({ findOne: m.findOne, find: m.find, deleteOne: m.deleteOne });
   m.find.mockReturnValue({ toArray: m.toArray });
   m.toArray.mockResolvedValue([]);
   m.findOne.mockResolvedValue(auftrag);
@@ -68,5 +68,32 @@ describe('Preisauftragsstatus API', () => {
     const response = await GET(event('a'));
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ fehler: 'Auftragsstatus konnte nicht geladen werden.' });
+  });
+});
+
+describe('Preisauftrag löschen', () => {
+  it('verweigert fehlende Berechtigung', async () => {
+    m.permission.mockReturnValue(new Response(null, { status: 403 }));
+    expect((await DELETE(event('a'))).status).toBe(403);
+    expect(m.deleteOne).not.toHaveBeenCalled();
+  });
+  it.each([undefined, '', ' ', 'a'.repeat(129)])('verwirft ungültige ID %s', async id => {
+    expect((await DELETE(event(id))).status).toBe(400);
+    expect(m.deleteOne).not.toHaveBeenCalled();
+  });
+  it('löscht atomar nur vorbereiteten Auftrag des Sitzungsvereins', async () => {
+    m.deleteOne.mockResolvedValue({ deletedCount: 1 });
+    const r = await DELETE(event('a'));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ geloescht: true });
+    expect(m.deleteOne).toHaveBeenCalledWith({ _id: JSON.stringify(['verein-a','a']), vereinId: 'verein-a', status: 'vorbereitet' });
+  });
+  it('verweigert gebuchte, fremde oder fehlende Aufträge', async () => {
+    m.deleteOne.mockResolvedValue({ deletedCount: 0 });
+    expect((await DELETE(event('a'))).status).toBe(409);
+  });
+  it('verbirgt Datenbankfehler', async () => {
+    m.deleteOne.mockRejectedValue(new Error('intern'));
+    expect((await DELETE(event('a'))).status).toBe(500);
   });
 });
