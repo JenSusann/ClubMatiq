@@ -28,7 +28,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     if (e instanceof Error && e.message === 'Auftrag fehlt.')
       return json({ fehler: 'Auftrag fehlt.' }, { status: 404 });
     if (e instanceof Error && ['Vorschau ist veraltet.', 'Auftrag noch nicht buchbar.',
-      'Auftrag wurde geändert.', 'Verkauf wurde geändert.', 'Teilweise verrechneter Verkauf benötigt weitere Prüfung.'].includes(e.message))
+      'Auftrag wurde geändert.', 'Verkauf wurde geändert.', 'Teilweise verrechneter Verkauf benötigt weitere Prüfung.', 'Wiederholte Teilpreiskorrektur benötigt weitere Prüfung.', 'Teilbuchung benötigt weitere Prüfung.', 'Teilbuchung nicht eindeutig.'].includes(e.message))
       return json({ fehler: e.message }, { status: 409 });
     return json({ fehler: 'Auftrag konnte nicht gebucht werden.' }, { status: 500 });
   } finally {
