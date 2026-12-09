@@ -638,3 +638,18 @@ export function validierePreisAusfuehrung(vereinId: string, eingabe: unknown) {
   return { suche, fingerabdruck: d.fingerabdruck, auftragId: d.auftragId,
     ausgeschlossen: [...d.ausgeschlossen].sort() as string[] };
 }
+
+/** Reconstructs the effective net value of a historical allocation without changing the original invoice. */
+export function effektivePreisBasis(ursprungRappen: number, korrekturen: readonly { auftragId: string; bisherNettoRappen: number; neuNettoRappen: number; nettoDifferenzRappen: number }[]) {
+  if (!Number.isSafeInteger(ursprungRappen) || ursprungRappen < 0) throw new Error('Ungültige ursprüngliche Preisbasis.');
+  const ids = new Set<string>();
+  let aktuell = ursprungRappen;
+  for (const k of korrekturen) {
+    if (!k.auftragId || ids.has(k.auftragId) || k.bisherNettoRappen !== aktuell ||
+        !Number.isSafeInteger(k.neuNettoRappen) || k.neuNettoRappen < 0 || k.neuNettoRappen > aktuell ||
+        k.nettoDifferenzRappen !== aktuell - k.neuNettoRappen) throw new Error('Inkonsistente Preiskorrekturhistorie.');
+    ids.add(k.auftragId);
+    aktuell = k.neuNettoRappen;
+  }
+  return { aktuellRappen: aktuell, korrigiertRappen: ursprungRappen - aktuell };
+}
