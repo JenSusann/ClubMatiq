@@ -129,6 +129,26 @@ describe('Bestellformular PDF',()=>{
     const d=await ladeDruckdaten(f.vereinId,vorlage,1);
     expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
   });
+  it('kennzeichnet Grössenkategorien und weist Druckkosten separat aus',async()=>{
+    const f=await fixture();
+    const p=f.vorlage.abschnitte[0].artikel[0];
+    for(const k of ['Kinder','Damen','Herren','Unisex','',undefined]) {
+      const v=validiereFormularVorlage({...f.vorlage,abschnitte:[{...f.vorlage.abschnitte[0],artikel:[{...p,groessenkategorie:k}]}]});
+      expect(v.abschnitte[0].artikel[0].groessenkategorie).toBe(k || undefined);
+    }
+    expect(()=>validiereFormularVorlage({...f.vorlage,abschnitte:[{titel:'Test',artikel:[{...p,groessenkategorie:'falsch'}]}]})).toThrow('Ungültige Grössenkategorie.');
+    p.groessenkategorie='Kinder';
+    await db.collection('vereinskleider_preise').updateOne({vereinId:f.vereinId},{$set:{druckkosten:5}});
+    await db.collection('vereinskleider_preise').insertOne({vereinId:f.vereinId,artikelId:String(f.b),groesseId:null,druckkosten:3,preisOffen:true});
+    const d=await ladeDruckdaten(f.vereinId,f.vorlage,1);
+    expect(d.abschnitte[0].positionen[0].name).toBe('Shirt – Kinder');
+    expect(d.abschnitte[0].positionen[0].hinweis).toContain('M: Druckkosten CHF 5.00');
+    expect(d.abschnitte[0].positionen[0].groessen[0].preis).toBe('CHF 25.00');
+    expect(d.abschnitte[0].positionen[1].hinweis).toContain('Standard: Druckkosten CHF 3.00');
+    expect(d.abschnitte[0].positionen[1].groessen[0].preis).toBe('Preis offen');
+    await db.collection('vereinskleider_preise').updateMany({vereinId:f.vereinId},{$set:{druckkosten:0}});
+    expect((await ladeDruckdaten(f.vereinId,f.vorlage,1)).abschnitte[0].positionen[0].hinweis).not.toContain('Druckkosten');
+  });
   it('unterscheidet alle Preisarten und ungültige Preise',async()=>{
     const f=await fixture();const p=f.vorlage.abschnitte[0].artikel[0];
     expect(druckpreis({...p,preisart:'fix',preis:0})).toBe('CHF 0.00');
