@@ -24,6 +24,7 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
     db.collection('vereinskleider_preise').find({ vereinId, artikelId: { $in: ids } }).toArray(),
     db.collection('vereine').findOne({ _id: new ObjectId(vereinId) })
   ]);
+  const aktiveRiegen = await db.collection('riegen').find({vereinId,aktiv:{$ne:false}}).sort({name:1}).toArray();
   let person: { mitglied: string; riegen: string; erstbezug: string; riegenIds: string[]; erstpreis: Map<string,string[]> } | undefined;
   if (mitgliedId) {
     const m = await db.collection<{vereinId:string; aktiv:boolean; vorname:string; nachname:string; herkunft?:'manuell' | 'clubdesk'; riegen?:string[]; clubdeskGruppen?:string[]; clubdeskHauptgruppe?:string; clubdeskGruppendetails?:{gruppe:string;funktion:string|null}[]; erstbezugsRabattIds?:string[]}>('clubdesk_mitglieder').findOne({ _id: new ObjectId(mitgliedId), vereinId, aktiv:true });
@@ -52,6 +53,7 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
   }
   const abschnitte = vorlage.abschnitte.filter(a=>!person || !a.riegenIds.length || a.riegenIds.some(id=>person!.riegenIds.includes(id))).map(abschnitt => ({
     titel: abschnitt.titel,
+    auswahloptionen: abschnitt.auswahloptionen,
     positionen: abschnitt.artikel.map(p => {
       const a = artikel.find(a => String(a._id) === p.artikelId);
       if (!a) throw new Error('Artikel nicht mehr verfügbar.');
@@ -69,5 +71,5 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
       return { name: String(a.name)+(p.groessenkategorie ? ' – '+p.groessenkategorie : ''), hinweis: [p.hinweis,...Array.from(druckhinweise,([betrag,labels])=>labels.join(', ')+': Druckkosten CHF '+betrag.toFixed(2)+' (separat ausgewiesen)'),...(vorlage.felder.erstbezug ? person?.erstpreis.get(p.artikelId) ?? [] : [])].filter(Boolean).join(' | '), obligatorisch: p.obligatorisch, groessen: auswahl };
     })
   }));
-  return { vorlage, revision, aussteller: erstelleAusstellerdaten(verein ?? {}), abschnitte, ...(person ? {mitglied:person.mitglied, riegen:person.riegen, erstbezug:person.erstbezug} : {}) };
+  return { vorlage, revision, riegenOptionen: aktiveRiegen.map(r=>String(r.name)), aussteller: erstelleAusstellerdaten(verein ?? {}), abschnitte, ...(person ? {mitglied:person.mitglied, riegen:person.riegen, erstbezug:person.erstbezug} : {}) };
 }
