@@ -14,7 +14,7 @@ export function druckpreis(position: FormularArtikel, preis?: { verkaufspreis?: 
   if (!preis || preis.preisOffen || typeof preis.verkaufspreis !== 'number' || !Number.isFinite(preis.verkaufspreis) || preis.verkaufspreis < 0) return 'Preis offen';
   return 'CHF ' + preis.verkaufspreis.toFixed(2);
 }
-export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage, revision: number, mitgliedId?: string): Promise<DruckFormular> {
+export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage, revision: number, mitgliedId?: string, riegenId?: string): Promise<DruckFormular> {
   if (!await pruefeFormularReferenzen(vereinId, vorlage)) throw new Error('Vorlage enthält ungültige Referenzen.');
   const ids = [...new Set(vorlage.abschnitte.flatMap(a => a.artikel.map(p => p.artikelId)))];
   const [artikel, varianten, groessen, preise, verein] = await Promise.all([
@@ -25,6 +25,8 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
     db.collection('vereine').findOne({ _id: new ObjectId(vereinId) })
   ]);
   const aktiveRiegen = await db.collection('riegen').find({vereinId,aktiv:{$ne:false}}).sort({name:1}).toArray();
+  const gewaehlteRiege = riegenId ? aktiveRiegen.find(r=>String(r._id)===riegenId) : undefined;
+  if(riegenId && !gewaehlteRiege) throw new Error('Riege nicht verfügbar.');
   let person: { mitglied: string; riegen: string; erstbezug: string; riegenIds: string[]; erstpreis: Map<string,string[]> } | undefined;
   if (mitgliedId) {
     const m = await db.collection<{vereinId:string; aktiv:boolean; vorname:string; nachname:string; herkunft?:'manuell' | 'clubdesk'; riegen?:string[]; clubdeskGruppen?:string[]; clubdeskHauptgruppe?:string; clubdeskGruppendetails?:{gruppe:string;funktion:string|null}[]; erstbezugsRabattIds?:string[]}>('clubdesk_mitglieder').findOne({ _id: new ObjectId(mitgliedId), vereinId, aktiv:true });
@@ -51,7 +53,7 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
     }
     person = {erstpreis,mitglied: (m.vorname+' '+m.nachname).trim(), riegen:namen.join(', '), riegenIds:riegen.filter(r=>namen.includes(r.name)).map(r=>String(r._id)), erstbezug:ansprueche.map(a=>a.name+': '+(a.status==='verfuegbar'?'verfügbar':a.status==='beansprucht'?'bereits bezogen':'nicht berechtigt')).join('; ') || 'Kein Erstbezugsanspruch hinterlegt.'};
   }
-  const abschnitte = vorlage.abschnitte.filter(a=>!person || !a.riegenIds.length || a.riegenIds.some(id=>person!.riegenIds.includes(id))).map(abschnitt => ({
+  const abschnitte = vorlage.abschnitte.filter(a=>!a.riegenIds.length || (riegenId ? a.riegenIds.includes(riegenId) : !person || a.riegenIds.some(id=>person!.riegenIds.includes(id)))).map(abschnitt => ({
     titel: abschnitt.titel,
     auswahloptionen: abschnitt.auswahloptionen,
     positionen: abschnitt.artikel.map(p => {
@@ -71,5 +73,5 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
       return { name: String(a.name)+(p.groessenkategorie ? ' – '+p.groessenkategorie : ''), hinweis: [p.hinweis,...Array.from(druckhinweise,([betrag,labels])=>labels.join(', ')+': Druckkosten CHF '+betrag.toFixed(2)+' (separat ausgewiesen)'),...(vorlage.felder.erstbezug ? person?.erstpreis.get(p.artikelId) ?? [] : [])].filter(Boolean).join(' | '), obligatorisch: p.obligatorisch, groessen: auswahl };
     })
   }));
-  return { vorlage, revision, riegenOptionen: aktiveRiegen.map(r=>String(r.name)), aussteller: erstelleAusstellerdaten(verein ?? {}), abschnitte, ...(person ? {mitglied:person.mitglied, riegen:person.riegen, erstbezug:person.erstbezug} : {}) };
+  return { vorlage, revision, riegenOptionen: gewaehlteRiege ? [String(gewaehlteRiege.name)] : aktiveRiegen.map(r=>String(r.name)), aussteller: erstelleAusstellerdaten(verein ?? {}), abschnitte, ...(person ? {mitglied:person.mitglied, riegen:person.riegen, erstbezug:person.erstbezug} : {}) };
 }
