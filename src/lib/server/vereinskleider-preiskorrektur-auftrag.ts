@@ -95,6 +95,8 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
           bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0) + belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId)
             .reduce((s,b) => s + b.bezahltRappen - b.verkaufszahlungRappen, 0),
           belege: belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId), gruppe });
+        // Validate the exact booking prerequisites before advertising a prepared order.
+        erstelleTeilPreisKorrektur(verkauf, gruppe, saldo, auftrag.auftragId, 'vorschau', auftrag.suche.grund, new Date());
         teilsaldi.push({ verkaufId: gruppe.verkaufId, saldo });
       } else {
         korrigiereOffenenVerkauf(verkauf, gruppe.offen, auftrag.suche.neu, auftrag.suche);
