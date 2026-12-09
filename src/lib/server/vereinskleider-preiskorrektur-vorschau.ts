@@ -1,6 +1,6 @@
 import type { Document } from 'mongodb';
 import { korrekturRappen } from './verrechnungskorrekturen';
-import { normalisierePreisVorschau, pruefeTrancheRabattbasis, bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from './vereinskleider-preiskorrektur';
+import { effektiveBelegPositionsBasis, normalisierePreisVorschau, pruefeTrancheRabattbasis, bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from './vereinskleider-preiskorrektur';
 
 export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof normalisierePreisVorschau>, verkaeufe: Document[], belege: Document[], gutschriften: Document[]) {
     type VorschauPosition = ReturnType<typeof historischePositionsVorschau>[number] & {
@@ -267,6 +267,14 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
       const id = v._id.toString();
       try {
         const historie = gutschriften.filter(g => g.verkaufId === id || belege.some(b => b.verkaufId === id && b._id.toString() === g.rechnungId));
+        // Validate persisted correction references even while follow-up booking remains locked.
+        for (const g of historie.filter(g => g.typ === 'preiskorrektur')) {
+          if (!Array.isArray(g.positionsKorrekturen) || !g.positionsKorrekturen.length) throw new Error('Inkonsistente Gutschrifthistorie.');
+          for (const p of g.positionsKorrekturen) {
+            if (!v.positionen[p.positionsIndex] || p.belegId !== g.rechnungId || p.verkaufId !== id) throw new Error('Inkonsistente Gutschriftzuordnung.');
+            effektiveBelegPositionsBasis(p.bisherNettoRappen, g.rechnungId, id, p.positionsIndex, [g as Parameters<typeof effektiveBelegPositionsBasis>[4][number]]);
+          }
+        }
         const verkauf = { _id: v._id, vereinId: v.vereinId, positionen: v.positionen,
           rechnungId: v.rechnungId, trancheRechnungIds: v.trancheRechnungIds };
         const dokumente = belege.map(b => ({
