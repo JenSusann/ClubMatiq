@@ -9,6 +9,15 @@
   let vorlagen = $state<Gespeichert[]>([]);
   let entwurf = $state<FormularVorlage | null>(null);
   let auswahl = $state<Gespeichert | null>(null);
+  let mitgliedId = $state('');
+  let mitgliedSuche = $state('');
+  let passendeMitglieder = $derived(data.mitglieder.filter(m=>m.id===mitgliedId || m.name.toLocaleLowerCase('de-CH').includes(mitgliedSuche.trim().toLocaleLowerCase('de-CH'))));
+  function pdfLink(id:string, download=false) {
+    const query = new URLSearchParams();
+    if (mitgliedId) query.set('mitgliedId',mitgliedId);
+    if (download) query.set('download','1');
+    return api+'/'+id+'/pdf?'+query.toString();
+  }
   let fehler = $state('');
   let meldung = $state('');
   let beschaeftigt = $state(false);
@@ -61,11 +70,16 @@
   {#if meldung}<p role="status">{meldung}</p>{/if}
   {#if !entwurf}
     <button disabled={beschaeftigt} onclick={() => bearbeiten(null)}>Neue Vorlage</button>
+    <fieldset><legend>PDF-Ausgabe</legend>
+      <label>Mitglied suchen<input bind:value={mitgliedSuche} placeholder="Vor- oder Nachname"/></label>
+      <label>Formular für<select bind:value={mitgliedId}><option value="">Allgemeines Formular (ohne Mitglied)</option>{#each passendeMitglieder as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select></label>
+      <p>Bei personalisierten Formularen werden die Riegen und der Erstbezugsstatus berücksichtigt.</p>
+    </fieldset>
     {#each vorlagen as v (v._id)}
       <section>
         <h2>{v.titel}</h2>
         <p>{v.aktion} · Revision {v.revision} · {v.archiviert ? 'Archiviert' : 'Aktiv'}</p>
-        {#if !v.archiviert}<a href={api + '/' + v._id + '/pdf'} target="_blank" rel="noopener">PDF-Vorschau</a> · <a href={api + '/' + v._id + '/pdf?download=1'}>PDF herunterladen</a><button disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button>{/if}
+        {#if !v.archiviert}<a href={pdfLink(v._id)} target="_blank" rel="noopener">PDF-Vorschau</a> · <a href={pdfLink(v._id,true)}>PDF herunterladen</a><button disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button>{/if}
         <button disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
         <button disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
       </section>
