@@ -14,8 +14,10 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
   const vorlage = await db.collection<FormularVorlage & { vereinId: string; revision: number; archiviert: boolean }>('vereinskleider_bestellformulare').findOne({ _id: new ObjectId(params.id), vereinId });
   if (!vorlage) error(404, 'Vorlage nicht gefunden.');
   if (vorlage.archiviert) error(409, 'Archivierte Vorlage zuerst reaktivieren.');
+  const mitgliedId = url.searchParams.get('mitgliedId') ?? undefined;
+  if (mitgliedId && !/^[a-f0-9]{24}$/i.test(mitgliedId)) error(400, 'Ungültige Mitglieder-ID.');
   let daten;
-  try { daten = await ladeDruckdaten(vereinId, vorlage, vorlage.revision); }
+  try { daten = await ladeDruckdaten(vereinId, vorlage, vorlage.revision, mitgliedId); }
   catch { error(409, 'Formulardaten nicht verfügbar. Bitte Vorlage und Stammdaten prüfen.'); }
   const bytes = await erstelleBestellformularPdf(daten);
   return new Response(new Uint8Array(bytes), { headers: {
