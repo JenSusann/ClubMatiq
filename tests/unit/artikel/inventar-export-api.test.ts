@@ -249,7 +249,7 @@ import { load as dashboardLoad } from '../../../src/routes/dashboard/+page.serve
 describe('Issue #50 – Dashboard-Kennzahlen', () => {
   function dashboardSetup(daten: Record<string, unknown[]> = {}) {
     const cols: Record<string, any> = {};
-    for (const name of ['artikel','artikelvarianten','ausleihen','schadensmeldungen','vereinskleider_verkaeufe']) {
+    for (const name of ['artikel','artikelvarianten','ausleihen','schadensmeldungen','vereinskleider_verkaeufe','vereinskleider_rechnungen','vereinskleider_gutschriften','inventuren']) {
       cols[name] = {
         find: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue(daten[name] ?? []) }),
         countDocuments: vi.fn().mockResolvedValue((daten[name] ?? []).length)
@@ -303,7 +303,7 @@ describe('Issue #50 – Dashboard-Kennzahlen', () => {
   });
   it('liefert Nullwerte für leeren Verein', async () => {
     dashboardSetup();
-    expect((await laden()).kennzahlen).toEqual({ artikel:0,bestand:0,ausleihen:0,meldungen:0,unterMindestbestand:0,bestellungen:0 });
+    expect((await laden()).kennzahlen).toEqual({ artikel:0,bestand:0,ausleihen:0,meldungen:0,unterMindestbestand:0,bestellungen:0,offeneRechnungen:0,bezahlteRechnungen:0,gutschriften:0,eigeneMeldungen:0,inventuren:0 });
   });
   it('meldet Datenbankfehler ohne erfundene Nullwerte', async () => {
     const cols = dashboardSetup();
