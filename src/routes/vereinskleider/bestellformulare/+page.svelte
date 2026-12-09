@@ -156,6 +156,13 @@
         <fieldset disabled={beschaeftigt}>
           <legend>{abschnitt.titel || `Abschnitt ${i + 1}`}</legend>
           <label>Titel<input required maxlength="150" bind:value={abschnitt.titel}/></label>
+          <details><summary>Auswahloptionen (z. B. Erstes T-Shirt gratis)</summary>
+          {#each abschnitt.auswahloptionen ?? [] as option, k}
+            <label>Option {k+1}<input required maxlength="200" value={option} oninput={e=>{if(abschnitt.auswahloptionen) abschnitt.auswahloptionen[k]=e.currentTarget.value;}}/></label>
+            <button type="button" onclick={()=>abschnitt.auswahloptionen?.splice(k,1)}>Option entfernen</button>
+          {/each}
+          <button type="button" onclick={()=>{abschnitt.auswahloptionen=[...(abschnitt.auswahloptionen ?? []),''];}}>Option hinzufügen</button>
+          </details>
           <label>Riegen (optional)<select multiple bind:value={abschnitt.riegenIds}>{#each data.riegen as r}<option value={r.id}>{r.name}</option>{/each}</select></label>
           <button type="button" disabled={i === 0} onclick={() => verschieben(entwurf!.abschnitte, i, -1)}>Nach oben</button>
           <button type="button" disabled={i === entwurf.abschnitte.length - 1} onclick={() => verschieben(entwurf!.abschnitte, i, 1)}>Nach unten</button>
