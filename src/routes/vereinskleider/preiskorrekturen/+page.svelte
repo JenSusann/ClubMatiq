@@ -39,17 +39,6 @@
   let preisBestaetigt = $state(false);
   let preisGespeichert = $state(false);
   let busy = $state(false);
-  type HistorienEintrag = { auftragId: string; status: string; erstelltAm: string; gebuchtAm: string | null; gebuchtVon: string | null; suche: { artikelId: string; groesseId?: string | null; bisher: number; neu: number; grund: string }; totalRappen: number | null; gutschriftenAnzahl: number };
-  let historie = $state<HistorienEintrag[]>([]);
-  let historieSeite = $state(1);
-  let historieWeitere = $state(false);
-  async function historieLaden(seite = 1) {
-    const r = await request('/api/vereinskleider/preiskorrekturen/historie?seite=' + seite);
-    historie = r.auftraege; historieSeite = seite; historieWeitere = r.weitere;
-  }
-  async function kopieren(id: string) {
-    await aktion(async () => { await navigator.clipboard.writeText(id); erfolg = 'Auftrags-ID kopiert.'; });
-  }
   let fehler = $state('');
   let erfolg = $state('');
   const ausgewaehlt = $derived(vorschau?.positionen.filter(p => !ausgeschlossen.includes(p.verkaufId)) ?? []);
@@ -74,8 +63,7 @@
   onMount(() => { void aktion(async () => {
     const [a,g,p] = await Promise.all([request('/api/artikel'),request('/api/groessen'),request('/api/vereinskleider/preise')]);
     artikel = a.filter((x: Artikel) => x.istVereinskleidung); groessen = g; preise = p;
-    await historieLaden();
-  }); });
+  }).then(() => { const id = page.url.searchParams.get('auftragId'); if (id) { wiederaufnahmeId = id; void fortsetzen(); } }); });
   function reset() {
     wiederaufnahme = false; wiederaufnahmeTotal = null; vorschau = null; ausgeschlossen = []; auftragId = ''; vorbereitet = false; bestaetigt = false; gebucht = false; gutschriftIds = []; gutschriften = []; preisIds = []; preisBestaetigt = false; preisGespeichert = false;
   }
@@ -113,8 +101,7 @@
       const r = await request('/api/vereinskleider/preiskorrekturen/vorbereiten', {...eingabe, fingerabdruck: vorschau!.fingerabdruck, auftragId, ausgeschlossen});
       if (!r.ausfuehrbar || r.totalRappen !== total) throw new Error('Buchungsbetrag nicht bestätigt. Bitte Vorschau erneut erstellen.');
       vorbereitet = true;
-      await historieLaden();
-    });
+      });
   }
   async function buchen() {
     if (!vorbereitet || !bestaetigt || gebucht) return;
@@ -124,8 +111,7 @@
       erfolg = `Preiskorrektur von ${chf(total)} erfolgreich gebucht. ${gutschriftIds.length} Gutschrift(en) erstellt.`;
       const status = await request('/api/vereinskleider/preiskorrekturen/status?auftragId=' + encodeURIComponent(auftragId));
       gutschriften = status.gutschriften ?? [];
-      await historieLaden();
-    });
+      });
   }
   async function zukunftSpeichern() {
     if (!gebucht || !preisBestaetigt || !preisIds.length) return;
@@ -143,21 +129,7 @@
   <h1>Artikelbezogene Preiskorrektur</h1>
   <p>Historische Verkäufe prüfen und Preissenkungen buchen. Originalrechnungen und Lagerbestände bleiben unverändert.</p>
   <Aktionsmeldung {fehler} {erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
-  <h2>Preiskorrekturhistorie</h2>
-  <div class="scroll"><table><thead><tr><th>Datum / Benutzer</th><th>Artikel / Grösse</th><th>Preisänderung</th><th>Korrektur</th><th>Status</th><th>Auftrag</th></tr></thead><tbody>
-    {#each historie as h (h.auftragId)}
-      <tr><td>{new Date(h.gebuchtAm ?? h.erstelltAm).toLocaleString('de-CH')}<small>{h.gebuchtVon ?? 'Benutzer nicht erfasst'}</small></td>
-      <td>{artikel.find(a => a._id === h.suche.artikelId)?.name ?? h.suche.artikelId}<small>{h.suche.groesseId === undefined ? 'Alle Grössen' : groessenname(h.suche.groesseId)}</small></td>
-      <td>{chf(h.suche.bisher * 100)} → {chf(h.suche.neu * 100)}<small>{h.suche.grund}</small></td>
-      <td>{chf(h.totalRappen)}<small>{h.gutschriftenAnzahl} Gutschrift(en)</small></td>
-      <td>{h.status === 'gebucht' ? 'Gebucht' : 'Vorbereitet'}</td>
-      <td><small>{h.auftragId}</small><button disabled={busy} onclick={() => kopieren(h.auftragId)}>ID kopieren</button> <button disabled={busy} onclick={() => { wiederaufnahmeId = h.auftragId; void fortsetzen(); }}>Auftrag öffnen</button></td></tr>
-    {/each}
-  </tbody></table></div>
-  {#if !historie.length}<p>Keine Korrekturaufträge vorhanden.</p>{/if}
-  <button disabled={busy || historieSeite === 1} onclick={() => aktion(() => historieLaden(historieSeite - 1))}>Zurück</button>
-  Seite {historieSeite}
-  <button disabled={busy || !historieWeitere} onclick={() => aktion(() => historieLaden(historieSeite + 1))}>Weiter</button>
+  <p><a href="/vereinskleider/preiskorrekturen/historie">Preiskorrekturhistorie öffnen</a></p>
   {#if !vorbereitet && !gebucht}
     <form onsubmit={(e) => { e.preventDefault(); void fortsetzen(); }}>
       <label>Bestehenden Auftrag wiederaufnehmen<input bind:value={wiederaufnahmeId} placeholder="Auftrags-ID" disabled={busy}/></label>
