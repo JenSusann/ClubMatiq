@@ -44,6 +44,7 @@ vi.mock('../../../src/lib/server/mongodb', async () => {
   };
 });
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: () => null }));
+import { GET as exportGutschriften } from '../../../src/routes/api/vereinskleider/gutschriften/export/+server';
 import { PATCH } from '../../../src/routes/api/vereinskleider/gutschriften/status/+server';
 
 const vereinId = new ObjectId().toString();
@@ -186,6 +187,27 @@ describe('Issue #70 – echte MongoDB: parallele Rückerstattungen', () => {
     const rs = await Promise.all(gs.map(g=>auszahlen(g._id)));
     expect(rs.map(r=>r.status).sort()).toEqual([200,409]);
     await pruefen(_id,20);
+  });
+  it('exportiert Preiskorrekturen mit Auftragsreferenz und ohne fremde Vereinsdaten', async () => {
+    const verein = new ObjectId().toString();
+    const id = new ObjectId();
+    const fremd = new ObjectId();
+    try {
+      await invoices().insertOne({ _id: id, vereinId: verein, rechnungsnummer: 'R-206', gesamtbetrag: 100, bezahltBetrag: 100, gutgeschriebenBetrag: 20 });
+      await credits().insertMany([
+        { vereinId: verein, rechnungId: id.toString(), rechnungsnummer: 'R-206', gutschriftnummer: 'GS-206', typ: 'preiskorrektur', preiskorrekturAuftragId: 'AUF-206', betrag: 20, erstelltAm: new Date() },
+        { vereinId: fremd.toString(), gutschriftnummer: 'FREMD-206', betrag: 99 }
+      ]);
+      const response = await exportGutschriften({ locals: { benutzer: { vereinId: verein, rolle: 'admin' } } } as never);
+      expect(response.status).toBe(200);
+      const csv = await response.text();
+      expect(csv).toContain('"Preiskorrektur";"AUF-206"');
+      expect(csv).toContain('"20,00";"0,00";"20,00"');
+      expect(csv).not.toContain('FREMD-206');
+    } finally {
+      await credits().deleteMany({ vereinId: { $in: [verein, fremd.toString()] } });
+      await invoices().deleteMany({ vereinId: verein });
+    }
   });
   it('verweigert fremden Verein ohne Änderung der Finanzdaten', async () => {
     const { _id, gs } = await anlegen([50]);
