@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const rollenVorschau = verwendeRollenVorschau();
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfZukunft = $derived(rolle === 'admin' || rolle === 'materialverantwortlich');
+  type Gutschrift = { id: string; rechnungId: string; rechnungsnummer: string; gutschriftnummer: string; betrag: number };
+  let gutschriften = $state<Gutschrift[]>([]);
   import { onMount } from 'svelte';
   type Artikel = { _id: string; name: string; istVereinskleidung?: boolean };
   type Groesse = { _id: string; bezeichnung: string };
@@ -54,7 +61,7 @@
     artikel = a.filter((x: Artikel) => x.istVereinskleidung); groessen = g; preise = p;
   }); });
   function reset() {
-    wiederaufnahme = false; wiederaufnahmeTotal = null; vorschau = null; ausgeschlossen = []; auftragId = ''; vorbereitet = false; bestaetigt = false; gebucht = false; gutschriftIds = []; preisIds = []; preisBestaetigt = false; preisGespeichert = false;
+    wiederaufnahme = false; wiederaufnahmeTotal = null; vorschau = null; ausgeschlossen = []; auftragId = ''; vorbereitet = false; bestaetigt = false; gebucht = false; gutschriftIds = []; gutschriften = []; preisIds = []; preisBestaetigt = false; preisGespeichert = false;
   }
   async function fortsetzen() {
     await aktion(async () => {
@@ -63,7 +70,7 @@
       if (r.status !== 'gebucht' && (r.status !== 'vorbereitet' || !r.buchungsplanVorhanden)) throw new Error('Auftrag ist nicht buchbar.');
       reset();
       auftragId = id; wiederaufnahme = true; wiederaufnahmeTotal = r.totalRappen;
-      vorbereitet = r.status === 'vorbereitet'; gebucht = r.status === 'gebucht'; gutschriftIds = r.gutschriftIds ?? [];
+      vorbereitet = r.status === 'vorbereitet'; gebucht = r.status === 'gebucht'; gutschriftIds = r.gutschriftIds ?? []; gutschriften = r.gutschriften ?? [];
     });
   }
   async function suchen() {
@@ -90,7 +97,9 @@
     if (!vorbereitet || !bestaetigt || gebucht) return;
     await aktion(async () => {
       const r = await request('/api/vereinskleider/preiskorrekturen/ausfuehren', {auftragId, bestaetigt:true});
-      gutschriftIds = r.gutschriftIds; gebucht = true;
+      gutschriftIds = r.gutschriftIds ?? []; gebucht = true;
+      const status = await request('/api/vereinskleider/preiskorrekturen/status?auftragId=' + encodeURIComponent(auftragId));
+      gutschriften = status.gutschriften ?? [];
     });
   }
   async function zukunftSpeichern() {
@@ -146,8 +155,11 @@
   {/if}
   {#if gebucht}
     <h2>4. Ergebnis</h2><p role="status">Auftrag {auftragId} gebucht. {gutschriftIds.length} Gutschriften erstellt.</p>
+    {#each gutschriften as g}
+      <p><a href={`/api/vereinskleider/verrechnung/${g.rechnungId}/pdf?gutschriftId=${g.id}`} target="_blank" rel="noopener noreferrer">{g.gutschriftnummer} – PDF</a> · Rechnung {g.rechnungsnummer} · {chf(g.betrag * 100)}</p>
+    {/each}
     <a href="/vereinskleider/verrechnung">Zur Verrechnung</a>
-    {#if !wiederaufnahme}
+    {#if !wiederaufnahme && darfZukunft}
     <h2>5. Zukünftige Preise (optional)</h2>
     <fieldset disabled={busy || preisGespeichert}>
       <legend>Preise separat bestätigen</legend>
