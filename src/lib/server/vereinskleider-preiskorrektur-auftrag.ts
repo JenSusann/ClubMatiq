@@ -84,19 +84,19 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
     const plan = erstellePreisBuchungsplan(vorschau.positionen, belegSaldi, auftrag.ausgeschlossen);
     const teilsaldi: NonNullable<AuftragDokument['teilsaldi']> = [];
     // Validate open sales against the same historical reconstruction used for booking.
-    // Mixed sales remain blocked until their tranche accounting is supported.
+    // Validate tranche accounting before preparation, including open-only affected positions.
     for (const gruppe of gruppierePreisBuchungsplan(plan)) {
       if (!gruppe.offen.length && !gruppe.teilweiseVerrechnet) continue;
       const verkauf = verkaeufe.find(v => v._id.toString() === gruppe.verkaufId);
       if (!verkauf) throw new Error('Verkauf fehlt.');
-      if (gruppe.teilweiseVerrechnet) {
+      if (gruppe.teilweiseVerrechnet || verkauf.trancheRechnungIds?.length) {
         const saldo = rekonstruierePreisTeilSaldo({ verkaufId: gruppe.verkaufId,
           gesamtRappen: korrekturRappen(verkauf.endbetrag),
           bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0) + belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId)
             .reduce((s,b) => s + b.bezahltRappen - b.verkaufszahlungRappen, 0),
           belege: belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId), gruppe });
         // Validate the exact booking prerequisites before advertising a prepared order.
-        erstelleTeilPreisKorrektur(verkauf, gruppe, saldo, auftrag.auftragId, 'vorschau', auftrag.suche.grund, new Date());
+        erstelleTeilPreisKorrektur(verkauf, { ...gruppe, teilweiseVerrechnet: true }, saldo, auftrag.auftragId, 'vorschau', auftrag.suche.grund, new Date());
         teilsaldi.push({ verkaufId: gruppe.verkaufId, saldo });
       } else {
         korrigiereOffenenVerkauf(verkauf, gruppe.offen, auftrag.suche.neu, auftrag.suche);
@@ -127,7 +127,9 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
   const sperre = await collection.updateOne({ ...filter, status: 'vorbereitet' },
     { $set: { status: 'gebucht', gebuchtAm: jetzt } }, { session });
   if (sperre.modifiedCount !== 1) throw new Error('Auftrag wurde geändert.');
-  const gruppen = gruppierePreisBuchungsplan(dokument.plan);
+  const gruppen = gruppierePreisBuchungsplan(dokument.plan).map(g => ({ ...g,
+    teilweiseVerrechnet: g.teilweiseVerrechnet || (g.offen.length > 0 && !!verkaeufe.find(v => v._id.toString() === g.verkaufId)?.trancheRechnungIds?.length)
+  }));
   const betroffen = new Set(gruppen.filter(g => !g.teilweiseVerrechnet && g.gutschriften.length).map(g => g.verkaufId));
   const teilGutschriftIds: string[] = [];
   const gemischt = gruppen.filter(g => g.teilweiseVerrechnet);
