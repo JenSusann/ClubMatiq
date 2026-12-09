@@ -239,6 +239,7 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
       } finally { await session.endSession(); }
       const credits = await db.collection(names[2]).find({ vereinId: f.vereinId }).toArray();
       expect(credits.map(g => g.betrag).sort((a,b) => a-b)).toEqual([5,5,10]);
+      expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({ endbetrag: 170, restbetragBekannt: 140, positionen: f.v.positionen });
       expect(await db.collection(names[1]).findOne({ _id: f.id })).toMatchObject({ gesamtbetrag: 85 });
       expect(await db.collection(names[1]).findOne({ _id: new ObjectId(rechnung._id) })).toMatchObject({ gesamtbetrag: 75 });
     } finally {
