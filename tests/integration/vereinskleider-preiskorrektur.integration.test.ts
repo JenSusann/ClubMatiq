@@ -169,7 +169,7 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
     const f = await teilFixture();
     const response = await vorbereiten(f.ctx(f.auftrag));
     expect(response.status).toBe(201);
-    expect(await response.json()).toMatchObject({ ausfuehrbar: false, teilweiseVerrechnet: true });
+    expect(await response.json()).toMatchObject({ ausfuehrbar: true, teilweiseVerrechnet: true });
     expect(await db.collection(names[3]).findOne(f.filter)).toMatchObject({
       status: 'vorbereitet', teilsaldi: [{ verkaufId: f.v._id.toHexString(),
         saldo: { offenNeuRappen: 7500, belegRestRappen: 7500, restbetragRappen: 15000 } }]
@@ -182,6 +182,21 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
     await expect(f.buchen()).rejects.toThrow('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
     expect(await db.collection(names[3]).findOne(f.filter)).toMatchObject({ status: 'vorbereitet' });
     expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+  it('bucht gemischte Aufträge über die bestätigte API genau einmal', async () => {
+    const { POST: ausfuehren } = await import('../../src/routes/api/vereinskleider/preiskorrekturen/ausfuehren/+server');
+    const f = await teilFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    const call = (bestaetigt: boolean, rolle = 'admin') => ausfuehren(f.ctx({ auftragId: f.auftrag.auftragId, bestaetigt }, rolle));
+    expect((await call(false)).status).toBe(400);
+    expect((await call(true, 'mitglied')).status).toBe(403);
+    const response = await call(true);
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result.gutschriftIds).toHaveLength(1);
+    expect(await (await call(true)).json()).toMatchObject({ wiederholung: true, gutschriftIds: result.gutschriftIds });
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(1);
+    expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({ restbetragBekannt: 150 });
   });
   it('bucht gemischte Aufträge intern genau einmal', async () => {
     const f = await teilFixture();
