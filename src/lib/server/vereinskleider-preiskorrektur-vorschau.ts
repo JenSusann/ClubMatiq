@@ -267,7 +267,7 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
       const id = v._id.toString();
       try {
         const historie = gutschriften.filter(g => g.verkaufId === id || belege.some(b => b.verkaufId === id && b._id.toString() === g.rechnungId));
-        // Validate persisted correction references even while follow-up booking remains locked.
+        // Validate persisted correction references and complete chains before releasing any position.
         for (const g of historie.filter(g => g.typ === 'preiskorrektur')) {
           if (!Array.isArray(g.positionsKorrekturen) || !g.positionsKorrekturen.length) throw new Error('Inkonsistente Gutschrifthistorie.');
           const beleg = belege.find(b => b._id.toString() === g.rechnungId && b.vereinId === vereinId && b.verkaufId === id);
@@ -285,7 +285,18 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         }));
         const reineFolge = !!v.rechnungId && historie.length > 0 && historie.every(g => g.typ === 'preiskorrektur') &&
           !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length && !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length;
-        if (reineFolge) return [id, historischeBelegMengen(verkauf, dokumente, vereinId)] as const;
+        if (reineFolge) {
+          const zuordnung = historischeBelegMengen(verkauf, dokumente, vereinId);
+          for (const z of zuordnung) {
+            const p = v.positionen[z.positionsIndex];
+            const mengen = verbleibendePreisMenge(p, [], z.positionsIndex);
+            if (p.preisOffen || mengen.restMenge !== p.menge || z.unverrechnetMenge !== 0 || z.belege.length !== 1)
+              throw new Error('Inkonsistente Folgekorrekturbasis.');
+            effektiveBelegPositionsBasis(korrekturRappen(p.einzelpreis) * p.menge, v.rechnungId, id, z.positionsIndex,
+              historie as Parameters<typeof effektiveBelegPositionsBasis>[4]);
+          }
+          return [id, zuordnung] as const;
+        }
         if ((v.retouren ?? []).length || (v.stornierungen ?? []).length || historie.length) {
           if (v.rabattTotal !== 0 || v.zusaetzlicherRabatt !== 0 || (v.rabatte ?? []).length ||
               (v.erstbezugsPositionen ?? []).length || (v.rabattRegelSnapshot ?? []).length)
@@ -340,7 +351,7 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         }
         return { ...p, belegAufteilung, belegZuordnungStatus: 'zugeordnet' };
       } catch {
-        return { ...p, belegAufteilung: [], belegZuordnungStatus: 'pruefung_erforderlich' };
+        return { ...p, nettoDifferenzRappen: null, belegAufteilung: [], belegZuordnungStatus: 'pruefung_erforderlich' };
       }
     });
     const differenzRappen = mitBelegAufteilung.reduce((summe, p) => summe + (p.nettoDifferenzRappen ?? 0), 0);
