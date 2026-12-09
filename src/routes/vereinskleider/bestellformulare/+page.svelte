@@ -29,8 +29,9 @@
   onMount(() => { laden().catch(e => { fehler = e.message; }); });
   function bearbeiten(v: Gespeichert | null) {
     auswahl = v;
-    entwurf = v ? JSON.parse(JSON.stringify(v)) : leer();
-    entwurf.zahlung ??= {empfaenger:'',iban:'',zweck:'',frist:''};
+    const kopie: FormularVorlage = v ? JSON.parse(JSON.stringify(v)) : leer();
+    kopie.zahlung ??= {empfaenger:'',iban:'',zweck:'',frist:''};
+    entwurf = kopie;
     fehler = ''; meldung = '';
   }
   async function senden(body: unknown, method: string) {
