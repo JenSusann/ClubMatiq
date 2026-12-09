@@ -20,6 +20,7 @@ export interface FormularVorlage {
   felder: { datum: boolean; unterschrift: boolean; bemerkungen: boolean; gesamtbetrag: boolean; erstbezug: boolean };
   bestellfrist: string;
   zahlungshinweise: string;
+  zahlung?: { empfaenger: string; iban: string; zweck: string; frist: string };
 }
 function objekt(wert: unknown): Record<string, unknown> {
   if (!wert || typeof wert !== 'object' || Array.isArray(wert)) throw new Error('Ungültige Formularstruktur.');
@@ -61,5 +62,8 @@ export function validiereFormularVorlage(eingabe: unknown): FormularVorlage {
     };
   });
   if (abschnitte.reduce((summe, a) => summe + a.artikel.length, 0) > 500) throw new Error('Zu viele Artikelpositionen.');
-  return { titel: text(v.titel, 150, true), aktion: text(v.aktion, 150), hinweise: text(v.hinweise, 4000), abschnitte, felder: { datum: bool(f.datum), unterschrift: bool(f.unterschrift), bemerkungen: bool(f.bemerkungen), gesamtbetrag: bool(f.gesamtbetrag), erstbezug: bool(f.erstbezug) }, bestellfrist: text(v.bestellfrist, 100), zahlungshinweise: text(v.zahlungshinweise, 2000) };
+  const z = v.zahlung === undefined ? undefined : objekt(v.zahlung);
+  const iban = z ? text(z.iban, 42).replace(/\s/g,'').toUpperCase() : '';
+  if (iban && !/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(iban)) throw new Error('Ungültiges IBAN-Format.');
+  return { ...(z ? {zahlung:{empfaenger:text(z.empfaenger,150),iban,zweck:text(z.zweck,150),frist:text(z.frist,100)}} : {}), titel: text(v.titel, 150, true), aktion: text(v.aktion, 150), hinweise: text(v.hinweise, 4000), abschnitte, felder: { datum: bool(f.datum), unterschrift: bool(f.unterschrift), bemerkungen: bool(f.bemerkungen), gesamtbetrag: bool(f.gesamtbetrag), erstbezug: bool(f.erstbezug) }, bestellfrist: text(v.bestellfrist, 100), zahlungshinweise: text(v.zahlungshinweise, 2000) };
 }
