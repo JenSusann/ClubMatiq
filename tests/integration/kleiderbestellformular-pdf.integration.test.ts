@@ -75,6 +75,28 @@ describe('Bestellformular PDF',()=>{
     await db.collection('clubdesk_mitglieder').updateOne({_id:m},{$set:{vereinId:f.fremd}});
     await expect(f.call('mitgliedId='+m)).rejects.toMatchObject({status:409});
   });
+  it('zeigt gemeinsame Erstbezugsansprüche ohne automatische Beanspruchung',async()=>{
+    const f=await fixture();
+    const m=new ObjectId(), r=new ObjectId(), regel=new ObjectId();
+    await db.collection('riegen').insertOne({_id:r,vereinId:f.vereinId,name:'TI',aktiv:true});
+    await db.collection('clubdesk_mitglieder').insertOne({_id:m,vereinId:f.vereinId,aktiv:true,vorname:'Anna',nachname:'Test',riegen:['TI']});
+    await db.collection('rabattregeln').insertOne({_id:regel,vereinId:f.vereinId,name:'Erstbezug',anspruchsgruppe:'Start',einmaligProMitglied:true,aktiv:true,rabattart:'fixpreis',wert:0,maximaleMenge:1,geltungsbereich:'artikel',artikelIds:[String(f.a),String(f.b)],riegen:['TI']});
+    const d=await ladeDruckdaten(f.vereinId,f.vorlage,1,String(m));
+    expect(d.erstbezug).toContain('verfügbar');
+    for(const p of d.abschnitte[0].positionen) {
+      expect(p.hinweis).toContain('CHF 0.00');
+      expect(p.hinweis).toContain('1 Stück insgesamt innerhalb der Anspruchsgruppe Start');
+    }
+    expect((await f.call('mitgliedId='+m)).status).toBe(200);
+    expect((await db.collection('clubdesk_mitglieder').findOne({_id:m}))?.erstbezugsRabattIds).toBeUndefined();
+    await db.collection('clubdesk_mitglieder').updateOne({_id:m},{$set:{erstbezugsRabattIds:[String(regel)]}});
+    const bezogen=await ladeDruckdaten(f.vereinId,f.vorlage,1,String(m));
+    expect(bezogen.erstbezug).toContain('bereits bezogen');
+    expect(bezogen.abschnitte[0].positionen[0].hinweis).not.toContain('CHF 0.00');
+    const allgemein=await ladeDruckdaten(f.vereinId,f.vorlage,1);
+    expect(allgemein.erstbezug).toBeUndefined();
+    expect(allgemein.abschnitte[0].positionen[0].hinweis).not.toContain('CHF 0.00');
+  });
   it('validiert und druckt strukturierte Zahlungsinformationen',async()=>{
     const f=await fixture();
     const vorlage=validiereFormularVorlage({...f.vorlage,zahlung:{empfaenger:'Testverein',iban:'ch93 0076 2011 6238 5295 7',zweck:'Kleider 2027',frist:'31.12.2027'}});
