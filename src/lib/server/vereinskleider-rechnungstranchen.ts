@@ -84,3 +84,64 @@ export function berechneNaechsteRechnungstranche(
   }
   return { positionen: tranche, gesamtbetrag: total / 100, offenePreispositionen };
 }
+
+
+/** Überträgt ausschliesslich noch nicht verrechnete Preiskorrekturen auf eine neue Tranche. */
+export function korrigiereRechnungstranche(
+  tranche: Rechnungstranche,
+  korrekturen: readonly { positionsIndex: number; korrekturRappen: number }[]
+): Rechnungstranche {
+  const summen = new Map<number, number>();
+  for (const k of korrekturen) {
+    if (!Number.isSafeInteger(k.positionsIndex) || k.positionsIndex < 0 ||
+        !Number.isSafeInteger(k.korrekturRappen) || k.korrekturRappen <= 0)
+      throw new Error('Ungültige offene Preiskorrektur.');
+    const summe = (summen.get(k.positionsIndex) ?? 0) + k.korrekturRappen;
+    if (!Number.isSafeInteger(summe)) throw new Error('Preiskorrektur zu gross.');
+    summen.set(k.positionsIndex, summe);
+  }
+  let total = 0;
+  const positionen = tranche.positionen.map(p => {
+    const korrektur = summen.get(p.positionsIndex) ?? 0;
+    summen.delete(p.positionsIndex);
+    if (!korrektur) return { ...p };
+    if (p.rabattRappen || !Number.isSafeInteger(p.menge) || p.menge <= 0 ||
+        korrektur % p.menge !== 0 || korrektur > rappen(p.betrag) ||
+        rappen(p.einzelpreis) * p.menge !== rappen(p.betrag))
+      throw new Error('Preiskorrektur nicht eindeutig auf Rechnungsposition übertragbar.');
+    total += korrektur;
+    return { ...p, einzelpreis: (rappen(p.einzelpreis) - korrektur / p.menge) / 100,
+      betrag: (rappen(p.betrag) - korrektur) / 100 };
+  });
+  if (summen.size || !Number.isSafeInteger(total) || total > rappen(tranche.gesamtbetrag))
+    throw new Error('Offene Preiskorrektur nicht vollständig verrechenbar.');
+  return { ...tranche, positionen, gesamtbetrag: (rappen(tranche.gesamtbetrag) - total) / 100 };
+}
+
+
+/** Audit entries remain part of the original sale balance after transfer. */
+export function offeneTranchePreiskorrekturen(historie: readonly {
+  auftragId: string; offenKorrekturRappen?: number; trancheRechnungId?: string;
+  positionen?: readonly { positionsIndex: number; belegId: string | null; nettoDifferenzRappen: number }[];
+}[], belegIds: readonly string[]) {
+  const ids = new Set<string>();
+  const positionen: { positionsIndex: number; korrekturRappen: number }[] = [];
+  const auftragIds: string[] = [];
+  for (const k of historie) {
+    if (k.offenKorrekturRappen === undefined) continue;
+    if (!k.auftragId || ids.has(k.auftragId) || !Number.isSafeInteger(k.offenKorrekturRappen) || k.offenKorrekturRappen < 0)
+      throw new Error('Ungültige Preiskorrekturhistorie.');
+    ids.add(k.auftragId);
+    if (k.trancheRechnungId !== undefined) {
+      if (!belegIds.includes(k.trancheRechnungId)) throw new Error('Preiskorrekturbeleg fehlt.');
+      continue;
+    }
+    if (!k.offenKorrekturRappen) continue;
+    const offen = k.positionen?.filter(p => p.belegId === null && p.nettoDifferenzRappen > 0) ?? [];
+    if (offen.reduce((s,p) => s + p.nettoDifferenzRappen, 0) !== k.offenKorrekturRappen)
+      throw new Error('Preiskorrekturpositionen stimmen nicht mit der Historie überein.');
+    positionen.push(...offen.map(p => ({ positionsIndex: p.positionsIndex, korrekturRappen: p.nettoDifferenzRappen })));
+    auftragIds.push(k.auftragId);
+  }
+  return { positionen, auftragIds };
+}

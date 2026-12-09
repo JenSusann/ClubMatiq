@@ -219,6 +219,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       let regelRabatteJePosition = geprueft.map(() => 0);
       const regelDetailsJePosition = geprueft.map(() => [] as { rabattId: string; rabattRappen: number; berechtigteMenge: number }[]);
       const angewendeteRabatte: Array<{ rabattId: string; name: string; betrag: number; einmaligProMitglied?: boolean }> = [];
+      // Historische Regelparameter unabhängig von späteren Stammdatenänderungen speichern.
+      const rabattRegelSnapshot: { rabattId: string; rabattart: Rabattregel['rabattart']; wert: number; geltungsbereich: Rabattregel['geltungsbereich']; einmaligProMitglied: boolean }[] = [];
       const erstbezugsIds: string[] = [];
       const erstbezugsZuordnungen: { anspruch: string; rabattId: string; warenkorbIndex: number; rabattRappen: number }[] = [];
       let rabattAbschnitte: RabattAbschnitt[] = [];
@@ -352,6 +354,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           if (erstbezugsAnspruch !== undefined) {
             erstbezugsZuordnungen.push({ anspruch: erstbezugsAnspruch, rabattId: regel._id.toString(), warenkorbIndex: geprueft.indexOf(passend[0]), rabattRappen: rabatt });
           }
+          rabattRegelSnapshot.push({ rabattId: regel._id.toString(), rabattart: regel.rabattart,
+            wert: regel.wert, geltungsbereich: regel.geltungsbereich, einmaligProMitglied: regel.einmaligProMitglied === true });
           angewendeteRabatte.push({ rabattId: regel._id.toString(), name: regel.name, betrag: rabatt / 100, ...(regel.einmaligProMitglied ? { einmaligProMitglied: true } : {}) });
         }
       }
@@ -525,6 +529,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         bemerkung: eingabe.bemerkung,
         positionen: aufgeteiltePositionen.map(({ kategorieId, positionsbetrag, ...p }) => ({ ...p, positionsbetrag: positionsbetrag / 100 })),
         rabatte: angewendeteRabatte,
+        ...(rabattRegelSnapshot.length ? { rabattRegelSnapshot } : {}),
         ...(positionsRabatte ? {
           positionsRabatte,
           rabattUrsprungsbasis: positionsRabatte.map((z, i) => ({
@@ -641,7 +646,13 @@ export const GET: RequestHandler = async ({ locals, url }) => {
             { $eq: ['$verkaufId', '$$verkaufSchluessel'] }, { $eq: ['$vereinId', '$$verein'] }
           ] } } },
           { $project: { rechnungsnummer: 1, status: 1, gesamtbetrag: 1, bezahltBetrag: 1,
-            gutgeschriebenBetrag: 1, rueckerstattungOffen: 1 } },
+            gutgeschriebenBetrag: 1, rueckerstattungOffen: 1,
+            verkaufszahlung: { $cond: [
+              { $gt: [{ $size: { $ifNull: ['$zahlungen', []] } }, 0] },
+              { $sum: { $map: { input: { $filter: { input: '$zahlungen', as: 'z',
+                cond: { $and: [{ $eq: ['$z.quelle', 'verkauf'] }, { $ne: [{ $ifNull: ['$z.korrigiert', false] }, true] }] } } }, as: 'z', in: '$z.betrag' } } },
+              { $ifNull: ['$bezahltBetrag', 0] }
+            ] } } },
           { $sort: { _id: 1 } }
         ], as: 'rechnungsTreffer'
       } },
@@ -649,12 +660,28 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       { $set: {
         gutschriftFilter: { $sum: '$rechnungen.gutgeschriebenBetrag' },
         offenFilter: { $cond: [
+          { $gt: [{ $size: { $ifNull: ['$trancheRechnungIds', []] } }, 0] },
+          { $add: [
+            { $max: [0, { $subtract: [
+              { $subtract: [{ $ifNull: ['$endbetrag', 0] }, { $sum: '$rechnungen.gesamtbetrag' }] },
+              { $add: [
+                { $subtract: [{ $ifNull: ['$bezahltBetrag', 0] }, { $sum: '$rechnungen.verkaufszahlung' }] },
+                { $divide: [{ $sum: '$preiskorrekturen.offenKorrekturRappen' }, 100] }
+              ] }
+            ] }] },
+            { $sum: { $map: { input: '$rechnungen', as: 'r', in: { $max: [0, { $subtract: [
+              { $subtract: [{ $ifNull: ['$r.gesamtbetrag', 0] }, { $ifNull: ['$r.gutgeschriebenBetrag', 0] }] },
+              { $ifNull: ['$r.bezahltBetrag', 0] }
+            ] }] } } } }
+          ] },
+          { $cond: [
           { $gt: [{ $size: '$rechnungen' }, 0] },
           { $sum: { $map: { input: '$rechnungen', as: 'r', in: { $max: [0, { $subtract: [
             { $subtract: [{ $ifNull: ['$$r.gesamtbetrag', 0] }, { $ifNull: ['$$r.gutgeschriebenBetrag', 0] }] },
             { $ifNull: ['$$r.bezahltBetrag', 0] }
           ] }] } } } },
           { $max: [0, { $subtract: [{ $ifNull: ['$endbetrag', 0] }, { $ifNull: ['$bezahltBetrag', 0] }] }] }
+        ] }
         ] }
       } }
     ];

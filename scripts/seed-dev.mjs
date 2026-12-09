@@ -112,6 +112,10 @@ const day = offset => new Date(now.getTime()+offset*86400000);
 const date = offset => day(offset).toISOString().slice(0,10);
 
 const sales = [
+ {key:'preis206-1',name:'Hoodie',size:'M',menge:2,direct:0,price:55,paid:true,payment:'twint',buyer:'ST-206 Test 1'},
+ {key:'preis206-2',name:'Hoodie',size:'M',menge:1,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 2'},
+ {key:'preis206-3',name:'Hoodie',size:'M',menge:3,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 3',ohneBeleg:true},
+ {key:'preis206-4',name:'Hoodie',size:'M',menge:1,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 4',ohneBeleg:true},
  {key:'erstbezug',name:'T-Shirt',size:'S',menge:1,direct:1,price:28,paid:true,payment:'bar',buyer:'Noah Muster',member:4,discount:'erstbezug'},
  {key:'riegenrabatt',name:'T-Shirt',size:'XL',menge:1,direct:1,price:28,paid:true,payment:'twint',buyer:'Mia Muster',member:5,discount:'riegenrabatt'},
  {key:'regulaer',name:'T-Shirt',size:'XXL',menge:1,direct:1,price:28,paid:true,payment:'bar',buyer:'Lina Muster',member:6},
@@ -159,10 +163,11 @@ try {
   console.log('vereinskleider_gutschriften: '+clubs.reduce((n,c)=>n+2+c.sales.filter(s=>s.storno&&!s.ohneBeleg).length,0)+' vorgesehene Retouren- und Stornierungsgutschriften');
   console.log('sammelbestellungen zusätzlich: '+clubs.length*2+' mit Wareneingang');
   console.log('inventuren: '+clubs.length*4+' vorgesehene Inventuren (offen, abgeschlossen, storniert)');
-  const resetCollections = ['clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','groessen'];
+  const resetCollections = ['passwort_reset_limits','passwort_reset_anfragen','clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
   if(reset) {
     const actual=(await db.listCollections({}, {nameOnly:true}).toArray()).map(c=>c.name);
-    if(actual.some(c=>!resetCollections.includes(c))) throw new Error('Unbekannte Collection: Reset abgebrochen.');
+    const unbekannt = actual.filter(c=>!resetCollections.includes(c));
+    if(unbekannt.length) throw new Error('Unbekannte Collections: '+unbekannt.join(', ')+'. Reset abgebrochen.');
     for(const c of actual) console.log('Reset '+c+': '+await db.collection(c).countDocuments({})+' Dokumente');
   }
   if (!apply) {
@@ -199,7 +204,18 @@ try {
           console.log('DEV-Seed-Verein bereits vorhanden; Geschäftsdaten unverändert.');
           continue;
         }
-        for (const {collection, document} of plan) {
+        if (reset) {
+          // Nach dem vollständigen Löschen sind Einzelabfragen und Upserts unnötig.
+          // Unique-Indizes bleiben aktiv; jeder Fehler bricht die Transaktion ab.
+          const gruppen = new Map();
+          for (const {collection, document} of plan) {
+            if (!gruppen.has(collection)) gruppen.set(collection, []);
+            gruppen.get(collection).push(document);
+          }
+          for (const [collection, documents] of gruppen) {
+            await db.collection(collection).insertMany(documents, {session, ordered: true});
+          }
+        } else for (const {collection, document} of plan) {
           const existing = await db.collection(collection).findOne({_id: document._id}, {session});
           if (existing && (collection === 'vereine' ? existing.name !== document.name : existing.vereinId !== vereinId)) throw new Error('ID-Konflikt: ' + collection);
           if (collection === 'benutzer') {

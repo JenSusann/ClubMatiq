@@ -301,6 +301,7 @@ describe('ClubMatiq Vereinskleider – Verkauf', () => {
     regeln = [{ _id: new ObjectId(rabattId), name: '10 Prozent', rabattart: 'prozent', wert: 10, geltungsbereich: 'warenkorb', aktiv: true }];
     const response = await verkaufen(eingabe({ rabattIds: [rabattId] }));
     const body = await response.json();
+    expect(body.verkauf.rabattRegelSnapshot).toEqual([{ rabattId, rabattart: 'prozent', wert: 10, geltungsbereich: 'warenkorb', einmaligProMitglied: false }]);
     expect(response.status).toBe(201);
     expect(body.verkauf).toMatchObject({ zwischentotal: 50, rabattTotal: 5, endbetrag: 45 });
     expect(body.verkauf.rabatte).toEqual([expect.objectContaining({ rabattId, betrag: 5 })]);
@@ -318,6 +319,7 @@ describe('ClubMatiq Vereinskleider – Verkauf', () => {
     regeln = [{ _id: new ObjectId(rabattId), name: '5 Franken', rabattart: 'betrag', wert: 5, geltungsbereich: 'warenkorb' }];
     const response = await verkaufen(eingabe({ rabattIds: [rabattId] }));
     const body = await response.json();
+    expect(body.verkauf.rabattRegelSnapshot).toEqual([{ rabattId, rabattart: 'betrag', wert: 5, geltungsbereich: 'warenkorb', einmaligProMitglied: false }]);
     expect(response.status).toBe(201);
     expect(body.verkauf.endbetrag).toBe(45);
   });
@@ -341,6 +343,7 @@ describe('ClubMatiq Vereinskleider – Verkauf', () => {
     regeln = [{ _id: new ObjectId(rabattId), name: 'Sonderpreis', rabattart: 'fixpreis', wert: 15, geltungsbereich: 'artikel', artikelIds: [artikelId] }];
     const response = await verkaufen(eingabe({ rabattIds: [rabattId] }));
     const body = await response.json();
+    expect(body.verkauf.rabattRegelSnapshot).toEqual([{ rabattId, rabattart: 'fixpreis', wert: 15, geltungsbereich: 'artikel', einmaligProMitglied: false }]);
     expect(response.status).toBe(201);
     expect(body.verkauf).toMatchObject({ rabattTotal: 20, endbetrag: 30 });
   });

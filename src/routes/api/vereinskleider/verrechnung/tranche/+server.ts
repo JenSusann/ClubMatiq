@@ -2,8 +2,10 @@ import { json } from '@sveltejs/kit';
 import { ObjectId, type Document } from 'mongodb';
 import { client, db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
-import { berechneNaechsteRechnungstranche } from '../../../../../lib/server/vereinskleider-rechnungstranchen';
+import { berechneNaechsteRechnungstranche, korrigiereRechnungstranche, offeneTranchePreiskorrekturen } from '../../../../../lib/server/vereinskleider-rechnungstranchen';
 import { erstelleAusstellerdaten } from '../../../../../lib/server/vereinseinstellungen';
+import { ladeAktuellenTeilVerkaufsSaldo } from '../../../../../lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { zahlungsstandNachTeilPreiskorrektur } from '../../../../../lib/server/vereinskleider-teilzahlungen';
 import type { RequestHandler } from './$types';
 
 class TrancheFehler extends Error {
@@ -111,6 +113,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         throw new TrancheFehler('Bereits erstellte Rechnungen müssen zuerst geklärt werden.');
       }
       let tranche;
+      let transfer: ReturnType<typeof offeneTranchePreiskorrekturen>;
       try {
         tranche = berechneNaechsteRechnungstranche(
           verkauf.positionen.map((p, positionsIndex) => ({
@@ -119,19 +122,21 @@ export const POST: RequestHandler = async ({ locals, request }) => {
             mengeBereitsKorrigiert: korrigierteMengen[positionsIndex]
           })), abgerechnet.filter(a => a.menge > 0)
         );
+        transfer = offeneTranchePreiskorrekturen(verkauf.preiskorrekturen ?? [], vorherige.map(r => r._id?.toString()).filter((id): id is string => typeof id === 'string'));
+        if (transfer.positionen.length) tranche = korrigiereRechnungstranche(tranche, transfer.positionen);
       } catch (e) {
         throw new TrancheFehler(e instanceof Error ? e.message : 'Ungültige Bestellpositionen.');
       }
-      if (!tranche.positionen.length || (tranche.gesamtbetrag <= 0 && !tranche.positionen.some((p) => (p.rabattRappen ?? 0) > 0))) {
+      if (!tranche.positionen.length || (tranche.gesamtbetrag <= 0 && !transfer.positionen.length && !tranche.positionen.some((p) => (p.rabattRappen ?? 0) > 0))) {
         throw new TrancheFehler('Es gibt keine weiteren verrechenbaren Positionen.');
       }
       const bisherVerrechnet = vorherige.reduce((sum, r) => sum + rappen(r.gesamtbetrag), 0);
       // Nur Zahlungen aus dem ursprünglichen Verkauf verbrauchen dessen Guthaben.
       // Spätere direkte Rechnungseingänge dürfen nicht nochmals vom Verkauf abgezogen werden.
       const bisherZugeordnet = vorherige.reduce((sum, r) => {
-        const eintraege = r.zahlungen as { betrag: number; quelle?: string }[] | undefined;
+        const eintraege = r.zahlungen as { betrag: number; quelle?: string; korrigiert?: boolean }[] | undefined;
         return sum + (Array.isArray(eintraege) && eintraege.length
-          ? eintraege.filter((z) => z.quelle === 'verkauf').reduce((teil, z) => teil + rappen(z.betrag), 0)
+          ? eintraege.filter((z) => z.quelle === 'verkauf' && z.korrigiert !== true).reduce((teil, z) => teil + rappen(z.betrag), 0)
           : rappen(r.bezahltBetrag));
       }, 0);
       const bezahltGesamt = rappen(verkauf.bezahltBetrag ?? 0);
@@ -233,16 +238,26 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         // Bereits gebuchte Verkaufseingänge als Nachweis übernehmen, ohne
         // einen neuen Zahlungseingang zu erzeugen.
         zahlungen: zugeordneteZahlungen,
+        ...(transfer.auftragIds.length ? { preiskorrekturAuftragIds: transfer.auftragIds } : {}),
         status, erstelltAm: jetzt, aktualisiertAm: jetzt,
         clubdeskExportStatus: 'nicht_exportiert' as const
       };
       const beansprucht = await verkaeufe.updateOne(
         { _id, vereinId, rechnungId: { $exists: false }, aktualisiertAm: verkauf.aktualisiertAm },
         { $addToSet: { trancheRechnungIds: rechnungId.toString() },
-          $set: { aktualisiertAm: jetzt } }, { session }
+          $set: { aktualisiertAm: jetzt,
+            ...(transfer.auftragIds.length ? { preiskorrekturen: (verkauf.preiskorrekturen as Document[]).map(k =>
+              transfer.auftragIds.includes(k.auftragId) ? { ...k, trancheRechnungId: rechnungId.toString() } : k) } : {})
+          } }, { session }
       );
       if (beansprucht.modifiedCount !== 1) throw new TrancheFehler('Bestellung wurde zwischenzeitlich geändert.');
       await rechnungen.insertOne(dokument, { session });
+      if ((verkauf.preiskorrekturen ?? []).some((k: { offenKorrekturRappen?: number }) => k.offenKorrekturRappen !== undefined)) {
+        const saldo = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, verkaufId);
+        const stand = zahlungsstandNachTeilPreiskorrektur(saldo, bezahltGesamt + vorherige.reduce((s,r) => s + rappen(r.bezahltBetrag ?? 0), 0));
+        const update = await verkaeufe.updateOne({ _id, vereinId }, { $set: stand }, { session });
+        if (update.matchedCount !== 1) throw new TrancheFehler('Bestellung wurde geändert.');
+      }
       return { _id: rechnungId.toString(), rechnungsnummer, gesamtbetrag: tranche.gesamtbetrag,
         offenePreispositionen: tranche.offenePreispositionen };
     });
