@@ -16,6 +16,7 @@ export type Filterposition = {
   artikelname: string;
   groesseId: string | null;
   kaeufer: string;
+  bemerkung?: string;
   riegen: string[];
   status: string;
   zahlungsstatus: string;
@@ -53,7 +54,7 @@ export function bestellungenFiltern<T extends Filterposition>(
     if (f.mitglied && b.kaeufer !== f.mitglied) return false;
     if (f.riege && !b.riegen.includes(f.riege)) return false;
     if (f.zahlungsstatus && b.zahlungsstatus !== f.zahlungsstatus) return false;
-    if (suche && ![b.kaeufer, b.artikelname, ...b.riegen, groesseName(b.groesseId)]
+    if (suche && ![b.kaeufer, b.bemerkung ?? '', b.artikelname, ...b.riegen, groesseName(b.groesseId)]
       .some(wert => wert.toLocaleLowerCase('de-CH').includes(suche))) return false;
     if (f.von || f.bis) {
       const datum = new Date(b.erstelltAm);
