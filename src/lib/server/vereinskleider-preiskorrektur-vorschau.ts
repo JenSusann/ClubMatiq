@@ -283,6 +283,9 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
           _id: b._id, vereinId: b.vereinId, verkaufId: b.verkaufId,
           rechnungstranche: b.rechnungstranche, positionen: b.positionen
         }));
+        const reineFolge = !!v.rechnungId && historie.length > 0 && historie.every(g => g.typ === 'preiskorrektur') &&
+          !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length && !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length;
+        if (reineFolge) return [id, historischeBelegMengen(verkauf, dokumente, vereinId)] as const;
         if ((v.retouren ?? []).length || (v.stornierungen ?? []).length || historie.length) {
           if (v.rabattTotal !== 0 || v.zusaetzlicherRabatt !== 0 || (v.rabatte ?? []).length ||
               (v.erstbezugsPositionen ?? []).length || (v.rabattRegelSnapshot ?? []).length)
@@ -301,6 +304,25 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
     const mitBelegAufteilung = positionen.map(p => {
       try {
         const z = belegZuordnungen.get(p.verkaufId)?.[p.positionsIndex];
+        const v = verkaeufe.find(v => v._id.toString() === p.verkaufId);
+        const historie = gutschriften.filter(g => g.verkaufId === p.verkaufId || g.rechnungId === v?.rechnungId);
+        if (z && v?.rechnungId && v.status !== 'storniert' && historie.length && historie.every(g => g.typ === 'preiskorrektur') &&
+            !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length &&
+            !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length &&
+            z.unverrechnetMenge === 0 && z.belege.length === 1 && z.belege[0].belegId === v.rechnungId) {
+          const menge = z.belege[0].menge;
+          const mengen = verbleibendePreisMenge(v.positionen[p.positionsIndex], [], p.positionsIndex);
+          if (mengen.restMenge !== menge || mengen.ursprungsMenge !== menge) throw new Error('Veränderte Verkaufsmenge.');
+          const alt = effektiveBelegPositionsBasis(p.bisherRappen, v.rechnungId, p.verkaufId, p.positionsIndex,
+            historie as Parameters<typeof effektiveBelegPositionsBasis>[4]).aktuellRappen;
+          const neu = p.neuRappen;
+          if (neu >= alt) throw new Error('Keine weitere Preissenkung.');
+          const belegAufteilung = historischeBelegBetragsAufteilung(menge, alt, neu, z, true);
+          return { ...p, bisherNettoRappen: alt, neuNettoRappen: neu, nettoDifferenzRappen: alt - neu,
+            bisherRabattRappen: 0, neuRabattRappen: 0, restMenge: menge, ursprungsMenge: menge,
+            storniertMenge: 0, retourniertMenge: 0, belegAufteilung, belegZuordnungStatus: 'zugeordnet',
+            hinweis: 'Folgekorrektur auf bereits gutgeschriebener Preisbasis.' };
+        }
         if (!z || p.nettoDifferenzRappen === null || p.bisherNettoRappen === undefined ||
             p.neuNettoRappen === undefined || p.restMenge === undefined)
           throw new Error('Belegbasis nicht eindeutig.');
@@ -321,6 +343,6 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         return { ...p, belegAufteilung: [], belegZuordnungStatus: 'pruefung_erforderlich' };
       }
     });
-    const differenzRappen = positionen.reduce((summe, p) => summe + (p.nettoDifferenzRappen ?? 0), 0);
+    const differenzRappen = mitBelegAufteilung.reduce((summe, p) => summe + (p.nettoDifferenzRappen ?? 0), 0);
     return { positionen: mitBelegAufteilung, differenzRappen };
 }
