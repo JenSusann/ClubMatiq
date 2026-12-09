@@ -132,6 +132,24 @@ describe('Transaktionale Auftragsausführung (#206)', () => {
     const credits = await db.collection(names[2]).find({ vereinId: f.vereinId }).toArray();
     expect(credits.reduce((sum, g) => sum + g.betrag, 0)).toBe(70);
   });
+  it('bucht eine weitere Senkung nur auf der verbleibenden Preisbasis', async () => {
+    const f = await belegFixture();
+    const vorher = await db.collection(names[1]).find({ vereinId: f.vereinId }).toArray();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    await f.buchen();
+    const vorschau = await (await POST(f.ctx({ neu: 70 }))).json();
+    expect(vorschau.differenzRappen).toBe(3500);
+    const folge = { fingerabdruck: vorschau.fingerabdruck, auftragId: randomUUID(), ausgeschlossen: [], neu: 70 };
+    expect((await vorbereiten(f.ctx(folge))).status).toBe(201);
+    expect((await f.buchen(folge.auftragId)).gutschriftIds).toHaveLength(4);
+    const credits = await db.collection(names[2]).find({ vereinId: f.vereinId }).toArray();
+    expect(credits.reduce((sum, g) => sum + g.betrag, 0)).toBe(105);
+    for (const alt of vorher) {
+      expect(await db.collection(names[1]).findOne({ _id: alt._id })).toMatchObject({ positionen: alt.positionen, gesamtbetrag: alt.gesamtbetrag });
+    }
+    const erneut = await (await POST(f.ctx({ neu: 70 }))).json();
+    expect(erneut.positionen.every((p: { belegZuordnungStatus: string }) => p.belegZuordnungStatus !== 'zugeordnet')).toBe(true);
+  });
   it('verwirft einen zweiten überlappenden Auftrag nach erster Buchung', async () => {
     const f = await belegFixture();
     const zweiter = { ...f.auftrag, auftragId: randomUUID() };
