@@ -46,13 +46,23 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
     schreiben(label,rand+13,y,normal,9); y-=15;
   }
   neueSeite();
-  y = await zeichneVereinsprofil(pdf, seite!, daten.aussteller, normal, fett, rand, y, breite-2*rand, text);
-  absatz(daten.vorlage.titel,fett,20);
-  if (daten.vorlage.aktion) absatz(daten.vorlage.aktion,fett,12);
+  y = await zeichneVereinsprofil(pdf, seite!, daten.aussteller, normal, fett, rand, y, breite-2*rand, text, true);
+  absatz([daten.vorlage.titel,daten.vorlage.aktion].filter(Boolean).join(' | '),fett,14);
   if (daten.mitglied) absatz('Mitglied: '+daten.mitglied); else feld('Name / Vorname');
   if (daten.mitglied) absatz('Riege: '+(daten.riegen || 'Keine Zuordnung')); else if(daten.riegenOptionen?.length) {
-    absatz('Riege(n):',fett);
-    for(const r of daten.riegenOptionen) auswahlfeld(r);
+    const x0=rand+90, w=(breite-rand-x0)/3;
+    for(let i=0;i<daten.riegenOptionen.length;i+=3) {
+      platz(20);
+      if(i===0) schreiben('Riege(n):',rand,y,fett);
+      daten.riegenOptionen.slice(i,i+3).forEach((r,j)=>{
+        const x=x0+j*w;
+        seite.drawRectangle({x,y:y-1,width:8,height:8,borderColor:linie,borderWidth:.7});
+        let t=text(r); while(t.length && normal.widthOfTextAtSize(t,9)>w-15)t=t.slice(0,-1);
+        schreiben(t,x+13,y,normal,9);
+      });
+      y-=16;
+    }
+    y-=6;
   } else feld('Riege');
   if (daten.vorlage.bestellfrist) absatz('Bestellfrist: '+daten.vorlage.bestellfrist,fett);
   if (daten.vorlage.hinweise) absatz(daten.vorlage.hinweise);
@@ -89,7 +99,10 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
         y-=einheitlich?16:26;
         vorher=name;
       }
-      if(p.hinweis) absatz(p.hinweis,normal,8);
+      if(p.hinweis) {
+        const hinweis=p.hinweis.split(' | ').filter(h=>!/: Druckkosten CHF .*\\(separat ausgewiesen\\)$/.test(h)).join(' | ');
+        if(hinweis) absatz(hinweis,normal,8);
+      }
       y-=3;
     }
     y-=5;
