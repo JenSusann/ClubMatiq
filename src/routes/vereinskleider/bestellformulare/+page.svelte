@@ -65,7 +65,7 @@
       <section>
         <h2>{v.titel}</h2>
         <p>{v.aktion} · Revision {v.revision} · {v.archiviert ? 'Archiviert' : 'Aktiv'}</p>
-        {#if !v.archiviert}<button disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button>{/if}
+        {#if !v.archiviert}<a href={api + '/' + v._id + '/pdf'} target="_blank" rel="noopener">PDF-Vorschau</a> · <a href={api + '/' + v._id + '/pdf?download=1'}>PDF herunterladen</a><button disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button>{/if}
         <button disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
         <button disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
       </section>
