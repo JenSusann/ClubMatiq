@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { ObjectId } from 'mongodb';
+import { PDFDocument } from 'pdf-lib';
+import { db } from '../../src/lib/server/mongodb';
+import { validiereFormularVorlage } from '../../src/lib/server/kleiderbestellformular';
+import { ladeDruckdaten, druckpreis } from '../../src/lib/server/kleiderbestellformular-druckdaten';
+import { erstelleBestellformularPdf } from '../../src/lib/server/kleiderbestellformular-pdf';
+import { GET } from '../../src/routes/api/vereinskleider/bestellformulare/[id]/pdf/+server';
+const ids: string[] = [];
+afterEach(async () => {
+  if (db.databaseName !== 'clubmatiq_test') throw new Error('Nur Testdatenbank erlaubt');
+  for (const vereinId of ids.splice(0)) {
+    for (const c of ['artikel','artikelvarianten','groessen','riegen','vereinskleider_preise','vereinskleider_bestellformulare']) await db.collection(c).deleteMany({ vereinId });
+    await db.collection('vereine').deleteOne({ _id: new ObjectId(vereinId) });
+  }
+});
+async function fixture() {
+  if (db.databaseName !== 'clubmatiq_test') throw new Error('Nur Testdatenbank erlaubt');
+  const vereinId = String(new ObjectId()), fremd = String(new ObjectId());
+  ids.push(vereinId,fremd);
+  const a = new ObjectId(), b = new ObjectId(), g = new ObjectId(), v = new ObjectId();
+  await db.collection('vereine').insertOne({ _id: new ObjectId(vereinId), name: 'Testverein' });
+  await db.collection('artikel').insertMany([{ _id:a, vereinId,name:'Shirt',istVereinskleidung:true,hatGroessen:true },{ _id:b,vereinId,name:'Tasche',istVereinskleidung:true,hatGroessen:false }]);
+  await db.collection('groessen').insertOne({ _id:g,vereinId,bezeichnung:'M' });
+  await db.collection('artikelvarianten').insertOne({ _id:v,vereinId,artikelId:String(a),groesseId:String(g) });
+  await db.collection('vereinskleider_preise').insertOne({ vereinId,artikelId:String(a),groesseId:String(g),verkaufspreis:25 });
+  const vorlage=validiereFormularVorlage({ titel:'Bestellung',aktion:'2027',hinweise:'Hinweis',bestellfrist:'31.12.',zahlungshinweise:'Zahlung',felder:{datum:true,unterschrift:true,bemerkungen:true,gesamtbetrag:true,erstbezug:true},abschnitte:[{titel:'Aktive',artikel:[{artikelId:String(a),variantenIds:[String(v)],preisart:'aktuell',hinweis:'Pflicht',obligatorisch:true},{artikelId:String(b),preisart:'offen'}]}] });
+  const { insertedId }=await db.collection('vereinskleider_bestellformulare').insertOne({...vorlage,vereinId,revision:1,archiviert:false});
+  const call=(query='',rolle='admin',verein=vereinId,id=String(insertedId))=>GET({locals:{benutzer:{id:'test',rolle,vereinId:verein}},params:{id},url:new URL('http://localhost/?'+query)} as never);
+  return {vereinId,fremd,a,b,g,v,vorlage,insertedId,call};
+}
+describe('Bestellformular PDF',()=>{
+  it('löst Preise und Grössen auf und liefert Vorschau sowie Download',async()=>{
+    const f=await fixture();
+    const d=await ladeDruckdaten(f.vereinId,f.vorlage,1);
+    expect(d.abschnitte[0].positionen.map(p=>p.groessen)).toEqual([[{name:'M',preis:'CHF 25.00'}],[{name:'Standard',preis:'Preis offen'}]]);
+    const r=await f.call();
+    expect(r.headers.get('Content-Type')).toBe('application/pdf');
+    expect(r.headers.get('Content-Disposition')).toContain('inline');
+    expect((await PDFDocument.load(await r.arrayBuffer())).getPageCount()).toBeGreaterThan(0);
+    expect((await f.call('download=1')).headers.get('Content-Disposition')).toContain('attachment');
+    expect((await f.call('','mitglied')).status).toBe(403);
+    await expect(f.call('','admin',f.fremd)).rejects.toMatchObject({status:404});
+    await expect(f.call('','admin',f.vereinId,'x')).rejects.toMatchObject({status:400});
+    await db.collection('vereinskleider_bestellformulare').updateOne({_id:f.insertedId},{$set:{archiviert:true}});
+    await expect(f.call()).rejects.toMatchObject({status:409});
+  });
+  it('bricht lange Inhalte um und nummeriert mehrere Seiten',async()=>{
+    const f=await fixture();
+    const d=await ladeDruckdaten(f.vereinId,f.vorlage,1);
+    d.mitglied='Testperson';
+    d.vorlage.hinweise='Lang '.repeat(700)+'X'.repeat(300);
+    d.abschnitte[0].positionen[0].groessen=Array.from({length:100},(_,i)=>({name:'Grösse '+i+'X'.repeat(80),preis:'CHF 25.00'}));
+    expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(1);
+    d.vorlage.felder={datum:false,unterschrift:false,bemerkungen:false,gesamtbetrag:false,erstbezug:false};
+    d.vorlage.aktion='';d.vorlage.hinweise='';d.vorlage.bestellfrist='';d.vorlage.zahlungshinweise='';
+    d.abschnitte[0].positionen[0].hinweis='';
+    expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
+  });
+  it('unterscheidet alle Preisarten und ungültige Preise',async()=>{
+    const f=await fixture();const p=f.vorlage.abschnitte[0].artikel[0];
+    expect(druckpreis({...p,preisart:'fix',preis:0})).toBe('CHF 0.00');
+    expect(druckpreis({...p,preisart:'richtpreis',preis:12})).toBe('ca. CHF 12.00');
+    for(const preis of [undefined,{preisOffen:true,verkaufspreis:12},{verkaufspreis:null},{verkaufspreis:NaN},{verkaufspreis:-1}]) expect(druckpreis(p,preis)).toBe('Preis offen');
+    await db.collection('groessen').updateOne({_id:f.g},{$set:{aktiv:false}});
+    await expect(f.call()).rejects.toMatchObject({status:409});
+    await db.collection('artikel').updateOne({_id:f.a},{$set:{archiviert:true}});
+    await expect(ladeDruckdaten(f.vereinId,f.vorlage,1)).rejects.toThrow();
+  });
+});
