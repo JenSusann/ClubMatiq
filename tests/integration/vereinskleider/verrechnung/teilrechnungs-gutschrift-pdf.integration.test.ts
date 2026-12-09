@@ -60,3 +60,26 @@ describe('Issue #68 – Gutschrift-PDF einer Teilrechnung', () => {
     expect((await load('falsch')).status).toBe(400);
   });
 });
+
+describe('Issue #206 – Preiskorrektur-PDF', () => {
+  const position = { positionsIndex: 0, belegId: rechnungId, menge: 2, bisherNettoRappen: 10000, neuNettoRappen: 8000, nettoDifferenzRappen: 2000 };
+  it('liefert eine separate Preiskorrektur ohne Stornierungsfelder', async () => {
+    m.credit = { ...credit(), typ: 'preiskorrektur', betrag: 20, positionsKorrekturen: [position], artikelname: undefined, einzelpreis: undefined };
+    const response = await load();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Disposition')).toContain('Preiskorrektur-GS-123456789012.pdf');
+    expect(new TextDecoder().decode(new Uint8Array(await response.arrayBuffer()).slice(0, 5))).toBe('%PDF-');
+  });
+  it('paginiert umfangreiche Preiskorrekturen', async () => {
+    const { PDFDocument } = await import('pdf-lib');
+    m.invoice = { ...basis(), positionen: Array.from({length: 30}, (_, i) => ({ positionsIndex: i, artikelname: 'Artikel ' + i, menge: 2, einzelpreis: 50 })) };
+    m.credit = { ...credit(), typ: 'preiskorrektur', betrag: 600, positionsKorrekturen: Array.from({length: 30}, (_, i) => ({ ...position, positionsIndex: i })) };
+    const response = await load();
+    expect(response.status).toBe(200);
+    expect((await PDFDocument.load(await response.arrayBuffer())).getPageCount()).toBeGreaterThan(1);
+  });
+  it.each([undefined, [], [{...position, nettoDifferenzRappen: 1000}], [{...position, belegId: 'fremd'}], [{...position, positionsIndex: 99}], [{...position, neuNettoRappen: 9000}]])('verweigert inkonsistente Positionen %#', async positionsKorrekturen => {
+    m.credit = { ...credit(), typ: 'preiskorrektur', betrag: 20, positionsKorrekturen };
+    expect((await load()).status).toBe(409);
+  });
+});
