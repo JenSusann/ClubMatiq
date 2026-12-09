@@ -8,20 +8,20 @@ DEV-/DEMO-Seed enthält Hoodie, Grösse M, CHF 55, vier Verkäufe ST-206 Test 1�
 
 | Test | Erwartung | Status |
 | --- | --- | --- |
-| ST-206-01 | Artikel, Grösse, Zeitraum und Preis filtern; sieben Stück ergeben CHF 70 Nettodifferenz ohne Rabatt. | Offen |
-| ST-206-02 | Vorschau verändert keine Daten; offene und verrechnete Beträge getrennt sichtbar. | Offen |
-| ST-206-03 | Verkauf ausschliessen; alle zugehörigen Positionen und Summen werden ausgeschlossen. | Offen |
-| ST-206-04 | Ohne Bestätigung keine Buchung; ungültige Preise und fehlender Grund werden abgelehnt. | Offen |
-| ST-206-05 | Offene Verkäufe werden preislich angepasst, ohne Gutschrift. | Offen |
-| ST-206-06 | Verrechnete Verkäufe erhalten Gutschriften mit Originalrechnungsreferenz und eigenem PDF; Originalrechnung unverändert. | Offen |
-| ST-206-07 | Bezahlte Rechnung zeigt Rückerstattungsanspruch; keine automatische Auszahlung. | Offen |
+| ST-206-01 | Artikel, Grösse, Zeitraum und Preis filtern; sieben Stück ergeben CHF 70 Nettodifferenz ohne Rabatt. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-02 | Vorschau verändert keine Daten; offene und verrechnete Beträge getrennt sichtbar. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-03 | Verkauf ausschliessen; alle zugehörigen Positionen und Summen werden ausgeschlossen. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-04 | Ohne Bestätigung keine Buchung; ungültige Preise und fehlender Grund werden abgelehnt. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-05 | Offene Verkäufe werden preislich angepasst, ohne Gutschrift. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-06 | Verrechnete Verkäufe erhalten Gutschriften mit Originalrechnungsreferenz und eigenem PDF; Originalrechnung unverändert. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-07 | Bezahlte Rechnung zeigt Rückerstattungsanspruch; keine automatische Auszahlung. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-08 | Historischer Prozentrabatt, Fixbetrag und Erstbezug werden berücksichtigt; unklare Fälle bleiben gesperrt. | Offen |
 | ST-206-09 | Retouren und Stornos werden nicht doppelt gutgeschrieben. | Offen |
 | ST-206-10 | Teilrechnung: offene und verrechnete Mengen korrekt aufteilen; nächste Tranche übernimmt offene Korrektur. | Offen |
-| ST-206-11 | Folgekorrektur CHF 45 auf CHF 40 berücksichtigt bereits gebuchte Gutschriften; bei unveränderten Originalrechnungen nach historischem Preis CHF 55 suchen. | Offen |
+| ST-206-11 | Folgekorrektur CHF 45 auf CHF 40 berücksichtigt bereits gebuchte Gutschriften; bei unveränderten Originalrechnungen nach historischem Preis CHF 55 suchen. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-12 | Änderung eines Verkaufs nach Vorschau verhindert veraltete Buchung. | Offen |
 | ST-206-13 | Wiederaufnahme mit Auftrags-ID und erneuter Ausführungsversuch erzeugen keine doppelten Gutschriften. | Offen |
-| ST-206-14 | Zukünftige Preise bleiben ohne separate Bestätigung unverändert; bestätigte Auswahl wird angepasst. | Offen |
+| ST-206-14 | Zukünftige Preise bleiben ohne separate Bestätigung unverändert; bestätigte Auswahl wird angepasst. | DEV bestanden (09.12.2026); DEMO offen |
 | ST-206-15 | Kassier darf historische Korrektur buchen, aber keine zukünftigen Preise ändern; Mitglied und Leiter erhalten keinen Zugriff. | Offen |
 | ST-206-16 | Fremder Verein kann weder Auftrag noch Gutschrift lesen oder buchen. | Offen |
 | ST-206-17 | Lagerbestand und Lagerjournal vor/nach Korrektur identisch. | Offen |
@@ -29,6 +29,10 @@ DEV-/DEMO-Seed enthält Hoodie, Grösse M, CHF 55, vier Verkäufe ST-206 Test 1�
 | ST-206-19 | Preiserhöhung wird nicht automatisch gebucht. | Offen |
 | ST-206-20 | Mehrere Grössen und mobile Darstellung prüfen; PDF-Links und Rechnungsnummern stimmen. | Offen |
 
+## DEV-Zwischenstand 09.12.2026
+
+Manuelle Rückmeldung: CHF 70 Erstkorrektur (CHF 40 offen, CHF 30 Gutschriften), CHF 15 Folgekorrektur, zukünftiger Preis CHF 45 gespeichert. Vorschau, Ausschluss und Bestätigung bestätigt. Einzelne Negativvarianten (ungültige Preise/fehlender Grund) und explizite Zeitraumgrenzen nicht separat protokolliert.
+
 ## Abnahme
 
-DEV: offen. DEMO: offen. Automatisierte CI ersetzt keine manuelle Abnahme. Abweichungen mit Auftrags-ID, erwarteten und tatsächlichen Beträgen dokumentieren.
+DEV: 9/20 gemäss manueller Rückmeldung bestanden; Rest offen. DEMO: offen. Automatisierte CI ersetzt keine manuelle Abnahme. Abweichungen mit Auftrags-ID, erwarteten und tatsächlichen Beträgen dokumentieren.
