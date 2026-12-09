@@ -8,6 +8,10 @@ type Kennzahlen = {
   meldungen: number | null;
   unterMindestbestand: number | null;
   bestellungen: number | null;
+  offeneRechnungen: number | null;
+  bezahlteRechnungen: number | null;
+  gutschriften: number | null;
+  eigeneMeldungen: number | null;
 };
 
 export const load: PageServerLoad = async ({ locals, depends }) => {
@@ -22,7 +26,8 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 
   const darfBestandSehen = darfVerwalten || rolle === 'leiter';
   try {
-    const [artikel, varianten, ausleihen, meldungen, verkaufe] = await Promise.all([
+    const darfFinanzenSehen = rolle === 'admin' || rolle === 'kassier';
+    const [artikel, varianten, ausleihen, meldungen, verkaufe, offeneRechnungen, bezahlteRechnungen, gutschriften, eigeneMeldungen] = await Promise.all([
       darfBestandSehen ? db.collection('artikel').find({ vereinId, archiviert: { $ne: true } }, { projection: { _id: 1, menge: 1, hatGroessen: 1, mindestbestand: 1, mindestBestand: 1 } }).toArray() : Promise.resolve([]),
       darfBestandSehen ? db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { projection: { artikelId: 1, menge: 1, mindestbestand: 1, aktiv: 1 } }).toArray() : Promise.resolve([]),
       darfAusleihenSehen
@@ -33,7 +38,11 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
         : { vereinId, gemeldetVonId: benutzer.id, status: { $in: ['offen', 'in_bearbeitung'] } }),
       darfVerwalten
         ? db.collection('vereinskleider_verkaeufe').find({ vereinId, 'positionen.verkaufsart': 'bestellung' }, { projection: { positionen: 1 } }).toArray()
-        : Promise.resolve(null)
+        : Promise.resolve(null),
+      darfFinanzenSehen ? db.collection('vereinskleider_rechnungen').countDocuments({ vereinId, status: { $in: ['offen', 'teilweise_bezahlt'] } }) : Promise.resolve(null),
+      darfFinanzenSehen ? db.collection('vereinskleider_rechnungen').countDocuments({ vereinId, status: 'bezahlt' }) : Promise.resolve(null),
+      darfFinanzenSehen ? db.collection('vereinskleider_gutschriften').countDocuments({ vereinId }) : Promise.resolve(null),
+      rolle === 'admin' ? db.collection('schadensmeldungen').countDocuments({ vereinId, gemeldetVonId: benutzer.id, status: { $in: ['offen', 'in_bearbeitung'] } }) : Promise.resolve(null)
     ]);
 
     const variantenMengen = new Map<string, number>();
@@ -88,7 +97,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
       ausleihen: ausleihen?.length ?? null,
       meldungen,
       unterMindestbestand: darfVerwalten ? unterMindestbestand : null,
-      bestellungen
+      bestellungen, offeneRechnungen, bezahlteRechnungen, gutschriften, eigeneMeldungen
     };
     return { rolle, kennzahlen, kennzahlenFehler: null };
   } catch (error) {
