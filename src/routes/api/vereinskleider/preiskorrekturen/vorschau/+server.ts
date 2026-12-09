@@ -29,7 +29,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const { positionen: mitBelegAufteilung, differenzRappen } = berechnePreisVorschau(vereinId, d, verkaeufe, belege, gutschriften);
     if (!Number.isSafeInteger(differenzRappen)) return json({ fehler: 'Gesamtsumme zu gross.' }, { status: 422 });
     const fingerabdruck = preisVorschauFingerabdruck(vereinId, d, verkaeufe, belege, gutschriften);
-    return json({ fingerabdruck, positionen: mitBelegAufteilung, anzahlVerkaeufe: verkaeufe.length, differenzRappen, ausfuehrbar: false }, { headers: { 'Cache-Control': 'no-store' } });
+    return json({ fingerabdruck, positionen: mitBelegAufteilung, belegReferenzen: belege.map(b => ({ id: b._id.toString(), nummer: b.rechnungsnummer ?? '' })), anzahlVerkaeufe: verkaeufe.length, differenzRappen, ausfuehrbar: false }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
     return json({ fehler: 'Vorschau konnte nicht erstellt werden.' }, { status: 500 });
   }
