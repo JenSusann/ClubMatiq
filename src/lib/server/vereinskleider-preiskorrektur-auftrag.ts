@@ -17,7 +17,7 @@ type AuftragDokument = {
   _id: string; vereinId: string; auftragId: string; anfrageHash: string;
   status: 'vorbereitet' | 'gebucht'; auftrag: Auftrag; erstelltAm: Date;
   teilsaldi?: { verkaufId: string; saldo: ReturnType<typeof rekonstruierePreisTeilSaldo> }[];
-  plan?: ReturnType<typeof erstellePreisBuchungsplan>; gutschriftIds?: string[]; gebuchtAm?: Date;
+  plan?: ReturnType<typeof erstellePreisBuchungsplan>; gutschriftIds?: string[]; gebuchtAm?: Date; gebuchtVon?: string;
 };
 
 export function preisAuftragIdentitaet(vereinId: string, auftrag: Auftrag) {
@@ -127,7 +127,7 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
   if (hash !== dokument.auftrag.fingerabdruck) throw new Error('Vorschau ist veraltet.');
   const jetzt = new Date();
   const sperre = await collection.updateOne({ ...filter, status: 'vorbereitet' },
-    { $set: { status: 'gebucht', gebuchtAm: jetzt } }, { session });
+    { $set: { status: 'gebucht', gebuchtAm: jetzt, gebuchtVon: benutzerId } }, { session });
   if (sperre.modifiedCount !== 1) throw new Error('Auftrag wurde geändert.');
   const gruppen = gruppierePreisBuchungsplan(dokument.plan).map(g => ({ ...g,
     teilweiseVerrechnet: g.teilweiseVerrechnet || (g.offen.length > 0 && !!verkaeufe.find(v => v._id.toString() === g.verkaufId)?.trancheRechnungIds?.length)
