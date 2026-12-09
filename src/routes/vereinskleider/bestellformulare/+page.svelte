@@ -118,11 +118,11 @@
 </script>
 <svelte:head><title>Bestellformulare – ClubMatiq</title></svelte:head>
 <main>
-  <a href="/vereinskleider">← Vereinskleider</a>
+  <a class="cm-zurueck" href="/vereinskleider">← Vereinskleider</a>
   <h1>Kleiderbestellformulare</h1>
   <Aktionsmeldung {fehler} erfolg={meldung} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => meldung = ''} />
   {#if !entwurf}
-    <button disabled={beschaeftigt} onclick={() => bearbeiten(null)}>Neue Vorlage</button>
+    <button class="cm-aktion-primaer" disabled={beschaeftigt} onclick={() => bearbeiten(null)}>Neue Vorlage</button>
     <fieldset><legend>PDF-Ausgabe</legend>
       <label>Formular für<select bind:value={riegenId}><option value="">Allgemeines Formular (alle Riegen)</option>{#each data.riegen as r}<option value={r.id}>{r.name}</option>{/each}</select></label>
       <p>Bei Auswahl einer Riege werden allgemeine und dieser Riege zugeordnete Abschnitte ausgegeben. Der Name wird von Hand eingetragen.</p>
@@ -131,17 +131,17 @@
       <section>
         <h2>{v.titel}</h2>
         <p>{v.aktion} · Revision {v.revision} · {v.archiviert ? 'Archiviert' : 'Aktiv'}</p>
-        {#if !v.archiviert}<a href={pdfLink(v._id)} target="_blank" rel="noopener">PDF-Vorschau</a> · <a href={pdfLink(v._id,true)}>PDF herunterladen</a><button disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button><button disabled={beschaeftigt} onclick={() => standSpeichern(v)}>Formularstand speichern</button>{/if}
-        <button disabled={beschaeftigt} onclick={() => historieId===v._id ? (historieId='') : historie(v)}>Formularstände</button>
+        {#if !v.archiviert}<a class="cm-aktion-neutral" href={pdfLink(v._id)} target="_blank" rel="noopener">PDF-Vorschau</a> <a class="cm-aktion-neutral" href={pdfLink(v._id,true)}>PDF herunterladen</a><button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button><button class="cm-aktion-primaer" disabled={beschaeftigt} onclick={() => standSpeichern(v)}>Formularstand speichern</button>{/if}
+        <button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => historieId===v._id ? (historieId='') : historie(v)}>Formularstände</button>
         {#if historieId===v._id}
           <h3>Gespeicherte Formularstände</h3>
           {#each staende as s (s._id)}
-            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.riegenId ? (data.riegen.find(r=>r.id===s.riegenId)?.name ?? 'Riegenformular') : s.mitgliedId ? 'Personalisiert (früher)' : 'Allgemein'} · <a href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a></p>
+            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.riegenId ? (data.riegen.find(r=>r.id===s.riegenId)?.name ?? 'Riegenformular') : s.mitgliedId ? 'Personalisiert (früher)' : 'Allgemein'} · <a class="cm-aktion-neutral" href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a></p>
           {:else}<p>Keine Formularstände vorhanden.</p>{/each}
         {/if}
-        <button disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
-        <button disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
-        <button disabled={beschaeftigt} onclick={() => loeschen(v)}>Endgültig löschen</button>
+        <button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
+        <button class="cm-aktion-warnung" disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
+        <button class="cm-aktion-gefahr" disabled={beschaeftigt} onclick={() => loeschen(v)}>Endgültig löschen</button>
       </section>
     {:else}<p>Noch keine Vorlagen vorhanden.</p>{/each}
   {:else}
@@ -161,14 +161,14 @@
           <details><summary>Auswahloptionen (z. B. Erstes T-Shirt gratis)</summary>
           {#each abschnitt.auswahloptionen ?? [] as option, k}
             <label>Option {k+1}<input required maxlength="200" value={option} oninput={e=>{if(abschnitt.auswahloptionen) abschnitt.auswahloptionen[k]=e.currentTarget.value;}}/></label>
-            <button type="button" onclick={()=>abschnitt.auswahloptionen?.splice(k,1)}>Option entfernen</button>
+            <button class="cm-aktion-gefahr" type="button" onclick={()=>abschnitt.auswahloptionen?.splice(k,1)}>Option entfernen</button>
           {/each}
-          <button type="button" onclick={()=>{abschnitt.auswahloptionen=[...(abschnitt.auswahloptionen ?? []),''];}}>Option hinzufügen</button>
+          <button class="cm-aktion-primaer" type="button" onclick={()=>{abschnitt.auswahloptionen=[...(abschnitt.auswahloptionen ?? []),''];}}>Option hinzufügen</button>
           </details>
           <fieldset><legend>Riegen (keine Auswahl = alle)</legend><div class="groessenwahl">{#each data.riegen as r}<label><input type="checkbox" checked={abschnitt.riegenIds.includes(r.id)} onchange={e=>{abschnitt.riegenIds=e.currentTarget.checked?[...abschnitt.riegenIds,r.id]:abschnitt.riegenIds.filter(id=>id!==r.id);}}/> {r.name}</label>{/each}</div></fieldset>
-          <button type="button" disabled={i === 0} onclick={() => verschieben(entwurf!.abschnitte, i, -1)}>Nach oben</button>
-          <button type="button" disabled={i === entwurf.abschnitte.length - 1} onclick={() => verschieben(entwurf!.abschnitte, i, 1)}>Nach unten</button>
-          <button type="button" onclick={() => entwurf!.abschnitte.splice(i, 1)}>Abschnitt entfernen</button>
+          <button class="cm-aktion-neutral" type="button" disabled={i === 0} onclick={() => verschieben(entwurf!.abschnitte, i, -1)}>Nach oben</button>
+          <button class="cm-aktion-neutral" type="button" disabled={i === entwurf.abschnitte.length - 1} onclick={() => verschieben(entwurf!.abschnitte, i, 1)}>Nach unten</button>
+          <button class="cm-aktion-gefahr" type="button" onclick={() => entwurf!.abschnitte.splice(i, 1)}>Abschnitt entfernen</button>
           {#each abschnitt.artikel as position, j}
             <div class="artikelzeile">
               <label>Artikel<select required bind:value={position.artikelId} onchange={() => { position.variantenIds = []; }}><option value="">Bitte wählen</option>{#each data.artikel as a}<option value={a.id}>{a.name}</option>{/each}</select></label>
@@ -188,16 +188,16 @@
               {#if position.preisart === 'fix' || position.preisart === 'richtpreis'}<label>Preis CHF<input type="number" min="0" step="0.01" required bind:value={position.preis}/></label>{/if}
               <details class="optionen"><summary>Weitere Optionen</summary><label>Hinweis<input bind:value={position.hinweis}/></label>
               <label><input type="checkbox" bind:checked={position.obligatorisch}/> Obligatorisch</label>
-              </details><div class="zeilenaktionen"><button type="button" onclick={()=>abschnitt.artikel.splice(j+1,0,{...neuerArtikel(),artikelId:position.artikelId,preisart:position.preisart,preis:position.preis})}>+ Kategorie</button><button type="button" disabled={j === 0} onclick={() => verschieben(abschnitt.artikel, j, -1)}>Nach oben</button>
-              <button type="button" disabled={j === abschnitt.artikel.length - 1} onclick={() => verschieben(abschnitt.artikel, j, 1)}>Nach unten</button>
-              <button type="button" onclick={() => abschnitt.artikel.splice(j, 1)}>Entfernen</button></div>
+              </details><div class="zeilenaktionen"><button class="cm-aktion-neutral" type="button" onclick={()=>abschnitt.artikel.splice(j+1,0,{...neuerArtikel(),artikelId:position.artikelId,preisart:position.preisart,preis:position.preis})}>+ Kategorie</button><button class="cm-aktion-neutral" type="button" disabled={j === 0} onclick={() => verschieben(abschnitt.artikel, j, -1)}>Nach oben</button>
+              <button class="cm-aktion-neutral" type="button" disabled={j === abschnitt.artikel.length - 1} onclick={() => verschieben(abschnitt.artikel, j, 1)}>Nach unten</button>
+              <button class="cm-aktion-gefahr" type="button" onclick={() => abschnitt.artikel.splice(j, 1)}>Entfernen</button></div>
             </div>
           {/each}
-          <button type="button" onclick={() => abschnitt.artikel.push(neuerArtikel())}>Artikel hinzufügen</button>
+          <button class="cm-aktion-primaer" type="button" onclick={() => abschnitt.artikel.push(neuerArtikel())}>Artikel hinzufügen</button>
           </fieldset>
         </details>
       {/each}
-      <button type="button" disabled={beschaeftigt} onclick={() => entwurf!.abschnitte.push({ titel: '', riegenIds: [], artikel: [] })}>Abschnitt hinzufügen</button>
+      <button class="cm-aktion-primaer" type="button" disabled={beschaeftigt} onclick={() => entwurf!.abschnitte.push({ titel: '', riegenIds: [], artikel: [] })}>Abschnitt hinzufügen</button>
       <fieldset disabled={beschaeftigt}><legend>Administratives</legend>
         <label><input type="checkbox" bind:checked={entwurf.felder.datum}/> Datum</label>
         <label><input type="checkbox" bind:checked={entwurf.felder.unterschrift}/> Unterschrift</label>
@@ -209,7 +209,7 @@
         <label>TWINT-Zahlungs-QR (PNG, max. 250 KB)<input type="file" accept="image/png" onchange={qrLaden}/></label>
         {#if entwurf.twintQr}
           <img src={entwurf.twintQr} alt="Hinterlegter TWINT-Zahlungs-QR" width="140"/>
-          <button type="button" onclick={()=>{if(entwurf) entwurf.twintQr='';}}>QR entfernen</button>
+          <button class="cm-aktion-gefahr" type="button" onclick={()=>{if(entwurf) entwurf.twintQr='';}}>QR entfernen</button>
         {/if}
         <p>Nur den offiziellen Zahlungs-QR des Vereins verwenden und vor der Ausgabe prüfen.</p>
         <label>Zahlungshinweise<textarea bind:value={entwurf.zahlungshinweise}></textarea></label>
@@ -220,8 +220,8 @@
           <label>Zahlungsfrist<input maxlength="100" bind:value={entwurf.zahlung.frist}/></label>
         {/if}
       </fieldset>
-      <button type="submit" disabled={beschaeftigt}>Speichern</button>
-      <button type="button" disabled={beschaeftigt} onclick={() => { entwurf = null; auswahl = null; }}>Abbrechen</button>
+      <button class="cm-aktion-primaer" type="submit" disabled={beschaeftigt}>Speichern</button>
+      <button class="cm-aktion-neutral" type="button" disabled={beschaeftigt} onclick={() => { entwurf = null; auswahl = null; }}>Abbrechen</button>
     </form>
   {/if}
 </main>
@@ -230,7 +230,9 @@
   section, fieldset { border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; margin: 1rem 0; min-width: 0; }
   label { display: block; margin: .6rem 0; }
   input:not([type="checkbox"]), select, textarea { display: block; width: 100%; box-sizing: border-box; padding: .5rem; }
-  button { margin: .25rem; padding: .5rem .8rem; cursor: pointer; }
+  button, a[class*="cm-aktion-"] { margin: .25rem; cursor: pointer; }
+  a[class*="cm-aktion-"] { display:inline-block; }
+  section { background:#fff; }
   .abschnitt { border:1px solid #cbd5e1; border-radius:8px; margin:1rem 0; }
   .abschnitt > summary { cursor:pointer; padding:.8rem 1rem; }
   .abschnitt > fieldset { border:0; margin:0; padding:0 1rem 1rem; }
