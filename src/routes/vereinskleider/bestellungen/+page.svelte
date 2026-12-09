@@ -13,6 +13,7 @@
     positionsIndex: number;
     erstelltAm: string;
     kaeufer: string;
+    bemerkung?: string;
     riegen: string[];
     zahlungsart: string;
     zahlungsstatus: string;
@@ -97,12 +98,12 @@
   let stornierungFehler = $state('');
   let stornierungLaeuft = $state(false);
   type UebergabeEintrag = {
-    id: string; vorgangId: string; positionsIndex: number; kaeufer: string;
+    id: string; vorgangId: string; positionsIndex: number; kaeufer: string; bemerkung?: string;
     riegen: string[]; artikelId: string; artikelname: string;
     groesseId: string | null; menge: number; uebergebenAm: string;
   };
   type StornierungEintrag = {
-    id: string; vorgangId: string; positionsIndex: number; kaeufer: string;
+    id: string; vorgangId: string; positionsIndex: number; kaeufer: string; bemerkung?: string;
     riegen: string[]; artikelId: string; artikelname: string;
     groesseId: string | null; menge: number; grund: string;
     storniertAm: string; storniertVon: string | null; storniertVonName: string | null;
@@ -113,7 +114,7 @@
   let stornierungenLaden = $state(false);
   const gefilterteStornierungen = $derived(stornierungenHistorie.filter((eintrag) => {
     const text = stornierungenSuche.trim().toLocaleLowerCase('de-CH');
-    return !text || [eintrag.kaeufer, eintrag.artikelname, groesseName(eintrag.groesseId),
+    return !text || [eintrag.kaeufer, eintrag.bemerkung ?? '', eintrag.artikelname, groesseName(eintrag.groesseId),
       ...eintrag.riegen, eintrag.vorgangId, eintrag.grund]
       .some((wert) => wert.toLocaleLowerCase('de-CH').includes(text));
   }));
@@ -123,7 +124,7 @@
   let historieLaden = $state(false);
   const gefilterteHistorie = $derived(historie.filter((eintrag) => {
     const text = historieSuche.trim().toLocaleLowerCase('de-CH');
-    return !text || [eintrag.kaeufer, eintrag.artikelname, groesseName(eintrag.groesseId),
+    return !text || [eintrag.kaeufer, eintrag.bemerkung ?? '', eintrag.artikelname, groesseName(eintrag.groesseId),
       ...eintrag.riegen, eintrag.vorgangId].some((wert) => wert.toLocaleLowerCase('de-CH').includes(text));
   }));
 
@@ -562,7 +563,7 @@
             {#each gefiltert as b (`${b.vorgangId}:${b.positionsIndex}`)}
               <tr>
                 <td><strong>{formatDatum(b.erstelltAm)}</strong><small title={b.vorgangId}>#{b.vorgangId.slice(-8)}</small></td>
-                <td><strong>{b.kaeufer}</strong><small>{b.riegen.join(', ') || '–'}</small></td>
+                <td><strong>{b.kaeufer}</strong><small>{b.riegen.join(', ') || '–'}</small>{#if b.bemerkung}<small class="bestellbemerkung"><strong>Bemerkung:</strong> {b.bemerkung}</small>{/if}</td>
                 <td><strong>{b.artikelname}</strong><small>{groesseName(b.groesseId)} · {b.preisOffen ? 'Preis noch offen' : formatCHF(b.einzelpreis ?? 0) + ' / Stk.'}</small></td>
                 <td class="zahl">{b.bestellt}<small>Ursprünglich: {b.urspruenglichBestellt ?? b.bestellt}</small></td>
                 <td class="zahl">{b.storniertMenge ?? 0}</td>
@@ -781,7 +782,7 @@
             {#each gefilterteStornierungen as eintrag (eintrag.id)}
               <tr>
                 <td>{new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(eintrag.storniertAm))}</td>
-                <td><strong>{eintrag.kaeufer}</strong><small>{eintrag.riegen.join(', ') || '–'}</small></td>
+                <td><strong>{eintrag.kaeufer}</strong><small>{eintrag.riegen.join(', ') || '–'}</small>{#if eintrag.bemerkung}<small class="bestellbemerkung"><strong>Bemerkung:</strong> {eintrag.bemerkung}</small>{/if}</td>
                 <td><strong>{eintrag.artikelname}</strong><small>{groesseName(eintrag.groesseId)}</small></td>
                 <td class="zahl">{eintrag.menge}</td>
                 <td>{eintrag.grund || '–'}</td>
@@ -818,7 +819,7 @@
             {#each gefilterteHistorie as eintrag (eintrag.id)}
               <tr>
                 <td>{new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(eintrag.uebergebenAm))}</td>
-                <td><strong>{eintrag.kaeufer}</strong><small>{eintrag.riegen.join(', ') || '–'}</small></td>
+                <td><strong>{eintrag.kaeufer}</strong><small>{eintrag.riegen.join(', ') || '–'}</small>{#if eintrag.bemerkung}<small class="bestellbemerkung"><strong>Bemerkung:</strong> {eintrag.bemerkung}</small>{/if}</td>
                 <td><strong>{eintrag.artikelname}</strong><small>{groesseName(eintrag.groesseId)}</small></td>
                 <td class="zahl"><strong>{eintrag.menge}</strong></td>
                 <td><small title={eintrag.vorgangId}>#{eintrag.vorgangId.slice(-8)}</small></td>
@@ -840,6 +841,7 @@
 </main>
 
 <style>
+  .bestellbemerkung { display:block; white-space:pre-wrap; overflow-wrap:anywhere; max-width:28rem; }
   main { max-width: 1300px; margin: 40px auto; padding: 20px; }
   .zurueck { color: #2563eb; text-decoration: none; font-weight: 600; font-size: 14px; }
   header { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin: 28px 0; }
