@@ -15,7 +15,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   ]);
   return {
     artikel: artikel.map(a => ({ id: String(a._id), name: String(a.name), hatGroessen: a.hatGroessen === true })),
-    varianten: varianten.map(v => ({ id: String(v._id), artikelId: String(v.artikelId), name: String(groessen.find(g => String(g._id) === String(v.groesseId))?.name ?? v.groesseId) })),
+    varianten: varianten.map(v => ({ id: String(v._id), artikelId: String(v.artikelId), name: String(groessen.find(g => String(g._id) === String(v.groesseId))?.bezeichnung ?? v.groesseId) })),
     riegen: riegen.map(r => ({ id: String(r._id), name: String(r.name) }))
   };
 };
