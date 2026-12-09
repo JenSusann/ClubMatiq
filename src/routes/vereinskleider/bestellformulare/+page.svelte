@@ -30,6 +30,7 @@
   function bearbeiten(v: Gespeichert | null) {
     auswahl = v;
     entwurf = v ? JSON.parse(JSON.stringify(v)) : leer();
+    entwurf.zahlung ??= {empfaenger:'',iban:'',zweck:'',frist:''};
     fehler = ''; meldung = '';
   }
   async function senden(body: unknown, method: string) {
@@ -93,6 +94,12 @@
         <label>Hinweise<textarea maxlength="4000" bind:value={entwurf.hinweise}></textarea></label>
         <label>Bestellfrist<input bind:value={entwurf.bestellfrist}/></label>
         <label>Zahlungshinweise<textarea bind:value={entwurf.zahlungshinweise}></textarea></label>
+        {#if entwurf.zahlung}
+          <label>Zahlungsempfänger<input maxlength="150" bind:value={entwurf.zahlung.empfaenger}/></label>
+          <label>IBAN<input maxlength="42" bind:value={entwurf.zahlung.iban}/></label>
+          <label>Zahlungszweck<input maxlength="150" bind:value={entwurf.zahlung.zweck}/></label>
+          <label>Zahlungsfrist<input maxlength="100" bind:value={entwurf.zahlung.frist}/></label>
+        {/if}
         <label><input type="checkbox" bind:checked={entwurf.felder.datum}/> Datum</label>
         <label><input type="checkbox" bind:checked={entwurf.felder.unterschrift}/> Unterschrift</label>
         <label><input type="checkbox" bind:checked={entwurf.felder.bemerkungen}/> Bemerkungen</label>
