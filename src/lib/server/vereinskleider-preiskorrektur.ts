@@ -662,5 +662,17 @@ export function effektiveBelegPositionsBasis(ursprungRappen: number, belegId: st
     if (g.positionsKorrekturen.some(p => p.belegId !== belegId || p.verkaufId !== verkaufId)) throw new Error('Inkonsistente Gutschriftzuordnung.');
     return g.positionsKorrekturen.filter(p => p.positionsIndex === positionsIndex).map(p => ({ ...p, auftragId: g.preiskorrekturAuftragId! }));
   });
-  return effektivePreisBasis(ursprungRappen, korrekturen);
+  // Reconstruct by matching the previous balance, independent of database order.
+  const rest = [...korrekturen];
+  const geordnet: typeof korrekturen = [];
+  let aktuell = ursprungRappen;
+  while (rest.length) {
+    const kandidaten = rest.filter(k => k.bisherNettoRappen === aktuell);
+    if (kandidaten.length !== 1 || kandidaten[0].neuNettoRappen >= aktuell) throw new Error('Nicht eindeutige Gutschriftfolge.');
+    const k = kandidaten[0];
+    geordnet.push(k);
+    rest.splice(rest.indexOf(k), 1);
+    aktuell = k.neuNettoRappen;
+  }
+  return effektivePreisBasis(ursprungRappen, geordnet);
 }
