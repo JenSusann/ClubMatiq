@@ -1,3 +1,4 @@
+import { ObjectId } from 'mongodb';
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { db } from '../../../../../lib/server/mongodb';
@@ -20,7 +21,11 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     const plan = auftrag.plan;
     const verrechnet = new Set(plan?.gutschriften.map(g => g.verkaufId) ?? []);
     const gemischt = !!auftrag.teilsaldi?.length || (plan?.offen.some(p => verrechnet.has(p.verkaufId)) ?? false);
-    return json({ auftragId, status: auftrag.status, erstelltAm: auftrag.erstelltAm,
+    const ids = auftrag.gutschriftIds ?? [];
+    const gutschriften = ids.length ? await db.collection('vereinskleider_gutschriften').find({
+      vereinId, preiskorrekturAuftragId: auftragId, _id: { $in: ids.map(id => new ObjectId(id)) }
+    }).toArray() : [];
+    return json({ gutschriften: gutschriften.map(g => ({ id: g._id.toString(), rechnungId: g.rechnungId, rechnungsnummer: g.rechnungsnummer, gutschriftnummer: g.gutschriftnummer, betrag: g.betrag })), auftragId, status: auftrag.status, erstelltAm: auftrag.erstelltAm,
       gebuchtAm: auftrag.gebuchtAm ?? null, gutschriftIds: auftrag.gutschriftIds ?? [],
       totalRappen: plan?.totalRappen ?? null,
       buchungsplanVorhanden: !!plan && !!(plan.offen.length || plan.gutschriften.length),
