@@ -43,6 +43,11 @@ export const POST: RequestHandler = async ({locals,request}) => {
         const rechte = kopiereStandardrollenrechte(daten.standardrolle);
         if (!rechte.length) throw new Error('Unbekannte Standardrolle.');
         profil = {name:daten.name,beschreibung:daten.beschreibung,berechtigungen:rechte};
+       } else if (daten && typeof daten === 'object' && 'quellrolleId' in daten) {
+        if (typeof daten.quellrolleId !== 'string' || !/^[a-f0-9]{24}$/.test(daten.quellrolleId)) throw new Error('Ungültige Quellrolle.');
+        const quelle = (await rollenListe(db,locals.benutzer!.vereinId)).find(r => r._id.toString() === daten.quellrolleId);
+        if (!quelle) throw new Error('Unbekannte Quellrolle.');
+        profil = {name:daten.name,beschreibung:daten.beschreibung,berechtigungen:quelle.berechtigungen};
       } else profil = daten;
       validiereRollenprofil(profil);
     } catch { return json({fehler:'Ungültiges Rollenprofil.'},{status:400}); }
