@@ -30,6 +30,16 @@ describe('Rollen API',()=>{
     expect(m.speichern.mock.calls[0][4].berechtigungen).not.toContain('verein:verwalten');
   });
   it.each([null,{}, {standardrolle:'unbekannt'}, {...profil,berechtigungen:['verein:verwalten']}])('verweigert ungültige Profile',async daten=>expect((await POST(event(daten))).status).toBe(400));
+  it('dupliziert eigenes Profil',async()=>{
+    m.liste.mockResolvedValue([{_id:id,berechtigungen:['inventar:lesen']}]);
+    expect((await POST(event({quellrolleId:id,name:'Kopie',beschreibung:''}))).status).toBe(201);
+    expect(m.speichern.mock.calls[0][4]).toEqual({name:'Kopie',beschreibung:'',berechtigungen:['inventar:lesen']});
+    expect(m.liste).toHaveBeenCalledWith(expect.anything(),id);
+  });
+  it.each(['x',null,id])('verweigert unbekannte oder ungültige Quellrolle',async quellrolleId=>{
+    expect((await POST(event({quellrolleId,name:'Kopie',beschreibung:''}))).status).toBe(400);
+    expect(m.speichern).not.toHaveBeenCalled();
+  });
   it('bearbeitet Profil',async()=>expect((await PATCH(event({id,revision:1,profil}))).status).toBe(200));
   it('löscht Profil',async()=>expect((await DELETE(event({id,revision:1}))).status).toBe(200));
   it.each([null,{}, {id:'x',revision:1},{id,revision:0},{id,revision:1.5}])('verweigert ungültige Referenzen',async daten=>{
