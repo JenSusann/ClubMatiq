@@ -21,13 +21,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
     const plan = result.auftrag.plan;
     const verrechnet = new Set(plan?.gutschriften.map(g => g.verkaufId) ?? []);
-    const teilweiseVerrechnet = plan?.offen.some(p => verrechnet.has(p.verkaufId)) ?? false;
+    const teilweiseVerrechnet = !!result.auftrag.teilsaldi?.length || (plan?.offen.some(p => verrechnet.has(p.verkaufId)) ?? false);
     const ausfuehrbar = result.auftrag.status === 'vorbereitet' && !!plan &&
       !!(plan.offen.length || plan.gutschriften.length);
     return json({ auftragId: auftrag.auftragId, status: result.auftrag.status,
       wiederholung: result.wiederholung, ausfuehrbar, teilweiseVerrechnet, totalRappen: plan?.totalRappen ?? null }, { status: result.wiederholung ? 200 : 201 });
   } catch (e) {
-    if (e instanceof Error && ['Vorschau ist veraltet.', 'Auftrags-ID bereits anderweitig verwendet.', 'Zu viele Verkäufe.'].includes(e.message))
+    if (e instanceof Error && ['Vorschau ist veraltet.', 'Auftrags-ID bereits anderweitig verwendet.', 'Zu viele Verkäufe.', 'Wiederholte Teilpreiskorrektur benötigt weitere Prüfung.', 'Teilbuchung benötigt weitere Prüfung.', 'Teilbuchung nicht eindeutig.'].includes(e.message))
       return json({ fehler: e.message }, { status: 409 });
     if (typeof e === 'object' && e !== null && 'code' in e && e.code === 11000)
       return json({ fehler: 'Auftrag wird bereits verarbeitet. Bitte erneut versuchen.' }, { status: 409 });
