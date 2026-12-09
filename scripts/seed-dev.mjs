@@ -166,7 +166,8 @@ try {
   const resetCollections = ['clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
   if(reset) {
     const actual=(await db.listCollections({}, {nameOnly:true}).toArray()).map(c=>c.name);
-    if(actual.some(c=>!resetCollections.includes(c))) throw new Error('Unbekannte Collection: Reset abgebrochen.');
+    const unbekannt = actual.filter(c=>!resetCollections.includes(c));
+    if(unbekannt.length) throw new Error('Unbekannte Collections: '+unbekannt.join(', ')+'. Reset abgebrochen.');
     for(const c of actual) console.log('Reset '+c+': '+await db.collection(c).countDocuments({})+' Dokumente');
   }
   if (!apply) {
