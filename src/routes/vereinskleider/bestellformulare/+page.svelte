@@ -82,8 +82,28 @@
     if (!entwurf) return;
     return auswahl ? senden({ id: auswahl._id, revision: auswahl.revision, aktion: 'bearbeiten', vorlage: entwurf }, 'PATCH') : senden(entwurf, 'POST');
   }
+  async function loeschen(v: Gespeichert) {
+    if (!confirm('Vorlage „'+v.titel+'“ endgültig löschen? Vorlagen mit gespeicherten Formularständen bleiben erhalten.')) return;
+    beschaeftigt=true; fehler=''; meldung='';
+    try {
+      const pruefung=await fetch(api+'/'+v._id+'/pdf?historie=1');
+      if(!pruefung.ok) throw new Error('Formularhistorie konnte nicht geprüft werden.');
+      if((await pruefung.json()).length) throw new Error('Vorlagen mit gespeicherten Formularständen können nur archiviert werden.');
+      let revision=v.revision;
+      const ausfuehren=async (aktion:string)=>{
+        const r=await fetch(api,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:v._id,revision,aktion})});
+        const antwort=await r.json();
+        if(!r.ok) throw new Error(antwort.fehler ?? 'Aktion fehlgeschlagen.');
+        return antwort;
+      };
+      if(!v.archiviert) revision=(await ausfuehren('archivieren')).revision;
+      await ausfuehren('loeschen');
+      if(historieId===v._id){historieId='';staende=[];}
+      meldung='Vorlage gelöscht.';
+    } catch(e){fehler=e instanceof Error ? e.message : 'Löschen fehlgeschlagen.';}
+    finally {try{await laden();}catch{fehler=fehler || 'Vorlagen konnten nicht aktualisiert werden.';}beschaeftigt=false;}
+  }
   function aktion(v: Gespeichert, name: string) {
-    if (name === 'loeschen' && !confirm('Archivierte Vorlage endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.')) return;
     if (name === 'archivieren' && !confirm('Vorlage archivieren?')) return;
     return senden({ id: v._id, revision: v.revision, aktion: name }, 'PATCH');
   }
@@ -124,7 +144,7 @@
         {/if}
         <button disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
         <button disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
-        {#if v.archiviert}<button disabled={beschaeftigt} onclick={() => aktion(v,'loeschen')}>Endgültig löschen</button>{/if}
+        <button disabled={beschaeftigt} onclick={() => loeschen(v)}>Endgültig löschen</button>
       </section>
     {:else}<p>Noch keine Vorlagen vorhanden.</p>{/each}
   {:else}
