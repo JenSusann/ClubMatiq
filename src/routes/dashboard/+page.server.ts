@@ -12,6 +12,7 @@ type Kennzahlen = {
   bezahlteRechnungen: number | null;
   gutschriften: number | null;
   eigeneMeldungen: number | null;
+  inventuren: number | null;
 };
 
 export const load: PageServerLoad = async ({ locals, depends }) => {
@@ -27,7 +28,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
   const darfBestandSehen = darfVerwalten || rolle === 'leiter';
   try {
     const darfFinanzenSehen = rolle === 'admin' || rolle === 'kassier';
-    const [artikel, varianten, ausleihen, meldungen, verkaufe, offeneRechnungen, bezahlteRechnungen, gutschriften, eigeneMeldungen] = await Promise.all([
+    const [artikel, varianten, ausleihen, meldungen, verkaufe, offeneRechnungen, bezahlteRechnungen, gutschriften, eigeneMeldungen, inventuren] = await Promise.all([
       darfBestandSehen ? db.collection('artikel').find({ vereinId, archiviert: { $ne: true } }, { projection: { _id: 1, menge: 1, hatGroessen: 1, mindestbestand: 1, mindestBestand: 1 } }).toArray() : Promise.resolve([]),
       darfBestandSehen ? db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { projection: { artikelId: 1, menge: 1, mindestbestand: 1, aktiv: 1 } }).toArray() : Promise.resolve([]),
       darfAusleihenSehen
@@ -43,6 +44,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
       darfFinanzenSehen ? db.collection('vereinskleider_rechnungen').countDocuments({ vereinId, status: 'bezahlt' }) : Promise.resolve(null),
       darfFinanzenSehen ? db.collection('vereinskleider_gutschriften').countDocuments({ vereinId }) : Promise.resolve(null),
       rolle === 'admin' ? db.collection('schadensmeldungen').countDocuments({ vereinId, gemeldetVonId: benutzer.id, status: { $in: ['offen', 'in_bearbeitung'] } }) : Promise.resolve(null)
+      , darfVerwalten ? db.collection('inventuren').countDocuments({ vereinId, status: 'offen' }) : Promise.resolve(null)
     ]);
 
     const variantenMengen = new Map<string, number>();
@@ -97,7 +99,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
       ausleihen: ausleihen?.length ?? null,
       meldungen,
       unterMindestbestand: darfVerwalten ? unterMindestbestand : null,
-      bestellungen, offeneRechnungen, bezahlteRechnungen, gutschriften, eigeneMeldungen
+      bestellungen, offeneRechnungen, bezahlteRechnungen, gutschriften, eigeneMeldungen, inventuren
     };
     return { rolle, kennzahlen, kennzahlenFehler: null };
   } catch (error) {
