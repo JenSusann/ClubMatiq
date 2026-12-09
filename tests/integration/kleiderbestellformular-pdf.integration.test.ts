@@ -5,12 +5,12 @@ import { db } from '../../src/lib/server/mongodb';
 import { validiereFormularVorlage } from '../../src/lib/server/kleiderbestellformular';
 import { ladeDruckdaten, druckpreis } from '../../src/lib/server/kleiderbestellformular-druckdaten';
 import { erstelleBestellformularPdf } from '../../src/lib/server/kleiderbestellformular-pdf';
-import { GET } from '../../src/routes/api/vereinskleider/bestellformulare/[id]/pdf/+server';
+import { GET, POST } from '../../src/routes/api/vereinskleider/bestellformulare/[id]/pdf/+server';
 const ids: string[] = [];
 afterEach(async () => {
   if (db.databaseName !== 'clubmatiq_test') throw new Error('Nur Testdatenbank erlaubt');
   for (const vereinId of ids.splice(0)) {
-    for (const c of ['artikel','artikelvarianten','groessen','riegen','vereinskleider_preise','vereinskleider_bestellformulare','clubdesk_mitglieder','rabattregeln','clubdesk_gruppenzuordnungen']) await db.collection(c).deleteMany({ vereinId });
+    for (const c of ['artikel','artikelvarianten','groessen','riegen','vereinskleider_preise','vereinskleider_bestellformulare','vereinskleider_bestellformular_staende','clubdesk_mitglieder','rabattregeln','clubdesk_gruppenzuordnungen']) await db.collection(c).deleteMany({ vereinId });
     await db.collection('vereine').deleteOne({ _id: new ObjectId(vereinId) });
   }
 });
@@ -87,6 +87,30 @@ describe('Bestellformular PDF',()=>{
     expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
     d.vorlage.zahlung={empfaenger:'',iban:'',zweck:'',frist:''};
     expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
+  });
+  it('speichert unveränderliche Formularstände und schützt den Zugriff',async()=>{
+    const f=await fixture();
+    const save=(body:unknown,rolle='admin',vereinId=f.vereinId,id=String(f.insertedId))=>POST({locals:{benutzer:{id:'test',rolle,vereinId}},params:{id},request:new Request('http://localhost/',{method:'POST',body:JSON.stringify(body)})} as never);
+    expect((await save({revision:1},'mitglied')).status).toBe(403);
+    await expect(save({revision:1},'admin',f.vereinId,'x')).rejects.toMatchObject({status:400});
+    for(const body of [null,{}, {revision:0},{revision:1,mitgliedId:42},{revision:1,mitgliedId:'x'}]) await expect(save(body)).rejects.toMatchObject({status:400});
+    await expect(save({revision:1},'admin',f.fremd)).rejects.toMatchObject({status:404});
+    await expect(save({revision:2})).rejects.toMatchObject({status:409});
+    await expect(save({revision:1,mitgliedId:String(new ObjectId())})).rejects.toMatchObject({status:409});
+    const response=await save({revision:1});
+    expect(response.status).toBe(201);
+    const {id,revision}=await response.json();
+    expect(revision).toBe(1);
+    const original=await (await f.call('stand='+id)).arrayBuffer();
+    expect((await PDFDocument.load(original)).getPageCount()).toBeGreaterThan(0);
+    await db.collection('vereinskleider_preise').updateOne({vereinId:f.vereinId},{$set:{verkaufspreis:99}});
+    await db.collection('vereinskleider_bestellformulare').updateOne({_id:f.insertedId},{$set:{archiviert:true,revision:2}});
+    expect(await (await f.call('stand='+id+'&download=1')).arrayBuffer()).toEqual(original);
+    await expect(save({revision:2})).rejects.toMatchObject({status:409});
+    await expect(f.call('stand=x')).rejects.toMatchObject({status:400});
+    await expect(f.call('stand='+new ObjectId())).rejects.toMatchObject({status:404});
+    await expect(f.call('stand='+id,'admin',f.fremd)).rejects.toMatchObject({status:404});
+    expect((await f.call('stand='+id,'mitglied')).status).toBe(403);
   });
   it('unterscheidet alle Preisarten und ungültige Preise',async()=>{
     const f=await fixture();const p=f.vorlage.abschnitte[0].artikel[0];
