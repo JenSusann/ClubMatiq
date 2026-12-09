@@ -20,6 +20,9 @@
   let eingabe = $state<Record<string, unknown>>({});
   let ausgeschlossen = $state<string[]>([]);
   let auftragId = $state('');
+  let wiederaufnahmeId = $state('');
+  let wiederaufnahmeTotal = $state<number | null>(null);
+  let wiederaufnahme = $state(false);
   let vorbereitet = $state(false);
   let bestaetigt = $state(false);
   let gebucht = $state(false);
@@ -31,7 +34,7 @@
   let fehler = $state('');
   const ausgewaehlt = $derived(vorschau?.positionen.filter(p => !ausgeschlossen.includes(p.verkaufId)) ?? []);
   const buchbar = $derived(ausgewaehlt.length > 0 && ausgewaehlt.every(p => p.belegZuordnungStatus === 'zugeordnet' && p.nettoDifferenzRappen != null && p.nettoDifferenzRappen >= 0) && ausgewaehlt.some(p => (p.nettoDifferenzRappen ?? 0) > 0));
-  const total = $derived(ausgewaehlt.reduce((s,p) => s + (p.nettoDifferenzRappen ?? 0),0));
+  const total = $derived(wiederaufnahmeTotal ?? ausgewaehlt.reduce((s,p) => s + (p.nettoDifferenzRappen ?? 0),0));
   const zukunft = $derived(preise.filter(p => p.artikelId === eingabe.artikelId && (eingabe.groesseId === undefined || p.groesseId === eingabe.groesseId) && p.verkaufspreis !== null && !p.preisOffen));
   const chf = (n: number | null | undefined) => n == null ? '–' : 'CHF ' + (n / 100).toFixed(2);
   const groessenname = (id: string | null) => id ? groessen.find(g => g._id === id)?.bezeichnung ?? 'Unbekannt' : 'Ohne Grösse';
@@ -51,7 +54,17 @@
     artikel = a.filter((x: Artikel) => x.istVereinskleidung); groessen = g; preise = p;
   }); });
   function reset() {
-    vorschau = null; ausgeschlossen = []; auftragId = ''; vorbereitet = false; bestaetigt = false; gebucht = false; gutschriftIds = []; preisIds = []; preisBestaetigt = false; preisGespeichert = false;
+    wiederaufnahme = false; wiederaufnahmeTotal = null; vorschau = null; ausgeschlossen = []; auftragId = ''; vorbereitet = false; bestaetigt = false; gebucht = false; gutschriftIds = []; preisIds = []; preisBestaetigt = false; preisGespeichert = false;
+  }
+  async function fortsetzen() {
+    await aktion(async () => {
+      const id = wiederaufnahmeId.trim();
+      const r = await request('/api/vereinskleider/preiskorrekturen/status?auftragId=' + encodeURIComponent(id));
+      if (r.status !== 'gebucht' && (r.status !== 'vorbereitet' || !r.buchungsplanVorhanden)) throw new Error('Auftrag ist nicht buchbar.');
+      reset();
+      auftragId = id; wiederaufnahme = true; wiederaufnahmeTotal = r.totalRappen;
+      vorbereitet = r.status === 'vorbereitet'; gebucht = r.status === 'gebucht'; gutschriftIds = r.gutschriftIds ?? [];
+    });
   }
   async function suchen() {
     await aktion(async () => {
@@ -94,6 +107,12 @@
   <h1>Artikelbezogene Preiskorrektur</h1>
   <p>Historische Verkäufe prüfen und Preissenkungen buchen. Originalrechnungen und Lagerbestände bleiben unverändert.</p>
   {#if fehler}<p role="alert" class="fehler">{fehler}</p>{/if}
+  {#if !vorbereitet && !gebucht}
+    <form onsubmit={(e) => { e.preventDefault(); void fortsetzen(); }}>
+      <label>Bestehenden Auftrag wiederaufnehmen<input bind:value={wiederaufnahmeId} placeholder="Auftrags-ID" disabled={busy}/></label>
+      <button disabled={busy || !wiederaufnahmeId.trim()} type="submit">Auftrag laden</button>
+    </form>
+  {/if}
   <form onsubmit={(e) => { e.preventDefault(); void suchen(); }}>
     <fieldset disabled={busy || vorbereitet || gebucht}>
       <legend>1. Suchkriterien</legend>
@@ -120,6 +139,7 @@
   {/if}
   {#if vorbereitet && !gebucht}
     <h2>3. Verbindliche Buchung</h2>
+    <p>Auftrags-ID: {auftragId}</p>
     <p>Die Korrektur von {chf(total)} wird gebucht. Rückerstattungen werden nicht automatisch ausgezahlt.</p>
     <label class="check"><input type="checkbox" bind:checked={bestaetigt} disabled={busy}/> Ich bestätige die verbindliche Buchung.</label>
     <button class="cm-aktion-primaer" disabled={busy || !bestaetigt} onclick={buchen}>Preiskorrektur buchen</button>
@@ -127,6 +147,7 @@
   {#if gebucht}
     <h2>4. Ergebnis</h2><p role="status">Auftrag {auftragId} gebucht. {gutschriftIds.length} Gutschriften erstellt.</p>
     <a href="/vereinskleider/verrechnung">Zur Verrechnung</a>
+    {#if !wiederaufnahme}
     <h2>5. Zukünftige Preise (optional)</h2>
     <fieldset disabled={busy || preisGespeichert}>
       <legend>Preise separat bestätigen</legend>
@@ -135,6 +156,7 @@
       <button class="cm-aktion-primaer" disabled={!preisBestaetigt || !preisIds.length} onclick={zukunftSpeichern}>Zukünftige Preise speichern</button>
     </fieldset>
     {#if preisGespeichert}<p role="status">Zukünftige Preise gespeichert.</p>{/if}
+    {/if}
   {/if}
   {#if vorbereitet || gebucht}<button disabled={busy} onclick={reset}>Neue Korrektur starten</button>{/if}
 </main>
