@@ -1,4 +1,4 @@
-import { error, type RequestHandler } from '@sveltejs/kit';
+import { error, json, type RequestHandler } from '@sveltejs/kit';
 import { Binary, ObjectId } from 'mongodb';
 import { db } from '../../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../../lib/server/berechtigungen';
@@ -38,4 +38,23 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
     'Content-Disposition': (url.searchParams.get('download') === '1' ? 'attachment' : 'inline') + '; filename="kleiderbestellung-' + params.id + '.pdf"',
     'Cache-Control': 'private, no-store'
   } });
+};
+
+export const POST: RequestHandler = async ({locals,params,request}) => {
+  const zugriff=pruefeBerechtigung(locals.benutzer,'verkauf:verwalten');
+  if(zugriff) return zugriff;
+  if(!params.id || !ObjectId.isValid(params.id)) error(400,'Ungültige Vorlagen-ID.');
+  const benutzer=locals.benutzer!;
+  const roh=await request.json().catch(()=>null);
+  if(!roh || !Number.isSafeInteger(roh.revision) || roh.revision<1 || (roh.mitgliedId != null && (typeof roh.mitgliedId!=='string' || !/^[a-f0-9]{24}$/i.test(roh.mitgliedId)))) error(400,'Ungültige Formulardaten.');
+  const vorlage=await db.collection<FormularVorlage & {vereinId:string;revision:number;archiviert:boolean}>('vereinskleider_bestellformulare').findOne({_id:new ObjectId(params.id),vereinId:benutzer.vereinId});
+  if(!vorlage) error(404,'Vorlage nicht gefunden.');
+  if(vorlage.archiviert || vorlage.revision!==roh.revision) error(409,'Vorlage wurde geändert oder archiviert.');
+  let daten;
+  try { daten=await ladeDruckdaten(benutzer.vereinId,vorlage,vorlage.revision,roh.mitgliedId ?? undefined); }
+  catch { error(409,'Formulardaten nicht verfügbar.'); }
+  const bytes=await erstelleBestellformularPdf(daten);
+  if(bytes.byteLength>10*1024*1024) error(413,'Formularstand zu gross.');
+  const result=await db.collection('vereinskleider_bestellformular_staende').insertOne({vereinId:benutzer.vereinId,vorlageId:params.id,revision:vorlage.revision,mitgliedId:roh.mitgliedId ?? '',pdf:new Binary(bytes),erstelltAm:new Date(),erstelltVon:benutzer.id});
+  return json({id:String(result.insertedId),revision:vorlage.revision},{status:201});
 };
