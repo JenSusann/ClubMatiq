@@ -8,6 +8,7 @@ import { korrekturRappen } from './verrechnungskorrekturen';
 import { bucheOffenePreisPositionen, korrigiereOffenenVerkauf } from './vereinskleider-preiskorrektur-offen';
 import { buchePreisGutschriften } from './vereinskleider-preiskorrektur-buchung';
 
+import { erstelleTeilPreisKorrektur, bucheTeilPreisKorrektur } from './vereinskleider-preiskorrektur-teilbuchung';
 import { rekonstruierePreisTeilSaldo } from './vereinskleider-preiskorrektur-teilsaldo';
 
 type Auftrag = ReturnType<typeof validierePreisAusfuehrung>;
@@ -109,7 +110,7 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
 
 
 /** Interne Ausführung für vollständig verrechnete und einfache unverrechnete Verkäufe. Keine öffentliche Freigabe. */
-export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSession, vereinId: string, auftragId: string, benutzerId: string) {
+export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSession, vereinId: string, auftragId: string, benutzerId: string, interneTeilbuchung = false) {
   if (!session.inTransaction() || !vereinId || !benutzerId) throw new Error('Ungültiger Buchungskontext.');
   const collection = db.collection<AuftragDokument>('vereinskleider_preiskorrekturauftraege');
   const filter = { _id: JSON.stringify([vereinId, auftragId]), vereinId };
@@ -125,7 +126,8 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
     { $set: { status: 'gebucht', gebuchtAm: jetzt } }, { session });
   if (sperre.modifiedCount !== 1) throw new Error('Auftrag wurde geändert.');
   const gruppen = gruppierePreisBuchungsplan(dokument.plan);
-  const betroffen = new Set(gruppen.filter(g => g.gutschriften.length).map(g => g.verkaufId));
+  const betroffen = new Set(gruppen.filter(g => !g.teilweiseVerrechnet && g.gutschriften.length).map(g => g.verkaufId));
+  const teilGutschriftIds: string[] = [];
   const gemischt = gruppen.filter(g => g.teilweiseVerrechnet);
   if (gemischt.length) {
     const belegSaldi = historischeBelegSaldi(belege, gutschriften);
@@ -140,8 +142,13 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
       const gespeichert = dokument.teilsaldi?.find(t => t.verkaufId === gruppe.verkaufId)?.saldo;
       if (!gespeichert || Object.keys(saldo).some(k => saldo[k as keyof typeof saldo] !== gespeichert[k as keyof typeof saldo]))
         throw new Error('Vorschau ist veraltet.');
+      if (interneTeilbuchung) {
+        erstelleTeilPreisKorrektur(verkauf, gruppe, saldo, auftragId, benutzerId, dokument.auftrag.suche.grund, jetzt);
+        teilGutschriftIds.push(...await bucheTeilPreisKorrektur(db, session, vereinId, gruppe, saldo, auftragId, benutzerId, dokument.auftrag.suche.grund));
+      }
     }
-    throw new Error('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
+    // Keep the public gate until the remaining downstream workflows are verified.
+    if (!interneTeilbuchung) throw new Error('Teilweise verrechneter Verkauf benötigt weitere Prüfung.');
   }
   for (const v of verkaeufe.filter(v => betroffen.has(v._id.toString()))) {
     const update = await db.collection('vereinskleider_verkaeufe').updateOne({ _id: v._id, vereinId },
@@ -150,8 +157,15 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
     betroffen.delete(v._id.toString());
   }
   if (betroffen.size) throw new Error('Verkauf fehlt.');
-  await bucheOffenePreisPositionen(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, dokument.plan, dokument.auftrag.suche.neu, dokument.auftrag.suche);
-  const gutschriftIds = await buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, { ...dokument.plan, offen: [] });
+  const gemischteIds = new Set(gemischt.map(g => g.verkaufId));
+  const restplan = { ...dokument.plan,
+    offen: dokument.plan.offen.filter(p => !gemischteIds.has(p.verkaufId)),
+    gutschriften: dokument.plan.gutschriften.filter(p => !gemischteIds.has(p.verkaufId)),
+    protokoll: dokument.plan.protokoll.filter(p => !gemischteIds.has(p.verkaufId)),
+    totalRappen: dokument.plan.totalRappen - gemischt.reduce((s,g) => s + g.totalRappen, 0)
+  };
+  await bucheOffenePreisPositionen(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, restplan, dokument.auftrag.suche.neu, dokument.auftrag.suche);
+  const gutschriftIds = [...teilGutschriftIds, ...await buchePreisGutschriften(db, session, vereinId, auftragId, benutzerId, dokument.auftrag.suche.grund, { ...restplan, offen: [] })];
   await collection.updateOne(filter, { $set: { gutschriftIds } }, { session });
   return { wiederholung: false, gutschriftIds };
 }
