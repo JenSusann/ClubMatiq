@@ -11,12 +11,12 @@
   let wirdAktualisiert = $state(false);
   $effect(() => {
     if (echteRolle !== 'admin') return;
-    const ziel = new URL(page.url);
+    const ziel = new URL(page.url.href);
     const gewuenscht = angezeigteRolle === 'admin' ? null : angezeigteRolle;
     if (ziel.searchParams.get('rolle') === gewuenscht) return;
     if (gewuenscht === null) ziel.searchParams.delete('rolle');
     else ziel.searchParams.set('rolle', gewuenscht);
-    void goto(ziel, { replaceState: true, noScroll: true, keepFocus: true });
+    void goto(ziel, { replaceState: true });
   });
 
   const funktionen: { titel: string; beschreibung: string; icon: string; link: string; rollen: Rolle[] }[] = [
