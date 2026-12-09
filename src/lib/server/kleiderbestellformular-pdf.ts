@@ -49,31 +49,52 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
   if (daten.mitglied) absatz('Riege: '+(daten.riegen || 'Keine Zuordnung')); else feld('Riege');
   if (daten.vorlage.bestellfrist) absatz('Bestellfrist: '+daten.vorlage.bestellfrist,fett);
   if (daten.vorlage.hinweise) absatz(daten.vorlage.hinweise);
+  function balken(titel:string) {
+    platz(32);
+    seite.drawRectangle({x:rand,y:y-4,width:breite-2*rand,height:16,color:rgb(.86,.85,.78)});
+    schreiben(titel,rand+4,y,fett,10); y-=22;
+  }
   for (const abschnitt of daten.abschnitte) {
     if (!abschnitt.positionen.length) continue;
-    platz(60); absatz(abschnitt.titel,fett,13);
+    balken(abschnitt.titel);
+    let vorher='';
     for (const p of abschnitt.positionen) {
-      platz(60); absatz(p.name+(p.obligatorisch?' (obligatorisch)':''),fett,11);
-      if (p.hinweis) absatz(p.hinweis);
-      const w=(breite-2*rand)/6;
-      for (let i=0;i<p.groessen.length;i+=6) {
-        if (y-43<55) { neueSeite(); absatz(abschnitt.titel,fett,12); absatz(p.name+' (Fortsetzung)',fett,10); }
-        p.groessen.slice(i,i+6).forEach((g,j)=>{
-          const x=rand+j*w;
-          seite.drawRectangle({x,y:y-30,width:w,height:36,borderColor:linie,borderWidth:.5});
-          const kurz=(s:string)=>{const t=text(s);let lo=0,hi=t.length;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(normal.widthOfTextAtSize(t.slice(0,m),8)<=w-8)lo=m;else hi=m-1;}return t.slice(0,lo);};
-          schreiben(kurz(g.name),x+4,y-3,fett,8);
-          schreiben(kurz(g.preis),x+4,y-14,normal,8);
-          schreiben('Anz. ____',x+4,y-25,normal,8);
+      const teile=p.name.match(/^(.*) – (Kinder|Damen|Herren|Unisex)$/);
+      const name=teile?.[1] ?? p.name, kategorie=teile?.[2] ?? '';
+      const preise=new Set(p.groessen.map(g=>g.preis));
+      const einheitlich=preise.size===1;
+      const preis=einheitlich ? p.groessen[0]?.preis ?? '' : '';
+      const links=rand+205, w=(breite-rand-links)/7;
+      const kurz=(s:string,max:number)=>{let t=text(s);while(t.length && normal.widthOfTextAtSize(t,8)>max)t=t.slice(0,-1);return t;};
+      for(let i=0;i<p.groessen.length;i+=7) {
+        if(y-28<55){neueSeite();balken(abschnitt.titel+' (Fortsetzung)');vorher='';}
+        if(i===0 || !vorher) {
+          if(name!==vorher) schreiben(kurz(name+(p.obligatorisch?' *':''),105),rand,y,fett,8);
+          schreiben(kurz([kategorie,preis].filter(Boolean).join(' '),96),rand+108,y,normal,8);
+        }
+        p.groessen.slice(i,i+7).forEach((g,j)=>{
+          const x=links+j*w;
+          seite.drawRectangle({x,y:y-1,width:7,height:7,borderColor:linie,borderWidth:.7});
+          schreiben(kurz(g.name==='Standard'?'ja':g.name,w-10),x+10,y,normal,8);
+          if(!einheitlich) schreiben(kurz(g.preis,w-2),x,y-10,normal,7);
         });
-        y-=39;
+        y-=einheitlich?16:26;
+        vorher=name;
       }
+      if(p.hinweis) absatz(p.hinweis,normal,8);
+      y-=3;
     }
+    y-=5;
   }
   const f=daten.vorlage.felder;
+  if(f.erstbezug || f.bemerkungen || f.datum || f.unterschrift) balken('Administratives');
   if(f.erstbezug) absatz('Erstbezug: '+(daten.erstbezug || 'Anspruch wird durch den Verein geprüft.'));
-  if(f.gesamtbetrag) feld('Gesamtbetrag CHF');
+
   if(f.bemerkungen) { feld('Bemerkungen'); feld(''); }
+  if(f.datum) feld('Datum');
+  if(f.unterschrift) feld('Unterschrift');
+  if(f.gesamtbetrag || daten.vorlage.zahlung || daten.vorlage.twintQr || daten.vorlage.zahlungshinweise) balken('Rechnung');
+  if(f.gesamtbetrag) feld('Gesamtbetrag CHF');
   const z=daten.vorlage.zahlung;
   if(z && (z.empfaenger || z.iban || z.zweck || z.frist)) {
     platz(60); absatz('Zahlungsinformationen',fett,12);
@@ -91,8 +112,6 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
     y-=mass.height+15;
   }
   if(daten.vorlage.zahlungshinweise) absatz(daten.vorlage.zahlungshinweise);
-  if(f.datum) feld('Datum');
-  if(f.unterschrift) feld('Unterschrift');
   const pages=pdf.getPages();
   pages.forEach((p,i)=>p.drawText('Seite '+(i+1)+' / '+pages.length,{x:breite-rand-70,y:28,font:normal,size:9,color:farbe}));
   return pdf.save();
