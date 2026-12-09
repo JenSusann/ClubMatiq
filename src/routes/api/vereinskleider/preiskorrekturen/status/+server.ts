@@ -13,13 +13,13 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     return json({ fehler: 'Ungültige Auftrags-ID.' }, { status: 400, headers });
   try {
     const auftrag = await db.collection<{ _id: string; vereinId: string; status: string;
-      erstelltAm: Date; gebuchtAm?: Date; gutschriftIds?: string[];
+      erstelltAm: Date; gebuchtAm?: Date; gutschriftIds?: string[]; teilsaldi?: { verkaufId: string }[];
       plan?: { totalRappen: number; offen: { verkaufId: string }[]; gutschriften: { verkaufId: string }[] } }>('vereinskleider_preiskorrekturauftraege')
       .findOne({ _id: JSON.stringify([vereinId, auftragId]), vereinId });
     if (!auftrag) return json({ fehler: 'Auftrag fehlt.' }, { status: 404, headers });
     const plan = auftrag.plan;
     const verrechnet = new Set(plan?.gutschriften.map(g => g.verkaufId) ?? []);
-    const gemischt = plan?.offen.some(p => verrechnet.has(p.verkaufId)) ?? false;
+    const gemischt = !!auftrag.teilsaldi?.length || (plan?.offen.some(p => verrechnet.has(p.verkaufId)) ?? false);
     return json({ auftragId, status: auftrag.status, erstelltAm: auftrag.erstelltAm,
       gebuchtAm: auftrag.gebuchtAm ?? null, gutschriftIds: auftrag.gutschriftIds ?? [],
       totalRappen: plan?.totalRappen ?? null,
