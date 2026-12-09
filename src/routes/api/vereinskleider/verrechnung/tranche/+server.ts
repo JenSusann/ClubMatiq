@@ -134,7 +134,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       // Nur Zahlungen aus dem ursprünglichen Verkauf verbrauchen dessen Guthaben.
       // Spätere direkte Rechnungseingänge dürfen nicht nochmals vom Verkauf abgezogen werden.
       const bisherZugeordnet = vorherige.reduce((sum, r) => {
-        const eintraege = r.zahlungen as { betrag: number; quelle?: string }[] | undefined;
+        const eintraege = r.zahlungen as { betrag: number; quelle?: string; korrigiert?: boolean }[] | undefined;
         return sum + (Array.isArray(eintraege) && eintraege.length
           ? eintraege.filter((z) => z.quelle === 'verkauf' && z.korrigiert !== true).reduce((teil, z) => teil + rappen(z.betrag), 0)
           : rappen(r.bezahltBetrag));
