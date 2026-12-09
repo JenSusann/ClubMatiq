@@ -120,6 +120,15 @@ describe('Bestellformular PDF',()=>{
     await expect(f.call('stand='+id,'admin',f.fremd)).rejects.toMatchObject({status:404});
     expect((await f.call('stand='+id,'mitglied')).status).toBe(403);
   });
+  it('validiert und bettet ein bereitgestelltes PNG ein',async()=>{
+    const f=await fixture();
+    const png='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=';
+    const vorlage=validiereFormularVorlage({...f.vorlage,twintQr:png});
+    expect(vorlage.twintQr).toBe(png);
+    for(const twintQr of ['https://example.org/qr.png','data:image/png;base64,AAAA','data:image/jpeg;base64,AAAA']) expect(()=>validiereFormularVorlage({...f.vorlage,twintQr})).toThrow();
+    const d=await ladeDruckdaten(f.vereinId,vorlage,1);
+    expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
+  });
   it('unterscheidet alle Preisarten und ungültige Preise',async()=>{
     const f=await fixture();const p=f.vorlage.abschnitte[0].artikel[0];
     expect(druckpreis({...p,preisart:'fix',preis:0})).toBe('CHF 0.00');
