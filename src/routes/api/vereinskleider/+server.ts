@@ -650,7 +650,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
             verkaufszahlung: { $cond: [
               { $gt: [{ $size: { $ifNull: ['$zahlungen', []] } }, 0] },
               { $sum: { $map: { input: { $filter: { input: '$zahlungen', as: 'z',
-                cond: { $eq: ['$z.quelle', 'verkauf'] } } }, as: 'z', in: '$z.betrag' } } },
+                cond: { $and: [{ $eq: ['$z.quelle', 'verkauf'] }, { $ne: [{ $ifNull: ['$z.korrigiert', false] }, true] }] } } }, as: 'z', in: '$z.betrag' } } },
               { $ifNull: ['$bezahltBetrag', 0] }
             ] } } },
           { $sort: { _id: 1 } }
