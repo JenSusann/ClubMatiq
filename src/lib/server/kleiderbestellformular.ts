@@ -70,7 +70,7 @@ export function validiereFormularVorlage(eingabe: unknown): FormularVorlage {
   if (twintQr) {
     if (!/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(twintQr)) throw new Error('TWINT-QR muss ein PNG sein.');
     const png=Buffer.from(twintQr.slice(22),'base64');
-    if (png.length<33 || png.subarray(0,8).toString('hex')!=='89504e470d0a1a0a' || png.toString('ascii',12,16)!=='IHDR' || png.readUInt32BE(16)<1 || png.readUInt32BE(20)<1 || png.readUInt32BE(16)>1024 || png.readUInt32BE(20)>1024) throw new Error('Ungültiges QR-Bild.');
+    if (png.length<33 || png.subarray(0,8).toString('hex')!=='89504e470d0a1a0a' || png.toString('ascii',12,16)!=='IHDR' || png.readUInt32BE(16)<1 || png.readUInt32BE(20)<1 || png.readUInt32BE(16)>2048 || png.readUInt32BE(20)>2048) throw new Error('Ungültiges QR-Bild: PNG mit maximal 2048 × 2048 Pixeln erforderlich.');
   }
   const z = v.zahlung === undefined ? undefined : objekt(v.zahlung);
   const iban = z ? text(z.iban, 42).replace(/\s/g,'').toUpperCase() : '';
