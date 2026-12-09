@@ -68,7 +68,7 @@ function historischeBelegSaldi(belege: Awaited<ReturnType<typeof ladeAuftragsdat
       return { belegId: id, verkaufId: b.verkaufId,
         gesamtRappen: korrekturRappen(b.gesamtbetrag), bezahltRappen: korrekturRappen(b.bezahltBetrag ?? 0),
         verkaufszahlungRappen: Array.isArray(b.zahlungen) && b.zahlungen.length
-          ? b.zahlungen.filter(z => z.quelle === 'verkauf').reduce((s,z) => s + korrekturRappen(z.betrag), 0)
+          ? b.zahlungen.filter(z => z.quelle === 'verkauf' && z.korrigiert !== true).reduce((s,z) => s + korrekturRappen(z.betrag), 0)
           : korrekturRappen(b.bezahltBetrag ?? 0),
         gutgeschriebenRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.betrag), 0),
         rueckerstattetRappen: credits.reduce((sum, g) => sum + korrekturRappen(g.rueckerstattetBetrag ?? 0), 0) };
