@@ -70,7 +70,7 @@ describe('GET /api/vereinskleider/bestellungen/historie', () => {
 
   it('fragt nur benötigte Felder ab', async () => {
     await aufrufen();
-    expect(mocks.project).toHaveBeenCalledWith({ kaeufer: 1, riegen: 1, positionen: 1, uebergaben: 1 });
+    expect(mocks.project).toHaveBeenCalledWith({ kaeufer: 1, bemerkung: 1, riegen: 1, positionen: 1, uebergaben: 1 });
   });
 
   it('liefert eine leere Historie, wenn keine Übergaben vorhanden sind', async () => {
@@ -84,10 +84,16 @@ describe('GET /api/vereinskleider/bestellungen/historie', () => {
     const antwort = await aufrufen();
     expect(await antwort.json()).toEqual({ historie: [{
       id: `${vorgangId}:0`, vorgangId: String(vorgangId), positionsIndex: 0,
-      kaeufer: 'Jennifer', riegen: ['Aktive'], artikelId: 'artikel-1',
+      kaeufer: 'Jennifer', bemerkung: '', riegen: ['Aktive'], artikelId: 'artikel-1',
       artikelname: 'Vereinsjacke', groesseId: 'groesse-m', menge: 2,
       uebergebenAm: '2026-11-10T10:00:00.000Z'
     }] });
+  });
+
+  it('erhält mehrzeilige Bestellbemerkungen unverändert', async () => {
+    const bemerkung = 'Name aufdrucken\nBitte separat verpacken';
+    mocks.toArray.mockResolvedValue([vorgang({ bemerkung })]);
+    expect((await (await aufrufen()).json()).historie[0].bemerkung).toBe(bemerkung);
   });
 
   it('sortiert Übergaben verschiedener Vorgänge nach Datum absteigend', async () => {
@@ -194,6 +200,12 @@ describe('Stornierungshistorie – Randfälle (#38)',()=>{
  expect(data.historie[0]).toMatchObject({id:vorgangId.toString()+':1',storniertVon:'u1',storniertVonName:'Ada',grund:'Test'});
  expect(data.historie[1]).toMatchObject({kaeufer:'Unbekannt',riegen:[],artikelId:'',artikelname:'Unbekannter Artikel',groesseId:null,grund:'',storniertVon:null,storniertVonName:null});
  expect(mocks.find).toHaveBeenCalledWith({vereinId,'stornierungen.0':{$exists:true}});
+ });
+ it('übernimmt die ursprüngliche Bestellbemerkung getrennt vom Stornierungsgrund',async()=>{
+ const bemerkung='Sonderbestellung\nMit Namensdruck';
+ mocks.toArray.mockResolvedValue([v({bemerkung,stornierungen:[{...eintrag,grund:'Falsche Grösse'}]})]);
+ expect((await (await call()).json()).historie[0]).toMatchObject({bemerkung,grund:'Falsche Grösse'});
+ expect(mocks.project).toHaveBeenCalledWith({kaeufer:1,bemerkung:1,riegen:1,positionen:1,stornierungen:1});
  });
  it('meldet Datenbankfehler',async()=>{mocks.toArray.mockRejectedValue(Error('DB'));expect((await call()).status).toBe(500);});
 });
