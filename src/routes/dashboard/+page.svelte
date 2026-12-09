@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { invalidate } from '$app/navigation';
+  import { goto, invalidate } from '$app/navigation';
+  import { page } from '$app/state';
   import type { PageData } from './$types';
   import { verwendeRollenVorschau, type Rolle } from '../../lib/rollenVorschau.svelte';
 
@@ -8,29 +9,44 @@
   const echteRolle: Rolle = $derived(data.rolle);
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
   let wirdAktualisiert = $state(false);
+  $effect(() => {
+    if (echteRolle !== 'admin') return;
+    const ziel = new URL(page.url.href);
+    const gewuenscht = angezeigteRolle === 'admin' ? null : angezeigteRolle;
+    if (ziel.searchParams.get('rolle') === gewuenscht) return;
+    if (gewuenscht === null) ziel.searchParams.delete('rolle');
+    else ziel.searchParams.set('rolle', gewuenscht);
+    void goto(ziel, { replaceState: true });
+  });
 
   const funktionen: { titel: string; beschreibung: string; icon: string; link: string; rollen: Rolle[] }[] = [
     { titel: 'Inventar-Dashboard', beschreibung: 'Bestände, Materialien und Lagerorte suchen und verwalten', icon: '📦', link: '/inventar', rollen: ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'] },
-    { titel: 'QR-Code', beschreibung: 'Material über QR-Code aufrufen', icon: '📱', link: '/qr-code', rollen: ['admin', 'materialverantwortlich', 'leiter', 'mitglied'] },
+    { titel: 'QR-Code', beschreibung: 'QR-Codes für Vereinsmaterial erstellen', icon: '📱', link: '/qr-code', rollen: ['admin', 'materialverantwortlich'] },
     { titel: 'Materialausleihe', beschreibung: 'Material ausleihen und zurückgeben', icon: '🔄', link: '/ausleihen', rollen: ['admin', 'materialverantwortlich', 'leiter'] },
     { titel: 'Vereinskleider', beschreibung: 'Kleiderverkäufe und Rechnungen verwalten', icon: '👕', link: '/vereinskleider', rollen: ['admin', 'materialverantwortlich', 'kassier'] },
     { titel: 'Inventur', beschreibung: 'Bestände kontrollieren und korrigieren', icon: '📋', link: '/inventur', rollen: ['admin', 'materialverantwortlich'] },
     { titel: 'Inventarbewertung', beschreibung: 'Inventarwerte für die Buchhaltung berechnen', icon: '💰', link: '/inventarbewertung', rollen: ['admin', 'materialverantwortlich', 'kassier'] },
     { titel: 'Schadensmeldungen', beschreibung: 'Schäden und Materialbedarf melden', icon: '🔧', link: '/meldungen', rollen: ['admin', 'materialverantwortlich', 'leiter', 'mitglied'] },
+    { titel: 'Verrechnung', beschreibung: 'Rechnungen, Zahlungen und Gutschriften verwalten', icon: '🧾', link: '/vereinskleider/verrechnung', rollen: ['admin', 'kassier'] },
     { titel: 'Benutzerverwaltung', beschreibung: 'Benutzer einladen und Vereinsmitglieder verwalten', icon: '👥', link: '/benutzer', rollen: ['admin'] }
   ];
 
-  const sichtbareFunktionen = $derived(funktionen.filter((f) => f.rollen.includes(angezeigteRolle)));
-  const darfAusleihenSehen = $derived(angezeigteRolle !== 'mitglied');
+  const sichtbareFunktionen = $derived(funktionen.filter((f) => f.rollen.includes(angezeigteRolle) && !(angezeigteRolle === 'kassier' && f.link === '/vereinskleider')).map(f => f.link === '/inventar' && ['mitglied','leiter','kassier'].includes(angezeigteRolle) ? {...f, titel: 'Materialsuche', beschreibung: 'Material und Lagerorte suchen'} : f));
+  const darfAusleihenSehen = $derived(['admin','materialverantwortlich','leiter'].includes(angezeigteRolle));
+  const darfFinanzenSehen = $derived(['admin','kassier'].includes(angezeigteRolle));
   const darfBestellungenSehen = $derived(angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
 
   const kennzahlKarten = $derived([
-    { titel: 'Artikel', wert: data.kennzahlen?.artikel, zusatz: 'Aktive Inventarartikel', link: '/inventar', sichtbar: true },
-    { titel: 'Verfügbarer Bestand', wert: data.kennzahlen?.bestand, zusatz: 'Stück im Inventar', link: '/inventar', sichtbar: true },
+    { titel: 'Artikel', wert: data.kennzahlen?.artikel, zusatz: 'Aktive Inventarartikel', link: '/inventar', sichtbar: darfBestellungenSehen },
+    { titel: 'Verfügbarer Bestand', wert: data.kennzahlen?.bestand, zusatz: 'Stück im Inventar', link: '/inventar', sichtbar: darfAusleihenSehen },
     { titel: 'Offene Ausleihen', wert: data.kennzahlen?.ausleihen, zusatz: 'Noch nicht abgeschlossene Ausleihen', link: '/ausleihen', sichtbar: darfAusleihenSehen },
-    { titel: 'Offene Schadensmeldungen', wert: data.kennzahlen?.meldungen, zusatz: darfBestellungenSehen ? 'Offen oder in Bearbeitung' : 'Eigene offene Meldungen', link: '/meldungen?status=aktiv', sichtbar: true },
-    { titel: 'Unter Mindestbestand', wert: data.kennzahlen?.unterMindestbestand, zusatz: 'Artikel mit unterschrittener Warnschwelle', link: '/inventar?mindestbestand=1', sichtbar: true },
-    { titel: 'Offene Kleiderbestellungen', wert: data.kennzahlen?.bestellungen, zusatz: 'Noch nicht vollständig übergebene Bestellpositionen', link: '/vereinskleider/bestellungen', sichtbar: darfBestellungenSehen }
+    { titel: darfBestellungenSehen ? 'Offene Schadensmeldungen' : 'Eigene offene Schadensmeldungen', wert: data.kennzahlen?.meldungen, zusatz: darfBestellungenSehen ? 'Offen oder in Bearbeitung' : 'Eigene offene Meldungen', link: '/meldungen?status=aktiv', sichtbar: angezeigteRolle !== 'kassier' },
+    { titel: 'Unter Mindestbestand', wert: data.kennzahlen?.unterMindestbestand, zusatz: 'Artikel mit unterschrittener Warnschwelle', link: '/inventar?mindestbestand=1', sichtbar: darfBestellungenSehen },
+    { titel: 'Offene Kleiderbestellungen', wert: data.kennzahlen?.bestellungen, zusatz: 'Noch nicht vollständig übergebene Bestellpositionen', link: '/vereinskleider/bestellungen', sichtbar: darfBestellungenSehen },
+    { titel: 'Offene Inventuren', wert: data.kennzahlen?.inventuren, zusatz: 'Noch nicht abgeschlossene Inventuren', link: '/inventur', sichtbar: darfBestellungenSehen },
+    { titel: 'Offene Rechnungen', wert: data.kennzahlen?.offeneRechnungen, zusatz: 'Offen oder teilweise bezahlt', link: '/vereinskleider/verrechnung', sichtbar: darfFinanzenSehen },
+    { titel: 'Bezahlte Rechnungen', wert: data.kennzahlen?.bezahlteRechnungen, zusatz: 'Vollständig bezahlt', link: '/vereinskleider/verrechnung', sichtbar: darfFinanzenSehen },
+    { titel: 'Gutschriften', wert: data.kennzahlen?.gutschriften, zusatz: 'Erfasste Gutschriften', link: '/vereinskleider/verrechnung', sichtbar: darfFinanzenSehen }
   ].filter((k) => k.sichtbar));
 
   async function aktualisieren() {
@@ -51,12 +67,14 @@
   {#if data.kennzahlen || data.kennzahlenFehler}
     <section class="uebersicht" aria-label="Vereinskennzahlen">
       <div class="bereich-kopf">
-        <div><h2>Vereinsübersicht</h2><p>Aktuelle Zahlen deines Vereins</p></div>
-        <button onclick={aktualisieren} disabled={wirdAktualisiert}>
+        <div><h2>{angezeigteRolle === 'mitglied' ? 'Meine Meldungen' : angezeigteRolle === 'kassier' ? 'Finanzübersicht' : 'Vereinsübersicht'}</h2><p>Relevante Kennzahlen für deine Rolle</p></div>
+        <button class="cm-aktion-neutral" onclick={aktualisieren} disabled={wirdAktualisiert}>
           {wirdAktualisiert ? 'Aktualisiere ...' : '↻ Aktualisieren'}
         </button>
       </div>
-      {#if data.kennzahlenFehler}
+      {#if data.vorschauRolle !== angezeigteRolle}
+        <p role="status">Kennzahlen werden geladen ...</p>
+      {:else if data.kennzahlenFehler}
         <p class="fehler" role="alert">{data.kennzahlenFehler}</p>
       {:else}
         <div class="kennzahlen-grid" aria-busy={wirdAktualisiert}>
@@ -69,7 +87,7 @@
             </a>
           {/each}
         </div>
-        {#if data.kennzahlen?.artikel === 0}
+        {#if darfBestellungenSehen && data.kennzahlen?.artikel === 0}
           <p class="leer">Noch keine Inventarartikel vorhanden. Erfasse deinen ersten Artikel in der Inventarverwaltung.</p>
         {/if}
         <p class="hinweis">Die Kacheln führen zu den bestehenden Übersichten. Dort kannst du die entsprechenden Einträge prüfen.</p>
