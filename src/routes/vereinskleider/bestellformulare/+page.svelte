@@ -83,6 +83,7 @@
     return auswahl ? senden({ id: auswahl._id, revision: auswahl.revision, aktion: 'bearbeiten', vorlage: entwurf }, 'PATCH') : senden(entwurf, 'POST');
   }
   function aktion(v: Gespeichert, name: string) {
+    if (name === 'loeschen' && !confirm('Archivierte Vorlage endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.')) return;
     if (name === 'archivieren' && !confirm('Vorlage archivieren?')) return;
     return senden({ id: v._id, revision: v.revision, aktion: name }, 'PATCH');
   }
@@ -123,6 +124,7 @@
         {/if}
         <button disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
         <button disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
+        {#if v.archiviert}<button disabled={beschaeftigt} onclick={() => aktion(v,'loeschen')}>Endgültig löschen</button>{/if}
       </section>
     {:else}<p>Noch keine Vorlagen vorhanden.</p>{/each}
   {:else}
