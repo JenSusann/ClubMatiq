@@ -15,8 +15,8 @@ export function erstelleTeilPreisKorrektur(v: Document, gruppe: Gruppe, saldo: S
       !auftragId || !benutzerId || !grund.trim() || !v.trancheRechnungIds?.length || v.rechnungId ||
       v.preiskorrekturen?.some((k: Document) => k.auftragId === auftragId))
     throw new Error('Teilbuchung nicht eindeutig.');
-  if (v.preiskorrekturen?.some((k: Document) => k.offenKorrekturRappen !== undefined))
-    throw new Error('Wiederholte Teilpreiskorrektur benötigt weitere Prüfung.');
+  if (v.preiskorrekturen?.some((k: Document) => k.trancheRechnungId !== undefined))
+    throw new Error('Übertragene Teilpreiskorrektur benötigt weitere Prüfung.');
   if (v.preisOffen || v.status === 'storniert' || v.retouren?.length || v.stornierungen?.length ||
       v.rabatte?.length || v.rabattTotal || v.zusaetzlicherRabatt || v.erstbezugsIds?.length)
     throw new Error('Teilbuchung benötigt weitere Prüfung.');
