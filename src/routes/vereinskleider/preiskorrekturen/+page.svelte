@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { page } from '$app/state';
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
@@ -124,7 +125,7 @@
   <a href="/vereinskleider">← Vereinskleider</a>
   <h1>Artikelbezogene Preiskorrektur</h1>
   <p>Historische Verkäufe prüfen und Preissenkungen buchen. Originalrechnungen und Lagerbestände bleiben unverändert.</p>
-  {#if fehler}<p role="alert" class="fehler">{fehler}</p>{/if}
+  <Aktionsmeldung {fehler} fehlerSchliessen={() => fehler = ''} />
   {#if !vorbereitet && !gebucht}
     <form onsubmit={(e) => { e.preventDefault(); void fortsetzen(); }}>
       <label>Bestehenden Auftrag wiederaufnehmen<input bind:value={wiederaufnahmeId} placeholder="Auftrags-ID" disabled={busy}/></label>
@@ -183,5 +184,5 @@
   {#if vorbereitet || gebucht}<button disabled={busy} onclick={reset}>Neue Korrektur starten</button>{/if}
 </main>
 <style>
-  main{max-width:1200px;margin:2rem auto;padding:1rem}fieldset{display:grid;gap:1rem;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin:1rem 0}label{display:grid;gap:.35rem}input,select,textarea{padding:.5rem;font:inherit}button{margin:.5rem 0;padding:.6rem 1rem;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.6}.check{display:flex;align-items:center;gap:.5rem}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #cbd5e1}small{display:block;color:#64748b}.fehler{color:#b91c1c}h2{margin-top:2rem}
+  main{max-width:1200px;margin:2rem auto;padding:1rem}fieldset{display:grid;gap:1rem;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin:1rem 0}label{display:grid;gap:.35rem}input,select,textarea{padding:.5rem;font:inherit}button{margin:.5rem 0;padding:.6rem 1rem;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.6}.check{display:flex;align-items:center;gap:.5rem}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #cbd5e1}small{display:block;color:#64748b}h2{margin-top:2rem}
 </style>
