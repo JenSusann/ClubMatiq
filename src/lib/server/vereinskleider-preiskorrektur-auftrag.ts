@@ -8,7 +8,7 @@ import { korrekturRappen } from './verrechnungskorrekturen';
 import { bucheOffenePreisPositionen, korrigiereOffenenVerkauf } from './vereinskleider-preiskorrektur-offen';
 import { buchePreisGutschriften } from './vereinskleider-preiskorrektur-buchung';
 
-import { erstelleTeilPreisKorrektur, bucheTeilPreisKorrektur } from './vereinskleider-preiskorrektur-teilbuchung';
+import { erstelleTeilPreisKorrektur, bucheTeilPreisKorrektur, offeneTeilPreisKorrekturRappen } from './vereinskleider-preiskorrektur-teilbuchung';
 import { rekonstruierePreisTeilSaldo } from './vereinskleider-preiskorrektur-teilsaldo';
 
 type Auftrag = ReturnType<typeof validierePreisAusfuehrung>;
@@ -92,6 +92,7 @@ export async function vorbereitePreisAuftrag(db: Db, session: ClientSession, ver
       if (gruppe.teilweiseVerrechnet || verkauf.trancheRechnungIds?.length) {
         const saldo = rekonstruierePreisTeilSaldo({ verkaufId: gruppe.verkaufId,
           gesamtRappen: korrekturRappen(verkauf.endbetrag),
+          offeneKorrekturenRappen: offeneTeilPreisKorrekturRappen(verkauf.preiskorrekturen),
           bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0) + belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId)
             .reduce((s,b) => s + b.bezahltRappen - b.verkaufszahlungRappen, 0),
           belege: belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId), gruppe });
@@ -140,6 +141,7 @@ export async function bucheVorbereitetenPreisAuftrag(db: Db, session: ClientSess
       if (!verkauf) throw new Error('Verkauf fehlt.');
       const saldo = rekonstruierePreisTeilSaldo({ verkaufId: gruppe.verkaufId,
         gesamtRappen: korrekturRappen(verkauf.endbetrag),
+          offeneKorrekturenRappen: offeneTeilPreisKorrekturRappen(verkauf.preiskorrekturen),
         bezahltRappen: korrekturRappen(verkauf.bezahltBetrag ?? 0) + belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId)
           .reduce((s,b) => s + b.bezahltRappen - b.verkaufszahlungRappen, 0),
         belege: belegSaldi.filter(b => b.verkaufId === gruppe.verkaufId), gruppe });
