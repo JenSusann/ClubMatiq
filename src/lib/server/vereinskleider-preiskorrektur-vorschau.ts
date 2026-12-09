@@ -270,6 +270,8 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         // Validate persisted correction references even while follow-up booking remains locked.
         for (const g of historie.filter(g => g.typ === 'preiskorrektur')) {
           if (!Array.isArray(g.positionsKorrekturen) || !g.positionsKorrekturen.length) throw new Error('Inkonsistente Gutschrifthistorie.');
+          const beleg = belege.find(b => b._id.toString() === g.rechnungId && b.vereinId === vereinId && b.verkaufId === id);
+          if (!beleg || g.vereinId !== vereinId || g.positionsKorrekturen.reduce((sum: number, p: { nettoDifferenzRappen: number }) => sum + p.nettoDifferenzRappen, 0) !== korrekturRappen(g.betrag)) throw new Error('Inkonsistenter Gutschriftbetrag.');
           for (const p of g.positionsKorrekturen) {
             if (!v.positionen[p.positionsIndex] || p.belegId !== g.rechnungId || p.verkaufId !== id) throw new Error('Inkonsistente Gutschriftzuordnung.');
             effektiveBelegPositionsBasis(p.bisherNettoRappen, g.rechnungId, id, p.positionsIndex, [g as Parameters<typeof effektiveBelegPositionsBasis>[4][number]]);
