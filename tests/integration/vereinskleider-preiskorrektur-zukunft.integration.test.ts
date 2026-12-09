@@ -20,7 +20,7 @@ async function fixture(hatGroessen = true) {
   await db.collection('artikel').insertOne({ _id: artikel, vereinId, istVereinskleidung: true, hatGroessen, menge: 12, einzelwert: 30 });
   if (hatGroessen) await db.collection('artikelvarianten').insertOne({ vereinId, artikelId, groesseId, menge: 12 });
   await db.collection('vereinskleider_preise').insertOne({ _id: preisId, vereinId, artikelId, groesseId, preistyp: 'fix', druckkosten: 5, verkaufspreis: 85 });
-  await db.collection<{_id:string}>('vereinskleider_preiskorrekturauftraege').insertOne({ ...auftragFilter, status: 'gebucht', auftrag: { suche: { artikelId, groesseId, neu: 75, grund: 'Test' } } });
+  await db.collection<{_id:string; vereinId:string; status:string; auftrag:{suche:{artikelId:string; groesseId:string|null; neu:number; grund:string}}}>('vereinskleider_preiskorrekturauftraege').insertOne({ ...auftragFilter, status: 'gebucht', auftrag: { suche: { artikelId, groesseId, neu: 75, grund: 'Test' } } });
   const body = { auftragId, bestaetigt: true, preise: [{ preisId: preisId.toHexString(), bisher: 85 }] };
   const call = (patch = {}, rolle = 'admin', v = vereinId) => POST({ locals: { benutzer: { id: 'test', vereinId: v, rolle } }, request: new Request('http://localhost/api/test', { method: 'POST', body: JSON.stringify({ ...body, ...patch }) }) } as never);
   const preis = () => db.collection('vereinskleider_preise').findOne({ _id: preisId });
@@ -34,7 +34,7 @@ describe('Zukunftspreise (#206)', () => {
     expect(await db.collection('artikel').findOne({ _id: f.artikel })).toMatchObject({ menge: 12, einzelwert: 30 });
     expect(await (await f.call()).json()).toMatchObject({ wiederholung: true, anzahl: 1 });
     expect((await f.call({ preise: [{ preisId: f.preisId.toHexString(), bisher: 75 }] })).status).toBe(409);
-    expect(await db.collection<{_id:string}>('vereinskleider_preiskorrekturauftraege').findOne(f.auftragFilter)).toMatchObject({ zukunftspreise: { neu: 75, benutzerId: 'test', preise: f.body.preise } });
+    expect(await db.collection<{_id:string; vereinId:string; status:string; auftrag:{suche:{artikelId:string; groesseId:string|null; neu:number; grund:string}}}>('vereinskleider_preiskorrekturauftraege').findOne(f.auftragFilter)).toMatchObject({ zukunftspreise: { neu: 75, benutzerId: 'test', preise: f.body.preise } });
   });
   it('verweigert fehlende Bestätigung, Rechte und fremde Aufträge', async () => {
     const f = await fixture();
