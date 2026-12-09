@@ -1,0 +1,125 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import type { PageData } from './$types';
+  import type { FormularVorlage, FormularArtikel } from '../../../lib/server/kleiderbestellformular';
+  let { data }: { data: PageData } = $props();
+  type Gespeichert = FormularVorlage & { _id: string; revision: number; archiviert: boolean };
+  const api = '/api/vereinskleider/bestellformulare';
+  const leer = (): FormularVorlage => ({ titel: '', aktion: '', hinweise: '', abschnitte: [], felder: { datum: true, unterschrift: true, bemerkungen: true, gesamtbetrag: true, erstbezug: false }, bestellfrist: '', zahlungshinweise: '' });
+  let vorlagen = $state<Gespeichert[]>([]);
+  let entwurf = $state<FormularVorlage | null>(null);
+  let auswahl = $state<Gespeichert | null>(null);
+  let fehler = $state('');
+  let meldung = $state('');
+  let beschaeftigt = $state(false);
+  async function laden() {
+    const r = await fetch(api);
+    if (!r.ok) throw new Error('Vorlagen konnten nicht geladen werden.');
+    vorlagen = await r.json();
+  }
+  onMount(() => { laden().catch(e => { fehler = e.message; }); });
+  function bearbeiten(v: Gespeichert | null) {
+    auswahl = v;
+    entwurf = v ? JSON.parse(JSON.stringify(v)) : leer();
+    fehler = ''; meldung = '';
+  }
+  async function senden(body: unknown, method: string) {
+    beschaeftigt = true; fehler = ''; meldung = '';
+    try {
+      const r = await fetch(api, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const antwort = await r.json();
+      if (!r.ok) throw new Error(antwort.fehler ?? 'Aktion fehlgeschlagen.');
+      entwurf = null; auswahl = null;
+      meldung = 'Vorlage gespeichert.';
+      await laden();
+    } catch (e) { fehler = e instanceof Error ? e.message : 'Aktion fehlgeschlagen.'; }
+    finally { beschaeftigt = false; }
+  }
+  function speichern() {
+    if (!entwurf) return;
+    return auswahl ? senden({ id: auswahl._id, revision: auswahl.revision, aktion: 'bearbeiten', vorlage: entwurf }, 'PATCH') : senden(entwurf, 'POST');
+  }
+  function aktion(v: Gespeichert, name: string) {
+    if (name === 'archivieren' && !confirm('Vorlage archivieren?')) return;
+    return senden({ id: v._id, revision: v.revision, aktion: name }, 'PATCH');
+  }
+  function verschieben<T>(liste: T[], index: number, richtung: number) {
+    const ziel = index + richtung;
+    if (ziel < 0 || ziel >= liste.length) return;
+    const [element] = liste.splice(index, 1);
+    liste.splice(ziel, 0, element);
+  }
+  function neuerArtikel(): FormularArtikel {
+    return { artikelId: '', variantenIds: [], preisart: 'aktuell', hinweis: '', obligatorisch: false };
+  }
+</script>
+<svelte:head><title>Bestellformulare – ClubMatiq</title></svelte:head>
+<main>
+  <a href="/vereinskleider">← Vereinskleider</a>
+  <h1>Kleiderbestellformulare</h1>
+  {#if fehler}<p role="alert" class="fehler">{fehler}</p>{/if}
+  {#if meldung}<p role="status">{meldung}</p>{/if}
+  {#if !entwurf}
+    <button disabled={beschaeftigt} onclick={() => bearbeiten(null)}>Neue Vorlage</button>
+    {#each vorlagen as v (v._id)}
+      <section>
+        <h2>{v.titel}</h2>
+        <p>{v.aktion} · Revision {v.revision} · {v.archiviert ? 'Archiviert' : 'Aktiv'}</p>
+        {#if !v.archiviert}<button disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button>{/if}
+        <button disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
+        <button disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
+      </section>
+    {:else}<p>Noch keine Vorlagen vorhanden.</p>{/each}
+  {:else}
+    <form onsubmit={(e) => { e.preventDefault(); void speichern(); }}>
+      <fieldset disabled={beschaeftigt}>
+        <legend>Allgemeine Angaben</legend>
+        <label>Titel<input required maxlength="150" bind:value={entwurf.titel}/></label>
+        <label>Jahr / Bestellaktion<input maxlength="150" bind:value={entwurf.aktion}/></label>
+        <label>Hinweise<textarea maxlength="4000" bind:value={entwurf.hinweise}></textarea></label>
+        <label>Bestellfrist<input bind:value={entwurf.bestellfrist}/></label>
+        <label>Zahlungshinweise<textarea bind:value={entwurf.zahlungshinweise}></textarea></label>
+        <label><input type="checkbox" bind:checked={entwurf.felder.datum}/> Datum</label>
+        <label><input type="checkbox" bind:checked={entwurf.felder.unterschrift}/> Unterschrift</label>
+        <label><input type="checkbox" bind:checked={entwurf.felder.bemerkungen}/> Bemerkungen</label>
+        <label><input type="checkbox" bind:checked={entwurf.felder.gesamtbetrag}/> Gesamtbetrag</label>
+        <label><input type="checkbox" bind:checked={entwurf.felder.erstbezug}/> Erstbezug</label>
+      </fieldset>
+      {#each entwurf.abschnitte as abschnitt, i}
+        <fieldset disabled={beschaeftigt}>
+          <legend>Abschnitt {i + 1}</legend>
+          <label>Titel<input required maxlength="150" bind:value={abschnitt.titel}/></label>
+          <label>Riegen (optional)<select multiple bind:value={abschnitt.riegenIds}>{#each data.riegen as r}<option value={r.id}>{r.name}</option>{/each}</select></label>
+          <button type="button" disabled={i === 0} onclick={() => verschieben(entwurf!.abschnitte, i, -1)}>Nach oben</button>
+          <button type="button" disabled={i === entwurf.abschnitte.length - 1} onclick={() => verschieben(entwurf!.abschnitte, i, 1)}>Nach unten</button>
+          <button type="button" onclick={() => entwurf!.abschnitte.splice(i, 1)}>Abschnitt entfernen</button>
+          {#each abschnitt.artikel as position, j}
+            <section>
+              <label>Artikel<select required bind:value={position.artikelId} onchange={() => { position.variantenIds = []; }}><option value="">Bitte wählen</option>{#each data.artikel as a}<option value={a.id}>{a.name}</option>{/each}</select></label>
+              <label>Varianten (leer = alle)<select multiple bind:value={position.variantenIds}>{#each data.varianten.filter(v => v.artikelId === position.artikelId) as v}<option value={v.id}>{v.name}</option>{/each}</select></label>
+              <label>Preisart<select bind:value={position.preisart}><option value="aktuell">Aktueller Preis</option><option value="fix">Fixpreis</option><option value="richtpreis">Richtpreis</option><option value="offen">Offener Preis</option></select></label>
+              {#if position.preisart === 'fix' || position.preisart === 'richtpreis'}<label>Preis CHF<input type="number" min="0" step="0.01" required bind:value={position.preis}/></label>{/if}
+              <label>Hinweis<input bind:value={position.hinweis}/></label>
+              <label><input type="checkbox" bind:checked={position.obligatorisch}/> Obligatorisch</label>
+              <button type="button" disabled={j === 0} onclick={() => verschieben(abschnitt.artikel, j, -1)}>Nach oben</button>
+              <button type="button" disabled={j === abschnitt.artikel.length - 1} onclick={() => verschieben(abschnitt.artikel, j, 1)}>Nach unten</button>
+              <button type="button" onclick={() => abschnitt.artikel.splice(j, 1)}>Artikel entfernen</button>
+            </section>
+          {/each}
+          <button type="button" onclick={() => abschnitt.artikel.push(neuerArtikel())}>Artikel hinzufügen</button>
+        </fieldset>
+      {/each}
+      <button type="button" disabled={beschaeftigt} onclick={() => entwurf!.abschnitte.push({ titel: '', riegenIds: [], artikel: [] })}>Abschnitt hinzufügen</button>
+      <button type="submit" disabled={beschaeftigt}>Speichern</button>
+      <button type="button" disabled={beschaeftigt} onclick={() => { entwurf = null; auswahl = null; }}>Abbrechen</button>
+    </form>
+  {/if}
+</main>
+<style>
+  main { max-width: 1000px; margin: 2rem auto; padding: 1rem; }
+  section, fieldset { border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; margin: 1rem 0; min-width: 0; }
+  label { display: block; margin: .6rem 0; }
+  input:not([type="checkbox"]), select, textarea { display: block; width: 100%; box-sizing: border-box; padding: .5rem; }
+  button { margin: .25rem; padding: .5rem .8rem; cursor: pointer; }
+  .fehler { color: #b91c1c; }
+</style>
