@@ -1,0 +1,36 @@
+import { standardrollenRechte, type Berechtigung } from './berechtigungen';
+
+const geschuetzt = new Set<Berechtigung>(['benutzer:verwalten', 'verein:verwalten']);
+const erlaubt = new Set(standardrollenRechte('admin').filter(r => !geschuetzt.has(r)));
+const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
+  'inventar:bearbeiten': 'inventar:lesen',
+  'ausleihen:verwalten': 'ausleihen:lesen',
+  'inventur:erstellen': 'inventur:lesen',
+  'inventur:zaehlen': 'inventur:lesen',
+  'inventur:abschliessen': 'inventur:lesen',
+  'finanzen:verwalten': 'finanzen:lesen',
+  'buchhaltungsabgleich:verwalten': 'finanzen:lesen'
+};
+
+export function delegierbareRechte(): Berechtigung[] {
+  return [...erlaubt];
+}
+
+export function validiereRollenrechte(wert: unknown): Berechtigung[] {
+  if (!Array.isArray(wert) || wert.length > erlaubt.size) throw new Error('Ungültige Berechtigungsliste.');
+  const rechte = new Set<Berechtigung>();
+  for (const recht of wert) {
+    if (typeof recht !== 'string' || !erlaubt.has(recht as Berechtigung)) throw new Error('Nicht delegierbare oder unbekannte Berechtigung.');
+    if (rechte.has(recht as Berechtigung)) throw new Error('Doppelte Berechtigung.');
+    rechte.add(recht as Berechtigung);
+  }
+  for (const recht of rechte) {
+    const voraussetzung = abhaengigkeiten[recht];
+    if (voraussetzung && !rechte.has(voraussetzung)) throw new Error('Fehlende Voraussetzung: ' + voraussetzung);
+  }
+  return [...rechte];
+}
+
+export function kopiereStandardrollenrechte(rolle: string): Berechtigung[] {
+  return standardrollenRechte(rolle).filter(r => erlaubt.has(r));
+}
