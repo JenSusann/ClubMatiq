@@ -16,6 +16,10 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
   const mitgliedId = url.searchParams.get('mitgliedId') ?? undefined;
   if (mitgliedId && !/^[a-f0-9]{24}$/i.test(mitgliedId)) error(400, 'Ungültige Mitglieder-ID.');
   const snapshots = db.collection<{vereinId:string;vorlageId:string;revision:number;mitgliedId:string;pdf:Binary;erstelltAm:Date;erstelltVon:string}>('vereinskleider_bestellformular_staende');
+  if (url.searchParams.get('historie') === '1') {
+    const staende = await snapshots.find({vereinId,vorlageId:params.id}).sort({erstelltAm:-1,_id:-1}).limit(100).project({_id:1,revision:1,mitgliedId:1,erstelltAm:1,erstelltVon:1}).toArray();
+    return json(staende,{headers:{'Cache-Control':'private, no-store'}});
+  }
   const snapshotId = url.searchParams.get('stand');
   const antwort = (bytes: Uint8Array) => new Response(new Uint8Array(bytes), { headers: {
     'Content-Type': 'application/pdf',
