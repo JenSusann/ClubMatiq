@@ -82,6 +82,12 @@ const rollenBerechtigungen: Record<
   ]
 };
 
+/** Geschützte Standardrollen bleiben die einzige Quelle der bisherigen Rechte. */
+export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
+  if (!Object.prototype.hasOwnProperty.call(rollenBerechtigungen, rolle)) return [];
+  return [...rollenBerechtigungen[rolle as Benutzerrolle]];
+}
+
 export function hatBerechtigung(
   benutzer: App.Locals['benutzer'],
   berechtigung: Berechtigung
@@ -91,11 +97,7 @@ export function hatBerechtigung(
   }
 
   const berechtigungen =
-    rollenBerechtigungen[benutzer.rolle];
-
-  if (!Array.isArray(berechtigungen)) {
-    return false;
-  }
+    standardrollenRechte(benutzer.rolle);
 
   return berechtigungen.includes(berechtigung);
 }
