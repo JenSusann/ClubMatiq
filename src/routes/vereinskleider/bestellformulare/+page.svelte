@@ -10,16 +10,14 @@
   let vorlagen = $state<Gespeichert[]>([]);
   let entwurf = $state<FormularVorlage | null>(null);
   let auswahl = $state<Gespeichert | null>(null);
-  let mitgliedId = $state('');
-  let mitgliedSuche = $state('');
-  let passendeMitglieder = $derived(data.mitglieder.filter(m=>m.id===mitgliedId || m.name.toLocaleLowerCase('de-CH').includes(mitgliedSuche.trim().toLocaleLowerCase('de-CH'))));
+  let riegenId = $state('');
   function pdfLink(id:string, download=false) {
     const query = new URLSearchParams();
-    if (mitgliedId) query.set('mitgliedId',mitgliedId);
+    if (riegenId) query.set('riegenId',riegenId);
     if (download) query.set('download','1');
     return api+'/'+id+'/pdf?'+query.toString();
   }
-  type Stand = {_id:string;revision:number;mitgliedId:string;erstelltAm:string;erstelltVon:string};
+  type Stand = {_id:string;revision:number;mitgliedId:string;riegenId?:string;erstelltAm:string;erstelltVon:string};
   let historieId = $state('');
   let staende = $state<Stand[]>([]);
   async function historie(v:Gespeichert) {
@@ -33,7 +31,7 @@
   async function standSpeichern(v:Gespeichert) {
     beschaeftigt=true; fehler=''; meldung='';
     try {
-      const r=await fetch(api+'/'+v._id+'/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:v.revision,mitgliedId:mitgliedId || null})});
+      const r=await fetch(api+'/'+v._id+'/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:v.revision,riegenId:riegenId || null})});
       if(!r.ok) throw new Error('Formularstand konnte nicht gespeichert werden. Bitte Vorlage aktualisieren.');
       meldung='Formularstand gespeichert.';
       await historie(v);
@@ -126,9 +124,8 @@
   {#if !entwurf}
     <button disabled={beschaeftigt} onclick={() => bearbeiten(null)}>Neue Vorlage</button>
     <fieldset><legend>PDF-Ausgabe</legend>
-      <label>Mitglied suchen<input bind:value={mitgliedSuche} placeholder="Vor- oder Nachname"/></label>
-      <label>Formular für<select bind:value={mitgliedId}><option value="">Allgemeines Formular (ohne Mitglied)</option>{#each passendeMitglieder as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</select></label>
-      <p>Bei personalisierten Formularen werden die Riegen und der Erstbezugsstatus berücksichtigt.</p>
+      <label>Formular für<select bind:value={riegenId}><option value="">Allgemeines Formular (alle Riegen)</option>{#each data.riegen as r}<option value={r.id}>{r.name}</option>{/each}</select></label>
+      <p>Bei Auswahl einer Riege werden allgemeine und dieser Riege zugeordnete Abschnitte ausgegeben. Der Name wird von Hand eingetragen.</p>
     </fieldset>
     {#each vorlagen as v (v._id)}
       <section>
@@ -139,7 +136,7 @@
         {#if historieId===v._id}
           <h3>Gespeicherte Formularstände</h3>
           {#each staende as s (s._id)}
-            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.mitgliedId ? (data.mitglieder.find(m=>m.id===s.mitgliedId)?.name ?? 'Personalisiert') : 'Allgemein'} · <a href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a></p>
+            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.riegenId ? (data.riegen.find(r=>r.id===s.riegenId)?.name ?? 'Riegenformular') : s.mitgliedId ? 'Personalisiert (früher)' : 'Allgemein'} · <a href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a></p>
           {:else}<p>Keine Formularstände vorhanden.</p>{/each}
         {/if}
         <button disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
