@@ -351,7 +351,7 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         }
         return { ...p, belegAufteilung, belegZuordnungStatus: 'zugeordnet' };
       } catch {
-        return { ...p, nettoDifferenzRappen: null, belegAufteilung: [], belegZuordnungStatus: 'pruefung_erforderlich' };
+        return { ...p, belegAufteilung: [], belegZuordnungStatus: 'pruefung_erforderlich' };
       }
     });
     const differenzRappen = mitBelegAufteilung.reduce((summe, p) => summe + (p.nettoDifferenzRappen ?? 0), 0);
