@@ -50,24 +50,23 @@ export async function erstelleBestellformularPdf(daten: DruckFormular): Promise<
   if (daten.vorlage.bestellfrist) absatz('Bestellfrist: '+daten.vorlage.bestellfrist,fett);
   if (daten.vorlage.hinweise) absatz(daten.vorlage.hinweise);
   for (const abschnitt of daten.abschnitte) {
-    platz(75); absatz(abschnitt.titel,fett,14);
+    if (!abschnitt.positionen.length) continue;
+    platz(60); absatz(abschnitt.titel,fett,13);
     for (const p of abschnitt.positionen) {
-      platz(85); absatz(p.name+(p.obligatorisch?' (obligatorisch)':''),fett,11);
+      platz(60); absatz(p.name+(p.obligatorisch?' (obligatorisch)':''),fett,11);
       if (p.hinweis) absatz(p.hinweis);
-      for (let i=0;i<p.groessen.length;i+=4) {
-        if (y-65<55) { neueSeite(); absatz(abschnitt.titel,fett,14); absatz(p.name+' (Fortsetzung)',fett,11); }
-        const gruppe=p.groessen.slice(i,i+4);
-        const w=(breite-2*rand)/4;
-        gruppe.forEach((g,j)=>{
+      const w=(breite-2*rand)/6;
+      for (let i=0;i<p.groessen.length;i+=6) {
+        if (y-43<55) { neueSeite(); absatz(abschnitt.titel,fett,12); absatz(p.name+' (Fortsetzung)',fett,10); }
+        p.groessen.slice(i,i+6).forEach((g,j)=>{
           const x=rand+j*w;
-          seite.drawRectangle({x,y:y-52,width:w,height:60,borderColor:linie,borderWidth:.6});
-          const kurz=(s:string)=>{const t=text(s);let lo=0,hi=t.length;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(normal.widthOfTextAtSize(t.slice(0,m),9)<=w-12)lo=m;else hi=m-1;}return t.slice(0,lo);};
-          schreiben(kurz(g.name),x+6,y-5,fett,9);
-          schreiben(kurz(g.preis),x+6,y-19,normal,9);
-          seite.drawRectangle({x:x+6,y:y-39,width:10,height:10,borderColor:linie,borderWidth:.7});
-          schreiben('Menge: ____',x+23,y-38,normal,9);
+          seite.drawRectangle({x,y:y-30,width:w,height:36,borderColor:linie,borderWidth:.5});
+          const kurz=(s:string)=>{const t=text(s);let lo=0,hi=t.length;while(lo<hi){const m=Math.ceil((lo+hi)/2);if(normal.widthOfTextAtSize(t.slice(0,m),8)<=w-8)lo=m;else hi=m-1;}return t.slice(0,lo);};
+          schreiben(kurz(g.name),x+4,y-3,fett,8);
+          schreiben(kurz(g.preis),x+4,y-14,normal,8);
+          schreiben('Anz. ____',x+4,y-25,normal,8);
         });
-        y-=65;
+        y-=39;
       }
     }
   }
