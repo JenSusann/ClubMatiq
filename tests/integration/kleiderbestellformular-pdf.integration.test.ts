@@ -10,7 +10,7 @@ const ids: string[] = [];
 afterEach(async () => {
   if (db.databaseName !== 'clubmatiq_test') throw new Error('Nur Testdatenbank erlaubt');
   for (const vereinId of ids.splice(0)) {
-    for (const c of ['artikel','artikelvarianten','groessen','riegen','vereinskleider_preise','vereinskleider_bestellformulare']) await db.collection(c).deleteMany({ vereinId });
+    for (const c of ['artikel','artikelvarianten','groessen','riegen','vereinskleider_preise','vereinskleider_bestellformulare','clubdesk_mitglieder','rabattregeln','clubdesk_gruppenzuordnungen']) await db.collection(c).deleteMany({ vereinId });
     await db.collection('vereine').deleteOne({ _id: new ObjectId(vereinId) });
   }
 });
@@ -56,6 +56,24 @@ describe('Bestellformular PDF',()=>{
     d.vorlage.aktion='';d.vorlage.hinweise='';d.vorlage.bestellfrist='';d.vorlage.zahlungshinweise='';
     d.abschnitte[0].positionen[0].hinweis='';
     expect((await PDFDocument.load(await erstelleBestellformularPdf(d))).getPageCount()).toBeGreaterThan(0);
+  });
+  it('personalisiert nur für aktive Mitglieder des eigenen Vereins und filtert Riegen',async()=>{
+    const f=await fixture();
+    const m=new ObjectId(), r=new ObjectId(), andere=new ObjectId();
+    await db.collection('riegen').insertMany([{_id:r,vereinId:f.vereinId,name:'TI',aktiv:true},{_id:andere,vereinId:f.vereinId,name:'TU',aktiv:true}]);
+    await db.collection('clubdesk_mitglieder').insertOne({_id:m,vereinId:f.vereinId,aktiv:true,vorname:'Anna',nachname:'Test',riegen:['TI']});
+    const abschnitt=f.vorlage.abschnitte[0];
+    f.vorlage.abschnitte=[{...abschnitt,riegenIds:[String(r)]},{...abschnitt,titel:'Andere',riegenIds:[String(andere)]}];
+    await db.collection('vereinskleider_bestellformulare').updateOne({_id:f.insertedId},{$set:{abschnitte:f.vorlage.abschnitte}});
+    const d=await ladeDruckdaten(f.vereinId,f.vorlage,1,String(m));
+    expect(d.mitglied).toBe('Anna Test');
+    expect(d.riegen).toBe('TI');
+    expect(d.abschnitte).toHaveLength(1);
+    expect((await f.call('mitgliedId='+m)).status).toBe(200);
+    await expect(f.call('mitgliedId=x')).rejects.toMatchObject({status:400});
+    await expect(f.call('mitgliedId='+new ObjectId())).rejects.toMatchObject({status:409});
+    await db.collection('clubdesk_mitglieder').updateOne({_id:m},{$set:{vereinId:f.fremd}});
+    await expect(f.call('mitgliedId='+m)).rejects.toMatchObject({status:409});
   });
   it('unterscheidet alle Preisarten und ungültige Preise',async()=>{
     const f=await fixture();const p=f.vorlage.abschnitte[0].artikel[0];
