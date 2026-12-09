@@ -106,6 +106,10 @@ const day = offset => new Date(now.getTime()+offset*86400000);
 const date = offset => day(offset).toISOString().slice(0,10);
 
 const sales = [
+ {key:'preis206-1',name:'Hoodie',size:'M',menge:2,direct:0,price:55,paid:true,payment:'twint',buyer:'ST-206 Test 1'},
+ {key:'preis206-2',name:'Hoodie',size:'M',menge:1,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 2'},
+ {key:'preis206-3',name:'Hoodie',size:'M',menge:3,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 3',ohneBeleg:true},
+ {key:'preis206-4',name:'Hoodie',size:'M',menge:1,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 4',ohneBeleg:true},
  {key:'twint',name:'T-Shirt',size:'M',menge:2,direct:2,price:28,paid:true,payment:'twint',buyer:'Alex Muster'},
  {key:'bar',name:'Hoodie',size:'L',menge:1,direct:1,price:55,paid:true,payment:'bar',buyer:'Robin Muster'},
  {key:'bestellung',name:'Trainerjacke',size:'128',menge:2,direct:0,price:65,paid:false,payment:'rechnung',buyer:'Kim Muster'},
@@ -141,7 +145,7 @@ try {
   console.log('vereinskleider_verkaeufe: '+sales.length+' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_rechnungen: 3 vorgesehene Rechnungen');
   console.log('inventuren: 1 vorgesehene Inventur mit aktuellen Soll-Beständen');
-  const resetCollections = ['clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','groessen'];
+  const resetCollections = ['clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
   if(reset) {
     const actual=(await db.listCollections({}, {nameOnly:true}).toArray()).map(c=>c.name);
     if(actual.some(c=>!resetCollections.includes(c))) throw new Error('Unbekannte Collection: Reset abgebrochen.');
@@ -215,7 +219,7 @@ try {
           await db.collection('vereinskleider_verkaeufe').insertOne({_id,vereinId,verkaufsart:bestellMenge?(sale.direct?'gemischt':'bestellung'):'direkt',status:bestellMenge?'offen':'abgeschlossen',preisOffen:sale.price===null,offenePreispositionen:sale.price===null?1:0,direktMenge:sale.direct,bestellMenge,kaeufer:sale.buyer,riegen:['TI'],zahlungsart:sale.payment,zahlungsstatus:sale.price===null?'preis_offen':sale.paid?'bezahlt':'offen',bezahltBetrag:sale.paid?endbetrag:0,zahlungen:sale.paid?[{betrag:endbetrag,datum:now,zahlungsart:sale.payment}]:[],bemerkung:'Fiktiver Demo-Verkauf',positionen,rabatte:[],zusaetzlicherRabatt:0,zwischentotal:endbetrag,rabattTotal:0,endbetrag,restbetragBekannt:sale.paid?0:endbetrag,erstelltAm:now,aktualisiertAm:now},{session});
           if(sale.direct) await db.collection('lagerbewegungen').insertOne({_id:id('sale-movement:'+sale.key),vereinId,artikelId,groesseId,art:'verkauf',mengeDelta:-sale.direct,zeitpunkt:now,artikelName:sale.name,groesseName:sale.size,benutzerName:'Demo admin',benutzerId:ref('benutzer','admin'),referenzId:_id.toHexString(),referenzTyp:'verkauf'},{session});
         }
-        for (const key of ['twint','bar','bestellung']) {
+        for (const key of ['twint','bar','bestellung','preis206-1','preis206-2']) {
           const _id=id('demo-invoice:'+key);
           const invoices=db.collection('vereinskleider_rechnungen');
           const existing=await invoices.findOne({_id},{session});
