@@ -2,11 +2,11 @@ import type { PageServerLoad } from './$types';
 import { db } from '../../lib/server/mongodb';
 
 type Kennzahlen = {
-  artikel: number;
-  bestand: number;
+  artikel: number | null;
+  bestand: number | null;
   ausleihen: number | null;
-  meldungen: number;
-  unterMindestbestand: number;
+  meldungen: number | null;
+  unterMindestbestand: number | null;
   bestellungen: number | null;
 };
 
@@ -20,14 +20,15 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
   const darfVerwalten = rolle === 'admin' || rolle === 'materialverantwortlich';
   const darfAusleihenSehen = rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'leiter';
 
+  const darfBestandSehen = darfVerwalten || rolle === 'leiter';
   try {
     const [artikel, varianten, ausleihen, meldungen, verkaufe] = await Promise.all([
-      db.collection('artikel').find({ vereinId, archiviert: { $ne: true } }, { projection: { _id: 1, menge: 1, hatGroessen: 1, mindestbestand: 1, mindestBestand: 1 } }).toArray(),
-      db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { projection: { artikelId: 1, menge: 1, mindestbestand: 1, aktiv: 1 } }).toArray(),
+      darfBestandSehen ? db.collection('artikel').find({ vereinId, archiviert: { $ne: true } }, { projection: { _id: 1, menge: 1, hatGroessen: 1, mindestbestand: 1, mindestBestand: 1 } }).toArray() : Promise.resolve([]),
+      darfBestandSehen ? db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { projection: { artikelId: 1, menge: 1, mindestbestand: 1, aktiv: 1 } }).toArray() : Promise.resolve([]),
       darfAusleihenSehen
         ? db.collection('ausleihen').find({ vereinId, status: 'offen' }, { projection: { _id: 1 } }).toArray()
         : Promise.resolve(null),
-      db.collection('schadensmeldungen').countDocuments(darfVerwalten
+      rolle === 'kassier' ? Promise.resolve(null) : db.collection('schadensmeldungen').countDocuments(darfVerwalten
         ? { vereinId, status: { $in: ['offen', 'in_bearbeitung'] } }
         : { vereinId, gemeldetVonId: benutzer.id, status: { $in: ['offen', 'in_bearbeitung'] } }),
       darfVerwalten
@@ -82,11 +83,11 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
     }
 
     const kennzahlen: Kennzahlen = {
-      artikel: artikel.length,
-      bestand,
+      artikel: darfVerwalten ? artikel.length : null,
+      bestand: darfBestandSehen ? bestand : null,
       ausleihen: ausleihen?.length ?? null,
       meldungen,
-      unterMindestbestand,
+      unterMindestbestand: darfVerwalten ? unterMindestbestand : null,
       bestellungen
     };
     return { rolle, kennzahlen, kennzahlenFehler: null };
