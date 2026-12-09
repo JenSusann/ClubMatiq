@@ -16,6 +16,7 @@ export type ExportVerkauf = {
   _id: { toString(): string };
   erstelltAm: Date | string;
   kaeufer?: string;
+  bemerkung?: string;
   riegen?: string[];
   positionen: ExportPosition[];
   positionsRabatte?: { bruttoRappen: number | null; regelRabattRappen: number; manuellerRabattRappen: number }[];
@@ -54,8 +55,12 @@ export async function erstelleVereinskleiderExcel(verkaeufe: ExportVerkauf[], au
     for (const i of geldspalten) sheet.getColumn(i).numFmt = '"CHF" #,##0.00';
     return sheet;
   }
-  const positionen = tabelle('Bestellpositionen', ['Vorgang-ID', 'Position', 'Datum', 'Mitglied', 'Riegen', 'Artikel', 'Grösse', 'Verkaufsart', 'Aktive Menge', 'Storniert', 'Übergeben', 'Reserviert', 'Offen', 'Einzelpreis', 'Brutto', 'Positionsrabatt', 'Netto vor Retouren', 'Erstbezugszuordnung', 'Preisstatus'], [14,15,16,17]);
-  const vorgaenge = tabelle('Verkaufsvorgänge', ['Vorgang-ID', 'Datum', 'Mitglied', 'Riegen', 'Ausgewählte Positionen', 'Alle Positionen', 'Rabatt gesamt', 'Bekannter Endbetrag', 'Bezahlt', 'Zahlungsstatus', 'Umfang'], [7,8,9]);
+  const positionen = tabelle('Bestellpositionen', ['Vorgang-ID', 'Position', 'Datum', 'Mitglied', 'Riegen', 'Artikel', 'Grösse', 'Verkaufsart', 'Aktive Menge', 'Storniert', 'Übergeben', 'Reserviert', 'Offen', 'Einzelpreis', 'Brutto', 'Positionsrabatt', 'Netto vor Retouren', 'Erstbezugszuordnung', 'Preisstatus', 'Bemerkung'], [14,15,16,17]);
+  const vorgaenge = tabelle('Verkaufsvorgänge', ['Vorgang-ID', 'Datum', 'Mitglied', 'Riegen', 'Ausgewählte Positionen', 'Alle Positionen', 'Rabatt gesamt', 'Bekannter Endbetrag', 'Bezahlt', 'Zahlungsstatus', 'Umfang', 'Bemerkung'], [7,8,9]);
+  positionen.getColumn(20).width = 45;
+  positionen.getColumn(20).alignment = { wrapText: true, vertical: 'top' };
+  vorgaenge.getColumn(12).width = 45;
+  vorgaenge.getColumn(12).alignment = { wrapText: true, vertical: 'top' };
   const rechnungSheet = tabelle('Rechnungen', ['Vorgang-ID','Rechnung-ID','Rechnungsnummer','Datum','Teilrechnung','Gesamtbetrag','Bezahlt','Rückerstattung offen','Status'], [6,7,8]);
   const stornoSheet = tabelle('Stornierungen', ['Vorgang-ID','Position','Datum','Menge','Grund','Rabattkorrektur','Rechnung-ID'], [6]);
   const retourenSheet = tabelle('Retouren', ['Vorgang-ID','Position','Datum','Menge','Grund','Wiederverkaufbar','Betrag','Rechnung-ID'], [7]);
@@ -92,7 +97,7 @@ export async function erstelleVereinskleiderExcel(verkaeufe: ExportVerkauf[], au
         Math.max(0,p.menge-uebergeben),preis,brutto,rabatt,
         brutto === null || rabatt === null ? null : Math.round((brutto-rabatt)*100)/100,
         (v.erstbezugsPositionen ?? []).filter(a=>a.positionsIndex===i).map(a=>a.anspruch).join(', '),
-        preis === null ? 'Offen' : rabatt === null ? 'Rabatt nicht zugeordnet' : 'Bekannt']);
+        preis === null ? 'Offen' : rabatt === null ? 'Rabatt nicht zugeordnet' : 'Bekannt', v.bemerkung ?? '']);
     }
     for (const a of v.stornierungen ?? []) {
       if (indices.has(a.positionsIndex)) stornoSheet.addRow([id,a.positionsIndex+1,tagOderLeer(a.storniertAm),a.menge,a.grund ?? '',geld(a.rabattKorrektur),a.rechnungId ?? '']);
@@ -102,7 +107,7 @@ export async function erstelleVereinskleiderExcel(verkaeufe: ExportVerkauf[], au
     }
     vorgaenge.addRow([id,tag,v.kaeufer ?? '',(v.riegen ?? []).join(', '),indices.size,v.positionen.length,
       geld(v.rabattTotal),geld(v.endbetrag),geld(v.bezahltBetrag),v.zahlungsstatus ?? 'Unbekannt',
-      'Gesamter Verkauf, unabhängig vom Positionsfilter']);
+      'Gesamter Verkauf, unabhängig vom Positionsfilter', v.bemerkung ?? '']);
   }
   const enthalten = new Set(verkaeufe.filter(v => ids.has(v._id.toString())).map(v => v._id.toString()));
   const gesehen = new Set<string>();
