@@ -44,7 +44,7 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
       for (const a of artikel) {
         const aid=String(a._id);
         if (!(regel.geltungsbereich==='artikel' && regel.artikelIds?.includes(aid) || regel.geltungsbereich==='kategorie' && regel.kategorieIds?.includes(String(a.kategorieId)))) continue;
-        const hinweis=regel.name+': CHF '+regel.wert.toFixed(2)+' (1 Stück, Anspruch '+id+')';
+        const hinweis=regel.name+': CHF '+regel.wert.toFixed(2)+(regel.anspruchsgruppe ? ' (1 Stück insgesamt innerhalb der Anspruchsgruppe '+regel.anspruchsgruppe+')' : ' (einmalig 1 Stück)');
         erstpreis.set(aid,[...(erstpreis.get(aid) ?? []),hinweis]);
       }
     }
