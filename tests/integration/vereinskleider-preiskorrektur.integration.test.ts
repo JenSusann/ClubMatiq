@@ -485,3 +485,27 @@ describe('Weitere Rechnung nach Teilpreiskorrektur (#206)', () => {
     }
   });
 });
+
+describe('Wiederholte offene Preiskorrekturen (#206)', () => {
+  it('korrigiert offene Verkäufe zweimal ohne Gutschrift oder Doppelbuchung', async () => {
+    const f = await fixture();
+    // Remove the unrelated historical price fixture to isolate the same seven units.
+    await db.collection(names[0]).deleteMany({ vereinId: f.vereinId, _id: { $nin: f.eigene.map(v => v._id) } });
+    for (const [bisher, neu, differenzRappen] of [[85,75,7000],[75,70,3500]]) {
+      const suche = { bisher, neu };
+      const preview = await (await POST(f.ctx(suche))).json();
+      expect(preview.differenzRappen).toBe(differenzRappen);
+      const auftragId = randomUUID();
+      expect((await vorbereiten(f.ctx({ ...suche, auftragId, fingerabdruck: preview.fingerabdruck, ausgeschlossen: [] }))).status).toBe(201);
+      const session = client.startSession();
+      try {
+        const result = await session.withTransaction(() => bucheVorbereitetenPreisAuftrag(db, session, f.vereinId, auftragId, 'test'));
+        expect(result.gutschriftIds).toEqual([]);
+      } finally { await session.endSession(); }
+    }
+    const sales = await db.collection(names[0]).find({ vereinId: f.vereinId }).toArray();
+    expect(sales.reduce((sum, v) => sum + v.endbetrag, 0)).toBe(490);
+    expect(sales.every(v => v.positionen[0].einzelpreis === 70 && v.preiskorrekturen.length === 2)).toBe(true);
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
+});
