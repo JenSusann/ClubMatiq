@@ -10,6 +10,19 @@
   let erfolg = $state('');
   type HistorienEintrag = { auftragId: string; status: string; erstelltAm: string; gebuchtAm: string | null; gebuchtVon: string | null; suche: { artikelId: string; groesseId?: string | null; bisher: number; neu: number; grund: string }; totalRappen: number | null; gutschriftenAnzahl: number };
   let historie = $state<HistorienEintrag[]>([]);
+  let loeschAuftrag = $state<string | null>(null);
+  async function loeschen() {
+    const id = loeschAuftrag;
+    if (!id) return;
+    await aktion(async () => {
+      const r = await fetch('/api/vereinskleider/preiskorrekturen/status?auftragId=' + encodeURIComponent(id), { method: 'DELETE' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.fehler ?? 'Auftrag konnte nicht gelöscht werden.');
+      loeschAuftrag = null;
+      erfolg = 'Vorbereiteter Auftrag gelöscht.';
+      await historieLaden(historie.length === 1 && historieSeite > 1 ? historieSeite - 1 : historieSeite);
+    });
+  }
   let historieSeite = $state(1);
   let historieWeitere = $state(false);
   async function historieLaden(seite = 1) {
@@ -50,9 +63,16 @@
       <td>{chf(h.suche.bisher * 100)} → {chf(h.suche.neu * 100)}<small>{h.suche.grund}</small></td>
       <td>{chf(h.totalRappen)}<small>{h.gutschriftenAnzahl} Gutschrift(en)</small></td>
       <td>{h.status === 'gebucht' ? 'Gebucht' : 'Vorbereitet'}</td>
-      <td><small>{h.auftragId}</small><button class="cm-aktion-neutral" disabled={busy} onclick={() => kopieren(h.auftragId)}>ID kopieren</button> <a class="cm-aktion-neutral" href={`/vereinskleider/preiskorrekturen?auftragId=${encodeURIComponent(h.auftragId)}`}>Auftrag öffnen</a></td></tr>
+      <td><small>{h.auftragId}</small><button class="cm-aktion-neutral" disabled={busy} onclick={() => kopieren(h.auftragId)}>ID kopieren</button> <a class="cm-aktion-neutral" href={`/vereinskleider/preiskorrekturen?auftragId=${encodeURIComponent(h.auftragId)}`}>Auftrag öffnen</a>{#if h.status === 'vorbereitet'} <button class="cm-aktion-neutral" disabled={busy} onclick={() => loeschAuftrag = h.auftragId}>Löschen</button>{/if}</td></tr>
     {/each}
   </tbody></table></div>
+  {#if loeschAuftrag}
+    <section aria-label="Löschen bestätigen">
+      <p>Vorbereiteten Auftrag wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</p>
+      <button class="cm-aktion-primaer" disabled={busy} onclick={loeschen}>Löschen bestätigen</button>
+      <button class="cm-aktion-neutral" disabled={busy} onclick={() => loeschAuftrag = null}>Abbrechen</button>
+    </section>
+  {/if}
   {#if !historie.length}<p>Keine Korrekturaufträge vorhanden.</p>{/if}
   <button class="cm-aktion-neutral" disabled={busy || historieSeite === 1} onclick={() => aktion(() => historieLaden(historieSeite - 1))}>Zurück</button>
   Seite {historieSeite}
