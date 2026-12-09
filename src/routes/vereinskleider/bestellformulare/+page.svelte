@@ -128,7 +128,7 @@
       </section>
     {:else}<p>Noch keine Vorlagen vorhanden.</p>{/each}
   {:else}
-    <form onsubmit={(e) => { e.preventDefault(); void speichern(); }}>
+    <form oninvalidcapture={(e)=>{const ziel=e.target;if(ziel instanceof HTMLElement){let el=ziel.parentElement;while(el){if(el instanceof HTMLDetailsElement)el.open=true;el=el.parentElement;}}}} onsubmit={(e) => { e.preventDefault(); void speichern(); }}>
       <fieldset disabled={beschaeftigt}>
         <legend>Allgemeine Angaben</legend>
         <label>Titel<input required maxlength="150" bind:value={entwurf.titel}/></label>
@@ -136,9 +136,10 @@
         <label>Hinweise<textarea maxlength="4000" bind:value={entwurf.hinweise}></textarea></label>
         <label>Bestellfrist<input bind:value={entwurf.bestellfrist}/></label>
       </fieldset>
-      {#each entwurf.abschnitte as abschnitt, i}
-        <fieldset disabled={beschaeftigt}>
-          <legend>{abschnitt.titel || `Abschnitt ${i + 1}`}</legend>
+      {#each entwurf.abschnitte as abschnitt, i (abschnitt)}
+        <details class="abschnitt" open>
+          <summary><strong>{abschnitt.titel || `Abschnitt ${i + 1}`}</strong><span class="abschnittinfo">{abschnitt.artikel.length} Artikelpositionen · {abschnitt.riegenIds.length ? abschnitt.riegenIds.length+' Riegen' : 'Alle Riegen'}</span></summary>
+          <fieldset disabled={beschaeftigt} aria-label={abschnitt.titel || `Abschnitt ${i + 1}`}>
           <label>Titel<input required maxlength="150" bind:value={abschnitt.titel}/></label>
           <details><summary>Auswahloptionen (z. B. Erstes T-Shirt gratis)</summary>
           {#each abschnitt.auswahloptionen ?? [] as option, k}
@@ -176,7 +177,8 @@
             </div>
           {/each}
           <button type="button" onclick={() => abschnitt.artikel.push(neuerArtikel())}>Artikel hinzufügen</button>
-        </fieldset>
+          </fieldset>
+        </details>
       {/each}
       <button type="button" disabled={beschaeftigt} onclick={() => entwurf!.abschnitte.push({ titel: '', riegenIds: [], artikel: [] })}>Abschnitt hinzufügen</button>
       <fieldset disabled={beschaeftigt}><legend>Administratives</legend>
@@ -212,6 +214,10 @@
   label { display: block; margin: .6rem 0; }
   input:not([type="checkbox"]), select, textarea { display: block; width: 100%; box-sizing: border-box; padding: .5rem; }
   button { margin: .25rem; padding: .5rem .8rem; cursor: pointer; }
+  .abschnitt { border:1px solid #cbd5e1; border-radius:8px; margin:1rem 0; }
+  .abschnitt > summary { cursor:pointer; padding:.8rem 1rem; }
+  .abschnitt > fieldset { border:0; margin:0; padding:0 1rem 1rem; }
+  .abschnittinfo { margin-left:.8rem; font-size:.85em; opacity:.8; }
   .artikelzeile { display:grid; grid-template-columns:minmax(130px,1fr) minmax(180px,2fr) minmax(100px,1fr) minmax(110px,1fr); gap:.4rem .8rem; align-items:start; border-bottom:1px solid #cbd5e1; padding:.6rem 0; }
   .artikelzeile > label { margin:0; }
   .groessenblock { grid-column:2; grid-row:1 / span 2; }
