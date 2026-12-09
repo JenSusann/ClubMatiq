@@ -32,7 +32,7 @@ export function berechnePreisTeilSaldo(e: {
 
 /** Reconcile explicit historical balances before any mixed-sale write. */
 export function rekonstruierePreisTeilSaldo(e: {
-  verkaufId: string; gesamtRappen: number; bezahltRappen: number;
+  verkaufId: string; gesamtRappen: number; bezahltRappen: number; offeneKorrekturenRappen?: number;
   belege: readonly { belegId: string; verkaufId: string; gesamtRappen: number; bezahltRappen: number;
     gutgeschriebenRappen: number; rueckerstattetRappen: number }[];
   gruppe: ReturnType<typeof import('./vereinskleider-preiskorrektur-buchungsplan').gruppierePreisBuchungsplan>[number];
@@ -46,7 +46,9 @@ export function rekonstruierePreisTeilSaldo(e: {
     throw new Error('Teilrechnungen nicht eindeutig zugeordnet.');
   if (![e.gesamtRappen, e.bezahltRappen].every(n => Number.isSafeInteger(n) && n >= 0))
     throw new Error('Ungültiger historischer Verkaufssaldo.');
-  const offenBisherRappen = e.gesamtRappen - belege.reduce((s,b) => s+b.gesamtRappen,0);
+  const bisherKorrigiert = e.offeneKorrekturenRappen ?? 0;
+  if (!Number.isSafeInteger(bisherKorrigiert) || bisherKorrigiert < 0) throw new Error('Ungültige Korrekturhistorie.');
+  const offenBisherRappen = e.gesamtRappen - belege.reduce((s,b) => s+b.gesamtRappen,0) - bisherKorrigiert;
   const offenBezahltRappen = e.bezahltRappen - belege.reduce((s,b) => s+b.bezahltRappen,0);
   if (gruppe.protokoll.filter(p => p.belegId === null).reduce((s,p) => s+p.bisherNettoRappen,0) > offenBisherRappen)
     throw new Error('Offene Positionsbasis übersteigt Verkaufssaldo.');
