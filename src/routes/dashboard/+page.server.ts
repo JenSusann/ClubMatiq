@@ -15,11 +15,13 @@ type Kennzahlen = {
   inventuren: number | null;
 };
 
-export const load: PageServerLoad = async ({ locals, depends }) => {
+export const load: PageServerLoad = async ({ locals, depends, url }) => {
   depends('clubmatiq:dashboard');
   const benutzer = locals.benutzer;
-  const rolle = benutzer?.rolle ?? 'mitglied';
-  if (!benutzer) return { rolle, kennzahlen: null, kennzahlenFehler: null };
+  const echteRolle = benutzer?.rolle ?? 'mitglied';
+  const vorschau = url?.searchParams.get('rolle');
+  const rolle = echteRolle === 'admin' && (vorschau === 'mitglied' || vorschau === 'leiter' || vorschau === 'kassier' || vorschau === 'materialverantwortlich') ? vorschau : echteRolle;
+  if (!benutzer) return { rolle: echteRolle, vorschauRolle: rolle, kennzahlen: null, kennzahlenFehler: null };
 
   const vereinId = benutzer.vereinId;
   const darfVerwalten = rolle === 'admin' || rolle === 'materialverantwortlich';
@@ -101,9 +103,9 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
       unterMindestbestand: darfVerwalten ? unterMindestbestand : null,
       bestellungen, offeneRechnungen, bezahlteRechnungen, gutschriften, eigeneMeldungen, inventuren
     };
-    return { rolle, kennzahlen, kennzahlenFehler: null };
+    return { rolle: echteRolle, vorschauRolle: rolle, kennzahlen, kennzahlenFehler: null };
   } catch (error) {
     console.error('Dashboard-Kennzahlen:', error);
-    return { rolle, kennzahlen: null, kennzahlenFehler: 'Kennzahlen konnten nicht geladen werden.' };
+    return { rolle: echteRolle, vorschauRolle: rolle, kennzahlen: null, kennzahlenFehler: 'Kennzahlen konnten nicht geladen werden.' };
   }
 };
