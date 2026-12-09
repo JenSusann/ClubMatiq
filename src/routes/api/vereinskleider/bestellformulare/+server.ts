@@ -21,7 +21,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   const roh = await request.json().catch(() => null);
   let vorlage: FormularVorlage;
   try { vorlage = validiereFormularVorlage(roh); }
-  catch { return fehler('Ungültige Formularvorlage.'); }
+  catch (e) { return fehler(e instanceof Error ? e.message : 'Ungültige Formularvorlage.'); }
   if (!await pruefeFormularReferenzen(benutzer.vereinId, vorlage)) return fehler('Ungültige Artikel-, Varianten- oder Riegenzuordnung.');
   const jetzt = new Date();
   const dokument = { ...vorlage, vereinId: benutzer.vereinId, archiviert: false, revision: 1, erstelltAm: jetzt, aktualisiertAm: jetzt, erstelltVon: benutzer.id };
@@ -51,7 +51,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
   } else if (roh.aktion === 'bearbeiten') {
     if (alt.archiviert) return fehler('Archivierte Vorlage zuerst reaktivieren.', 409);
     try { aenderung = validiereFormularVorlage(roh.vorlage); }
-    catch { return fehler('Ungültige Formularvorlage.'); }
+    catch (e) { return fehler(e instanceof Error ? e.message : 'Ungültige Formularvorlage.'); }
     if (!await pruefeFormularReferenzen(benutzer.vereinId, aenderung as FormularVorlage)) return fehler('Ungültige Artikel-, Varianten- oder Riegenzuordnung.');
   } else return fehler('Ungültige Aktion.');
   const result = await sammlung().updateOne({ ...filter, revision: alt.revision }, { $set: { ...aenderung, aktualisiertAm: jetzt }, $inc: { revision: 1 } });
