@@ -204,7 +204,18 @@ try {
           console.log('DEV-Seed-Verein bereits vorhanden; Geschäftsdaten unverändert.');
           continue;
         }
-        for (const {collection, document} of plan) {
+        if (reset) {
+          // Nach dem vollständigen Löschen sind Einzelabfragen und Upserts unnötig.
+          // Unique-Indizes bleiben aktiv; jeder Fehler bricht die Transaktion ab.
+          const gruppen = new Map();
+          for (const {collection, document} of plan) {
+            if (!gruppen.has(collection)) gruppen.set(collection, []);
+            gruppen.get(collection).push(document);
+          }
+          for (const [collection, documents] of gruppen) {
+            await db.collection(collection).insertMany(documents, {session, ordered: true});
+          }
+        } else for (const {collection, document} of plan) {
           const existing = await db.collection(collection).findOne({_id: document._id}, {session});
           if (existing && (collection === 'vereine' ? existing.name !== document.name : existing.vereinId !== vereinId)) throw new Error('ID-Konflikt: ' + collection);
           if (collection === 'benutzer') {
