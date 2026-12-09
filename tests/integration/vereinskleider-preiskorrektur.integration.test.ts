@@ -200,6 +200,25 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
     });
     expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
   });
+  it('bucht wiederholte Teilpreissenkungen auf der verbleibenden Basis', async () => {
+    const f = await teilFixture();
+    expect((await vorbereiten(f.ctx(f.auftrag))).status).toBe(201);
+    await f.buchen(true);
+    const preview = await (await POST(f.ctx({ neu: 70 }))).json();
+    const auftragId = randomUUID();
+    expect((await vorbereiten(f.ctx({ ...f.auftrag, neu: 70, auftragId, fingerabdruck: preview.fingerabdruck }))).status).toBe(201);
+    const session = client.startSession();
+    try {
+      await session.withTransaction(() => bucheVorbereitetenPreisAuftrag(db, session, f.vereinId, auftragId, 'test', true));
+    } finally { await session.endSession(); }
+    expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({
+      endbetrag: 170, restbetragBekannt: 140,
+      preiskorrekturen: [{ offenKorrekturRappen: 1000 }, { offenKorrekturRappen: 500 }]
+    });
+    const credits = await db.collection(names[2]).find({ vereinId: f.vereinId }).toArray();
+    expect(credits.map(g => g.betrag).sort((a,b) => a-b)).toEqual([5,10]);
+    expect(await db.collection(names[1]).findOne({ _id: f.id })).toMatchObject({ gesamtbetrag: 85 });
+  });
   it('speichert getrennte Saldi ohne finanzielle Buchung', async () => {
     const f = await teilFixture();
     const response = await vorbereiten(f.ctx(f.auftrag));
