@@ -164,6 +164,7 @@
             <section>
               <label>Artikel<select required bind:value={position.artikelId} onchange={() => { position.variantenIds = []; }}><option value="">Bitte wählen</option>{#each data.artikel as a}<option value={a.id}>{a.name}</option>{/each}</select></label>
               <label>Varianten (leer = alle)<select multiple bind:value={position.variantenIds}>{#each data.varianten.filter(v => v.artikelId === position.artikelId) as v}<option value={v.id}>{v.name}</option>{/each}</select></label>
+              <label>Grössenkategorie<select bind:value={position.groessenkategorie}><option value={undefined}>Keine Angabe</option><option value="Kinder">Kinder</option><option value="Damen">Damen</option><option value="Herren">Herren</option><option value="Unisex">Unisex</option></select></label>
               <label>Preisart<select bind:value={position.preisart}><option value="aktuell">Aktueller Preis</option><option value="fix">Fixpreis</option><option value="richtpreis">Richtpreis</option><option value="offen">Offener Preis</option></select></label>
               {#if position.preisart === 'fix' || position.preisart === 'richtpreis'}<label>Preis CHF<input type="number" min="0" step="0.01" required bind:value={position.preis}/></label>{/if}
               <label>Hinweis<input bind:value={position.hinweis}/></label>
