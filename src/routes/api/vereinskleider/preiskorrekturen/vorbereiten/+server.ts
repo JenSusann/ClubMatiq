@@ -23,7 +23,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const verrechnet = new Set(plan?.gutschriften.map(g => g.verkaufId) ?? []);
     const teilweiseVerrechnet = plan?.offen.some(p => verrechnet.has(p.verkaufId)) ?? false;
     const ausfuehrbar = result.auftrag.status === 'vorbereitet' && !!plan &&
-      !!(plan.offen.length || plan.gutschriften.length) && !teilweiseVerrechnet;
+      !!(plan.offen.length || plan.gutschriften.length);
     return json({ auftragId: auftrag.auftragId, status: result.auftrag.status,
       wiederholung: result.wiederholung, ausfuehrbar, teilweiseVerrechnet, totalRappen: plan?.totalRappen ?? null }, { status: result.wiederholung ? 200 : 201 });
   } catch (e) {
