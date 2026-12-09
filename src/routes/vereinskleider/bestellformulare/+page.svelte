@@ -133,24 +133,6 @@
         <label>Jahr / Bestellaktion<input maxlength="150" bind:value={entwurf.aktion}/></label>
         <label>Hinweise<textarea maxlength="4000" bind:value={entwurf.hinweise}></textarea></label>
         <label>Bestellfrist<input bind:value={entwurf.bestellfrist}/></label>
-        <label>TWINT-Zahlungs-QR (PNG, max. 250 KB)<input type="file" accept="image/png" onchange={qrLaden}/></label>
-        {#if entwurf.twintQr}
-          <img src={entwurf.twintQr} alt="Hinterlegter TWINT-Zahlungs-QR" width="140"/>
-          <button type="button" onclick={()=>{if(entwurf) entwurf.twintQr='';}}>QR entfernen</button>
-        {/if}
-        <p>Nur den offiziellen Zahlungs-QR des Vereins verwenden und vor der Ausgabe prüfen.</p>
-        <label>Zahlungshinweise<textarea bind:value={entwurf.zahlungshinweise}></textarea></label>
-        {#if entwurf.zahlung}
-          <label>Zahlungsempfänger<input maxlength="150" bind:value={entwurf.zahlung.empfaenger}/></label>
-          <label>IBAN<input maxlength="42" bind:value={entwurf.zahlung.iban}/></label>
-          <label>Zahlungszweck<input maxlength="150" bind:value={entwurf.zahlung.zweck}/></label>
-          <label>Zahlungsfrist<input maxlength="100" bind:value={entwurf.zahlung.frist}/></label>
-        {/if}
-        <label><input type="checkbox" bind:checked={entwurf.felder.datum}/> Datum</label>
-        <label><input type="checkbox" bind:checked={entwurf.felder.unterschrift}/> Unterschrift</label>
-        <label><input type="checkbox" bind:checked={entwurf.felder.bemerkungen}/> Bemerkungen</label>
-        <label><input type="checkbox" bind:checked={entwurf.felder.gesamtbetrag}/> Gesamtbetrag</label>
-        <label><input type="checkbox" bind:checked={entwurf.felder.erstbezug}/> Erstbezug</label>
       </fieldset>
       {#each entwurf.abschnitte as abschnitt, i}
         <fieldset disabled={beschaeftigt}>
@@ -163,7 +145,7 @@
           {/each}
           <button type="button" onclick={()=>{abschnitt.auswahloptionen=[...(abschnitt.auswahloptionen ?? []),''];}}>Option hinzufügen</button>
           </details>
-          <label>Riegen (optional)<select multiple bind:value={abschnitt.riegenIds}>{#each data.riegen as r}<option value={r.id}>{r.name}</option>{/each}</select></label>
+          <fieldset><legend>Riegen (keine Auswahl = alle)</legend><div class="groessenwahl">{#each data.riegen as r}<label><input type="checkbox" checked={abschnitt.riegenIds.includes(r.id)} onchange={e=>{abschnitt.riegenIds=e.currentTarget.checked?[...abschnitt.riegenIds,r.id]:abschnitt.riegenIds.filter(id=>id!==r.id);}}/> {r.name}</label>{/each}</div></fieldset>
           <button type="button" disabled={i === 0} onclick={() => verschieben(entwurf!.abschnitte, i, -1)}>Nach oben</button>
           <button type="button" disabled={i === entwurf.abschnitte.length - 1} onclick={() => verschieben(entwurf!.abschnitte, i, 1)}>Nach unten</button>
           <button type="button" onclick={() => entwurf!.abschnitte.splice(i, 1)}>Abschnitt entfernen</button>
@@ -195,6 +177,28 @@
         </fieldset>
       {/each}
       <button type="button" disabled={beschaeftigt} onclick={() => entwurf!.abschnitte.push({ titel: '', riegenIds: [], artikel: [] })}>Abschnitt hinzufügen</button>
+      <fieldset disabled={beschaeftigt}><legend>Administratives</legend>
+        <label><input type="checkbox" bind:checked={entwurf.felder.datum}/> Datum</label>
+        <label><input type="checkbox" bind:checked={entwurf.felder.unterschrift}/> Unterschrift</label>
+        <label><input type="checkbox" bind:checked={entwurf.felder.bemerkungen}/> Bemerkungen</label>
+        <label><input type="checkbox" bind:checked={entwurf.felder.erstbezug}/> Erstbezug</label>
+      </fieldset>
+      <fieldset disabled={beschaeftigt}><legend>Rechnung und Zahlung</legend>
+        <label><input type="checkbox" bind:checked={entwurf.felder.gesamtbetrag}/> Gesamtbetrag</label>
+        <label>TWINT-Zahlungs-QR (PNG, max. 250 KB)<input type="file" accept="image/png" onchange={qrLaden}/></label>
+        {#if entwurf.twintQr}
+          <img src={entwurf.twintQr} alt="Hinterlegter TWINT-Zahlungs-QR" width="140"/>
+          <button type="button" onclick={()=>{if(entwurf) entwurf.twintQr='';}}>QR entfernen</button>
+        {/if}
+        <p>Nur den offiziellen Zahlungs-QR des Vereins verwenden und vor der Ausgabe prüfen.</p>
+        <label>Zahlungshinweise<textarea bind:value={entwurf.zahlungshinweise}></textarea></label>
+        {#if entwurf.zahlung}
+          <label>Zahlungsempfänger<input maxlength="150" bind:value={entwurf.zahlung.empfaenger}/></label>
+          <label>IBAN<input maxlength="42" bind:value={entwurf.zahlung.iban}/></label>
+          <label>Zahlungszweck<input maxlength="150" bind:value={entwurf.zahlung.zweck}/></label>
+          <label>Zahlungsfrist<input maxlength="100" bind:value={entwurf.zahlung.frist}/></label>
+        {/if}
+      </fieldset>
       <button type="submit" disabled={beschaeftigt}>Speichern</button>
       <button type="button" disabled={beschaeftigt} onclick={() => { entwurf = null; auswahl = null; }}>Abbrechen</button>
     </form>
