@@ -21,7 +21,7 @@ type Position = {
 type Verkaufsdokument = {
   _id: import('mongodb').ObjectId;
   vereinId: string;
-  kaeufer?: string;
+  kaeufer?: string; bemerkung?: string;
   riegen?: string[];
   positionen?: Position[];
   uebergaben?: Uebergabe[];
@@ -35,7 +35,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     const vereinId = locals.benutzer!.vereinId;
     const vorgaenge = await db.collection<Verkaufsdokument>('vereinskleider_verkaeufe')
       .find({ vereinId, 'uebergaben.0': { $exists: true } })
-      .project<Verkaufsdokument>({ kaeufer: 1, riegen: 1, positionen: 1, uebergaben: 1 })
+      .project<Verkaufsdokument>({ kaeufer: 1, bemerkung: 1, riegen: 1, positionen: 1, uebergaben: 1 })
       .toArray();
 
     const historie = vorgaenge.flatMap((vorgang) => {
@@ -56,6 +56,7 @@ export const GET: RequestHandler = async ({ locals }) => {
           vorgangId: vorgang._id.toString(),
           positionsIndex,
           kaeufer: vorgang.kaeufer ?? 'Unbekannt',
+          bemerkung: typeof vorgang.bemerkung === 'string' ? vorgang.bemerkung : '',
           riegen: Array.isArray(vorgang.riegen) ? vorgang.riegen : [],
           artikelId: eintrag.artikelId ?? position?.artikelId ?? '',
           artikelname: position?.artikelname ?? 'Unbekannter Artikel',

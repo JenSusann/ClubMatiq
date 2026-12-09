@@ -29,6 +29,19 @@ describe('Vereinskleider Excel', () => {
     const w = await lesen();
     expect(w.worksheets.map(s=>s.name)).toEqual(['Bestellpositionen','Verkaufsvorgänge','Rechnungen','Stornierungen','Retouren','Gutschriften']);
   });
+  it('exportiert mehrzeilige Bemerkungen als Text in beiden Tabellen', async () => {
+    const v = verkauf();
+    v.bemerkung = '=Namensdruck\nSeparat verpacken';
+    const w = await lesen(v);
+    const p = w.getWorksheet('Bestellpositionen')!;
+    const s = w.getWorksheet('Verkaufsvorgänge')!;
+    expect(p.getCell('T1').value).toBe('Bemerkung');
+    expect(s.getCell('L1').value).toBe('Bemerkung');
+    expect(p.getCell('T2').value).toBe(v.bemerkung);
+    expect(p.getCell('T3').value).toBe(v.bemerkung);
+    expect(s.getCell('L2').value).toBe(v.bemerkung);
+    expect(p.getCell('T2').alignment.wrapText).toBe(true);
+  });
   it('exportiert kostenlose Erstbezüge numerisch', async () => {
     const s = (await lesen()).getWorksheet('Bestellpositionen')!;
     expect(s.getCell('N2').value).toBe(30);
