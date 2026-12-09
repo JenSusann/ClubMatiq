@@ -1,6 +1,6 @@
 import type { Document } from 'mongodb';
 import { korrekturRappen } from './verrechnungskorrekturen';
-import { effektiveBelegPositionsBasis, normalisierePreisVorschau, pruefeTrancheRabattbasis, bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from './vereinskleider-preiskorrektur';
+import { effektivePreisBasis, effektiveBelegPositionsBasis, normalisierePreisVorschau, pruefeTrancheRabattbasis, bereinigteBelegMengen, historischeBelegMengen, historischeBelegBetragsAufteilung, historischePositionsVorschau, einfacheNettoVorschau, preisVorschauBelege, offenePreisKorrekturHistorie, historischeAbschnittsVorschau, historischeProzentVerteilung, historischeBetragVerteilung, historischeKombinationsVerteilung, historischeManuelleRabattVerteilung, berechnePreisDifferenz, verbleibendePreisMenge } from './vereinskleider-preiskorrektur';
 
 export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof normalisierePreisVorschau>, verkaeufe: Document[], belege: Document[], gutschriften: Document[]) {
     type VorschauPosition = ReturnType<typeof historischePositionsVorschau>[number] & {
@@ -283,8 +283,12 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
           _id: b._id, vereinId: b.vereinId, verkaufId: b.verkaufId,
           rechnungstranche: b.rechnungstranche, positionen: b.positionen
         }));
-        const reineFolge = !!v.rechnungId && historie.length > 0 && historie.every(g => g.typ === 'preiskorrektur') &&
+        const reineFolge = (!!v.rechnungId || !!v.trancheRechnungIds?.length) && historie.length > 0 && historie.every(g => g.typ === 'preiskorrektur') &&
           !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length && !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length;
+        if (reineFolge && !v.rechnungId) {
+          if (v.preiskorrekturen?.some((k: Document) => k.trancheRechnungId)) throw new Error('Übertragene Teilkorrektur benötigt weitere Prüfung.');
+          return [id, historischeBelegMengen(verkauf, dokumente, vereinId)] as const;
+        }
         if (reineFolge) {
           const zuordnung = historischeBelegMengen(verkauf, dokumente, vereinId);
           for (const z of zuordnung) {
@@ -317,6 +321,30 @@ export function berechnePreisVorschau(vereinId: string, d: ReturnType<typeof nor
         const z = belegZuordnungen.get(p.verkaufId)?.[p.positionsIndex];
         const v = verkaeufe.find(v => v._id.toString() === p.verkaufId);
         const historie = gutschriften.filter(g => g.verkaufId === p.verkaufId || g.rechnungId === v?.rechnungId);
+        if (z && v?.trancheRechnungIds?.length && !v.rechnungId && v.status !== 'storniert' &&
+            !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length &&
+            !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length &&
+            (historie.length || v.preiskorrekturen?.length) && historie.every(g => g.typ === 'preiskorrektur') &&
+            !v.preiskorrekturen?.some((k: Document) => k.trancheRechnungId)) {
+          const menge = p.menge;
+          const teile = historischeBelegBetragsAufteilung(menge, p.bisherRappen, p.neuRappen, z, true);
+          const belegAufteilung = teile.map(t => {
+            const alt = t.belegId !== null
+              ? effektiveBelegPositionsBasis(t.bisherNettoRappen, t.belegId, p.verkaufId, p.positionsIndex,
+                  historie as Parameters<typeof effektiveBelegPositionsBasis>[4]).aktuellRappen
+              : effektivePreisBasis(t.bisherNettoRappen, (v.preiskorrekturen ?? []).flatMap((k: Document) =>
+                  (k.positionen ?? []).filter((x: Document) => x.belegId === null && x.positionsIndex === p.positionsIndex && x.nettoDifferenzRappen > 0)
+                    .map((x: Document) => ({ auftragId: k.auftragId, bisherNettoRappen: x.bisherNettoRappen, neuNettoRappen: x.neuNettoRappen, nettoDifferenzRappen: x.nettoDifferenzRappen })))).aktuellRappen;
+            if (t.neuNettoRappen > alt) throw new Error('Preiserhöhung nicht zulässig.');
+            return { ...t, bisherNettoRappen: alt, nettoDifferenzRappen: alt - t.neuNettoRappen };
+          });
+          const alt = belegAufteilung.reduce((s,t) => s+t.bisherNettoRappen,0);
+          const neu = belegAufteilung.reduce((s,t) => s+t.neuNettoRappen,0);
+          if (alt <= neu) throw new Error('Keine weitere Preissenkung.');
+          return { ...p, bisherNettoRappen: alt, neuNettoRappen: neu, nettoDifferenzRappen: alt-neu,
+            bisherRabattRappen: 0, neuRabattRappen: 0, restMenge: menge, ursprungsMenge: menge,
+            storniertMenge: 0, retourniertMenge: 0, belegAufteilung, belegZuordnungStatus: 'zugeordnet' };
+        }
         if (z && v?.rechnungId && v.status !== 'storniert' && historie.length && historie.every(g => g.typ === 'preiskorrektur') &&
             !v.rabattTotal && !v.zusaetzlicherRabatt && !v.rabatte?.length && !v.rabattRegelSnapshot?.length &&
             !v.erstbezugsPositionen?.length && !v.retouren?.length && !v.stornierungen?.length &&
