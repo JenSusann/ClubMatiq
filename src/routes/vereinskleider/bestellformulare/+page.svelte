@@ -67,6 +67,17 @@
     } catch (e) { fehler = e instanceof Error ? e.message : 'Aktion fehlgeschlagen.'; }
     finally { beschaeftigt = false; }
   }
+  async function qrLaden(event:Event) {
+    const input=event.currentTarget as HTMLInputElement;
+    const datei=input.files?.[0], ziel=entwurf;
+    if(!datei || !ziel) return;
+    fehler='';
+    if(datei.type!=='image/png' || datei.size>250000) { fehler='Bitte ein PNG bis 250 KB auswählen.'; input.value=''; return; }
+    const reader=new FileReader();
+    reader.onload=()=>{if(entwurf===ziel && typeof reader.result==='string') ziel.twintQr=reader.result;};
+    reader.onerror=()=>{fehler='QR-Bild konnte nicht gelesen werden.';};
+    reader.readAsDataURL(datei);
+  }
   function speichern() {
     if (!entwurf) return;
     return auswahl ? senden({ id: auswahl._id, revision: auswahl.revision, aktion: 'bearbeiten', vorlage: entwurf }, 'PATCH') : senden(entwurf, 'POST');
@@ -122,6 +133,12 @@
         <label>Jahr / Bestellaktion<input maxlength="150" bind:value={entwurf.aktion}/></label>
         <label>Hinweise<textarea maxlength="4000" bind:value={entwurf.hinweise}></textarea></label>
         <label>Bestellfrist<input bind:value={entwurf.bestellfrist}/></label>
+        <label>TWINT-Zahlungs-QR (PNG, max. 250 KB)<input type="file" accept="image/png" onchange={qrLaden}/></label>
+        {#if entwurf.twintQr}
+          <img src={entwurf.twintQr} alt="Hinterlegter TWINT-Zahlungs-QR" width="140"/>
+          <button type="button" onclick={()=>{if(entwurf) entwurf.twintQr='';}}>QR entfernen</button>
+        {/if}
+        <p>Nur den offiziellen Zahlungs-QR des Vereins verwenden und vor der Ausgabe prüfen.</p>
         <label>Zahlungshinweise<textarea bind:value={entwurf.zahlungshinweise}></textarea></label>
         {#if entwurf.zahlung}
           <label>Zahlungsempfänger<input maxlength="150" bind:value={entwurf.zahlung.empfaenger}/></label>
