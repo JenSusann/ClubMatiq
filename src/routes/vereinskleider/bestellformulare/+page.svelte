@@ -18,6 +18,27 @@
     if (download) query.set('download','1');
     return api+'/'+id+'/pdf?'+query.toString();
   }
+  type Stand = {_id:string;revision:number;mitgliedId:string;erstelltAm:string;erstelltVon:string};
+  let historieId = $state('');
+  let staende = $state<Stand[]>([]);
+  async function historie(v:Gespeichert) {
+    historieId=v._id; staende=[]; fehler='';
+    try {
+      const r=await fetch(api+'/'+v._id+'/pdf?historie=1');
+      if(!r.ok) throw new Error('Formularstände konnten nicht geladen werden.');
+      staende=await r.json();
+    } catch(e) { fehler=e instanceof Error ? e.message : 'Aktion fehlgeschlagen.'; }
+  }
+  async function standSpeichern(v:Gespeichert) {
+    beschaeftigt=true; fehler=''; meldung='';
+    try {
+      const r=await fetch(api+'/'+v._id+'/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:v.revision,mitgliedId:mitgliedId || null})});
+      if(!r.ok) throw new Error('Formularstand konnte nicht gespeichert werden. Bitte Vorlage aktualisieren.');
+      meldung='Formularstand gespeichert.';
+      await historie(v);
+    } catch(e) { fehler=e instanceof Error ? e.message : 'Aktion fehlgeschlagen.'; }
+    finally { beschaeftigt=false; }
+  }
   let fehler = $state('');
   let meldung = $state('');
   let beschaeftigt = $state(false);
@@ -81,7 +102,14 @@
       <section>
         <h2>{v.titel}</h2>
         <p>{v.aktion} · Revision {v.revision} · {v.archiviert ? 'Archiviert' : 'Aktiv'}</p>
-        {#if !v.archiviert}<a href={pdfLink(v._id)} target="_blank" rel="noopener">PDF-Vorschau</a> · <a href={pdfLink(v._id,true)}>PDF herunterladen</a><button disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button>{/if}
+        {#if !v.archiviert}<a href={pdfLink(v._id)} target="_blank" rel="noopener">PDF-Vorschau</a> · <a href={pdfLink(v._id,true)}>PDF herunterladen</a><button disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button><button disabled={beschaeftigt} onclick={() => standSpeichern(v)}>Formularstand speichern</button>{/if}
+        <button disabled={beschaeftigt} onclick={() => historieId===v._id ? (historieId='') : historie(v)}>Formularstände</button>
+        {#if historieId===v._id}
+          <h3>Gespeicherte Formularstände</h3>
+          {#each staende as s (s._id)}
+            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.mitgliedId ? (data.mitglieder.find(m=>m.id===s.mitgliedId)?.name ?? 'Personalisiert') : 'Allgemein'} · <a href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a></p>
+          {:else}<p>Keine Formularstände vorhanden.</p>{/each}
+        {/if}
         <button disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
         <button disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
       </section>
