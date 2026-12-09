@@ -36,8 +36,8 @@ export const hilfeArtikel: HilfeArtikel[] = [
     {titel:'Ausleihe', schritte:['Öffne Ausleihen.','Wähle den Artikel und erfasse die benötigte Menge sowie die ausleihende Person.','Speichere die Ausleihe und kontrolliere sie in der Übersicht.']},
     {titel:'Rückgabe', schritte:['Öffne eine offene Ausleihe.','Erfasse die zurückgegebene Menge.','Prüfe den verbleibenden offenen Bestand.']}
   ]},
-  { slug:'qr-code', titel:'QR-Codes', gruppe:'Material', beschreibung:'Artikel über QR-Codes schnell öffnen.', rollen:'Alle angemeldeten Rollen ausser Kassier/in', abschnitte:[
-    {titel:'Verwendung', text:'Über die QR-Code-Funktion kannst du Inventarartikel direkt aufrufen. Die verfügbaren Aktionen hängen von deinen Berechtigungen ab.'}
+  { slug:'qr-code', titel:'QR-Codes', gruppe:'Material', beschreibung:'Artikel über QR-Codes schnell öffnen.', rollen:'Administrator und Materialverantwortlich', abschnitte:[
+    {titel:'Verwendung', text:'Administrator und Materialverantwortliche erstellen und drucken QR-Codes. Alle angemeldeten Rollen können bestehende Codes mit der Smartphone-Kamera scannen und berechtigte Artikeldetails öffnen.'}
   ]},
   { slug:'vereinskleider', titel:'Vereinskleider', gruppe:'Verkauf', beschreibung:'Kleiderartikel, Bestellungen, Verkäufe und Rechnungen.', rollen:'Administrator und Materialverantwortlich; Kassier/in: Bestellungen, Historie und Verrechnung', abschnitte:[
     {titel:'Kleider verwalten', schritte:['Erfasse Kleidungsartikel im Inventar mit den benötigten Grössen.','Kontrolliere die Bestände pro Grösse.','Öffne Vereinskleider, um Bestellungen und Verkäufe zu bearbeiten.']},
