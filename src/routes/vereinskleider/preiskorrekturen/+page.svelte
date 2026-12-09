@@ -129,11 +129,11 @@
   <h1>Artikelbezogene Preiskorrektur</h1>
   <p>Historische Verkäufe prüfen und Preissenkungen buchen. Originalrechnungen und Lagerbestände bleiben unverändert.</p>
   <Aktionsmeldung {fehler} {erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
-  <p><a href="/vereinskleider/preiskorrekturen/historie">Preiskorrekturhistorie öffnen</a></p>
+  <p><a class="cm-aktion-neutral" href="/vereinskleider/preiskorrekturen/historie">Preiskorrekturhistorie öffnen</a></p>
   {#if !vorbereitet && !gebucht}
     <form onsubmit={(e) => { e.preventDefault(); void fortsetzen(); }}>
       <label>Bestehenden Auftrag wiederaufnehmen<input bind:value={wiederaufnahmeId} placeholder="Auftrags-ID" disabled={busy}/></label>
-      <button disabled={busy || !wiederaufnahmeId.trim()} type="submit">Auftrag laden</button>
+      <button class="cm-aktion-primaer" disabled={busy || !wiederaufnahmeId.trim()} type="submit">Auftrag laden</button>
     </form>
   {/if}
   <form onsubmit={(e) => { e.preventDefault(); void suchen(); }}>
@@ -173,7 +173,7 @@
     {#each gutschriften as g}
       <p><a href={`/api/vereinskleider/verrechnung/${g.rechnungId}/pdf?gutschriftId=${g.id}`} target="_blank" rel="noopener noreferrer">{g.gutschriftnummer} – PDF</a> · Rechnung {g.rechnungsnummer} · {chf(g.betrag * 100)}</p>
     {/each}
-    <a href="/vereinskleider/verrechnung">Zur Verrechnung</a>
+    <a class="cm-aktion-neutral" href="/vereinskleider/verrechnung">Zur Verrechnung</a>
     {#if !wiederaufnahme && darfZukunft}
     <h2>5. Zukünftige Preise (optional)</h2>
     <fieldset disabled={busy || preisGespeichert}>
@@ -185,8 +185,8 @@
     {#if preisGespeichert}<p role="status">Zukünftige Preise gespeichert.</p>{/if}
     {/if}
   {/if}
-  {#if vorbereitet || gebucht}<button disabled={busy} onclick={reset}>Neue Korrektur starten</button>{/if}
+  {#if vorbereitet || gebucht}<button class="cm-aktion-neutral" disabled={busy} onclick={reset}>Neue Korrektur starten</button>{/if}
 </main>
 <style>
-  main{max-width:1200px;margin:2rem auto;padding:1rem}fieldset{display:grid;gap:1rem;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin:1rem 0}label{display:grid;gap:.35rem}input,select,textarea{padding:.5rem;font:inherit}button{margin:.5rem 0;padding:.6rem 1rem;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.6}.check{display:flex;align-items:center;gap:.5rem}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #cbd5e1}small{display:block;color:#64748b}h2{margin-top:2rem}
+  main{max-width:1200px;margin:2rem auto;padding:1rem}fieldset{display:grid;gap:1rem;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin:1rem 0}label{display:grid;gap:.35rem}input,select,textarea{padding:.5rem;font:inherit}.cm-aktion-neutral,.cm-aktion-primaer{margin:.25rem .25rem .25rem 0}a.cm-aktion-neutral{display:inline-flex;align-items:center;text-decoration:none}.check{display:flex;align-items:center;gap:.5rem}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #cbd5e1}small{display:block;color:#64748b}h2{margin-top:2rem}
 </style>
