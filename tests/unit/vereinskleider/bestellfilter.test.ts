@@ -7,6 +7,10 @@ const filtern = (f: Partial<Bestellfilter> = {}) => bestellungenFiltern(daten, {
 describe('Issue #149 – Bestellfilter', () => {
   it('behält offene und teilweise übergebene Bestellungen als Standard', () => expect(filtern()).toEqual(daten.slice(0,2)));
   it('zeigt alle Status', () => expect(filtern({status:'alle'})).toEqual(daten));
+  it('findet mehrzeilige Bestellbemerkungen und toleriert Altdaten', () => {
+    const mitBemerkung = {...basis, bemerkung:'Namensdruck\nSeparat verpacken'};
+    expect(bestellungenFiltern([mitBemerkung, ...daten], {...standardBestellfilter(), suche:'NAMENSDRUCK'}, () => '', () => null)).toEqual([mitBemerkung]);
+  });
   it('kombiniert Artikel und Grösse', () => expect(filtern({artikelId:'a',groesse:'m'})).toEqual([daten[1]]));
   it('findet Artikel ohne Grösse', () => expect(filtern({status:'alle',groesse:'ohne'})).toEqual([daten[2]]));
   it('kombiniert Käufer, Riege, Zahlung und Status', () => expect(filtern({mitglied:'Ada',riege:'TV',zahlungsstatus:'bezahlt',status:'offen'})).toEqual([basis]));
