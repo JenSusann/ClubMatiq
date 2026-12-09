@@ -163,8 +163,18 @@
           {#each abschnitt.artikel as position, j}
             <section>
               <label>Artikel<select required bind:value={position.artikelId} onchange={() => { position.variantenIds = []; }}><option value="">Bitte wählen</option>{#each data.artikel as a}<option value={a.id}>{a.name}</option>{/each}</select></label>
-              <label>Varianten (leer = alle)<select multiple bind:value={position.variantenIds}>{#each data.varianten.filter(v => v.artikelId === position.artikelId) as v}<option value={v.id}>{v.name}</option>{/each}</select></label>
-              <label>Grössenkategorie<select bind:value={position.groessenkategorie}><option value={undefined}>Keine Angabe</option><option value="Kinder">Kinder</option><option value="Damen">Damen</option><option value="Herren">Herren</option><option value="Unisex">Unisex</option></select></label>
+              {#if data.artikel.find(a=>a.id===position.artikelId)?.hatGroessen}
+                {@const varianten = data.varianten.filter(v=>v.artikelId===position.artikelId)}
+                <fieldset><legend>Grössen auswählen</legend>
+                  <label><input type="checkbox" checked={position.variantenIds.length===0} onchange={(e)=>{position.variantenIds=e.currentTarget.checked ? [] : varianten.map(v=>v.id);}}/> Alle verfügbaren Grössen (auch zukünftige)</label>
+                  <div class="groessenwahl">
+                    {#each varianten as v (v.id)}
+                      <label><input type="checkbox" checked={!position.variantenIds.length || position.variantenIds.includes(v.id)} onchange={(e)=>{const ids=position.variantenIds.length ? [...position.variantenIds] : varianten.map(x=>x.id); const neu=e.currentTarget.checked ? [...new Set([...ids,v.id])] : ids.filter(id=>id!==v.id); if(!neu.length){e.currentTarget.checked=true;fehler='Mindestens eine Grösse auswählen.';return;} position.variantenIds=neu;fehler='';}}/> {v.name}</label>
+                    {/each}
+                  </div>
+                </fieldset>
+              {/if}
+              <label>Grössenkategorie<select bind:value={position.groessenkategorie}><option value="">Keine Angabe</option><option value="Kinder">Kinder</option><option value="Damen">Damen</option><option value="Herren">Herren</option><option value="Unisex">Unisex</option></select></label>
               <label>Preisart<select bind:value={position.preisart}><option value="aktuell">Aktueller Preis</option><option value="fix">Fixpreis</option><option value="richtpreis">Richtpreis</option><option value="offen">Offener Preis</option></select></label>
               {#if position.preisart === 'fix' || position.preisart === 'richtpreis'}<label>Preis CHF<input type="number" min="0" step="0.01" required bind:value={position.preis}/></label>{/if}
               <label>Hinweis<input bind:value={position.hinweis}/></label>
@@ -189,5 +199,6 @@
   label { display: block; margin: .6rem 0; }
   input:not([type="checkbox"]), select, textarea { display: block; width: 100%; box-sizing: border-box; padding: .5rem; }
   button { margin: .25rem; padding: .5rem .8rem; cursor: pointer; }
+  .groessenwahl { display:flex; flex-wrap:wrap; gap:.5rem 1rem; }
   .fehler { color: #b91c1c; }
 </style>
