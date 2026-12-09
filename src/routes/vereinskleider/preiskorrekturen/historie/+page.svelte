@@ -50,16 +50,16 @@
       <td>{chf(h.suche.bisher * 100)} → {chf(h.suche.neu * 100)}<small>{h.suche.grund}</small></td>
       <td>{chf(h.totalRappen)}<small>{h.gutschriftenAnzahl} Gutschrift(en)</small></td>
       <td>{h.status === 'gebucht' ? 'Gebucht' : 'Vorbereitet'}</td>
-      <td><small>{h.auftragId}</small><button disabled={busy} onclick={() => kopieren(h.auftragId)}>ID kopieren</button> <a href={`/vereinskleider/preiskorrekturen?auftragId=${encodeURIComponent(h.auftragId)}`}>Auftrag öffnen</a></td></tr>
+      <td><small>{h.auftragId}</small><button class="cm-aktion-neutral" disabled={busy} onclick={() => kopieren(h.auftragId)}>ID kopieren</button> <a class="cm-aktion-neutral" href={`/vereinskleider/preiskorrekturen?auftragId=${encodeURIComponent(h.auftragId)}`}>Auftrag öffnen</a></td></tr>
     {/each}
   </tbody></table></div>
   {#if !historie.length}<p>Keine Korrekturaufträge vorhanden.</p>{/if}
-  <button disabled={busy || historieSeite === 1} onclick={() => aktion(() => historieLaden(historieSeite - 1))}>Zurück</button>
+  <button class="cm-aktion-neutral" disabled={busy || historieSeite === 1} onclick={() => aktion(() => historieLaden(historieSeite - 1))}>Zurück</button>
   Seite {historieSeite}
-  <button disabled={busy || !historieWeitere} onclick={() => aktion(() => historieLaden(historieSeite + 1))}>Weiter</button>
+  <button class="cm-aktion-neutral" disabled={busy || !historieWeitere} onclick={() => aktion(() => historieLaden(historieSeite + 1))}>Weiter</button>
 
 </main>
 <style>
-  main{max-width:1200px;margin:2rem auto;padding:1rem}fieldset{display:grid;gap:1rem;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin:1rem 0}label{display:grid;gap:.35rem}input,select,textarea{padding:.5rem;font:inherit}button{margin:.5rem 0;padding:.6rem 1rem;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.6}.check{display:flex;align-items:center;gap:.5rem}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #cbd5e1}small{display:block;color:#64748b}h2{margin-top:2rem}
+  main{max-width:1200px;margin:2rem auto;padding:1rem}fieldset{display:grid;gap:1rem;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin:1rem 0}label{display:grid;gap:.35rem}input,select,textarea{padding:.5rem;font:inherit}.cm-aktion-neutral,.cm-aktion-primaer{margin:.25rem .25rem .25rem 0}a.cm-aktion-neutral{display:inline-flex;align-items:center;text-decoration:none}.check{display:flex;align-items:center;gap:.5rem}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #cbd5e1}small{display:block;color:#64748b}h2{margin-top:2rem}
 </style>
 
