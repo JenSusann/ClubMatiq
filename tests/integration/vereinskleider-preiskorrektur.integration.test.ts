@@ -528,3 +528,35 @@ describe('Wiederholte offene Preiskorrekturen (#206)', () => {
     expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
   });
 });
+
+describe('Wiederholte Rabattkorrekturen (#206)', () => {
+  it('berücksichtigt einen historischen Prozent- und Zusatzrabatt bei zwei Gutschriften', async () => {
+    const f = await fixture();
+    const v = f.eigene[1], id = new ObjectId();
+    const positionen = [v.positionen[0], { artikelId: new ObjectId().toHexString(), groesseId: v.positionen[0].groesseId, einzelpreis: 40, menge: 1, positionsbetrag: 40 }];
+    await db.collection(names[0]).deleteMany({ vereinId: f.vereinId, _id: { $ne: v._id } });
+    await db.collection(names[0]).updateOne({ _id: v._id, vereinId: f.vereinId }, { $set: {
+      positionen, rechnungId: id.toHexString(), zwischentotal: 125, endbetrag: 98, restbetragBekannt: 98,
+      rabattTotal: 27, zusaetzlicherRabatt: 10, rabatte: [{ rabattId: 'regel', betrag: 17 }],
+      rabattRegelSnapshot: [{ rabattId: 'regel', rabattart: 'prozent', wert: 20, geltungsbereich: 'artikel', einmaligProMitglied: false }],
+      rabattAbschnitte: [{ positionsIndex: 0, abStueck: 0, menge: 1, rabattRappen: 1700, regelId: 'regel' }],
+      rabattUrsprungsbasis: [
+        { bruttoRappen: 8500, einzelpreisRappen: 8500, ursprungsMenge: 1, regelRabattRappen: 1700, manuellerRabattRappen: 630 },
+        { bruttoRappen: 4000, einzelpreisRappen: 4000, ursprungsMenge: 1, regelRabattRappen: 0, manuellerRabattRappen: 370 }
+      ]
+    } });
+    await db.collection(names[1]).insertOne({ _id: id, vereinId: f.vereinId, verkaufId: v._id.toHexString(), rechnungsnummer: id.toHexString(), gesamtbetrag: 98, bezahltBetrag: 0, positionen });
+    for (const [neu, differenzRappen] of [[75,800],[70,400]]) {
+      const preview = await (await POST(f.ctx({ neu }))).json();
+      expect(preview.differenzRappen).toBe(differenzRappen);
+      const auftragId = randomUUID();
+      expect((await vorbereiten(f.ctx({ neu, auftragId, fingerabdruck: preview.fingerabdruck, ausgeschlossen: [] }))).status).toBe(201);
+      const session = client.startSession();
+      try { await session.withTransaction(() => bucheVorbereitetenPreisAuftrag(db, session, f.vereinId, auftragId, 'test')); }
+      finally { await session.endSession(); }
+    }
+    const credits = await db.collection(names[2]).find({ vereinId: f.vereinId }).toArray();
+    expect(credits.map(g => g.betrag).sort((a,b) => a-b)).toEqual([4,8]);
+    expect(await db.collection(names[1]).findOne({ _id: id })).toMatchObject({ gesamtbetrag: 98, positionen });
+  });
+});
