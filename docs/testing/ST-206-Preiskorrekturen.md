@@ -4,7 +4,7 @@ Version V2.0.0. DEV- und DEMO-Abnahme ausstehend. Ausschliesslich Testvereine ve
 
 ## Testaufbau
 
-Einen Vereinskleiderartikel mit bekanntem Einzelpreis CHF 85 und Grösse M verwenden. Vier Verkäufe ohne Rabatt mit insgesamt sieben Stück (2, 1, 3, 1) erfassen. Zwei Verkäufe verrechnen, davon einen vollständig bezahlen. Andere Verkäufe offen lassen. Separate Verkäufe für Rabatt, Retoure und Teilrechnung vorbereiten. Zielpreis CHF 75.
+DEV-/DEMO-Seed enthält Hoodie, Grösse M, CHF 55, vier Verkäufe ST-206 Test 1–4 mit sieben Stück (2, 1, 3, 1). Die ersten zwei sind verrechnet, der erste bezahlt. Zielpreis CHF 45. Erwartet: CHF 30 Gutschriften (CHF 20 bezahlt, CHF 10 offen), CHF 40 offene Preiskorrekturen, total CHF 70. Separate Verkäufe für Rabatt, Retoure und Teilrechnung vorbereiten. Seed nur in der jeweiligen Testumgebung anwenden; bestehende Buchungen nicht ohne ausdrückliche Reset-Freigabe löschen.
 
 | Test | Erwartung | Status |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Einen Vereinskleiderartikel mit bekanntem Einzelpreis CHF 85 und Grösse M verwe
 | ST-206-08 | Historischer Prozentrabatt, Fixbetrag und Erstbezug werden berücksichtigt; unklare Fälle bleiben gesperrt. | Offen |
 | ST-206-09 | Retouren und Stornos werden nicht doppelt gutgeschrieben. | Offen |
 | ST-206-10 | Teilrechnung: offene und verrechnete Mengen korrekt aufteilen; nächste Tranche übernimmt offene Korrektur. | Offen |
-| ST-206-11 | Folgekorrektur CHF 75 auf CHF 70 berücksichtigt bereits gebuchte Gutschriften; bei unveränderten Originalrechnungen nach historischem Preis CHF 85 suchen. | Offen |
+| ST-206-11 | Folgekorrektur CHF 45 auf CHF 40 berücksichtigt bereits gebuchte Gutschriften; bei unveränderten Originalrechnungen nach historischem Preis CHF 55 suchen. | Offen |
 | ST-206-12 | Änderung eines Verkaufs nach Vorschau verhindert veraltete Buchung. | Offen |
 | ST-206-13 | Wiederaufnahme mit Auftrags-ID und erneuter Ausführungsversuch erzeugen keine doppelten Gutschriften. | Offen |
 | ST-206-14 | Zukünftige Preise bleiben ohne separate Bestätigung unverändert; bestätigte Auswahl wird angepasst. | Offen |
