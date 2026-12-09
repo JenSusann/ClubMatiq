@@ -136,7 +136,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const bisherZugeordnet = vorherige.reduce((sum, r) => {
         const eintraege = r.zahlungen as { betrag: number; quelle?: string }[] | undefined;
         return sum + (Array.isArray(eintraege) && eintraege.length
-          ? eintraege.filter((z) => z.quelle === 'verkauf').reduce((teil, z) => teil + rappen(z.betrag), 0)
+          ? eintraege.filter((z) => z.quelle === 'verkauf' && z.korrigiert !== true).reduce((teil, z) => teil + rappen(z.betrag), 0)
           : rappen(r.bezahltBetrag));
       }, 0);
       const bezahltGesamt = rappen(verkauf.bezahltBetrag ?? 0);
