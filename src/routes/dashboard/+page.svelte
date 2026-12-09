@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { invalidate } from '$app/navigation';
+  import { goto, invalidate } from '$app/navigation';
+  import { page } from '$app/state';
   import type { PageData } from './$types';
   import { verwendeRollenVorschau, type Rolle } from '../../lib/rollenVorschau.svelte';
 
@@ -8,6 +9,15 @@
   const echteRolle: Rolle = $derived(data.rolle);
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
   let wirdAktualisiert = $state(false);
+  $effect(() => {
+    if (echteRolle !== 'admin') return;
+    const ziel = new URL(page.url);
+    const gewuenscht = angezeigteRolle === 'admin' ? null : angezeigteRolle;
+    if (ziel.searchParams.get('rolle') === gewuenscht) return;
+    if (gewuenscht === null) ziel.searchParams.delete('rolle');
+    else ziel.searchParams.set('rolle', gewuenscht);
+    void goto(ziel, { replaceState: true, noScroll: true, keepFocus: true });
+  });
 
   const funktionen: { titel: string; beschreibung: string; icon: string; link: string; rollen: Rolle[] }[] = [
     { titel: 'Inventar-Dashboard', beschreibung: 'Bestände, Materialien und Lagerorte suchen und verwalten', icon: '📦', link: '/inventar', rollen: ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'] },
@@ -30,7 +40,7 @@
     { titel: 'Artikel', wert: data.kennzahlen?.artikel, zusatz: 'Aktive Inventarartikel', link: '/inventar', sichtbar: darfBestellungenSehen },
     { titel: 'Verfügbarer Bestand', wert: data.kennzahlen?.bestand, zusatz: 'Stück im Inventar', link: '/inventar', sichtbar: darfAusleihenSehen },
     { titel: 'Offene Ausleihen', wert: data.kennzahlen?.ausleihen, zusatz: 'Noch nicht abgeschlossene Ausleihen', link: '/ausleihen', sichtbar: darfAusleihenSehen },
-    { titel: darfBestellungenSehen ? 'Offene Schadensmeldungen' : 'Eigene offene Schadensmeldungen', wert: echteRolle === 'admin' && !darfBestellungenSehen ? data.kennzahlen?.eigeneMeldungen : data.kennzahlen?.meldungen, zusatz: darfBestellungenSehen ? 'Offen oder in Bearbeitung' : 'Eigene offene Meldungen', link: '/meldungen?status=aktiv', sichtbar: angezeigteRolle !== 'kassier' },
+    { titel: darfBestellungenSehen ? 'Offene Schadensmeldungen' : 'Eigene offene Schadensmeldungen', wert: data.kennzahlen?.meldungen, zusatz: darfBestellungenSehen ? 'Offen oder in Bearbeitung' : 'Eigene offene Meldungen', link: '/meldungen?status=aktiv', sichtbar: angezeigteRolle !== 'kassier' },
     { titel: 'Unter Mindestbestand', wert: data.kennzahlen?.unterMindestbestand, zusatz: 'Artikel mit unterschrittener Warnschwelle', link: '/inventar?mindestbestand=1', sichtbar: darfBestellungenSehen },
     { titel: 'Offene Kleiderbestellungen', wert: data.kennzahlen?.bestellungen, zusatz: 'Noch nicht vollständig übergebene Bestellpositionen', link: '/vereinskleider/bestellungen', sichtbar: darfBestellungenSehen },
     { titel: 'Offene Inventuren', wert: data.kennzahlen?.inventuren, zusatz: 'Noch nicht abgeschlossene Inventuren', link: '/inventur', sichtbar: darfBestellungenSehen },
@@ -62,7 +72,9 @@
           {wirdAktualisiert ? 'Aktualisiere ...' : '↻ Aktualisieren'}
         </button>
       </div>
-      {#if data.kennzahlenFehler}
+      {#if data.vorschauRolle !== angezeigteRolle}
+        <p role="status">Kennzahlen werden geladen ...</p>
+      {:else if data.kennzahlenFehler}
         <p class="fehler" role="alert">{data.kennzahlenFehler}</p>
       {:else}
         <div class="kennzahlen-grid" aria-busy={wirdAktualisiert}>
