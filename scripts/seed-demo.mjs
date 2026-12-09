@@ -60,6 +60,7 @@ for (const [name,einzelwert] of clothing) {
     movement(name,size,quantities[i]);
   }
 }
+add('vereinskleider_bestellformulare','beispiel',{titel:'Kleiderbestellung – Beispiel',aktion:'2027',hinweise:'Fiktive Testvorlage. Preise vor Ausgabe prüfen.',abschnitte:[{titel:'Jugend',riegenIds:[ref('riegen','JUKO')],artikel:[{artikelId:ref('artikel','T-Shirt'),variantenIds:['128','140','152','164'].map(s=>ref('artikelvarianten','T-Shirt:'+s)),preisart:'aktuell',hinweis:'Erstbezug gemäss Anspruch prüfen',obligatorisch:true}]},{titel:'Aktive',riegenIds:[ref('riegen','TI'),ref('riegen','TU'),ref('riegen','TV')],artikel:[{artikelId:ref('artikel','Hoodie'),variantenIds:[],preisart:'richtpreis',preis:55,hinweis:'Definitiver Preis folgt',obligatorisch:false},{artikelId:ref('artikel','Trainerjacke'),variantenIds:[],preisart:'offen',hinweis:'Preis auf Anfrage',obligatorisch:false}]}],felder:{datum:true,unterschrift:true,bemerkungen:true,gesamtbetrag:true,erstbezug:true},bestellfrist:'',zahlungshinweise:'Zahlungsinformationen folgen.',archiviert:false,revision:1,erstelltAm:now,aktualisiertAm:now,erstelltVon:ref('benutzer','admin')});
 const first=['Alex','Robin','Kim','Noah','Mia','Lina','Lea','Jan','Sam','Nina'];
 const last=['Muster','Beispiel','Testperson','Demoperson'];
 const groups=['ELKI','KITU','JUKO','TI','TU','TV'];
