@@ -162,8 +162,12 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
           if (!original || p.belegId !== params.id || ![p.bisherNettoRappen,p.neuNettoRappen,p.nettoDifferenzRappen].every(n => Number.isSafeInteger(n) && n >= 0) ||
               p.bisherNettoRappen - p.neuNettoRappen !== p.nettoDifferenzRappen || p.nettoDifferenzRappen <= 0)
             return json({ fehler: 'Inkonsistente Preiskorrekturposition.' }, { status: 409 });
+          const korrekturGroesse = original.groesseId && /^[a-f\d]{24}$/i.test(original.groesseId)
+            ? await db.collection('groessen').findOne({ _id: new ObjectId(original.groesseId), vereinId })
+            : null;
+          const korrekturGroessenname = String(korrekturGroesse?.bezeichnung ?? (original.groesseId ? 'Unbekannt' : 'Ohne Groesse'));
           zeile(original.artikelname ?? 'Artikel', 12, true);
-          zeile(`Menge: ${p.menge} | Groessenreferenz: ${original.groesseId ?? 'Ohne Groesse'}`);
+          zeile(`Menge: ${p.menge} | Groesse: ${korrekturGroessenname}`);
           zeile(`Netto vorher: ${chf(p.bisherNettoRappen / 100)} | Netto nachher: ${chf(p.neuNettoRappen / 100)}`);
           zeile(`Gutschrift Position: ${chf(p.nettoDifferenzRappen / 100)}`, 10, true, 30);
         }
