@@ -165,6 +165,23 @@ describe('Teilrechnungssaldi mit MongoDB (#206)', () => {
     };
     return { ...f, v, id, auftrag, filter, buchen };
   }
+  it('korrigiert ausschliesslich offene Positionen eines Teilverkaufs', async () => {
+    const f = await teilFixture();
+    const andereArtikelId = new ObjectId().toHexString();
+    const offen = { ...f.v.positionen[0], menge: 1, positionsbetrag: 85 };
+    const verrechnet = { ...offen, artikelId: andereArtikelId };
+    await db.collection(names[0]).updateOne({ _id: f.v._id }, { $set: { positionen: [verrechnet, offen] } });
+    await db.collection(names[1]).updateOne({ _id: f.id }, { $set: { positionen: [{ ...verrechnet, positionsIndex: 0 }] } });
+    const { fingerabdruck } = await (await POST(f.ctx())).json();
+    expect((await vorbereiten(f.ctx({ ...f.auftrag, fingerabdruck }))).status).toBe(201);
+    const result = await f.buchen(true);
+    expect(result.gutschriftIds).toEqual([]);
+    expect(await db.collection(names[0]).findOne({ _id: f.v._id })).toMatchObject({
+      endbetrag: 170, restbetragBekannt: 160, positionen: [verrechnet, offen],
+      preiskorrekturen: [{ offenKorrekturRappen: 1000, gutschriftRappen: 0 }]
+    });
+    expect(await db.collection(names[2]).countDocuments({ vereinId: f.vereinId })).toBe(0);
+  });
   it('speichert getrennte Saldi ohne finanzielle Buchung', async () => {
     const f = await teilFixture();
     const response = await vorbereiten(f.ctx(f.auftrag));
