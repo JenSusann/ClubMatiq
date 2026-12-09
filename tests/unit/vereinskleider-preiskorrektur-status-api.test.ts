@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const m = vi.hoisted(() => ({ permission: vi.fn(), findOne: vi.fn(), collection: vi.fn() }));
+import { ObjectId } from 'mongodb';
+const m = vi.hoisted(() => ({ permission: vi.fn(), findOne: vi.fn(), collection: vi.fn(), find: vi.fn(), toArray: vi.fn() }));
 vi.mock('../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
 vi.mock('../../src/lib/server/mongodb', () => ({ db: { collection: m.collection } }));
 import { GET } from '../../src/routes/api/vereinskleider/preiskorrekturen/status/+server';
@@ -12,7 +13,9 @@ const auftrag = { status: 'vorbereitet', erstelltAm: new Date('2026-12-08'), pla
 beforeEach(() => {
   vi.resetAllMocks();
   m.permission.mockReturnValue(null);
-  m.collection.mockReturnValue({ findOne: m.findOne });
+  m.collection.mockReturnValue({ findOne: m.findOne, find: m.find });
+  m.find.mockReturnValue({ toArray: m.toArray });
+  m.toArray.mockResolvedValue([]);
   m.findOne.mockResolvedValue(auftrag);
 });
 describe('Preisauftragsstatus API', () => {
@@ -47,8 +50,14 @@ describe('Preisauftragsstatus API', () => {
     expect(await (await GET(event('a'))).json()).toMatchObject({ buchungsplanVorhanden: false });
   });
   it('liefert gebuchten Auftrag mit Gutschriften', async () => {
-    m.findOne.mockResolvedValue({ ...auftrag, status: 'gebucht', gebuchtAm: auftrag.erstelltAm, gutschriftIds: ['gs'] });
-    expect(await (await GET(event('a'))).json()).toMatchObject({ status: 'gebucht', gebuchtAm: auftrag.erstelltAm.toISOString(), gutschriftIds: ['gs'] });
+    const id = new ObjectId();
+    m.findOne.mockResolvedValue({ ...auftrag, status: 'gebucht', gebuchtAm: auftrag.erstelltAm, gutschriftIds: [id.toString()] });
+    m.toArray.mockResolvedValue([{ _id: id, rechnungId: 'r', rechnungsnummer: 'R-1', gutschriftnummer: 'GS-1', betrag: 9 }]);
+    const response = await GET(event('a'));
+    expect(response.status).toBe(200);
+    expect(m.collection).toHaveBeenCalledWith('vereinskleider_gutschriften');
+    expect(m.find).toHaveBeenCalledWith({ vereinId: 'verein-a', preiskorrekturAuftragId: 'a', _id: { $in: [id] } });
+    expect(await response.json()).toMatchObject({ status: 'gebucht', gebuchtAm: auftrag.erstelltAm.toISOString(), gutschriftIds: [id.toString()], gutschriften: [{ id: id.toString(), rechnungId: 'r', rechnungsnummer: 'R-1', gutschriftnummer: 'GS-1', betrag: 9 }] });
   });
   it('meldet fehlenden oder fremden Auftrag', async () => {
     m.findOne.mockResolvedValue(null);
