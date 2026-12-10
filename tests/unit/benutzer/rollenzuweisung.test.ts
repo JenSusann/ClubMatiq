@@ -37,7 +37,7 @@ describe('Transaktionale Profilzuweisung', () => {
   });
 });
 
-import { weiseBenutzerProfilZu } from '../../../src/lib/server/rollenzuweisung';
+import { weiseBenutzerProfilZu, weiseStandardrolleZu } from '../../../src/lib/server/rollenzuweisung';
 import type { MongoClient } from 'mongodb';
 describe('Bestehende Benutzer – interne Profilzuweisung', () => {
   const akteur = '507f1f77bcf86cd799439013';
@@ -73,6 +73,31 @@ describe('Bestehende Benutzer – interne Profilzuweisung', () => {
   it('bricht bei verschwundenem Ziel ab', async () => {
     const m = fixture({ rolle: 'mitglied' }, 0);
     await expect(weiseBenutzerProfilZu(m.client, m.db, vereinId, akteur, ziel, id)).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
+    expect(m.deleteMany).not.toHaveBeenCalled();
+  });
+  it.each(['bad', akteur])('verweigert Rückwechsel für Ziel %s', async zielId => {
+    const m = fixture(null);
+    await expect(weiseStandardrolleZu(m.client, m.db, vereinId, akteur, zielId, 'leiter')).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
+  });
+  it.each([null, 'superadmin'])('verwirft ungültige Standardrolle %j', async rolle => {
+    const m = fixture(null);
+    await expect(weiseStandardrolleZu(m.client, m.db, vereinId, akteur, ziel, rolle)).rejects.toThrow('ROLLEN_REFERENZ_UNGUELTIG');
+  });
+  it.each([{ person: null }, { person: { rolle: 'admin' } }, { person: { rolle: 'mitglied' } }, { person: { rolle: 'mitglied', rollenprofilId: id, rollenprofilIds: [] } }])('verweigert Rückwechsel für %j', async ({ person }) => {
+    const m = fixture(person);
+    await expect(weiseStandardrolleZu(m.client, m.db, vereinId, akteur, ziel, 'leiter')).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('entfernt Profilreferenz atomar und widerruft Sessions', async () => {
+    const m = fixture({ rolle: 'mitglied', rollenprofilId: id });
+    expect(await weiseStandardrolleZu(m.client, m.db, vereinId, akteur, ziel, 'leiter')).toEqual({ rolle: 'leiter', rollenprofilId: null });
+    expect(m.updateOne).toHaveBeenCalledWith({ _id: new ObjectId(ziel), vereinId }, { $set: { rolle: 'leiter' }, $unset: { rollenprofilId: '' } }, expect.any(Object));
+    expect(m.deleteMany).toHaveBeenCalled();
+    expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vorher: { rolle: 'mitglied', rollenprofilId: id }, nachher: { rolle: 'leiter', rollenprofilId: null } }), expect.any(Object));
+  });
+  it('bricht Rückwechsel bei fehlendem Ziel ab', async () => {
+    const m = fixture({ rolle: 'mitglied', rollenprofilId: id }, 0);
+    await expect(weiseStandardrolleZu(m.client, m.db, vereinId, akteur, ziel, 'leiter')).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
     expect(m.deleteMany).not.toHaveBeenCalled();
   });
 });

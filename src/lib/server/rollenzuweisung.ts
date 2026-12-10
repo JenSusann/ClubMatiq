@@ -39,3 +39,21 @@ export async function weiseBenutzerProfilZu(client: MongoClient, db: Db, vereinI
     return nachher;
   });
 }
+
+/** Rückwechsel eines Profilkontos auf eine explizit gewählte Standardrolle. */
+export async function weiseStandardrolleZu(client: MongoClient, db: Db, vereinId: string, akteur: string, zielId: string, rolle: unknown) {
+  if (!/^[a-f0-9]{24}$/.test(zielId) || zielId === akteur) throw new Error('ROLLEN_ZIEL_UNGUELTIG');
+  if (typeof rolle !== 'string' || !['mitglied', 'leiter', 'materialverantwortlich', 'kassier', 'admin'].includes(rolle)) throw new Error('ROLLEN_REFERENZ_UNGUELTIG');
+  return mitRollenTransaktion(client, db, vereinId, akteur, async session => {
+    const benutzer = db.collection('benutzer');
+    const filter = { _id: new ObjectId(zielId), vereinId };
+    const ziel = await benutzer.findOne(filter, { session });
+    if (!ziel || ziel.rolle === 'admin' || ziel.rollenprofilId == null || ziel.rollenprofilIds != null) throw new Error('ROLLEN_ZIEL_UNGUELTIG');
+    const result = await benutzer.updateOne(filter, { $set: { rolle }, $unset: { rollenprofilId: '' } }, { session });
+    if (!result.matchedCount) throw new Error('ROLLEN_ZIEL_UNGUELTIG');
+    await db.collection('sessions').deleteMany({ vereinId, benutzerId: zielId }, { session });
+    const nachher = { rolle, rollenprofilId: null };
+    await protokolliereZuweisung(db, session, vereinId, akteur, zielId, { rolle: ziel.rolle, rollenprofilId: ziel.rollenprofilId }, nachher);
+    return nachher;
+  });
+}
