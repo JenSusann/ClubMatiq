@@ -88,3 +88,7 @@ Administrationsseite mit geschütztem Server-Load, Profilübersicht, CRUD, Vorla
 ## Zuweisung – Übergangsschutz
 
 Manuelle Benutzeranlage und Einladung lehnen Profilfelder ausdrücklich ab, bis die Zuweisung transaktional und die Session-Auflösung vollständig integriert sind. Profilbezogene Einladungen dürfen nicht als Standardrolle angenommen werden. Rollen-API schliesst explizite Profilrechte auch bei einer Admin-Basisrolle aus. Diese Schutzmassnahmen sind keine Freigabe der Zuweisungsfunktion.
+
+## Zuweisungsgrundlage
+
+Gemeinsame transaktionsgebundene Referenzprüfung mit Vereinsfilter und erneuter Validierung gespeicherter Rechte, sichere Basisrolle Mitglied und Audit der alten/neuen Zuweisung. Noch nicht an öffentliche Schreibendpunkte angeschlossen; Übergangsschutz bleibt aktiv.
