@@ -28,3 +28,11 @@ export async function gueltigeProfilrechte(db: Db, benutzer: { vereinId: string;
     return null;
   }
 }
+
+/** Separate interne Freigabe: bestehende Vereinsflags allein aktivieren keine Profil-Sessions. */
+export async function profilSessionRechte(db: Db, benutzer: { vereinId: string; rolle: string; rollenprofilId?: unknown; rollenprofilIds?: unknown }): Promise<readonly Berechtigung[] | null> {
+  if (benutzer.rolle !== 'mitglied' || !/^[a-f0-9]{24}$/.test(benutzer.vereinId)) return null;
+  const verein = await db.collection('vereine').findOne({ _id: new ObjectId(benutzer.vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true });
+  if (!verein) return null;
+  return gueltigeProfilrechte(db, benutzer);
+}

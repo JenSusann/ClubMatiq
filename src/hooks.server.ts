@@ -4,6 +4,7 @@ import { redirect } from '@sveltejs/kit';
 import { db } from './lib/server/mongodb';
 import { profilSeiteGesperrt } from './lib/server/rollenseiten';
 import { standardrollenRechte } from './lib/server/berechtigungen';
+import { profilSessionRechte } from './lib/server/rollenaufloesung';
 
 const oeffentlicheSeiten = new Set(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung', '/passwort-vergessen', '/passwort-zuruecksetzen']);
 const oeffentlicheAPIs = new Set(['/api/anmelden', '/api/registrieren', '/api/einladung', '/api/passwort-vergessen', '/api/passwort-zuruecksetzen']);
@@ -46,13 +47,15 @@ export const handle = async ({
     const session = await sessions.findOne(filter);
     if (session && typeof session.benutzerId === 'string' && ObjectId.isValid(session.benutzerId)) {
       const benutzer = await db.collection('benutzer').findOne({ _id: new ObjectId(session.benutzerId), aktiv: true });
-      // Eigene Rollen erst nach vollständigem Audit aller direkten Rollenprüfungen zulassen.
-      // Bis dahin darf eine Profilzuweisung niemals auf Standardrechte zurückfallen.
-      if (benutzer && benutzer.rollenprofilId == null && benutzer.rollenprofilIds == null) {
+      // Profil-Sessions benötigen eine separate interne Freigabe nach dem API-Audit.
+      const standard = benutzer && benutzer.rollenprofilId == null && benutzer.rollenprofilIds == null;
+      const profilrechte = benutzer && !standard ? await profilSessionRechte(db, { vereinId: benutzer.vereinId, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId, rollenprofilIds: benutzer.rollenprofilIds }) : null;
+      if (benutzer && (standard || profilrechte !== null)) {
         event.locals.benutzer = {
           id: benutzer._id.toString(), vereinId: benutzer.vereinId,
           vorname: benutzer.vorname, nachname: benutzer.nachname,
-          email: benutzer.email, rolle: benutzer.rolle
+          email: benutzer.email, rolle: benutzer.rolle,
+          ...(profilrechte !== null ? { profilrechte } : {})
         };
         event.locals.sessionId = session._id.toString();
         const absolut = Math.min(session.ablaufdatum.getTime(), session.erstelltAm.getTime() + 2 * 60 * 60 * 1000);
@@ -66,8 +69,8 @@ export const handle = async ({
         }
         if (event.locals.benutzer) {
           event.locals.sessionFristen = { absolut, inaktiv: aktivitaet + 30 * 60 * 1000 };
-          event.locals.standardrollenSession = true;
-          event.locals.effektiveBerechtigungen = standardrollenRechte(event.locals.benutzer.rolle);
+          event.locals.standardrollenSession = standard ? true : undefined;
+          event.locals.effektiveBerechtigungen = profilrechte ?? standardrollenRechte(event.locals.benutzer.rolle);
         }
         passwortwechselErforderlich = benutzer.passwortwechselErforderlich === true;
       }
