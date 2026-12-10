@@ -4,6 +4,8 @@
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
+  const darfZaehlen = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('inventur:zaehlen'));
+  const darfAbschliessen = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('inventur:abschliessen'));
 
   type Inventur = {
     _id: string;
@@ -110,7 +112,7 @@
   );
   const storniert = $derived(inventur?.status === 'storniert');
   const bearbeitbar = $derived(
-    inventur?.status === 'offen'
+    darfZaehlen && inventur?.status === 'offen'
   );
 
   const gezaehlt = $derived(
@@ -203,6 +205,7 @@
   }
 
   async function korrekturHistorieLaden() {
+    if (!darfAbschliessen) return;
     korrekturHistorieLaedt = true;
     korrekturHistorieFehler = '';
     try {
@@ -291,6 +294,7 @@
   }
 
   async function positionSpeichern(position: Position) {
+    if (!darfZaehlen) return;
     fehler = '';
     erfolg = '';
 
@@ -379,6 +383,7 @@
   }
 
   async function inventurAbschliessen() {
+    if (!darfAbschliessen) return;
     if (!bereitZumAbschluss || !abschlussBestaetigt) return;
 
     fehler = '';
@@ -476,6 +481,7 @@
   }
 
   async function inventurZuruecksetzen() {
+    if (!darfAbschliessen) return;
     if (
       !bearbeitbar ||
       !zuruecksetzenBestaetigt ||
@@ -533,6 +539,7 @@
   }
 
   async function inventurStornieren() {
+    if (!darfAbschliessen) return;
     const grund = stornierungsgrund.trim();
     if (
       !inventur ||
@@ -608,6 +615,7 @@
   }
 
   async function korrekturSpeichern() {
+    if (!darfAbschliessen) return;
     const position = gespeichertePositionen.find((p) => p._id === korrekturPositionId);
     const neuerWert = Number(korrekturMenge);
     const grund = korrekturGrund.trim();
@@ -835,7 +843,7 @@
                       ? 'Speichert ...'
                       : 'Speichern'}
                   </button>
-                  {#if abgeschlossen}
+                  {#if abgeschlossen && darfAbschliessen}
                     <button class="korrektur-button" disabled={korrekturLaeuft || stornierenLaeuft}
                       onclick={() => korrekturStarten(position)}>Korrigieren</button>
                   {/if}
@@ -896,7 +904,7 @@
       {/if}
     {/if}
 
-    {#if bearbeitbar}
+    {#if bearbeitbar && darfAbschliessen}
       <section class="karte zuruecksetzen-bereich">
         <h2>Zählung zurücksetzen</h2>
         <p>
@@ -970,7 +978,7 @@
           <input
             type="checkbox"
             bind:checked={abschlussBestaetigt}
-            disabled={!bereitZumAbschluss || abschliessenLaeuft}
+            disabled={!darfAbschliessen || !bereitZumAbschluss || abschliessenLaeuft}
           />
           Ich habe die gezählten Bestände kontrolliert
           und bestätige die Übernahme der Differenzen.
@@ -978,7 +986,7 @@
 
         <button
           class="abschluss-button"
-          disabled={!bereitZumAbschluss ||
+          disabled={!darfAbschliessen || !bereitZumAbschluss ||
             !abschlussBestaetigt ||
             abschliessenLaeuft}
           onclick={inventurAbschliessen}
@@ -998,7 +1006,7 @@
       {/if}
     </section>
 
-    {#if abgeschlossen || storniert}
+    {#if (abgeschlossen || storniert) && darfAbschliessen}
       <section class="karte historie-bereich">
         <div class="historie-kopf">
           <h2>Nachträgliche Korrekturen ({korrekturHistorie.length})</h2>
@@ -1135,7 +1143,7 @@
       {/if}
     </section>
 
-    {#if inventur.status === 'offen' || inventur.status === 'abgeschlossen'}
+    {#if darfAbschliessen && (inventur.status === 'offen' || inventur.status === 'abgeschlossen')}
       <section class="karte stornieren-bereich">
         <h2>Inventur stornieren</h2>
         <p>

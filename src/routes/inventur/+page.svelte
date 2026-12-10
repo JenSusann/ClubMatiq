@@ -3,6 +3,8 @@
   import { zurEingabemaske } from '../../lib/zurEingabemaske';
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  const darfErstellen = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('inventur:erstellen'));
 
   type Inventur = {
     _id: string;
@@ -71,6 +73,7 @@
   }
 
   async function inventurErstellen() {
+    if (!darfErstellen) return;
     fehler = '';
     erfolg = '';
 
@@ -128,7 +131,7 @@
   let loeschenId = $state<string | null>(null);
 
   async function inventurLoeschen(inventur: Inventur) {
-    if (loeschenId || !inventur.loeschbar) return;
+    if (!darfErstellen || loeschenId || !inventur.loeschbar) return;
     if (!window.confirm(`Inventur «${inventur.name}» endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
     loeschenId = inventur._id;
     fehler = '';
@@ -176,6 +179,7 @@
 
     <button
       class="primaer"
+      disabled={!darfErstellen}
       onclick={() => {
         formularAnzeigen = !formularAnzeigen;
         if (formularAnzeigen) void zurEingabemaske('inventur-neu');
@@ -191,7 +195,7 @@
 
   
 
-  {#if formularAnzeigen}
+  {#if formularAnzeigen && darfErstellen}
     <section id="inventur-neu" class="karte" aria-label="Neue Inventur erstellen">
       <h2>Neue Inventur erstellen</h2>
 
@@ -322,7 +326,7 @@
                       ? 'Inventur öffnen'
                       : 'Details ansehen'}
                   </a>
-                  {#if inventur.loeschbar}
+                  {#if inventur.loeschbar && darfErstellen}
                     <button class="loeschen" disabled={loeschenId !== null} onclick={() => void inventurLoeschen(inventur)}>
                       {loeschenId === inventur._id ? 'Wird gelöscht …' : 'Löschen'}
                     </button>

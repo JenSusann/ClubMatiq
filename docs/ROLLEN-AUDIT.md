@@ -76,3 +76,7 @@ Explizite Profilrechte werden im Hook gegen eine geschlossene Seiten-Allowlist g
 ## Aktionssichtbarkeit
 
 Inventar, Ausleihen und Schadensmeldungen verwenden für eigene Profile explizite Fachrechte statt Standardrollen. Die Navigation bietet Finanzprofilen einen direkten Verrechnungslink; Standardnavigation bleibt unverändert. Weitere Aktionsseiten und die serverseitigen Prüfungen bleiben vor Profilaktivierung zu auditieren.
+
+## Inventur und Verrechnung – Aktionsrechte
+
+Eigene Profile erhalten Inventurerstellung, Zählung und Abschluss getrennt nach den vorhandenen API-Fachrechten. Finanzänderungen und Buchhaltungsabgleich werden separat in der Verrechnung eingeschränkt. Standardrollen behalten ihre bisherige UI. Weitere manuelle Prüfung der Dialoge und API-Zuordnungen vor Aktivierung erforderlich.
