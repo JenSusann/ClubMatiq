@@ -9,7 +9,7 @@
   const rollenVorschau = verwendeRollenVorschau();
   const echteRolle = $derived(page.data.benutzer?.rolle ?? 'mitglied');
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
-  const darfBearbeiten = $derived(angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+  const darfBearbeiten = $derived(page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('inventar:bearbeiten') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
 
   type Variante = {
     groesseId: string;
@@ -207,7 +207,7 @@
     </div>
 
     <section class="bereich">
-      {#if darfBearbeiten || angezeigteRolle === 'kassier'}
+      {#if darfBearbeiten || (page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('finanzen:lesen') : angezeigteRolle === 'kassier')}
         <div class="export-zeile">
           <a class="export-button" href={exportUrl}>CSV exportieren (aktuelle Filter)</a>
         </div>

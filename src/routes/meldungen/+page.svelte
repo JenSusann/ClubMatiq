@@ -13,7 +13,7 @@
     echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle
   );
   let darfBearbeiten = $derived(
-    angezeigteRolle === 'admin' ||
+    page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('inventar:bearbeiten') : angezeigteRolle === 'admin' ||
     angezeigteRolle === 'materialverantwortlich'
   );
 

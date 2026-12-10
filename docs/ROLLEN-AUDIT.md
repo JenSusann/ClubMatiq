@@ -72,3 +72,7 @@ Die bestehenden zentralen Prüfungen `hatBerechtigung` und `pruefeBerechtigung` 
 ## Direkte Seitenaufrufe
 
 Explizite Profilrechte werden im Hook gegen eine geschlossene Seiten-Allowlist geprüft. Unbekannte und administrative Seiten bleiben gesperrt; Standardrollen bleiben unverändert. Preisänderungen erfordern vorläufig Finanzverwaltung, Stammdaten-Mitglieder und Rabatte ihre jeweiligen Fachrechte. Die Zuordnung muss vor Aktivierung mit den jeweiligen APIs abgeglichen werden. Profilanmeldungen bleiben gesperrt.
+
+## Aktionssichtbarkeit
+
+Inventar, Ausleihen und Schadensmeldungen verwenden für eigene Profile explizite Fachrechte statt Standardrollen. Die Navigation bietet Finanzprofilen einen direkten Verrechnungslink; Standardnavigation bleibt unverändert. Weitere Aktionsseiten und die serverseitigen Prüfungen bleiben vor Profilaktivierung zu auditieren.

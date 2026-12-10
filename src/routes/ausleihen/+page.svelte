@@ -11,7 +11,7 @@
   const angezeigteRolle = $derived(
     echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle
   );
-  const darfAusleihenVerwalten = $derived(angezeigteRolle !== 'mitglied');
+  const darfAusleihenVerwalten = $derived(page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('ausleihen:verwalten') : angezeigteRolle !== 'mitglied');
 
   type Variante = {
     groesseId: string;

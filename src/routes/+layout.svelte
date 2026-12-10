@@ -55,6 +55,7 @@
     { titel:'Inventarbewertung', link:'/inventarbewertung', rollen:['admin','materialverantwortlich', 'kassier'] },
     { titel:'Schadensmeldungen', link:'/meldungen', rollen:['admin','materialverantwortlich','leiter','mitglied'] },
     { titel:'Stammdaten', link:'/stammdaten', rollen:['admin','materialverantwortlich'] },
+    { titel:'Verrechnung', link:'/vereinskleider/verrechnung', rollen:[] },
     { titel:'Administration', link:'/administration', rollen:['admin'] }
   ];
   const sichtbareNavigation = $derived(navigation.filter((n)=>(data.eigenesRollenprofil ? profilSeiteSichtbar(n.link, data.effektiveBerechtigungen ?? []) : n.rollen.includes(angezeigteRolle)) && (!data.demo || n.link !== '/mail-einstellungen')));
@@ -164,7 +165,7 @@
       {:else if data.benutzer}
         <a class="hilfe-link" href="/docs">❔ Hilfe</a>
         {#if echteRolle === 'admin' && !data.eigenesRollenprofil}<div class="rollenwechsel"><label for="rollen-auswahl">👁️ Rollenansicht</label><select id="rollen-auswahl" value={angezeigteRolle} onchange={rolleWechseln}><option value="admin">Administrator</option><option value="materialverantwortlich">Materialverantwortliche</option><option value="leiter">Leiter/in</option><option value="mitglied">Mitglied</option><option value="kassier">Kassier/in</option></select></div>{/if}
-        <div class="benutzer-info"><span class="benutzer-name">{data.benutzer.vorname} {data.benutzer.nachname}</span><span class="benutzer-rolle">{rollenNamen[echteRolle]}</span></div>
+        <div class="benutzer-info"><span class="benutzer-name">{data.benutzer.vorname} {data.benutzer.nachname}</span><span class="benutzer-rolle">{data.eigenesRollenprofil ? 'Eigene Rolle' : rollenNamen[echteRolle]}</span></div>
         <button class="logout-button" onclick={abmelden} disabled={wirdAbgemeldet}>{wirdAbgemeldet?'Abmelden ...':'Abmelden'}</button>
       {/if}
     </div>
