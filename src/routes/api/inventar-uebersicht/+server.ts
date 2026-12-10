@@ -1,16 +1,16 @@
 import { json } from '@sveltejs/kit';
 import { db } from '../../../lib/server/mongodb';
+import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 // Gemeinsame Inventardaten für Inventarverwaltung und Inventarbewertung.
 // Fehlende Preise bleiben in den bisherigen numerischen Feldern 0,
 // werden aber zusätzlich explizit gekennzeichnet.
 export const GET: RequestHandler = async ({ locals }) => {
-  if (!locals.benutzer) {
-    return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  }
+  const fehler = pruefeBerechtigung(locals.benutzer, 'inventar:lesen');
+  if (fehler) return fehler;
 
-  const vereinId = locals.benutzer.vereinId;
+  const vereinId = locals.benutzer!.vereinId;
 
   try {
     const [artikel, kategorien, lagerorte, groessen, varianten] = await Promise.all([
