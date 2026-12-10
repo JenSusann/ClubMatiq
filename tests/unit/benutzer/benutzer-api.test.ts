@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
-const mocks = vi.hoisted(() => ({ vereinUpdate: vi.fn(), permission: vi.fn(), collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn(), insertOne: vi.fn(), hash: vi.fn(), listCollections: vi.fn(), deleteOne: vi.fn() }));
+const mocks = vi.hoisted(() => ({ profilAnlage: vi.fn(), vereinUpdate: vi.fn(), permission: vi.fn(), collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn(), insertOne: vi.fn(), hash: vi.fn(), listCollections: vi.fn(), deleteOne: vi.fn() }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ client: { withSession: async (cb: (session: { withTransaction: (fn: () => Promise<void>) => Promise<void> }) => Promise<void>) => cb({ withTransaction: async (fn) => fn() }) }, db: { collection: (...args: unknown[]) => args[0] === 'vereine' ? { updateOne: mocks.vereinUpdate } : mocks.collection(...args), listCollections: mocks.listCollections } }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args) }));
+vi.mock('../../../src/lib/server/rollenzuweisung', () => ({ erstelleProfilBenutzer: mocks.profilAnlage }));
 import { GET } from '../../../src/routes/api/benutzer/+server';
 import { PATCH } from '../../../src/routes/api/benutzer/[id]/+server';
 const benutzer = { vereinId: 'verein-a', rolle: 'admin' };
@@ -159,12 +160,24 @@ describe('Manuelle Benutzeranlage', () => {
     expect(mocks.insertOne).not.toHaveBeenCalled();
   });
 
-  it.each([{ rollenprofilId: '507f1f77bcf86cd799439012' }, { rollenprofilIds: [] }, { rollenprofilId: null }])('verhindert vorzeitige Profilzuweisung %j', async patch => {
+  it.each([{ rollenprofilId: '507f1f77bcf86cd799439012', rolle: 'admin' }, { rollenprofilIds: [] }, { rollenprofilId: null }])('verhindert vorzeitige Profilzuweisung %j', async patch => {
     expect((await run({ ...valid, ...patch })).status).toBe(400);
     expect(mocks.collection).not.toHaveBeenCalled();
     expect(mocks.hash).not.toHaveBeenCalled();
   });
 
+  it('delegiert gültige Profilanlage an den Transaktionsdienst', async () => {
+    const profilId = '507f1f77bcf86cd799439012';
+    mocks.profilAnlage.mockResolvedValueOnce({ insertedId: new ObjectId(id) });
+    expect((await run({ ...valid, rollenprofilId: profilId }, { benutzer: { ...benutzer, id: adminId } })).status).toBe(201);
+    expect(mocks.profilAnlage).toHaveBeenCalledWith(expect.anything(), expect.anything(), benutzer.vereinId, adminId, profilId, expect.objectContaining({ passwortHash: 'start-hash' }));
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+  it.each(['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH', 'ROLLEN_REFERENZ_UNGUELTIG'])('verweigert Profilanlage bei %s', async code => {
+    mocks.profilAnlage.mockRejectedValueOnce(new Error(code));
+    expect((await run({ ...valid, rollenprofilId: '507f1f77bcf86cd799439012' })).status).toBe(400);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
   it('weist fehlerhaftes JSON ab', async () => {
     expect((await POSTManuell({ locals: { benutzer }, request: new Request('http://localhost', { method: 'POST', body: '{' }) } as never)).status).toBe(400);
   });
