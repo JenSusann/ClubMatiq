@@ -3,13 +3,17 @@ import { json } from '@sveltejs/kit';
 import 'dotenv/config';
 import { versendeEinladung } from '../../../../lib/server/email';
 import type { RequestHandler } from './$types';
-import { db } from '../../../../lib/server/mongodb';
+import { db, client } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import {
   erstelleEinladungstoken,
   berechneAblaufdatum,
   type Einladung
 } from '../../../../lib/server/einladungen';
+
+import { mitRollenTransaktion } from '../../../../lib/server/rollentransaktion';
+import { pruefeProfilzuweisung } from '../../../../lib/server/rollenzuweisung';
+import { ObjectId } from 'mongodb';
 
 const erlaubteRollen: App.Benutzerrolle[] = [
   'admin',
@@ -69,7 +73,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       : '';
 
   // Profilzuweisungen erst nach vollständiger Session-Integration freigeben.
-  if ('rollenprofilId' in eingabe || 'rollenprofilIds' in eingabe) return json({ fehler: 'Profilzuweisungen sind noch nicht verfügbar.' }, { status: 400 });
+  if ('rollenprofilIds' in eingabe || ('rollenprofilId' in eingabe && (eingabe.rolle !== 'mitglied' || typeof eingabe.rollenprofilId !== 'string' || !/^[a-f0-9]{24}$/.test(eingabe.rollenprofilId)))) return json({ fehler: 'Profilzuweisungen sind noch nicht verfügbar.' }, { status: 400 });
   const rolle = eingabe.rolle;
 
   if (
@@ -170,7 +174,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     });
     const vereinsname = typeof verein?.name === 'string' ? verein.name : 'deinem Verein';
 
-    const ergebnis = await einladungen.insertOne(einladung);
+    const ergebnis = 'rollenprofilId' in eingabe
+      ? await mitRollenTransaktion(client, db, vereinId, locals.benutzer!.id, async session => {
+        const freigabe = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), rollenSessionsFreigegeben: true }, { session });
+        if (!freigabe) throw new Error('ROLLEN_DEAKTIVIERT');
+        const rollenprofilId = await pruefeProfilzuweisung(db, session, vereinId, eingabe.rollenprofilId);
+        return einladungen.insertOne({ ...einladung, rollenprofilId }, { session });
+      })
+      : await einladungen.insertOne(einladung);
     let versendet = false;
     let versandFehler = false;
     try {
@@ -205,6 +216,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       { status: 201 }
     );
   } catch (error) {
+    if (error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH', 'ROLLEN_REFERENZ_UNGUELTIG'].includes(error.message)) return json({ fehler: 'Rollenprofil nicht verfügbar.' }, { status: 400 });
     console.error(
       'Fehler beim Erstellen der Einladung:',
       error
@@ -248,6 +260,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       nachname: einladung.nachname,
       email: einladung.email,
       rolle: einladung.rolle,
+      ...(einladung.rollenprofilId ? { rollenprofilId: einladung.rollenprofilId } : {}),
       status:
         einladung.status === 'offen' &&
         einladung.ablaufdatum <= jetzt
