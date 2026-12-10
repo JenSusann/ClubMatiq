@@ -14,7 +14,7 @@ const user = { _id: new ObjectId(uid), vereinId: 'verein-a', vorname: 'Ada', nac
 const session = { _id: new ObjectId(sid), benutzerId: uid, erstelltAm: new Date(), ablaufdatum: new Date(Date.now() + 7200000), letzteAktivitaet: new Date() };
 function run(path: string, token?: string) {
   const cookies = { get: vi.fn(() => token), delete: vi.fn() };
-  const event = { url: new URL('http://localhost' + path), cookies, locals: { benutzer: { alt: true }, sessionId: 'alt' } };
+  const event = { url: new URL('http://localhost' + path), cookies, locals: { benutzer: { alt: true }, sessionId: 'alt', effektiveBerechtigungen: ['verein:verwalten'] as readonly string[] | undefined } };
   const resolve = vi.fn(async () => new Response('OK', { status: 200 }));
   return { event, cookies, resolve, response: handle({ event, resolve } as never) };
 }
@@ -51,6 +51,24 @@ describe('Server-Hook – Authentifizierung und Routing', () => {
     expect(x.cookies.delete).toHaveBeenCalledWith('clubmatiq_session', { path: '/' });
     expect(updateOne).not.toHaveBeenCalled();
     expect(x.resolve).not.toHaveBeenCalled();
+  });
+  it('setzt alte Rechte bei fehlender Session zurück', async () => {
+    const x = run('/api/artikel');
+    expect((await x.response).status).toBe(401);
+    expect(x.event.locals.effektiveBerechtigungen).toBeUndefined();
+  });
+  it('ermittelt Rechte aus der aktuellen Standardrolle statt aus alten Locals', async () => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({ ...user, rolle: 'mitglied' });
+    const x = run('/api/artikel', 'token');
+    expect((await x.response).status).toBe(200);
+    expect(x.event.locals.effektiveBerechtigungen).toEqual(['inventar:lesen']);
+  });
+  it('hinterlegt keine Rechte bei widerrufener Session', async () => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
+    updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+    const x = run('/api/artikel', 'token');
+    expect((await x.response).status).toBe(401);
+    expect(x.event.locals.effektiveBerechtigungen).toBeUndefined();
   });
   it('Admin behält Zugriff auf Verwaltungsseiten', async () => {
     findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
