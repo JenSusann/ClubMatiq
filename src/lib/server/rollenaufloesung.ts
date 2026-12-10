@@ -4,7 +4,9 @@ import { validiereRollenrechte } from './rollenprofile';
 import { ROLLEN_COLLECTION } from './rollenpersistenz';
 
 /** Internal resolver. A custom assignment replaces, never extends, standard rights. */
-export async function effektiveRollenrechte(db: Db, benutzer: { vereinId: string; rolle: string; rollenprofilId?: unknown }): Promise<readonly Berechtigung[]> {
+export async function effektiveRollenrechte(db: Db, benutzer: { vereinId: string; rolle: string; rollenprofilId?: unknown; rollenprofilIds?: unknown }): Promise<readonly Berechtigung[]> {
+  // Mehrfachzuweisungen sind erst mit #101 zulässig; niemals auf Standardrechte zurückfallen.
+  if (benutzer.rollenprofilIds != null) return [];
   if (benutzer.rollenprofilId === undefined || benutzer.rollenprofilId === null) {
     return standardrollenRechte(benutzer.rolle);
   }
