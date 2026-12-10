@@ -52,3 +52,7 @@ Vor Aktivierung: vollständige Prüfung der Handler, Datenprojektionen, Mandante
 ## Schadensmeldungen und Uploads
 
 GET/POST von Schadensmeldungen und Foto-Upload verlangen Inventarleserecht; vereinsweite Sicht und Statusbearbeitung verlangen Inventarbearbeitungsrecht. Die bisherigen fünf Standardrollen behalten damit ihre bisherige Funktion. Eigene Profile bleiben weiterhin im Session-Hook gesperrt. Die fachliche Zuordnung ist vor Freigabe mit der UI abzugleichen.
+
+## Lieferanten und Mitgliedersuche
+
+Explizite Profilrechte ersetzen die Standardrollenprüfung in diesen Endpunkten. Lieferanten: Inventarleserecht erlaubt nur ID/Name, Stammdatenrecht erlaubt vollständige Daten und Änderungen. Standardrollen behalten ihre bisherigen Zugriffsregeln. Mitgliedersuche: Finanzleserecht erforderlich; bei eigenen Profilen werden Erstbezugsrabatte und Riegen nur mit Verkaufs- oder Mitgliederverwaltungsrecht ausgegeben. Eigene Profile bleiben bis zur vollständigen Integration gesperrt.
