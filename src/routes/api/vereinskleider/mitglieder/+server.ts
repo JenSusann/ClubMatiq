@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 type Mitglied = Gruppenmitglied & { vereinId: string; aktiv: boolean; clubdeskId: string; vorname: string; nachname: string; status?: string; erstbezugsRabattIds?: string[] };
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const profil = locals.effektiveBerechtigungen;
+  const profil = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen);
   const zugriff = profil === undefined || !locals.benutzer
     ? pruefeBerechtigung(locals.benutzer, 'finanzen:lesen')
     : rechteEnthalten(locals.benutzer.rolle, 'finanzen:lesen', profil) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });

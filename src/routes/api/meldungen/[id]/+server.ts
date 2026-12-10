@@ -47,7 +47,7 @@ export const PATCH: RequestHandler = async ({
   // ========================================
 
   const darfBearbeiten =
-    rechteEnthalten(benutzer.rolle, 'inventar:bearbeiten', locals.effektiveBerechtigungen);
+    rechteEnthalten(benutzer.rolle, 'inventar:bearbeiten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen));
 
   if (!darfBearbeiten) {
     return json(

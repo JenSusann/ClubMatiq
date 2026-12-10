@@ -31,6 +31,7 @@ export const handle = async ({
   event.locals.benutzer = null;
   event.locals.sessionId = null;
   event.locals.effektiveBerechtigungen = undefined;
+  event.locals.standardrollenSession = undefined;
   event.locals.sessionFristen = undefined;
   let passwortwechselErforderlich = false;
 
@@ -64,6 +65,7 @@ export const handle = async ({
         }
         if (event.locals.benutzer) {
           event.locals.sessionFristen = { absolut, inaktiv: aktivitaet + 30 * 60 * 1000 };
+          event.locals.standardrollenSession = true;
           event.locals.effektiveBerechtigungen = standardrollenRechte(event.locals.benutzer.rolle);
         }
         passwortwechselErforderlich = benutzer.passwortwechselErforderlich === true;

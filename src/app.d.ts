@@ -23,6 +23,8 @@ declare global {
 
       /** Serverseitig ermittelte Rechte, niemals aus dem Client übernehmen. */
       effektiveBerechtigungen?: readonly import('./lib/server/berechtigungen').Berechtigung[];
+      /** Unterscheidet Standardrechte von expliziten Profilrechten. */
+      standardrollenSession?: true;
       sessionId: string | null;
       sessionFristen?: { absolut: number; inaktiv: number };
     }

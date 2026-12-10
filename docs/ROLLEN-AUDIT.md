@@ -56,3 +56,7 @@ GET/POST von Schadensmeldungen und Foto-Upload verlangen Inventarleserecht; vere
 ## Lieferanten und Mitgliedersuche
 
 Explizite Profilrechte ersetzen die Standardrollenprüfung in diesen Endpunkten. Lieferanten: Inventarleserecht erlaubt nur ID/Name, Stammdatenrecht erlaubt vollständige Daten und Änderungen. Standardrollen behalten ihre bisherigen Zugriffsregeln. Mitgliedersuche: Finanzleserecht erforderlich; bei eigenen Profilen werden Erstbezugsrabatte und Riegen nur mit Verkaufs- oder Mitgliederverwaltungsrecht ausgegeben. Eigene Profile bleiben bis zur vollständigen Integration gesperrt.
+
+## Standardrollen und UI-Kontext
+
+Der Session-Hook kennzeichnet Standardrollen ausdrücklich. Dadurch werden deren berechnete Rechte nicht mit expliziten Profilrechten verwechselt (insbesondere Kassier-Projektionen und Lieferantenzugriff). Das Layout liefert serverseitig ermittelte Rechte und die Profilkennzeichnung an die UI; diese Daten sind keine Autorisierungsquelle. Eigene Profile bleiben gesperrt.

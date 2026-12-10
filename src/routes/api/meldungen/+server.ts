@@ -29,11 +29,11 @@ export const GET: RequestHandler = async ({ locals }) => {
     );
   }
 
-  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', locals.effektiveBerechtigungen)) {
+  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen))) {
     return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   }
 
-  const darfAlleSehen = rechteEnthalten(benutzer.rolle, 'inventar:bearbeiten', locals.effektiveBerechtigungen);
+  const darfAlleSehen = rechteEnthalten(benutzer.rolle, 'inventar:bearbeiten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen));
 
   const filter = darfAlleSehen
     ? { vereinId: benutzer.vereinId }
@@ -85,7 +85,7 @@ export const POST: RequestHandler = async ({
     );
   }
 
-  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', locals.effektiveBerechtigungen)) {
+  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen))) {
     return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   }
 

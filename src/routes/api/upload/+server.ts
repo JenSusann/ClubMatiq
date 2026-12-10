@@ -50,7 +50,7 @@ export const POST: RequestHandler = async ({
   // 2. Formulardaten lesen
   // ========================================
 
-  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', locals.effektiveBerechtigungen)) {
+  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen))) {
     return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   }
 
