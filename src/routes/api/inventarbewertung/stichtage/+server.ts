@@ -1,12 +1,13 @@
 import { json } from '@sveltejs/kit';
 import { db } from '../../../../lib/server/mongodb';
+import { hatBerechtigung } from '../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 import { bewertungSpeichern, type Aufnahme } from '../../../../lib/server/inventarbewertung';
 
 const zugriff = (benutzer: App.Locals['benutzer']) =>
   !benutzer ? json({ fehler: 'Nicht angemeldet.' }, { status: 401 }) :
-  !['admin', 'materialverantwortlich', 'kassier'].includes(benutzer.rolle)
+  !hatBerechtigung(benutzer, 'finanzen:lesen')
     ? json({ fehler: 'Keine Berechtigung für die Inventarbewertung.' }, { status: 403 }) : null;
 
 export const GET: RequestHandler = async ({ locals }) => {
