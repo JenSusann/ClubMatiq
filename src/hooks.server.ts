@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { redirect } from '@sveltejs/kit';
 import { db } from './lib/server/mongodb';
-import { profilSeitenzugriff } from './lib/server/rollenseiten';
+import { profilSeiteGesperrt } from './lib/server/rollenseiten';
 import { standardrollenRechte } from './lib/server/berechtigungen';
 
 const oeffentlicheSeiten = new Set(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung', '/passwort-vergessen', '/passwort-zuruecksetzen']);
@@ -93,7 +93,7 @@ export const handle = async ({
       redirect(303, '/passwort-aendern');
     }
   }
-  if (event.locals.benutzer && !istAPI && !event.locals.standardrollenSession && event.locals.effektiveBerechtigungen !== undefined && !profilSeitenzugriff(pfad, event.locals.effektiveBerechtigungen)) {
+  if (profilSeiteGesperrt(pfad, event.locals.benutzer, event.locals.standardrollenSession, event.locals.effektiveBerechtigungen)) {
     redirect(303, '/dashboard');
   }
   // Die API-Berechtigungen bleiben unabhängig vom Seitenschutz verbindlich.

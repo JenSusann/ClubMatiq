@@ -19,3 +19,8 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   if (['/vereinskleider/preiskorrekturen', '/vereinskleider/preiskorrekturen/historie'].includes(p)) return hat('finanzen:verwalten');
   return false;
 }
+
+/** Standard sessions and API requests retain their separate authorization paths. */
+export function profilSeiteGesperrt(pfad: string, benutzer: App.Locals['benutzer'], standard: true | undefined, rechte: readonly Berechtigung[] | undefined): boolean {
+  return !!benutzer && !pfad.startsWith('/api/') && !standard && rechte !== undefined && !profilSeitenzugriff(pfad, rechte);
+}
