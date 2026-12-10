@@ -39,6 +39,19 @@ describe('Server-Hook – Authentifizierung und Routing', () => {
     findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({...user, rolle:'kassier'});
     expect((await run(path, 'token').response).status).toBe(200);
   });
+  it.each([
+    { rollenprofilId: uid }, { rollenprofilId: 'ungueltig' },
+    { rollenprofilIds: [uid] }, { rollenprofilIds: [] }
+  ])('blockiert nicht integrierte Rollenzuweisung %j', async patch => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({ ...user, ...patch });
+    const x = run('/api/artikel', 'token');
+    expect((await x.response).status).toBe(401);
+    expect(x.event.locals.benutzer).toBeNull();
+    expect(x.event.locals.sessionId).toBeNull();
+    expect(x.cookies.delete).toHaveBeenCalledWith('clubmatiq_session', { path: '/' });
+    expect(updateOne).not.toHaveBeenCalled();
+    expect(x.resolve).not.toHaveBeenCalled();
+  });
   it('Admin behält Zugriff auf Verwaltungsseiten', async () => {
     findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
     expect((await run('/administration', 'token').response).status).toBe(200);
