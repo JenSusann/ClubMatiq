@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db } from '../../../../../lib/server/mongodb';
+import { hatBerechtigung } from '../../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 function zelle(wert: string | number | null): string {
@@ -12,7 +13,7 @@ const geld = (wert: number | null) => wert === null ? '' : wert.toFixed(2).repla
 
 export const GET: RequestHandler = async ({ locals, params, url }) => {
   if (!locals.benutzer) return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  if (!['admin', 'materialverantwortlich', 'kassier'].includes(locals.benutzer.rolle))
+  if (!hatBerechtigung(locals.benutzer, 'finanzen:lesen'))
     return json({ fehler: 'Keine Berechtigung für die Inventarbewertung.' }, { status: 403 });
   if (!/^[a-f0-9]{24}$/i.test(params.id)) return json({ fehler: 'Ungültige Aufnahme-ID.' }, { status: 400 });
   try {
