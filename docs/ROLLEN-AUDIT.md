@@ -18,3 +18,13 @@ Eigene Profile mit ObjectId, vereinId, normalisiertem Namensschlüssel, Revision
 ## Offen
 
 Vollständiger Audit aller Seiten/API-Routen, Navigation, Einladungsannahme, Login, Session-API, Seeds, Indizes, Historie und transaktionale Schutzregeln. Diese Datei ist ein Zwischenstand, keine Sicherheitsfreigabe.
+
+
+## Server-Seitenprüfung (10.12.2026)
+
+- Administration, Mail-Einstellungen und Vereinseinstellungen: direkte Admin-Prüfung bleibt als geschützte Systemfunktion bestehen.
+- QR-Code: zentrale Berechtigung `inventar:bearbeiten`.
+- Bestellformulare: zentrale Berechtigung `verkauf:verwalten`.
+- Dashboard: direkte Rollenabfragen für Bestands-, Ausleih-, Finanz- und Schadenskennzahlen sowie Admin-Vorschau. Vor Freigabe eigener Rollen müssen die Kennzahlen einzeln auf effektive Rechte und fachliche Datensicht geprüft werden; die Vorschau darf keine echten Rechte verändern.
+- Session-Hook: individuelle Einzel- und Mehrfachzuweisungen werden bis zur vollständigen Integration abgewiesen (Regressionstests vorhanden).
+- Offene Freigabebedingung: sämtliche API- und Layout-Prüfungen sowie Benutzeranlage und Einladungen auditieren. Keine Aktivierung über öffentliche Endpunkte vor Abschluss.
