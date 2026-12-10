@@ -21,12 +21,12 @@ describe('Transaktionale Profilzuweisung', () => {
     await expect(pruefeProfilzuweisung(m.db, session, vereinId, id)).rejects.toThrow('ROLLEN_REFERENZ_UNGUELTIG');
     expect(m.findOne).toHaveBeenCalledWith({ _id: new ObjectId(id), vereinId }, { session });
   });
-  it.each([[], ['inventar:lesen']])('akzeptiert gültige Fachrechte %j', async berechtigungen => {
+  it.each([{ berechtigungen: [] }, { berechtigungen: ['inventar:lesen'] }])('akzeptiert gültige Fachrechte %j', async ({ berechtigungen }) => {
     const m = setup({ berechtigungen });
     expect(await pruefeProfilzuweisung(m.db, session, vereinId, id)).toBe(id);
     expect(profilZuweisungsfelder(id)).toEqual({ rolle: 'mitglied', rollenprofilId: id });
   });
-  it.each([['verein:verwalten'], ['inventar:bearbeiten'], ['unbekannt']])('verwirft ungültige gespeicherte Rechte %j', async berechtigungen => {
+  it.each([{ berechtigungen: ['verein:verwalten'] }, { berechtigungen: ['inventar:bearbeiten'] }, { berechtigungen: ['unbekannt'] }])('verwirft ungültige gespeicherte Rechte %j', async ({ berechtigungen }) => {
     const m = setup({ berechtigungen });
     await expect(pruefeProfilzuweisung(m.db, session, vereinId, id)).rejects.toThrow();
   });
