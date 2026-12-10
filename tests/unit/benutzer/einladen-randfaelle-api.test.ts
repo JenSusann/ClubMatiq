@@ -43,6 +43,11 @@ describe('Benutzereinladungen POST – Validierung', () => {
     { ...valid, vorname: 'x'.repeat(101) }, { ...valid, nachname: 'x'.repeat(101) }, { ...valid, email: 'a'.repeat(250) + '@b.ch' },
     { ...valid, email: 'kein-at-zeichen' }, { ...valid, email: 'x@y' }
   ])('weist ungültige Namen/E-Mails zurück %#', async (input) => { expect((await post(input)).status).toBe(400); });
+  it.each([{ rollenprofilId: '507f1f77bcf86cd799439012' }, { rollenprofilIds: [] }, { rollenprofilId: null }])('verhindert vorzeitige Profilzuweisung %j', async patch => {
+    expect((await post({ ...valid, ...patch })).status).toBe(400);
+    expect(m.collection).not.toHaveBeenCalled();
+    expect(m.send).not.toHaveBeenCalled();
+  });
   it('weist unbekannte Rollen zurück', async () => { expect((await post({ ...valid, rolle: 'superuser' })).status).toBe(400); });
   it.each(['admin', 'materialverantwortlich', 'leiter', 'mitglied'])('akzeptiert Rolle %s', async (rolle) => { expect((await post({ ...valid, rolle })).status).toBe(201); });
 });

@@ -159,6 +159,12 @@ describe('Manuelle Benutzeranlage', () => {
     expect(mocks.insertOne).not.toHaveBeenCalled();
   });
 
+  it.each([{ rollenprofilId: '507f1f77bcf86cd799439012' }, { rollenprofilIds: [] }, { rollenprofilId: null }])('verhindert vorzeitige Profilzuweisung %j', async patch => {
+    expect((await run({ ...valid, ...patch })).status).toBe(400);
+    expect(mocks.collection).not.toHaveBeenCalled();
+    expect(mocks.hash).not.toHaveBeenCalled();
+  });
+
   it('weist fehlerhaftes JSON ab', async () => {
     expect((await POSTManuell({ locals: { benutzer }, request: new Request('http://localhost', { method: 'POST', body: '{' }) } as never)).status).toBe(400);
   });
