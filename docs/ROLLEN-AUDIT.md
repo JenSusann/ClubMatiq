@@ -80,3 +80,7 @@ Inventar, Ausleihen und Schadensmeldungen verwenden für eigene Profile explizit
 ## Inventur und Verrechnung – Aktionsrechte
 
 Eigene Profile erhalten Inventurerstellung, Zählung und Abschluss getrennt nach den vorhandenen API-Fachrechten. Finanzänderungen und Buchhaltungsabgleich werden separat in der Verrechnung eingeschränkt. Standardrollen behalten ihre bisherige UI. Weitere manuelle Prüfung der Dialoge und API-Zuordnungen vor Aktivierung erforderlich.
+
+## Rollenverwaltung UI
+
+Administrationsseite mit geschütztem Server-Load, Profilübersicht, CRUD, Vorlagen und gruppierten delegierbaren Rechten. Deaktivierte Vereine erhalten den API-Hinweis; keine Aktivierung oder Zuweisung durch diese UI. Abhängigkeiten werden serverseitig validiert. Manuelle Abnahme ausstehend.

@@ -3,6 +3,7 @@
   import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
   const eintraege = [
+    { titel: 'Rollenverwaltung', beschreibung: 'Eigene Rollenprofile und Fachberechtigungen verwalten.', symbol: '🔐', link: '/administration/rollen' },
     { titel: 'Benutzerverwaltung', beschreibung: 'Benutzer, Einladungen und Zugriffsrechte verwalten.', symbol: '👥', link: '/benutzer' },
     { titel: 'Vereinseinstellungen', beschreibung: 'Vereinsdaten, Kontaktinformationen und Vereinslogo verwalten.', symbol: '⚙️', link: '/vereinseinstellungen' },
     { titel: 'E-Mail-Einstellungen', beschreibung: 'Versandmethode des Vereins konfigurieren und testen.', symbol: '✉️', link: '/mail-einstellungen' }
