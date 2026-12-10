@@ -17,6 +17,17 @@ describe('Effektive Rollenrechte', () => {
     expect(await s.run({ rollenprofilId })).toEqual(standardrollenRechte('admin'));
     expect(s.verein).not.toHaveBeenCalled();
   });
+  it.each([{ rollenprofilIds: [] }, { rollenprofilIds: ['bad'] }, { rollenprofilIds: 'bad' }, { rollenprofilIds: false }])('verweigert Mehrfachreferenzen ohne Standardrollen-Fallback %j', async patch => {
+    const s = setup();
+    expect(await s.run({ rollenprofilId: null, ...patch })).toEqual([]);
+    expect(await s.run(patch)).toEqual([]);
+    expect(s.verein).not.toHaveBeenCalled();
+    expect(s.profil).not.toHaveBeenCalled();
+  });
+  it('akzeptiert null als nicht gesetzte Mehrfachreferenz', async () => {
+    const s = setup();
+    expect(await s.run({ rollenprofilIds: null })).toEqual(['inventar:lesen']);
+  });
   it('ersetzt Standardrechte durch mandantengebundene Profilrechte', async () => {
     const s = setup();
     expect(await s.run()).toEqual(['inventar:lesen']);
