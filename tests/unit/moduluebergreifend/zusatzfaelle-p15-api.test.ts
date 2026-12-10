@@ -12,7 +12,7 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
   })) },
   client: { startSession: vi.fn(() => ({ withTransaction: m.withTransaction, endSession: m.endSession })) }
 }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: vi.fn(() => null) }));
+vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => ({ ...await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>(), pruefeBerechtigung: vi.fn(() => null) }));
 vi.mock('argon2', () => ({ hash: m.hash, argon2id: 2 }));
 
 import { GET as lieferantenGet, POST as lieferantenPost, PATCH as lieferantenPatch, DELETE as lieferantenDelete } from '../../../src/routes/api/lieferanten/+server';
