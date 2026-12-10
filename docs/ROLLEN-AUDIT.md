@@ -68,3 +68,7 @@ Eigene Profile erhalten Kacheln, Navigation und Kennzahlen anhand expliziter Rec
 ## Zentrale API-Berechtigungen
 
 Die bestehenden zentralen Prüfungen `hatBerechtigung` und `pruefeBerechtigung` berücksichtigen explizite serverseitige Profilrechte am Session-Benutzer. Leere Profilrechte verweigern alle Aktionen, geschützte Administrationsrechte bleiben nicht delegierbar. Ohne Profilrechte gelten unverändert die Standardrollen. Der Hook setzt noch keine Profilrechte und verweigert weiterhin Profilanmeldungen. Direkte Rollenprüfungen und Seitenzugriffe müssen vor Freigabe separat geprüft werden.
+
+## Direkte Seitenaufrufe
+
+Explizite Profilrechte werden im Hook gegen eine geschlossene Seiten-Allowlist geprüft. Unbekannte und administrative Seiten bleiben gesperrt; Standardrollen bleiben unverändert. Preisänderungen erfordern vorläufig Finanzverwaltung, Stammdaten-Mitglieder und Rabatte ihre jeweiligen Fachrechte. Die Zuordnung muss vor Aktivierung mit den jeweiligen APIs abgeglichen werden. Profilanmeldungen bleiben gesperrt.

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { redirect } from '@sveltejs/kit';
 import { db } from './lib/server/mongodb';
+import { profilSeitenzugriff } from './lib/server/rollenseiten';
 import { standardrollenRechte } from './lib/server/berechtigungen';
 
 const oeffentlicheSeiten = new Set(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung', '/passwort-vergessen', '/passwort-zuruecksetzen']);
@@ -91,6 +92,9 @@ export const handle = async ({
       if (istAPI) return Response.json({ fehler: 'Bitte zuerst das Startpasswort ändern.', code: 'PASSWORTWECHSEL_ERFORDERLICH' }, { status: 403 });
       redirect(303, '/passwort-aendern');
     }
+  }
+  if (event.locals.benutzer && !istAPI && !event.locals.standardrollenSession && event.locals.effektiveBerechtigungen !== undefined && !profilSeitenzugriff(pfad, event.locals.effektiveBerechtigungen)) {
+    redirect(303, '/dashboard');
   }
   // Die API-Berechtigungen bleiben unabhängig vom Seitenschutz verbindlich.
   if (event.locals.benutzer?.rolle === 'kassier' && !istAPI &&
