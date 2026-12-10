@@ -57,3 +57,16 @@ export async function weiseStandardrolleZu(client: MongoClient, db: Db, vereinId
     return nachher;
   });
 }
+
+/** Profilkonto und Audit gemeinsam anlegen; keine Freigabe durch den Client. */
+export async function erstelleProfilBenutzer(client: MongoClient, db: Db, vereinId: string, akteur: string, profilId: unknown, dokument: { email: string; vorname: string; nachname: string; passwortHash: string; erstelltAm: Date }) {
+  return mitRollenTransaktion(client, db, vereinId, akteur, async session => {
+    const verein = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), rollenSessionsFreigegeben: true }, { session });
+    if (!verein) throw new Error('ROLLEN_DEAKTIVIERT');
+    const id = await pruefeProfilzuweisung(db, session, vereinId, profilId);
+    const nachher = profilZuweisungsfelder(id);
+    const ergebnis = await db.collection('benutzer').insertOne({ ...dokument, vereinId, ...nachher, aktiv: true, passwortwechselErforderlich: true }, { session });
+    await protokolliereZuweisung(db, session, vereinId, akteur, ergebnis.insertedId.toString(), null, nachher);
+    return ergebnis;
+  });
+}

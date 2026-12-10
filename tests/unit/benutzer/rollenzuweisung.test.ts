@@ -37,7 +37,7 @@ describe('Transaktionale Profilzuweisung', () => {
   });
 });
 
-import { weiseBenutzerProfilZu, weiseStandardrolleZu } from '../../../src/lib/server/rollenzuweisung';
+import { weiseBenutzerProfilZu, weiseStandardrolleZu, erstelleProfilBenutzer } from '../../../src/lib/server/rollenzuweisung';
 import type { MongoClient } from 'mongodb';
 describe('Bestehende Benutzer – interne Profilzuweisung', () => {
   const akteur = '507f1f77bcf86cd799439013';
@@ -99,5 +99,27 @@ describe('Bestehende Benutzer – interne Profilzuweisung', () => {
     const m = fixture({ rolle: 'mitglied', rollenprofilId: id }, 0);
     await expect(weiseStandardrolleZu(m.client, m.db, vereinId, akteur, ziel, 'leiter')).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
     expect(m.deleteMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('Profilkonto anlegen', () => {
+  const akteur = '507f1f77bcf86cd799439013';
+  const dokument = { email: 'test@example.org', vorname: 'Test', nachname: 'Person', passwortHash: 'hash', erstelltAm: new Date() };
+  function fixture(freigabe: boolean) {
+    const insertOne = vi.fn().mockResolvedValue({ insertedId: new ObjectId(id) });
+    const db = { collection: (name: string) => ({ findOneAndUpdate: async () => ({}), findOne: async () => name === 'vereine' ? (freigabe ? {} : null) : name === 'rollenprofile' ? { berechtigungen: [] } : { rolle: 'admin' }, insertOne }) } as unknown as Db;
+    const client = { withSession: async (fn: (s: unknown) => unknown) => fn({ withTransaction: async (cb: () => unknown) => cb() }) } as unknown as MongoClient;
+    return { db, client, insertOne };
+  }
+  it('verweigert Anlage ohne Freigabe', async () => {
+    const m = fixture(false);
+    await expect(erstelleProfilBenutzer(m.client, m.db, vereinId, akteur, id, dokument)).rejects.toThrow('ROLLEN_DEAKTIVIERT');
+    expect(m.insertOne).not.toHaveBeenCalled();
+  });
+  it('erstellt Konto und Audit ohne Passwort im Audit', async () => {
+    const m = fixture(true);
+    await erstelleProfilBenutzer(m.client, m.db, vereinId, akteur, id, dokument);
+    expect(m.insertOne).toHaveBeenNthCalledWith(1, expect.objectContaining({ ...dokument, vereinId, rolle: 'mitglied', rollenprofilId: id, aktiv: true, passwortwechselErforderlich: true }), expect.any(Object));
+    expect(m.insertOne).toHaveBeenNthCalledWith(2, expect.objectContaining({ vorher: null, nachher: profilZuweisungsfelder(id) }), expect.any(Object));
   });
 });
