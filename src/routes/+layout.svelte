@@ -1,5 +1,7 @@
 <script lang="ts">
   import '../lib/typografie.css';
+  import { profilSeiteSichtbar } from '../lib/rollenSichtbarkeit';
+  import type { Berechtigung } from '../lib/server/berechtigungen';
   import favicon from '#lib/assets/favicon.svg';
   import { page } from '$app/state';
   import { goto, invalidateAll } from '$app/navigation';
@@ -7,7 +9,7 @@
   import { setzeBestaetigung } from '../lib/bestaetigung';
   import { erstelleRollenVorschau, type Rolle } from '../lib/rollenVorschau.svelte';
 
-  let { children, data }: { children: Snippet; data: { demo?: boolean; verein?: { name: string; logo: string | null } | null; benutzer: App.Locals['benutzer']; sessionFristen?: { absolut: number; inaktiv: number } } } = $props();
+  let { children, data }: { children: Snippet; data: { eigenesRollenprofil?: boolean; effektiveBerechtigungen?: readonly Berechtigung[]; demo?: boolean; verein?: { name: string; logo: string | null } | null; benutzer: App.Locals['benutzer']; sessionFristen?: { absolut: number; inaktiv: number } } } = $props();
   const rollenVorschau = erstelleRollenVorschau();
   let bestaetigungsDialog: HTMLDialogElement;
   let anfrage = $state<{ text: string; aktion: string; kritisch: boolean } | null>(null);
@@ -55,7 +57,7 @@
     { titel:'Stammdaten', link:'/stammdaten', rollen:['admin','materialverantwortlich'] },
     { titel:'Administration', link:'/administration', rollen:['admin'] }
   ];
-  const sichtbareNavigation = $derived(navigation.filter((n)=>n.rollen.includes(angezeigteRolle) && (!data.demo || n.link !== '/mail-einstellungen')));
+  const sichtbareNavigation = $derived(navigation.filter((n)=>(data.eigenesRollenprofil ? profilSeiteSichtbar(n.link, data.effektiveBerechtigungen ?? []) : n.rollen.includes(angezeigteRolle)) && (!data.demo || n.link !== '/mail-einstellungen')));
   const adminLinks = ['/benutzer', '/vereinseinstellungen', '/mail-einstellungen'];
   const adminAktiv = $derived(adminLinks.some(link => page.url.pathname === link || page.url.pathname.startsWith(link + '/')));
   const istOeffentlicheSeite = $derived(page.url.pathname==='/' || page.url.pathname==='/anmelden' || page.url.pathname==='/registrieren' || page.url.pathname==='/funktionen' || page.url.pathname==='/docs' || page.url.pathname.startsWith('/docs/'));
@@ -161,7 +163,7 @@
         <div class="public-links"><a href="/#funktionen">Funktionen</a><a href="/docs">Dokumentation</a>{#if data.benutzer}<a class="login" href="/dashboard">Dashboard →</a>{:else}<a href="/anmelden">Anmelden</a><a class="login" href="/registrieren">Registrieren →</a>{/if}</div>
       {:else if data.benutzer}
         <a class="hilfe-link" href="/docs">❔ Hilfe</a>
-        {#if echteRolle === 'admin'}<div class="rollenwechsel"><label for="rollen-auswahl">👁️ Rollenansicht</label><select id="rollen-auswahl" value={angezeigteRolle} onchange={rolleWechseln}><option value="admin">Administrator</option><option value="materialverantwortlich">Materialverantwortliche</option><option value="leiter">Leiter/in</option><option value="mitglied">Mitglied</option><option value="kassier">Kassier/in</option></select></div>{/if}
+        {#if echteRolle === 'admin' && !data.eigenesRollenprofil}<div class="rollenwechsel"><label for="rollen-auswahl">👁️ Rollenansicht</label><select id="rollen-auswahl" value={angezeigteRolle} onchange={rolleWechseln}><option value="admin">Administrator</option><option value="materialverantwortlich">Materialverantwortliche</option><option value="leiter">Leiter/in</option><option value="mitglied">Mitglied</option><option value="kassier">Kassier/in</option></select></div>{/if}
         <div class="benutzer-info"><span class="benutzer-name">{data.benutzer.vorname} {data.benutzer.nachname}</span><span class="benutzer-rolle">{rollenNamen[echteRolle]}</span></div>
         <button class="logout-button" onclick={abmelden} disabled={wirdAbgemeldet}>{wirdAbgemeldet?'Abmelden ...':'Abmelden'}</button>
       {/if}

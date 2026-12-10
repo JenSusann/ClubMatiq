@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilSeiteSichtbar, profilKennzahlen } from '../../lib/rollenSichtbarkeit';
   import { goto, invalidate } from '$app/navigation';
   import { page } from '$app/state';
   import type { PageData } from './$types';
@@ -31,19 +32,20 @@
     { titel: 'Benutzerverwaltung', beschreibung: 'Benutzer einladen und Vereinsmitglieder verwalten', icon: '👥', link: '/benutzer', rollen: ['admin'] }
   ];
 
-  const sichtbareFunktionen = $derived(funktionen.filter((f) => f.rollen.includes(angezeigteRolle) && !(angezeigteRolle === 'kassier' && f.link === '/vereinskleider')).map(f => f.link === '/inventar' && ['mitglied','leiter','kassier'].includes(angezeigteRolle) ? {...f, titel: 'Materialsuche', beschreibung: 'Material und Lagerorte suchen'} : f));
-  const darfAusleihenSehen = $derived(['admin','materialverantwortlich','leiter'].includes(angezeigteRolle));
-  const darfFinanzenSehen = $derived(['admin','kassier'].includes(angezeigteRolle));
-  const darfBestellungenSehen = $derived(angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+  const profil = $derived(data.eigenesRollenprofil ? profilKennzahlen(data.effektiveBerechtigungen) : null);
+  const sichtbareFunktionen = $derived(funktionen.filter((f) => (profil ? profilSeiteSichtbar(f.link, data.effektiveBerechtigungen) : f.rollen.includes(angezeigteRolle) && !(angezeigteRolle === 'kassier' && f.link === '/vereinskleider'))).map(f => f.link === '/inventar' && ['mitglied','leiter','kassier'].includes(angezeigteRolle) ? {...f, titel: 'Materialsuche', beschreibung: 'Material und Lagerorte suchen'} : f));
+  const darfAusleihenSehen = $derived(profil?.ausleihen ?? ['admin','materialverantwortlich','leiter'].includes(angezeigteRolle));
+  const darfFinanzenSehen = $derived(profil?.finanzen ?? ['admin','kassier'].includes(angezeigteRolle));
+  const darfBestellungenSehen = $derived(profil?.inventar ?? (angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich'));
 
   const kennzahlKarten = $derived([
     { titel: 'Artikel', wert: data.kennzahlen?.artikel, zusatz: 'Aktive Inventarartikel', link: '/inventar', sichtbar: darfBestellungenSehen },
-    { titel: 'Verfügbarer Bestand', wert: data.kennzahlen?.bestand, zusatz: 'Stück im Inventar', link: '/inventar', sichtbar: darfAusleihenSehen },
+    { titel: 'Verfügbarer Bestand', wert: data.kennzahlen?.bestand, zusatz: 'Stück im Inventar', link: '/inventar', sichtbar: profil?.bestand ?? darfAusleihenSehen },
     { titel: 'Offene Ausleihen', wert: data.kennzahlen?.ausleihen, zusatz: 'Noch nicht abgeschlossene Ausleihen', link: '/ausleihen', sichtbar: darfAusleihenSehen },
-    { titel: darfBestellungenSehen ? 'Offene Schadensmeldungen' : 'Eigene offene Schadensmeldungen', wert: data.kennzahlen?.meldungen, zusatz: darfBestellungenSehen ? 'Offen oder in Bearbeitung' : 'Eigene offene Meldungen', link: '/meldungen?status=aktiv', sichtbar: angezeigteRolle !== 'kassier' },
+    { titel: darfBestellungenSehen ? 'Offene Schadensmeldungen' : 'Eigene offene Schadensmeldungen', wert: data.kennzahlen?.meldungen, zusatz: darfBestellungenSehen ? 'Offen oder in Bearbeitung' : 'Eigene offene Meldungen', link: '/meldungen?status=aktiv', sichtbar: profil?.meldungen ?? (angezeigteRolle !== 'kassier') },
     { titel: 'Unter Mindestbestand', wert: data.kennzahlen?.unterMindestbestand, zusatz: 'Artikel mit unterschrittener Warnschwelle', link: '/inventar?mindestbestand=1', sichtbar: darfBestellungenSehen },
-    { titel: 'Offene Kleiderbestellungen', wert: data.kennzahlen?.bestellungen, zusatz: 'Noch nicht vollständig übergebene Bestellpositionen', link: '/vereinskleider/bestellungen', sichtbar: darfBestellungenSehen },
-    { titel: 'Offene Inventuren', wert: data.kennzahlen?.inventuren, zusatz: 'Noch nicht abgeschlossene Inventuren', link: '/inventur', sichtbar: darfBestellungenSehen },
+    { titel: 'Offene Kleiderbestellungen', wert: data.kennzahlen?.bestellungen, zusatz: 'Noch nicht vollständig übergebene Bestellpositionen', link: '/vereinskleider/bestellungen', sichtbar: profil?.bestellungen ?? darfBestellungenSehen },
+    { titel: 'Offene Inventuren', wert: data.kennzahlen?.inventuren, zusatz: 'Noch nicht abgeschlossene Inventuren', link: '/inventur', sichtbar: profil?.inventuren ?? darfBestellungenSehen },
     { titel: 'Offene Rechnungen', wert: data.kennzahlen?.offeneRechnungen, zusatz: 'Offen oder teilweise bezahlt', link: '/vereinskleider/verrechnung', sichtbar: darfFinanzenSehen },
     { titel: 'Bezahlte Rechnungen', wert: data.kennzahlen?.bezahlteRechnungen, zusatz: 'Vollständig bezahlt', link: '/vereinskleider/verrechnung', sichtbar: darfFinanzenSehen },
     { titel: 'Gutschriften', wert: data.kennzahlen?.gutschriften, zusatz: 'Erfasste Gutschriften', link: '/vereinskleider/verrechnung', sichtbar: darfFinanzenSehen }

@@ -60,3 +60,7 @@ Explizite Profilrechte ersetzen die Standardrollenprüfung in diesen Endpunkten.
 ## Standardrollen und UI-Kontext
 
 Der Session-Hook kennzeichnet Standardrollen ausdrücklich. Dadurch werden deren berechnete Rechte nicht mit expliziten Profilrechten verwechselt (insbesondere Kassier-Projektionen und Lieferantenzugriff). Das Layout liefert serverseitig ermittelte Rechte und die Profilkennzeichnung an die UI; diese Daten sind keine Autorisierungsquelle. Eigene Profile bleiben gesperrt.
+
+## Dashboard und Navigation
+
+Eigene Profile erhalten Kacheln, Navigation und Kennzahlen anhand expliziter Rechte. Unbekannte Seiten und Administration sind in der Profilnavigation standardmässig verborgen. Standardrollen und deren Vorschau bleiben unverändert. Kennzahlenabfragen werden serverseitig getrennt nach Inventar, Ausleihen, Meldungen, Verkauf, Inventur und Finanzen gesteuert. Die Profilanmeldung bleibt bis zum vollständigen API- und Seitenaudit gesperrt.
