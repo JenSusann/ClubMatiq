@@ -28,3 +28,23 @@ Vollständiger Audit aller Seiten/API-Routen, Navigation, Einladungsannahme, Log
 - Dashboard: direkte Rollenabfragen für Bestands-, Ausleih-, Finanz- und Schadenskennzahlen sowie Admin-Vorschau. Vor Freigabe eigener Rollen müssen die Kennzahlen einzeln auf effektive Rechte und fachliche Datensicht geprüft werden; die Vorschau darf keine echten Rechte verändern.
 - Session-Hook: individuelle Einzel- und Mehrfachzuweisungen werden bis zur vollständigen Integration abgewiesen (Regressionstests vorhanden).
 - Offene Freigabebedingung: sämtliche API- und Layout-Prüfungen sowie Benutzeranlage und Einladungen auditieren. Keine Aktivierung über öffentliche Endpunkte vor Abschluss.
+
+
+## API-Sichtung: 94 Endpunktdateien (10.12.2026)
+
+Alle 94 +server.ts-Dateien unter src/routes/api wurden auf erkennbare Rollenvergleiche und zentrale Berechtigungsaufrufe gesichtet. Dies ist eine statische Bestandsaufnahme, kein vollständiger Sicherheitsnachweis.
+
+| Bereich | Anpassungsbedarf |
+| --- | --- |
+| export/inventar, inventarbewertung/stichtage und [id] | Direkte Rollenlisten; fachliche Rechte definieren, Standardrollen unverändert lassen |
+| inventar-uebersicht | Nur Anmeldung; Inventarleserecht erforderlich, Preisdaten gesondert prüfen |
+| lieferanten | Kassier-Sonderregelung erhalten, eigene Profile explizit behandeln |
+| meldungen und meldungen/[id] | Eigene Meldungen von vereinsweiter Verwaltung trennen |
+| vereinskleider/mitglieder | Kassier-Datenprojektion auf fachliche Rechte abbilden |
+| upload | Anmeldung allein; erlaubte Upload-Zwecke und Fachrechte prüfen |
+| test-db | Nur globaler Session-Schutz; administrativen Bedarf prüfen |
+| benutzer, einladungen, anmelden | Geschützte Admin-Identität und stabile Rollenreferenzen integrieren |
+| rollen | Geschützte Admin-Identität, Aktivierung und Transaktionsschutz |
+| übrige Fach-APIs | Vorhandene zentrale Berechtigungsaufrufe an effektive Rechte anbinden |
+
+Vor Aktivierung: vollständige Prüfung der Handler, Datenprojektionen, Mandantenfilter und indirekten Helfer; Regression aller Standardrollen; direkte API-Tests mit leeren, eingeschränkten und fremden Profilen. Öffentliche Authentifizierungsendpunkte bleiben Gegenstand des separaten Release-Sicherheitsaudits. Eigene Rollen bleiben bis zur Integration gesperrt.
