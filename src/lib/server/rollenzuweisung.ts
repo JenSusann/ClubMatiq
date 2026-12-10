@@ -1,4 +1,4 @@
-import { ObjectId, type Db, type ClientSession } from 'mongodb';
+import { ObjectId, type Db, type ClientSession, type MongoClient } from 'mongodb';
 import { ROLLEN_COLLECTION } from './rollenpersistenz';
 import { validiereRollenrechte } from './rollenprofile';
 
@@ -18,4 +18,24 @@ export function profilZuweisungsfelder(id: string) {
 
 export async function protokolliereZuweisung(db: Db, session: ClientSession, vereinId: string, akteur: string, zielId: string, vorher: unknown, nachher: unknown) {
   await db.collection('rollenhistorie').insertOne({ vereinId, akteur, zielId, aktion: 'zuweisung', vorher, nachher, zeitpunkt: new Date() }, { session });
+}
+
+import { mitRollenTransaktion } from './rollentransaktion';
+
+/** Interner Dienst; erst nach Session-Freigabe an die API anschliessen. */
+export async function weiseBenutzerProfilZu(client: MongoClient, db: Db, vereinId: string, akteur: string, zielId: string, profilId: unknown) {
+  if (!/^[a-f0-9]{24}$/.test(zielId) || zielId === akteur) throw new Error('ROLLEN_ZIEL_UNGUELTIG');
+  return mitRollenTransaktion(client, db, vereinId, akteur, async session => {
+    const id = await pruefeProfilzuweisung(db, session, vereinId, profilId);
+    const benutzer = db.collection('benutzer');
+    const filter = { _id: new ObjectId(zielId), vereinId };
+    const ziel = await benutzer.findOne(filter, { session });
+    if (!ziel || ziel.rolle === 'admin' || ziel.rollenprofilIds != null) throw new Error('ROLLEN_ZIEL_UNGUELTIG');
+    const nachher = profilZuweisungsfelder(id);
+    const result = await benutzer.updateOne(filter, { $set: nachher }, { session });
+    if (!result.matchedCount) throw new Error('ROLLEN_ZIEL_UNGUELTIG');
+    await db.collection('sessions').deleteMany({ vereinId, benutzerId: zielId }, { session });
+    await protokolliereZuweisung(db, session, vereinId, akteur, zielId, { rolle: ziel.rolle, rollenprofilId: ziel.rollenprofilId ?? null }, nachher);
+    return nachher;
+  });
 }

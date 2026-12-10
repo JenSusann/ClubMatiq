@@ -36,3 +36,43 @@ describe('Transaktionale Profilzuweisung', () => {
     expect(m.insertOne).toHaveBeenCalledWith({ vereinId, akteur: 'admin', zielId: 'ziel', aktion: 'zuweisung', vorher: { rolle: 'leiter' }, nachher: profilZuweisungsfelder(id), zeitpunkt: expect.any(Date) }, { session });
   });
 });
+
+import { weiseBenutzerProfilZu } from '../../../src/lib/server/rollenzuweisung';
+import type { MongoClient } from 'mongodb';
+describe('Bestehende Benutzer – interne Profilzuweisung', () => {
+  const akteur = '507f1f77bcf86cd799439013';
+  const ziel = '507f1f77bcf86cd799439014';
+  function fixture(person: unknown, matchedCount = 1) {
+    const updateOne = vi.fn().mockResolvedValue({ matchedCount });
+    const deleteMany = vi.fn().mockResolvedValue({});
+    const insertOne = vi.fn().mockResolvedValue({});
+    const db = { collection: (name: string) => ({
+      findOneAndUpdate: async () => ({}),
+      findOne: async (filter: { _id: ObjectId }) => name === 'rollenprofile' ? { berechtigungen: [] } : filter._id.toString() === akteur ? { rolle: 'admin' } : person,
+      updateOne, deleteMany, insertOne
+    }) } as unknown as Db;
+    const client = { withSession: async (fn: (s: unknown) => unknown) => fn({ withTransaction: async (cb: () => unknown) => cb() }) } as unknown as MongoClient;
+    return { db, client, updateOne, deleteMany, insertOne };
+  }
+  it.each(['bad', akteur])('verweigert unzulässiges Ziel %s', async zielId => {
+    const m = fixture(null);
+    await expect(weiseBenutzerProfilZu(m.client, m.db, vereinId, akteur, zielId, id)).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([{ person: null }, { person: { rolle: 'admin' } }, { person: { rolle: 'mitglied', rollenprofilIds: [] } }])('schützt unzulässige Konten %j', async ({ person }) => {
+    const m = fixture(person);
+    await expect(weiseBenutzerProfilZu(m.client, m.db, vereinId, akteur, ziel, id)).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('widerruft Sessions und protokolliert Zuweisung', async () => {
+    const m = fixture({ rolle: 'leiter' });
+    expect(await weiseBenutzerProfilZu(m.client, m.db, vereinId, akteur, ziel, id)).toEqual(profilZuweisungsfelder(id));
+    expect(m.deleteMany).toHaveBeenCalledWith({ vereinId, benutzerId: ziel }, expect.any(Object));
+    expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vorher: { rolle: 'leiter', rollenprofilId: null }, nachher: profilZuweisungsfelder(id) }), expect.any(Object));
+  });
+  it('bricht bei verschwundenem Ziel ab', async () => {
+    const m = fixture({ rolle: 'mitglied' }, 0);
+    await expect(weiseBenutzerProfilZu(m.client, m.db, vereinId, akteur, ziel, id)).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
+    expect(m.deleteMany).not.toHaveBeenCalled();
+  });
+});
