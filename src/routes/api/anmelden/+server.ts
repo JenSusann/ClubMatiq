@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { verify } from 'argon2';
 import { randomBytes, createHash } from 'node:crypto';
 import { client, db } from '../../../lib/server/mongodb';
+import { profilSessionRechte } from '../../../lib/server/rollenaufloesung';
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
   try {
@@ -61,6 +62,11 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
       return json({
         fehler: 'Dein Benutzerkonto wurde deaktiviert. Falls du glaubst, dass dies ein Fehler ist, wende dich bitte an den Administrator deines Vereins.'
       }, { status: 403 });
+    }
+
+    if (benutzer.rollenprofilId != null || benutzer.rollenprofilIds != null) {
+      const rechte = await profilSessionRechte(db, { vereinId: benutzer.vereinId, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId, rollenprofilIds: benutzer.rollenprofilIds });
+      if (rechte === null) return json({ fehler: 'Dein Rollenprofil ist nicht verfügbar. Bitte wende dich an die Vereinsadministration.' }, { status: 403 });
     }
 
     // Zufälligen Session-Token erstellen

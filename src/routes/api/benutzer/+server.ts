@@ -37,7 +37,8 @@ export const GET: RequestHandler = async ({ locals }) => {
       nachname: person.nachname,
       email: person.email,
       rolle: person.rolle,
-      aktiv: person.aktiv
+      aktiv: person.aktiv,
+      ...(typeof person.rollenprofilId === 'string' ? { rollenprofilId: person.rollenprofilId } : {})
     }));
 
     return json(ergebnis);
