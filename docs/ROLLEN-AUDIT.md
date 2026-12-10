@@ -64,3 +64,7 @@ Der Session-Hook kennzeichnet Standardrollen ausdrücklich. Dadurch werden deren
 ## Dashboard und Navigation
 
 Eigene Profile erhalten Kacheln, Navigation und Kennzahlen anhand expliziter Rechte. Unbekannte Seiten und Administration sind in der Profilnavigation standardmässig verborgen. Standardrollen und deren Vorschau bleiben unverändert. Kennzahlenabfragen werden serverseitig getrennt nach Inventar, Ausleihen, Meldungen, Verkauf, Inventur und Finanzen gesteuert. Die Profilanmeldung bleibt bis zum vollständigen API- und Seitenaudit gesperrt.
+
+## Zentrale API-Berechtigungen
+
+Die bestehenden zentralen Prüfungen `hatBerechtigung` und `pruefeBerechtigung` berücksichtigen explizite serverseitige Profilrechte am Session-Benutzer. Leere Profilrechte verweigern alle Aktionen, geschützte Administrationsrechte bleiben nicht delegierbar. Ohne Profilrechte gelten unverändert die Standardrollen. Der Hook setzt noch keine Profilrechte und verweigert weiterhin Profilanmeldungen. Direkte Rollenprüfungen und Seitenzugriffe müssen vor Freigabe separat geprüft werden.

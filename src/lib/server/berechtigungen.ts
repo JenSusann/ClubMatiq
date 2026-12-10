@@ -105,7 +105,7 @@ export function hatBerechtigung(
     return false;
   }
 
-  return rechteEnthalten(benutzer.rolle, berechtigung);
+  return rechteEnthalten(benutzer.rolle, berechtigung, benutzer.profilrechte);
 }
 
 export function pruefeBerechtigung(
