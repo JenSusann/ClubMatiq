@@ -88,6 +88,15 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
   return [...rollenBerechtigungen[rolle as Benutzerrolle]];
 }
 
+/** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
+export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (profilrechte !== undefined) {
+    if (berechtigung === 'benutzer:verwalten' || berechtigung === 'verein:verwalten') return false;
+    return profilrechte.includes(berechtigung);
+  }
+  return standardrollenRechte(rolle).includes(berechtigung);
+}
+
 export function hatBerechtigung(
   benutzer: App.Locals['benutzer'],
   berechtigung: Berechtigung
@@ -96,10 +105,7 @@ export function hatBerechtigung(
     return false;
   }
 
-  const berechtigungen =
-    standardrollenRechte(benutzer.rolle);
-
-  return berechtigungen.includes(berechtigung);
+  return rechteEnthalten(benutzer.rolle, berechtigung);
 }
 
 export function pruefeBerechtigung(
