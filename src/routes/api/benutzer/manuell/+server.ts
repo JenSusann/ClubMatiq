@@ -18,6 +18,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const nachname = typeof eingabe.nachname === 'string' ? eingabe.nachname.trim() : '';
   const email = typeof eingabe.email === 'string' ? eingabe.email.trim().toLowerCase() : '';
   const passwort = typeof eingabe.passwort === 'string' ? eingabe.passwort : '';
+  // Profilzuweisungen erst nach vollständiger Session-Integration freigeben.
+  if ('rollenprofilId' in eingabe || 'rollenprofilIds' in eingabe) return json({ fehler: 'Profilzuweisungen sind noch nicht verfügbar.' }, { status: 400 });
   const rolle = eingabe.rolle;
   if (!vorname || !nachname || vorname.length > 100 || nachname.length > 100 ||
       email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||

@@ -9,7 +9,7 @@ import { kopiereStandardrollenrechte, delegierbareRechte } from '../../../lib/se
 
 async function zugang(benutzer: App.Locals['benutzer']) {
   if (!benutzer) return json({fehler:'Nicht angemeldet.'},{status:401});
-  if (benutzer.rolle !== 'admin') return json({fehler:'Administrator erforderlich.'},{status:403});
+  if (benutzer.rolle !== 'admin' || benutzer.profilrechte !== undefined) return json({fehler:'Administrator erforderlich.'},{status:403});
   const verein = await db.collection('vereine').findOne({_id:new ObjectId(benutzer.vereinId)});
   if (!eigeneRollenAktiv(verein)) return json({fehler:'Eigene Rollen sind deaktiviert.'},{status:403});
   return null;

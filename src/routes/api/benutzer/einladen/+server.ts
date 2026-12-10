@@ -68,6 +68,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       ? eingabe.email.trim().toLowerCase()
       : '';
 
+  // Profilzuweisungen erst nach vollständiger Session-Integration freigeben.
+  if ('rollenprofilId' in eingabe || 'rollenprofilIds' in eingabe) return json({ fehler: 'Profilzuweisungen sind noch nicht verfügbar.' }, { status: 400 });
   const rolle = eingabe.rolle;
 
   if (

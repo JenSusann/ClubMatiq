@@ -84,3 +84,7 @@ Eigene Profile erhalten Inventurerstellung, Zählung und Abschluss getrennt nach
 ## Rollenverwaltung UI
 
 Administrationsseite mit geschütztem Server-Load, Profilübersicht, CRUD, Vorlagen und gruppierten delegierbaren Rechten. Deaktivierte Vereine erhalten den API-Hinweis; keine Aktivierung oder Zuweisung durch diese UI. Abhängigkeiten werden serverseitig validiert. Manuelle Abnahme ausstehend.
+
+## Zuweisung – Übergangsschutz
+
+Manuelle Benutzeranlage und Einladung lehnen Profilfelder ausdrücklich ab, bis die Zuweisung transaktional und die Session-Auflösung vollständig integriert sind. Profilbezogene Einladungen dürfen nicht als Standardrolle angenommen werden. Rollen-API schliesst explizite Profilrechte auch bei einer Admin-Basisrolle aus. Diese Schutzmassnahmen sind keine Freigabe der Zuweisungsfunktion.

@@ -34,7 +34,7 @@ export const POST: RequestHandler = async ({ request }) => {
       const einladung = await einladungen.findOne({
         tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
       }, { session });
-      if (!einladung) throw new Error('EINLADUNG_UNGUELTIG');
+      if (!einladung || ('rollenprofilId' in einladung && einladung.rollenprofilId != null) || ('rollenprofilIds' in einladung && einladung.rollenprofilIds != null)) throw new Error('EINLADUNG_UNGUELTIG');
       const vorhanden = await db.collection('benutzer').findOne({ email: einladung.email }, { session });
       if (vorhanden) throw new Error('EMAIL_BEREITS_REGISTRIERT');
       const aktualisiert = await einladungen.updateOne({
