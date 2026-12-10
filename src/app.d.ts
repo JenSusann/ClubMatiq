@@ -21,6 +21,8 @@ declare global {
         rolle: Benutzerrolle;
       } | null;
 
+      /** Serverseitig ermittelte Rechte, niemals aus dem Client übernehmen. */
+      effektiveBerechtigungen?: readonly import('./lib/server/berechtigungen').Berechtigung[];
       sessionId: string | null;
       sessionFristen?: { absolut: number; inaktiv: number };
     }
