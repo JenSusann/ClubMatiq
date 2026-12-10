@@ -42,7 +42,9 @@ export const handle = async ({
     const session = await sessions.findOne(filter);
     if (session && typeof session.benutzerId === 'string' && ObjectId.isValid(session.benutzerId)) {
       const benutzer = await db.collection('benutzer').findOne({ _id: new ObjectId(session.benutzerId), aktiv: true });
-      if (benutzer) {
+      // Eigene Rollen erst nach vollständigem Audit aller direkten Rollenprüfungen zulassen.
+      // Bis dahin darf eine Profilzuweisung niemals auf Standardrechte zurückfallen.
+      if (benutzer && benutzer.rollenprofilId == null && benutzer.rollenprofilIds == null) {
         event.locals.benutzer = {
           id: benutzer._id.toString(), vereinId: benutzer.vereinId,
           vorname: benutzer.vorname, nachname: benutzer.nachname,
