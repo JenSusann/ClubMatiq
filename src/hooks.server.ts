@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { redirect } from '@sveltejs/kit';
 import { db } from './lib/server/mongodb';
+import { standardrollenRechte } from './lib/server/berechtigungen';
 
 const oeffentlicheSeiten = new Set(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung', '/passwort-vergessen', '/passwort-zuruecksetzen']);
 const oeffentlicheAPIs = new Set(['/api/anmelden', '/api/registrieren', '/api/einladung', '/api/passwort-vergessen', '/api/passwort-zuruecksetzen']);
@@ -29,6 +30,7 @@ export const handle = async ({
 }: ClubMatiqHandle): Promise<Response> => {
   event.locals.benutzer = null;
   event.locals.sessionId = null;
+  event.locals.effektiveBerechtigungen = undefined;
   event.locals.sessionFristen = undefined;
   let passwortwechselErforderlich = false;
 
@@ -60,7 +62,10 @@ export const handle = async ({
             event.locals.sessionId = null;
           } else aktivitaet = jetzt.getTime();
         }
-        if (event.locals.benutzer) event.locals.sessionFristen = { absolut, inaktiv: aktivitaet + 30 * 60 * 1000 };
+        if (event.locals.benutzer) {
+          event.locals.sessionFristen = { absolut, inaktiv: aktivitaet + 30 * 60 * 1000 };
+          event.locals.effektiveBerechtigungen = standardrollenRechte(event.locals.benutzer.rolle);
+        }
         passwortwechselErforderlich = benutzer.passwortwechselErforderlich === true;
       }
     }
