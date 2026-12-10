@@ -48,3 +48,7 @@ Alle 94 +server.ts-Dateien unter src/routes/api wurden auf erkennbare Rollenverg
 | übrige Fach-APIs | Vorhandene zentrale Berechtigungsaufrufe an effektive Rechte anbinden |
 
 Vor Aktivierung: vollständige Prüfung der Handler, Datenprojektionen, Mandantenfilter und indirekten Helfer; Regression aller Standardrollen; direkte API-Tests mit leeren, eingeschränkten und fremden Profilen. Öffentliche Authentifizierungsendpunkte bleiben Gegenstand des separaten Release-Sicherheitsaudits. Eigene Rollen bleiben bis zur Integration gesperrt.
+
+## Schadensmeldungen und Uploads
+
+GET/POST von Schadensmeldungen und Foto-Upload verlangen Inventarleserecht; vereinsweite Sicht und Statusbearbeitung verlangen Inventarbearbeitungsrecht. Die bisherigen fünf Standardrollen behalten damit ihre bisherige Funktion. Eigene Profile bleiben weiterhin im Session-Hook gesperrt. Die fachliche Zuordnung ist vor Freigabe mit der UI abzugleichen.

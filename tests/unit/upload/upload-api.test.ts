@@ -9,7 +9,7 @@ import { POST } from '../../../src/routes/api/upload/+server';
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0x01]);
 const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1]);
 const WEBP = Buffer.from('RIFF1234WEBPpayload');
-const benutzer = { id: 'user-1', vereinId: 'verein-1' };
+const benutzer = { id: 'user-1', vereinId: 'verein-1', rolle: 'mitglied' };
 const file = (bytes: Uint8Array, type = 'image/jpeg') => new NodeFile([Uint8Array.from(bytes)], 'foto.jpg', { type });
 const context = (foto?: unknown, user: unknown = benutzer, formError = false) => ({
   locals: { benutzer: user },

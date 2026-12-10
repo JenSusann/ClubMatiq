@@ -2,6 +2,7 @@
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../lib/server/mongodb';
+import { rechteEnthalten } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 type Schadensstatus =
@@ -28,9 +29,11 @@ export const GET: RequestHandler = async ({ locals }) => {
     );
   }
 
-  const darfAlleSehen =
-    benutzer.rolle === 'admin' ||
-    benutzer.rolle === 'materialverantwortlich';
+  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', locals.effektiveBerechtigungen)) {
+    return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
+  }
+
+  const darfAlleSehen = rechteEnthalten(benutzer.rolle, 'inventar:bearbeiten', locals.effektiveBerechtigungen);
 
   const filter = darfAlleSehen
     ? { vereinId: benutzer.vereinId }
@@ -80,6 +83,10 @@ export const POST: RequestHandler = async ({
       { fehler: 'Nicht angemeldet.' },
       { status: 401 }
     );
+  }
+
+  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', locals.effektiveBerechtigungen)) {
+    return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   }
 
   const daten = await request.json().catch(() => null);
