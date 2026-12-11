@@ -60,3 +60,42 @@ describe('Granulare Vereinskleider-Leseendpunkte', () => {
     expect(mocks.project).toHaveBeenCalledWith({ name: 1 });
   });
 });
+
+import { GET as mitgliederRiegen } from '../../../src/routes/api/mitglieder/riegen/+server';
+import { GET as rabattAuswahl } from '../../../src/routes/api/rabatte/auswahl/+server';
+describe('Stammdaten Auswahlschnittstellen', () => {
+  it('Mitglieder-Riegen: Authentifizierung und isoliertes Leserecht', async () => {
+    expect((await mitgliederRiegen(event() as never)).status).toBe(401);
+    expect((await mitgliederRiegen(event(['rabatte:lesen']) as never)).status).toBe(403);
+    expect(mocks.collection).not.toHaveBeenCalled();
+  });
+  it('Mitglieder-Riegen: nur Name und Aktivstatus des eigenen Vereins', async () => {
+    mocks.toArray.mockResolvedValue([{ _id: 'r1', name: 'TI', aktiv: true, intern: 'geheim' }]);
+    const r = await mitgliederRiegen(event(['mitglieder:lesen']) as never);
+    expect(await r.json()).toEqual([{ name: 'TI', aktiv: true }]);
+    expect(mocks.collection).toHaveBeenCalledWith('riegen');
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a' });
+    expect(mocks.project).toHaveBeenCalledWith({ name: 1, aktiv: 1 });
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+  });
+  const auswahlEvent = (typ: string, rechte?: Berechtigung[]) => ({ ...event(rechte), url: new URL('https://example.test/?typ=' + encodeURIComponent(typ)) });
+  it('Rabattauswahl: verweigert anonymen und fachfremden Zugriff', async () => {
+    expect((await rabattAuswahl(auswahlEvent('artikel') as never)).status).toBe(401);
+    expect((await rabattAuswahl(auswahlEvent('artikel', ['mitglieder:lesen']) as never)).status).toBe(403);
+    expect(mocks.collection).not.toHaveBeenCalled();
+  });
+  it.each(['', 'benutzer', 'vereine', 'artikelvarianten'])('verweigert unerlaubten Auswahltyp %s', async typ => {
+    expect((await rabattAuswahl(auswahlEvent(typ, ['rabatte:lesen']) as never)).status).toBe(400);
+    expect(mocks.collection).not.toHaveBeenCalled();
+  });
+  it.each(['artikel', 'kategorien', 'riegen'])('liefert minimale Auswahldaten für %s', async typ => {
+    mocks.toArray.mockResolvedValue([{ _id: 'a1', name: 'Test', aktiv: true, einzelwert: 100, intern: 'geheim' }]);
+    const r = await rabattAuswahl(auswahlEvent(typ, ['rabatte:lesen']) as never);
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual([{ _id: 'a1', name: 'Test', ...(typ === 'riegen' ? { aktiv: true } : {}) }]);
+    expect(mocks.collection).toHaveBeenCalledWith(typ);
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a' });
+    expect(mocks.project).toHaveBeenCalledWith({ name: 1, ...(typ === 'riegen' ? { aktiv: 1 } : {}) });
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+  });
+});
