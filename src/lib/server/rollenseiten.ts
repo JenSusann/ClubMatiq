@@ -6,7 +6,7 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   const p = pfad.replace(/\/+$/, '') || '/';
   const hat = (recht: Berechtigung) => rechte.includes(recht);
   if (['/', '/dashboard', '/anmelden', '/passwort-aendern', '/passwort-vergessen', '/passwort-zuruecksetzen', '/docs'].includes(p) || p.startsWith('/docs/')) return true;
-  if (p === '/administration' || p === '/administration/benutzeruebersicht') return hat('benutzer:lesen');
+  if (p === '/administration' || p === '/vereinseinstellungen' || p === '/administration/benutzeruebersicht') return profilSeiteSichtbar(p,rechte);
   if (p === '/inventar/neu' || /^\/inventar\/[^/]+\/bearbeiten$/.test(p)) return hat('inventar:bearbeiten');
   if (p === '/inventar' || p === '/materialsuche' || /^\/inventar\/[^/]+$/.test(p)) return hat('inventar:lesen');
   if (p === '/qr-code') return hat('inventar:bearbeiten');

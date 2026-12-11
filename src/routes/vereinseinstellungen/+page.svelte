@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
+  const vorschauRolle = verwendeRollenVorschau();
+  const vollAdmin = $derived(page.data.benutzer?.rolle === 'admin' && !page.data.eigenesRollenprofil && vorschauRolle.rolle === 'admin' && !vorschauRolle.profil);
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { invalidate } from '$app/navigation';
@@ -139,7 +142,7 @@
       fehler = e instanceof Error ? e.message : 'Speichern fehlgeschlagen.';
     } finally { speichern = false; }
   }
-  onMount(() => { void lade(); void ladeRollenstatus(); return () => { if (vorschau) URL.revokeObjectURL(vorschau); }; });
+  onMount(() => { void lade(); if (vollAdmin) void ladeRollenstatus(); return () => { if (vorschau) URL.revokeObjectURL(vorschau); }; });
 </script>
 <svelte:head><title>Vereinseinstellungen | ClubMatiq</title></svelte:head>
 <Aktionsmeldung {fehler} {erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
@@ -185,7 +188,9 @@
         <div><h3>Aktuelles Logo</h3><div class="logo-flaeche">{#if logo}<img src={logo} alt="Aktuelles Vereinslogo" />{:else}<p>Kein Logo hinterlegt.</p>{/if}</div></div>
         {#if vorschau}<div><h3>Vorschau</h3><div class="logo-flaeche"><img src={vorschau} alt="Vorschau des ausgewählten Logos" /></div></div>{/if}
       </div>
-      {#if page.data.demo}
+      {#if !vollAdmin}
+        <p class="beschreibung">Logoänderungen sind Administratoren vorbehalten.</p>
+      {:else if page.data.demo}
         <p class="beschreibung">Logoänderungen sind in der Demo deaktiviert.</p>
       {:else}
         <label>Neues Logo auswählen<input type="file" accept="image/jpeg,image/png,image/webp" bind:this={dateiInput} onchange={dateiWaehlen} disabled={logoArbeitet || speichern} /></label>
@@ -201,7 +206,7 @@
       {/if}
     </section>
   {/if}
-  <section class="karte">
+  {#if vollAdmin}<section class="karte">
     <h2>Eigene Rollen</h2>
     <p class="beschreibung">Zusätzliche Rollenprofile für deinen Verein. Standardrollen bleiben erhalten.</p>
     {#if rollenLaden}<p>Rollenstatus wird geladen …</p>
@@ -224,6 +229,7 @@
     {/if}
   </section>
   <section class="karte"><h2>E-Mail-Versand</h2><p class="beschreibung">Die Versandkonfiguration wird separat verwaltet.</p>{#if !page.data.demo}<p><a href="/mail-einstellungen">Zu den E-Mail-Einstellungen</a></p>{/if}</section>
+{/if}
 </div>
 <style>
   .zurueck {

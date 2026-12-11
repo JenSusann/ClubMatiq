@@ -28,6 +28,8 @@ const seitenrechte: Record<string, Berechtigung> = {
 
 /** Nur UI-Sichtbarkeit; serverseitige Autorisierung bleibt separat. */
 export function profilSeiteSichtbar(pfad: string, rechte: readonly Berechtigung[]): boolean {
+  if (pfad === '/administration') return rechte.includes('benutzer:lesen') || rechte.includes('verein:bearbeiten');
+  if (pfad === '/vereinseinstellungen') return rechte.includes('verein:bearbeiten');
   if (pfad === '/dashboard') return true;
   if (pfad === '/vereinskleider') return Object.keys(kleiderKachelRechte).some(p => profilSeiteSichtbar(p, rechte));
   const recht = kleiderKachelRechte[pfad] ?? seitenrechte[pfad];
