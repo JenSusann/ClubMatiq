@@ -57,7 +57,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && !hatBerechtigung(locals.benutzer, 'kleiderbestand:preise_bearbeiten')) {
     return berechtigungsfehler;
   }
 
@@ -107,7 +107,7 @@ export const PUT: RequestHandler = async ({
     'inventar:bearbeiten'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && !hatBerechtigung(locals.benutzer, 'kleiderbestand:preise_bearbeiten')) {
     return berechtigungsfehler;
   }
 
