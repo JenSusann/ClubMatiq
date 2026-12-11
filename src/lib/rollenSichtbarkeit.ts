@@ -4,7 +4,7 @@ export const kleiderKachelRechte: Readonly<Record<string, Berechtigung>> = {
   '/vereinskleider/bestellformulare': 'kleiderformulare:verwalten',
   '/vereinskleider/preiskorrekturen': 'preiskorrekturen:verwalten',
   '/vereinskleider/verkauf': 'kleiderverkauf:erfassen',
-  '/vereinskleider/bestellungen': 'verkauf:verwalten',
+  '/vereinskleider/bestellungen': 'kleiderbestellungen:verwalten',
   '/vereinskleider/retouren': 'kleiderretouren:verwalten',
   '/vereinskleider/verrechnung': 'finanzen:lesen',
   '/vereinskleider/bestand': 'kleiderbestand:lesen',
@@ -29,7 +29,7 @@ export function profilSeiteSichtbar(pfad: string, rechte: readonly Berechtigung[
   if (pfad === '/dashboard') return true;
   if (pfad === '/vereinskleider') return Object.keys(kleiderKachelRechte).some(p => profilSeiteSichtbar(p, rechte));
   const recht = kleiderKachelRechte[pfad] ?? seitenrechte[pfad];
-  return !!recht && ((recht === 'kleiderhistorie:lesen' && rechte.includes('finanzen:lesen')) || (recht === 'preiskorrekturen:verwalten' && rechte.includes('finanzen:verwalten')) || rechte.includes(recht) || ((['kleiderformulare:verwalten', 'kleiderlieferantenbestellungen:verwalten', 'kleiderbestellbedarf:lesen', 'kleiderbestand:lesen', 'kleiderretouren:verwalten', 'kleiderverkauf:erfassen'] as Berechtigung[]).includes(recht) && rechte.includes('verkauf:verwalten')));
+  return !!recht && ((recht === 'kleiderbestellungen:verwalten' && rechte.includes('finanzen:lesen')) || (recht === 'kleiderhistorie:lesen' && rechte.includes('finanzen:lesen')) || (recht === 'preiskorrekturen:verwalten' && rechte.includes('finanzen:verwalten')) || rechte.includes(recht) || ((['kleiderformulare:verwalten', 'kleiderlieferantenbestellungen:verwalten', 'kleiderbestellbedarf:lesen', 'kleiderbestand:lesen', 'kleiderretouren:verwalten', 'kleiderverkauf:erfassen', 'kleiderbestellungen:verwalten'] as Berechtigung[]).includes(recht) && rechte.includes('verkauf:verwalten')));
 }
 
 export function profilKennzahlen(rechte: readonly Berechtigung[]) {

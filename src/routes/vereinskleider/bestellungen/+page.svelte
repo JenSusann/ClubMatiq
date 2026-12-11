@@ -2,7 +2,10 @@
   import { page } from '$app/state';
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
-  const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfBestellungen = $derived(profil !== null ? profil.includes('kleiderbestellungen:verwalten') || profil.includes('verkauf:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich');
+  const darfZahlung = $derived(profil !== null ? profil.includes('finanzen:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { bestellungenFiltern, standardBestellfilter } from '../../../lib/vereinskleider-bestellfilter';
@@ -221,8 +224,8 @@
     try {
       const [bestellAntwort, groessenAntwort, artikelAntwort] = await Promise.all([
         fetch('/api/vereinskleider/bestellungen?status=alle'),
-        fetch('/api/groessen'),
-        fetch('/api/artikel')
+        fetch('/api/vereinskleider/bestellungen/daten?typ=groessen'),
+        fetch('/api/vereinskleider/bestellungen/daten?typ=artikel')
       ]);
       if (!bestellAntwort.ok) {
         const meldung = await bestellAntwort.json().catch(() => ({})) as { fehler?: string };
@@ -236,14 +239,7 @@
       } else {
         groessen = await groessenAntwort.json() as Groesse[];
         const alleArtikel = await artikelAntwort.json() as Artikel[];
-        const relevanteIds = new Set(bestellungen.filter((b) => b.offen > 0 && b.groesseId !== null).map((b) => b.artikelId));
-        const mitDetails = await Promise.all(alleArtikel.map(async (a) => {
-          if (!a.hatGroessen || !relevanteIds.has(a._id)) return a;
-          const antwort = await fetch(`/api/artikel/${encodeURIComponent(a._id)}`);
-          if (!antwort.ok) throw new Error('Grössenbestände konnten nicht geladen werden.');
-          return await antwort.json() as Artikel;
-        }));
-        artikel = mitDetails;
+        artikel = alleArtikel;
       }
       await Promise.all([historieAbrufen(), stornierungenHistorieAbrufen()]);
       letzteAktualisierung = new Date();
@@ -603,17 +599,17 @@
                           Zahlungen ({b.zahlungen?.length ?? 0})
                         </button>
                       {/if}
-                      {#if (b.restbetragBekannt ?? 0) > 0}
+                      {#if darfZahlung && (b.restbetragBekannt ?? 0) > 0}
                         <button type="button" class="uebergabe-knopf zahlung-knopf" disabled={aktualisieren || zahlungLaeuft}
                           onclick={() => { zahlungAuswahl = b; zahlungBetrag = String(b.restbetragBekannt ?? ''); zahlungFehler = ''; }}>
                           Zahlung erfassen
                         </button>
                         <a class="uebergabe-knopf rechnung-knopf" href="/vereinskleider/verrechnung" title="Offenen Betrag als Rechnung erfassen, ohne ihn als bezahlt zu markieren">Rechnung / ClubDesk</a>
                       {/if}
-                      {#if !istKassier && b.preisOffen}
+                      {#if darfBestellungen && b.preisOffen}
                         <button type="button" class="uebergabe-knopf preis-knopf" onclick={() => preisOeffnen(b)} disabled={aktualisieren || preisSpeichernLaeuft}>Preis festlegen</button>
                       {/if}
-                      {#if !istKassier}
+                      {#if darfBestellungen}
                       <button class="uebergabe-knopf" type="button" onclick={() => uebergabeOeffnen(b)}
                         disabled={b.preisOffen || aktualisieren || uebergabeLaeuft || stornierungLaeuft || (verfuegbarFuer(b) ?? 0) < 1}>
                         Übergeben

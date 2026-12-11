@@ -27,7 +27,7 @@ type Position = {
 type Zahlung = { betrag: number; datum: Date; zahlungsart: string };
 
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:verwalten');
   if (zugriff) return zugriff;
   const eingabe = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!eingabe || Array.isArray(eingabe) || !idGueltig(eingabe.verkaufId) ||
