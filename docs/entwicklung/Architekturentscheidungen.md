@@ -35,6 +35,8 @@ Risiken sind nicht als eingetreten oder vollständig behoben zu interpretieren. 
 
 ## Rollen-Audit #99 / #101 – Entwicklungsnachweis
 
+Führendes fachliches Konzept und aktuelle Standardrollenmatrix: [Benutzer- und Berechtigungskonzept](Benutzer-Berechtigungskonzept.md). Dieser Abschnitt bleibt technischer Entwicklungsnachweis.
+
 Konsolidiert am 11.12.2026 aus den bisherigen Rollen-Zwischendokumenten. Die folgenden Abschnitte dokumentieren historische Entwicklungsstände; frühere Übergangshinweise sind nicht als aktueller Funktionsstand zu lesen. Keine Sicherheitsfreigabe. Aktuelle Abnahme: [ST-99](../testing/System-Abnahmetestprotokoll.md#v2--issue-99-benutzerdefinierte-rollen).
 
 ### Erste geprüfte Stellen
