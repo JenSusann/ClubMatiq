@@ -37,6 +37,7 @@ export const POST: RequestHandler = async ({ request }) => {
         tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
       }, { session });
       if (!einladung || ('rollenprofilIds' in einladung && einladung.rollenprofilIds != null)) throw new Error('EINLADUNG_UNGUELTIG');
+      if (!['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(einladung.rolle)) throw new Error('EINLADUNG_UNGUELTIG');
       let profilfelder = {};
       if (einladung.rollenprofilId != null) {
         if (einladung.rolle !== 'mitglied' || !/^[a-f0-9]{24}$/.test(einladung.vereinId)) throw new Error('EINLADUNG_UNGUELTIG');

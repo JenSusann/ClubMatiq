@@ -125,3 +125,10 @@ Eigene Profile mit `ausleihen:lesen` erhalten die Übersicht ohne Erfassungs- un
 ### Ausleihreferenzen
 
 GET /api/ausleihen löst ausschliesslich referenzierte Artikel und Grössen des eigenen Vereins mit Namensprojektion auf. Die Antwort verwendet eine Feld-Allowlist. Die Übersicht benötigt keine Inventar-API mehr. Fehlende Referenzen bleiben unbekannt. Regressionstest prüft Vereinsfilter und interne Felder.
+
+## Integrationsstand 11.12.2026 (ersetzt frühere Übergangshinweise)
+
+- Einzelprofile sind an Benutzeranlage, dedizierten Rollenwechsel, Einladungsanlage und Einladungsannahme angebunden. Profilrechte werden bei Anmeldung und pro Request serverseitig aufgelöst. Die technische Freigabe bleibt vereinsbezogen und standardmässig aus.
+- Zuweisungen erfordern aktive Rollenfunktion, technische Freigabe, gültige Einzelreferenz und Mitglied als Basisrolle. Rückwechsel auf Standardrollen ist auch ohne aktive Rollenfunktion möglich; Sessions werden widerrufen.
+- Einladungsanlage prüft Konflikte erneut innerhalb der Rollentransaktion; Annahme prüft Profil und Freigabe erneut. Unbekannte Standardrollen werden bei Anmeldung und Einladungsannahme abgewiesen.
+- Offen: echte MongoDB-Tests der Profil-Lebenszyklen, vollständige Prüfung der Fach-APIs und UI, Seeds, kontrollierte Freigabe und manuelle Abnahme. Keine Sicherheitsfreigabe.

@@ -54,7 +54,7 @@ describe('Profil-Einladungen', () => {
     expect((await redeem()).status).toBe(200);
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ rollenprofilId: id, rolle: 'mitglied' }), expect.any(Object));
   });
-  it.each([{ rolle: 'admin' }, { vereinId: 'bad' }, { rollenprofilIds: [] }])('verweigert inkonsistente Einladung %j', async patch => {
+  it.each([{ rolle: 'admin' }, { rolle: 'unbekannt' }, { vereinId: 'bad' }, { rollenprofilIds: [] }])('verweigert inkonsistente Einladung %j', async patch => {
     m.findOne.mockResolvedValueOnce({ ...stored, ...patch });
     expect((await redeem()).status).toBe(410);
     expect(m.insertOne).not.toHaveBeenCalled();
