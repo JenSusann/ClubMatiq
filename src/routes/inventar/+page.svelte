@@ -11,7 +11,7 @@
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
   const darfBearbeiten = $derived(page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('inventar:bearbeiten') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
 
-  const werteSichtbar = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).some(r => r === 'finanzen:lesen' || r === 'inventar:bearbeiten'));
+  const werteSichtbar = $derived(!page.data.eigenesRollenprofil || ((page.data.effektiveBerechtigungen ?? []).includes('finanzen:lesen') || (page.data.effektiveBerechtigungen ?? []).includes('inventar:bearbeiten')));
 
   type Variante = {
     groesseId: string;

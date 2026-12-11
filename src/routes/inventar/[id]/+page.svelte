@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
 
-  const werteSichtbar = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).some(r => r === 'finanzen:lesen' || r === 'inventar:bearbeiten'));
+  const werteSichtbar = $derived(!page.data.eigenesRollenprofil || ((page.data.effektiveBerechtigungen ?? []).includes('finanzen:lesen') || (page.data.effektiveBerechtigungen ?? []).includes('inventar:bearbeiten')));
 
   type Variante = {
     _id: string;
