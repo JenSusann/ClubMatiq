@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({ collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), skip: vi.fn(), limit: vi.fn(), toArray: vi.fn(), countDocuments: vi.fn() }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: mocks.collection } }));
+import { GET as benutzeruebersicht } from '../../../src/routes/api/benutzer/uebersicht/+server';
+import { profilSeitenzugriff } from '../../../src/lib/server/rollenseiten';
+import { profilSeiteSichtbar } from '../../../src/lib/rollenSichtbarkeit';
 import { GET as verkaufsdaten } from '../../../src/routes/api/vereinskleider/verkauf/daten/+server';
 import { GET as bestand } from '../../../src/routes/api/vereinskleider/bestand/+server';
 import { GET as verkaeufe } from '../../../src/routes/api/vereinskleider/retouren/verkaeufe/+server';
@@ -112,5 +115,35 @@ describe('Verkaufsdaten und Historienrechte', () => {
     expect(rechteEnthalten('mitglied','kleiderhistorie:lesen',['finanzen:lesen'])).toBe(true);
     expect(rechteEnthalten('mitglied','kleiderverkauf:erfassen',['verkauf:verwalten'])).toBe(true);
     expect(rechteEnthalten('mitglied','kleiderhistorie:lesen',['kleiderverkauf:erfassen'])).toBe(false);
+  });
+});
+
+describe('Delegierte Benutzerübersicht', () => {
+  it('verweigert anonymen und fachfremden Zugriff vor DB-Abfrage', async () => {
+    expect((await benutzeruebersicht(event())).status).toBe(401);
+    expect((await benutzeruebersicht(event(['finanzen:lesen']))).status).toBe(403);
+    expect(mocks.collection).not.toHaveBeenCalled();
+  });
+  it('liefert nur freigegebene Felder des eigenen Vereins', async () => {
+    mocks.toArray.mockResolvedValue([{_id:'u',vorname:'A',nachname:'B',email:'a@example.org',aktiv:true,passwortHash:'secret',rolle:'admin',rollenprofilId:'p',session:'secret'}]);
+    const r = await benutzeruebersicht(event(['benutzer:lesen']));
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual([{id:'u',vorname:'A',nachname:'B',email:'a@example.org',aktiv:true}]);
+    expect(mocks.find).toHaveBeenCalledWith({vereinId:'verein-a'});
+    expect(mocks.project).toHaveBeenCalledWith({vorname:1,nachname:1,email:1,aktiv:1});
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+  });
+  it('trennt Leserecht von geschützter Administration', () => {
+    expect(rechteEnthalten('admin','benutzer:lesen')).toBe(true);
+    expect(rechteEnthalten('mitglied','benutzer:lesen')).toBe(false);
+    expect(rechteEnthalten('mitglied','benutzer:lesen',['benutzer:lesen'])).toBe(true);
+    expect(rechteEnthalten('admin','benutzer:lesen',[])).toBe(false);
+    for (const recht of ['benutzer:verwalten','verein:verwalten'] as const) expect(rechteEnthalten('mitglied',recht,['benutzer:lesen'])).toBe(false);
+    for (const p of ['/administration','/administration/benutzeruebersicht']) {
+      expect(profilSeitenzugriff(p,['benutzer:lesen'])).toBe(true);
+      expect(profilSeitenzugriff(p,[])).toBe(false);
+      expect(profilSeiteSichtbar(p,['benutzer:lesen'])).toBe(true);
+    }
+    for (const p of ['/benutzer','/administration/rollen','/mail-einstellungen','/vereinseinstellungen']) expect(profilSeitenzugriff(p,['benutzer:lesen'])).toBe(false);
   });
 });
