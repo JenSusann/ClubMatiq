@@ -101,8 +101,10 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
   if (profilrechte !== undefined) {
     if (berechtigung === 'benutzer:verwalten' || berechtigung === 'verein:verwalten') return false;
+    if (berechtigung === 'preiskorrekturen:verwalten') return profilrechte.includes(berechtigung) || profilrechte.includes('finanzen:verwalten');
     return profilrechte.includes(berechtigung) || ((['kleiderformulare:verwalten', 'kleiderlieferantenbestellungen:verwalten', 'kleiderbestellbedarf:lesen'] as Berechtigung[]).includes(berechtigung) && profilrechte.includes('verkauf:verwalten'));
   }
+  if (berechtigung === 'preiskorrekturen:verwalten') return standardrollenRechte(rolle).includes('finanzen:verwalten');
   return standardrollenRechte(rolle).includes((['kleiderformulare:verwalten', 'kleiderlieferantenbestellungen:verwalten', 'kleiderbestellbedarf:lesen'] as Berechtigung[]).includes(berechtigung) ? 'verkauf:verwalten' : berechtigung);
 }
 

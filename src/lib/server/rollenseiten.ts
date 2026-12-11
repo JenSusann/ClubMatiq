@@ -17,7 +17,7 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   if (p === '/stammdaten/mitglieder') return hat('mitglieder:verwalten');
   if (p === '/stammdaten/rabatte') return hat('rabatte:verwalten');
   if (['/stammdaten', '/stammdaten/groessen', '/stammdaten/kategorien', '/stammdaten/lagerorte', '/stammdaten/lieferanten', '/stammdaten/riegen'].includes(p)) return hat('stammdaten:verwalten');
-  if (['/vereinskleider/preiskorrekturen', '/vereinskleider/preiskorrekturen/historie'].includes(p)) return hat('finanzen:verwalten');
+  if (['/vereinskleider/preiskorrekturen', '/vereinskleider/preiskorrekturen/historie'].includes(p)) return profilSeiteSichtbar('/vereinskleider/preiskorrekturen', rechte);
   return false;
 }
 

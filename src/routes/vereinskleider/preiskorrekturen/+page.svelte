@@ -61,7 +61,7 @@
     try { await fn(); } catch(e) { fehler = e instanceof Error ? e.message : 'Anfrage fehlgeschlagen.'; } finally { busy = false; }
   }
   onMount(() => { void aktion(async () => {
-    const [a,g,p] = await Promise.all([request('/api/artikel'),request('/api/groessen'),request('/api/vereinskleider/preise')]);
+    const [a,g,p] = await Promise.all([request('/api/vereinskleider/preiskorrekturen/artikel'),request('/api/vereinskleider/preiskorrekturen/groessen'),request('/api/vereinskleider/preiskorrekturen/preise')]);
     artikel = a.filter((x: Artikel) => x.istVereinskleidung); groessen = g; preise = p;
   }).then(() => { const id = page.url.searchParams.get('auftragId'); if (id) { wiederaufnahmeId = id; void fortsetzen(); } }); });
   function reset() {
@@ -119,7 +119,7 @@
       await request('/api/vereinskleider/preiskorrekturen/zukunftspreise', {auftragId,bestaetigt:true,preise:zukunft.filter(p => preisIds.includes(p._id)).map(p => ({preisId:p._id,bisher:p.verkaufspreis}))});
       preisGespeichert = true;
       erfolg = 'Zukünftige Verkaufspreise erfolgreich gespeichert.';
-      preise = await request("/api/vereinskleider/preise");
+      preise = await request("/api/vereinskleider/preiskorrekturen/preise");
     });
   }
 </script>

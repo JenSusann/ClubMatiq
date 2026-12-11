@@ -47,7 +47,7 @@
   }
 
   onMount(() => { void aktion(async () => {
-    const [a,g] = await Promise.all([request('/api/artikel'),request('/api/groessen')]);
+    const [a,g] = await Promise.all([request('/api/vereinskleider/preiskorrekturen/artikel'),request('/api/vereinskleider/preiskorrekturen/groessen')]);
     artikel = a; groessen = g; await historieLaden();
   }); });
 </script>

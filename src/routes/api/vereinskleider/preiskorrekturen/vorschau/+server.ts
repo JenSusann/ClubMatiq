@@ -6,7 +6,7 @@ import { normalisierePreisVorschau, preisVorschauFingerabdruck, historischerPrei
 import { berechnePreisVorschau } from '../../../../../lib/server/vereinskleider-preiskorrektur-vorschau';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:verwalten');
   if (fehler) return fehler;
   const vereinId = locals.benutzer!.vereinId;
   const eingabe = await request.json().catch(() => null);
