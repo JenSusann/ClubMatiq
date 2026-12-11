@@ -69,15 +69,15 @@
     {#if erfolg}<p role="status">{erfolg}</p>{/if}
     {#if laden}<p>Rollen werden geladen …</p>
     {:else if aktiv}
-      <section><h2>Eigene Rollen</h2>
+      <section><div class="abschnitt-kopf"><div><h2>Eigene Rollen</h2><p class="hinweis">Alle individuellen Rollen deines Vereins.</p></div><button class="cm-aktion-neutral" onclick={aktualisieren} disabled={laden || speichern}>Aktualisieren</button></div>
         {#if rollen.length === 0}<p>Noch keine eigenen Rollen vorhanden.</p>{/if}
-        {#each rollen as r (r._id)}
-          <article><strong>{r.name}</strong><p>{r.beschreibung}</p><p>{r.berechtigungen.length} Berechtigungen</p>
-            <button class="cm-aktion-neutral" disabled={speichern} onclick={() => bearbeiten(r)}>Bearbeiten</button>
+        <div class="cm-tabellenbereich"><table><thead><tr><th>Name</th><th>Beschreibung</th><th>Berechtigungen</th><th>Aktion</th></tr></thead><tbody>{#each rollen as r (r._id)}
+          <tr><td><strong>{r.name}</strong></td><td>{r.beschreibung}</td><td>{r.berechtigungen.length}</td><td><div class="rollen-aktionen">
+            <button class="cm-aktion-primaer" disabled={speichern} onclick={() => bearbeiten(r)}>Bearbeiten</button>
             <button class="cm-aktion-neutral" disabled={speichern} onclick={() => { neu(); name = r.name + ' Kopie'; beschreibung = r.beschreibung; vorlage = 'profil:' + r._id; }}>Duplizieren</button>
             <button class="cm-aktion-gefahr" disabled={speichern} onclick={() => entfernen(r)}>Löschen</button>
-          </article>
-        {/each}
+          </div></td></tr>
+        {/each}</tbody></table></div>
       </section>
       <section><h2>{bearbeitung ? 'Rolle bearbeiten' : 'Neue Rolle'}</h2>
         <form onsubmit={(e) => { e.preventDefault(); void sichern(); }}>
@@ -98,5 +98,5 @@
   {/if}
 </main>
 <style>
-  main{max-width:1000px;margin:30px auto;padding:20px}section{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin:20px 0}article{border-bottom:1px solid #e2e8f0;padding:12px 0}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,textarea,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{margin:4px;cursor:pointer}h1,h2{color:#172b4d}fieldset{border:1px solid #cbd5e1;margin:12px 0}.check{flex-direction:row;align-items:center}.fehler{color:#b91c1c}
+  main{max-width:1000px;margin:30px auto;padding:20px}section{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin:20px 0}.abschnitt-kopf{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.abschnitt-kopf h2{margin:0}.hinweis{color:#64748b;margin:6px 0 0}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:14px 12px;border-bottom:1px solid #e2e8f0;vertical-align:middle}th{color:#64748b;background:#f1f5f9;white-space:nowrap}.rollen-aktionen{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.rollen-aktionen button{margin:0;white-space:nowrap}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,textarea,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{margin:4px;cursor:pointer}button.cm-aktion-gefahr{background:#fee2e2!important;color:#991b1b!important}button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}h1,h2{color:#172b4d}fieldset{border:1px solid #cbd5e1;margin:12px 0}.check{flex-direction:row;align-items:center}.fehler{color:#b91c1c}
 </style>
