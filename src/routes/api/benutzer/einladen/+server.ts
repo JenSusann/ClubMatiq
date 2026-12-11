@@ -183,7 +183,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const akteur = await db.collection('benutzer').findOne({_id:new ObjectId(b.id),vereinId,aktiv:true,rolle:'mitglied',rollenprofilIds:null},{session});
         if (!akteur || typeof akteur.rollenprofilId !== 'string' || !/^[a-f0-9]{24}$/.test(akteur.rollenprofilId)) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
         const profil = await db.collection(ROLLEN_COLLECTION).findOne({_id:new ObjectId(akteur.rollenprofilId),vereinId},{session});
-        if (!validiereRollenrechte(profil?.berechtigungen).includes('benutzer:einladen')) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
+        let rechte;
+        try { rechte = validiereRollenrechte(profil?.berechtigungen); } catch { throw new Error('EINLADUNG_RECHT_ENTZOGEN'); }
+        if (!rechte.includes('benutzer:einladen')) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
         if (await db.collection('benutzer').findOne({email},{session}) || await einladungen.findOne({vereinId,email,status:'offen',ablaufdatum:{$gt:new Date()}},{session})) throw new Error('EINLADUNG_KONFLIKT');
         const result = await einladungen.insertOne(einladung,{session});
         await db.collection('rollenhistorie').insertOne({vereinId,akteur:b.id,aktion:'mitglied_eingeladen',einladungId:result.insertedId.toString(),zeitpunkt:new Date()},{session});
