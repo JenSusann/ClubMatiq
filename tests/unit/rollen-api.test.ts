@@ -24,6 +24,12 @@ describe('Rollen API',()=>{
     expect((await handler(event())).status).toBe(403);
   });
   it('listet Rollen',async()=>expect(await (await GET(event())).json()).toMatchObject({rollen:[],berechtigungen:expect.any(Array)}));
+  it.each([null, {}, {rollenSessionsFreigegeben:false}, {rollenSessionsFreigegeben:true}])('meldet Zuweisungsfreigabe %j',async freigabe=>{
+    m.findOne.mockResolvedValueOnce({eigeneRollenAktiv:true}).mockResolvedValueOnce(freigabe);
+    const r=await GET(event());
+    expect(r.status).toBe(200);
+    expect((await r.json()).zuweisungFreigegeben).toBe(freigabe?.rollenSessionsFreigegeben===true);
+  });
   it('erstellt Profil',async()=>expect((await POST(event(profil))).status).toBe(201));
   it('kopiert Standardrolle',async()=>{
     expect((await POST(event({standardrolle:'admin',name:'Team',beschreibung:''}))).status).toBe(201);

@@ -56,8 +56,10 @@
   let profile = $state<{ _id: string; name: string }[]>([]);
   let profilFehler = $state('');
   let profileLaden = $state(true);
+  let zuweisungFreigegeben = $state(false);
   async function ladeProfile() {
     profileLaden = true;
+    zuweisungFreigegeben = false;
     try {
       const antwort = await fetch('/api/rollen');
       if (antwort.status === 403) { profile = []; return; }
@@ -65,6 +67,7 @@
       const daten = await antwort.json();
       if (!Array.isArray(daten.rollen)) throw new Error('Ungültige Rollenliste.');
       profile = daten.rollen;
+      zuweisungFreigegeben = daten.zuweisungFreigegeben === true;
     } catch { profilFehler = 'Rollenprofile konnten nicht geladen werden.'; }
     finally { profileLaden = false; }
   }
@@ -527,11 +530,12 @@
               </option>
             {/each}
             {#each profile as profil (profil._id)}
-              <option value={'profil:' + profil._id}>{profil.name} (eigene Rolle)</option>
+              <option value={'profil:' + profil._id} disabled={!zuweisungFreigegeben}>{profil.name} (eigene Rolle)</option>
             {/each}
           </select>
         </label>
       </div>
+      {#if profile.length && !zuweisungFreigegeben}<p>Eigene Rollen können erst nach der technischen Sicherheitsfreigabe neu zugewiesen werden.</p>{/if}
       {#if profilFehler}<p role="alert">{profilFehler}</p>{/if}
 
       <div class="formular-aktionen">
@@ -649,7 +653,7 @@
                   <option value={ursprungsrolle}>Bestehendes Rollenprofil</option>
                 {/if}
                 {#each profile as profil (profil._id)}
-                  <option value={'profil:' + profil._id} disabled={bearbeitung.rolle === 'admin'}>{profil.name} (eigene Rolle)</option>
+                  <option value={'profil:' + profil._id} disabled={bearbeitung.rolle === 'admin' || (!zuweisungFreigegeben && ursprungsrolle !== 'profil:' + profil._id)}>{profil.name} (eigene Rolle)</option>
                 {/each}
               </select>
             </label>

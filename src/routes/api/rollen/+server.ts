@@ -28,7 +28,9 @@ export const GET: RequestHandler = async ({locals}) => {
   try {
     const fehler = await zugang(locals.benutzer);
     if (fehler) return fehler;
-    return json({rollen:await rollenListe(db,locals.benutzer!.vereinId),berechtigungen:delegierbareRechte()});
+    const vereinId = locals.benutzer!.vereinId;
+    const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true});
+    return json({rollen:await rollenListe(db,vereinId),berechtigungen:delegierbareRechte(),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
   } catch (error) { return fehlerAntwort(error); }
 };
 
