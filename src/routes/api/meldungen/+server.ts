@@ -29,11 +29,11 @@ export const GET: RequestHandler = async ({ locals }) => {
     );
   }
 
-  if (!rechteEnthalten(benutzer.rolle, 'inventar:lesen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen))) {
+  if (!rechteEnthalten(benutzer.rolle, 'meldungen:lesen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen))) {
     return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   }
 
-  const darfAlleSehen = rechteEnthalten(benutzer.rolle, 'inventar:bearbeiten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen));
+  const darfAlleSehen = rechteEnthalten(benutzer.rolle, 'meldungen:alle_lesen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen));
 
   const filter = darfAlleSehen
     ? { vereinId: benutzer.vereinId }

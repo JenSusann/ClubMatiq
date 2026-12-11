@@ -22,7 +22,7 @@ const seitenrechte: Record<string, Berechtigung> = {
   '/vereinskleider': 'verkauf:verwalten',
   '/inventur': 'inventur:lesen',
   '/inventarbewertung': 'finanzen:lesen',
-  '/meldungen': 'inventar:lesen',
+  '/meldungen': 'meldungen:lesen',
   '/vereinskleider/verrechnung': 'finanzen:lesen',
   '/stammdaten': 'stammdaten:verwalten'
 };
@@ -44,7 +44,7 @@ export function profilKennzahlen(rechte: readonly Berechtigung[]) {
     inventar: hat('inventar:lesen') && hat('inventar:bearbeiten'),
     bestand: hat('inventar:lesen'),
     ausleihen: hat('ausleihen:lesen'),
-    meldungen: hat('inventar:lesen'),
+    meldungen: hat('meldungen:lesen'),
     bestellungen: hat('verkauf:verwalten'),
     inventuren: hat('inventur:lesen'),
     finanzen: hat('finanzen:lesen')

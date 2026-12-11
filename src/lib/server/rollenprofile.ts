@@ -23,6 +23,7 @@ erlaubt.add('qr:erstellen');
 erlaubt.add('ausleihen:erfassen');
 erlaubt.add('ausleihen:rueckgabe');
 erlaubt.add('inventur:loeschen');
+for (const recht of ['meldungen:lesen','meldungen:erfassen','meldungen:alle_lesen','meldungen:bearbeiten'] as const) erlaubt.add(recht);
 erlaubt.add('inventur:korrigieren');
 erlaubt.add('inventur:stornieren');
 erlaubt.add('inventarbewertung:speichern');
@@ -40,6 +41,9 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'ausleihen:verwalten': 'ausleihen:lesen',
   'inventur:korrigieren': 'inventur:lesen',
   'inventur:stornieren': 'inventur:lesen',
+  'meldungen:erfassen': 'meldungen:lesen',
+  'meldungen:alle_lesen': 'meldungen:lesen',
+  'meldungen:bearbeiten': 'meldungen:alle_lesen',
   'inventur:loeschen': 'inventur:lesen',
   'inventarbewertung:exportieren': 'finanzen:lesen',
   'inventarbewertung:speichern': 'finanzen:lesen',
@@ -64,6 +68,7 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
   }
   for (const recht of rechte) {
     if (recht === 'ausleihen:erfassen' && !rechte.has('inventar:lesen')) throw new Error('Fehlende Voraussetzung: inventar:lesen');
+    if (recht === 'meldungen:erfassen' && !rechte.has('inventar:lesen')) throw new Error('Fehlende Voraussetzung: inventar:lesen');
     const voraussetzung = abhaengigkeiten[recht];
     if (voraussetzung && !rechte.has(voraussetzung)) throw new Error('Fehlende Voraussetzung: ' + voraussetzung);
   }

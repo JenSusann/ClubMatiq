@@ -12,7 +12,7 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   if (p === '/inventar' || p === '/materialsuche' || /^\/inventar\/[^/]+$/.test(p)) return hat('inventar:lesen');
   if (p === '/qr-code') return hat('qr:erstellen');
   if (p === '/ausleihen') return hat('ausleihen:lesen');
-  if (p === '/meldungen') return hat('inventar:lesen');
+  if (p === '/meldungen') return hat('meldungen:lesen');
   if (p === '/inventur' || /^\/inventur\/[^/]+$/.test(p)) return hat('inventur:lesen');
   if (p === '/vereinskleider' || Object.prototype.hasOwnProperty.call(kleiderKachelRechte, p)) return profilSeiteSichtbar(p, rechte);
   if (p === '/inventarbewertung') return hat('finanzen:lesen');
