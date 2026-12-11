@@ -2,9 +2,11 @@
   import { page } from '$app/state';
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
-  const darfFinanzen = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('finanzen:verwalten'));
-  const darfAbgleich = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('buchhaltungsabgleich:verwalten'));
-  const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfFinanzen = $derived(profil !== null ? profil.includes('finanzen:verwalten') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? ''));
+  const darfAbgleich = $derived(profil !== null ? profil.includes('buchhaltungsabgleich:verwalten') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? ''));
+  const darfRabattkorrektur = $derived(darfFinanzen && (profil !== null ? profil.includes('verkauf:verwalten') : ['admin','materialverantwortlich'].includes(rolle ?? '')));
   import TabellenScroll from '../../../lib/TabellenScroll.svelte';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
@@ -620,7 +622,7 @@
                       <span class="hinweis">–</span>
                     {/if}
                     {#if darfFinanzen && rechnung.status !== 'storniert'}
-                      {#if !istKassier && nettoBetrag(rechnung) > 0}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'rabattkorrektur')}>Rabatt korrigieren</button>{/if}
+                      {#if darfRabattkorrektur && nettoBetrag(rechnung) > 0}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'rabattkorrektur')}>Rabatt korrigieren</button>{/if}
                       {#each rechnung.zahlungen ?? [] as z, i}
                         {#if !z.korrigiert}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'zahlungskorrektur', i)}>Zahlung korrigieren: {chf(z.betrag)} · {datum(z.datum)}</button>{/if}
                       {/each}
