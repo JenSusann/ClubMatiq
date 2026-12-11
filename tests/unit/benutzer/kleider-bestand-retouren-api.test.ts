@@ -128,9 +128,9 @@ describe('Delegierte Benutzerübersicht', () => {
     mocks.toArray.mockResolvedValue([{_id:'u',vorname:'A',nachname:'B',email:'a@example.org',aktiv:true,passwortHash:'secret',rolle:'admin',rollenprofilId:'p',session:'secret'}]);
     const r = await benutzeruebersicht(event(['benutzer:lesen']));
     expect(r.status).toBe(200);
-    expect(await r.json()).toEqual([{id:'u',vorname:'A',nachname:'B',email:'a@example.org',aktiv:true}]);
+    expect(await r.json()).toEqual([{id:'u',vorname:'A',nachname:'B',email:'a@example.org',aktiv:true,bearbeitbar:false}]);
     expect(mocks.find).toHaveBeenCalledWith({vereinId:'verein-a'});
-    expect(mocks.project).toHaveBeenCalledWith({vorname:1,nachname:1,email:1,aktiv:1});
+    expect(mocks.project).toHaveBeenCalledWith({vorname:1,nachname:1,email:1,aktiv:1,rolle:1,rollenprofilId:1,rollenprofilIds:1});
     expect(r.headers.get('Cache-Control')).toBe('no-store');
   });
   it('trennt Leserecht von geschützter Administration', () => {

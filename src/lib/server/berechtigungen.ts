@@ -9,6 +9,7 @@ export type Berechtigung =
   | 'stammdaten:verwalten'
   | 'benutzer:verwalten'
   | 'benutzer:lesen'
+  | 'benutzer:bearbeiten'
   | 'verein:verwalten'
   | 'inventur:lesen'
   | 'inventur:erstellen'
