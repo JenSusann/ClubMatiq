@@ -22,6 +22,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 export const POST: RequestHandler = async ({ locals }) => {
   const fehler = zugriff(locals.benutzer);
   if (fehler) return fehler;
+  if (!hatBerechtigung(locals.benutzer, 'inventarbewertung:speichern')) return json({fehler:'Keine Berechtigung zum Speichern einer Bewertungsaufnahme.'},{status:403});
   try {
     const ergebnis = await bewertungSpeichern(locals.benutzer!.vereinId, locals.benutzer!.id);
     return json(ergebnis, { status: 201 });

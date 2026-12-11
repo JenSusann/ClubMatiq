@@ -22,6 +22,8 @@ erlaubt.add('inventar:archivieren');
 erlaubt.add('qr:erstellen');
 erlaubt.add('ausleihen:erfassen');
 erlaubt.add('ausleihen:rueckgabe');
+erlaubt.add('inventur:loeschen');
+erlaubt.add('inventarbewertung:speichern');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'benutzer:bearbeiten': 'benutzer:lesen',
   'benutzer:einladen': 'benutzer:lesen',
@@ -33,6 +35,8 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'ausleihen:erfassen': 'ausleihen:lesen',
   'ausleihen:rueckgabe': 'ausleihen:lesen',
   'ausleihen:verwalten': 'ausleihen:lesen',
+  'inventur:loeschen': 'inventur:lesen',
+  'inventarbewertung:speichern': 'finanzen:lesen',
   'inventur:erstellen': 'inventur:lesen',
   'inventur:zaehlen': 'inventur:lesen',
   'inventur:abschliessen': 'inventur:lesen',

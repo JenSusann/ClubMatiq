@@ -2,6 +2,12 @@
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
   let aufnahmeErfolg = $state('');
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle : page.data.benutzer?.rolle);
+  const darfSpeichern = $derived(profil !== null ? profil.includes('inventarbewertung:speichern') : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
 
   type Variante = {
     groesseId: string;
@@ -265,7 +271,7 @@
     <section class="bereich">
       <div class="export-zeile">
         <h2>Gespeicherte Bewertungsaufnahmen</h2>
-        <button class="aktualisieren" disabled={aufnahmeBusy} onclick={() => aufnahmeAktion(true)}>Aktuellen Stand speichern</button>
+        {#if darfSpeichern}<button class="aktualisieren" disabled={aufnahmeBusy} onclick={() => aufnahmeAktion(true)}>Aktuellen Stand speichern</button>{/if}
       </div>
       <p class="hinweis">Aufnahmen enthalten den tatsächlichen Bestand und Einzelwert zum Aufnahmezeitpunkt. Nicht gespeicherte vergangene Stichtage können nicht rückwirkend rekonstruiert werden.</p>
       <div class="feld">

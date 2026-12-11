@@ -4,7 +4,12 @@
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  const darfErstellen = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('inventur:erstellen'));
+  import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle : page.data.benutzer?.rolle);
+  const darfErstellen = $derived(profil !== null ? profil.includes('inventur:erstellen') : rolle === 'admin' || rolle === 'materialverantwortlich');
+  const darfLoeschen = $derived(profil !== null ? profil.includes('inventur:loeschen') : rolle === 'admin' || rolle === 'materialverantwortlich');
 
   type Inventur = {
     _id: string;
@@ -131,7 +136,7 @@
   let loeschenId = $state<string | null>(null);
 
   async function inventurLoeschen(inventur: Inventur) {
-    if (!darfErstellen || loeschenId || !inventur.loeschbar) return;
+    if (!darfLoeschen || loeschenId || !inventur.loeschbar) return;
     if (!window.confirm(`Inventur «${inventur.name}» endgültig löschen? Diese Aktion kann nicht rückgängig gemacht werden.`)) return;
     loeschenId = inventur._id;
     fehler = '';
@@ -326,7 +331,7 @@
                       ? 'Inventur öffnen'
                       : 'Details ansehen'}
                   </a>
-                  {#if inventur.loeschbar && darfErstellen}
+                  {#if inventur.loeschbar && darfLoeschen}
                     <button class="loeschen" disabled={loeschenId !== null} onclick={() => void inventurLoeschen(inventur)}>
                       {loeschenId === inventur._id ? 'Wird gelöscht …' : 'Löschen'}
                     </button>
