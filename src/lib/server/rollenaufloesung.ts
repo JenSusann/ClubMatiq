@@ -15,7 +15,7 @@ export async function effektiveRollenrechte(db: Db, benutzer: { vereinId: string
 
 /** Null bedeutet ungültige Zuweisung; ein leeres Array ist ein gültiges Profil ohne Rechte. */
 export async function gueltigeProfilrechte(db: Db, benutzer: { vereinId: string; rolle: string; rollenprofilId?: unknown; rollenprofilIds?: unknown }): Promise<readonly Berechtigung[] | null> {
-  if (benutzer.rollenprofilIds != null) return null;
+  if (benutzer.rolle !== 'mitglied' || benutzer.rollenprofilIds != null) return null;
   if (typeof benutzer.rollenprofilId !== 'string' || !/^[a-f0-9]{24}$/.test(benutzer.rollenprofilId) ||
       !/^[a-f0-9]{24}$/.test(benutzer.vereinId)) return null;
   const verein = await db.collection('vereine').findOne({ _id: new ObjectId(benutzer.vereinId), eigeneRollenAktiv: true });
