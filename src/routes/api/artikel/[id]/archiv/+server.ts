@@ -5,7 +5,7 @@ import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 export const PATCH: RequestHandler = async ({ params, locals, request }) => {
-  const verweigert = pruefeBerechtigung(locals.benutzer, 'inventar:bearbeiten');
+  const verweigert = pruefeBerechtigung(locals.benutzer, 'inventar:archivieren');
   if (verweigert) return verweigert;
   if (!ObjectId.isValid(params.id)) return json({ fehler: 'Ungültige Artikel-ID.' }, { status: 400 });
   const daten: unknown = await request.json().catch(() => null);

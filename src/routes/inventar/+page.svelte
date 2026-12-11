@@ -10,6 +10,7 @@
   const echteRolle = $derived(page.data.benutzer?.rolle ?? 'mitglied');
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
   const profil = $derived(echteRolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darfArchivieren = $derived(profil !== null ? profil.includes('inventar:archivieren') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
   const darfLoeschen = $derived(profil !== null ? profil.includes('inventar:loeschen') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
   const darfBearbeiten = $derived(profil !== null ? profil.includes('inventar:bearbeiten') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
 
@@ -123,7 +124,7 @@
   }
 
   async function archivStatusAendern(a: Artikel) {
-    if (!darfBearbeiten) return;
+    if (!darfArchivieren) return;
     const archivieren = a.archiviert !== true;
     if (!(await bestaetigen(archivieren
       ? `Artikel "${a.name}" archivieren? Der Bestand bleibt gespeichert, der Artikel wird aus der aktiven Ansicht ausgeblendet.`
@@ -281,6 +282,8 @@
                     <a href={`/inventar/${a._id}`} class="bearbeiten-button">Details / Verlauf</a>
                     {#if darfBearbeiten}
                       <a href={`/inventar/${a._id}/bearbeiten`} class="bearbeiten-button">Bearbeiten</a>
+                    {/if}
+                    {#if darfArchivieren}
                       <button type="button" class="details-button" disabled={wirdGeloescht !== null} onclick={() => archivStatusAendern(a)}>
                         {wirdGeloescht === a._id ? 'Speichern ...' : a.archiviert ? 'Reaktivieren' : 'Archivieren'}
                       </button>

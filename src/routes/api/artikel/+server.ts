@@ -45,7 +45,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 // POST: Neuen Inventarartikel speichern
 // ========================================
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventar:bearbeiten');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventar:erstellen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const vereinId = locals.benutzer!.vereinId;

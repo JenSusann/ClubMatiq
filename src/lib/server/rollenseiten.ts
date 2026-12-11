@@ -7,9 +7,10 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   const hat = (recht: Berechtigung) => rechte.includes(recht);
   if (['/', '/dashboard', '/anmelden', '/passwort-aendern', '/passwort-vergessen', '/passwort-zuruecksetzen', '/docs'].includes(p) || p.startsWith('/docs/')) return true;
   if (p === '/administration' || p === '/vereinseinstellungen' || p === '/mail-einstellungen' || p === '/administration/benutzeruebersicht') return profilSeiteSichtbar(p,rechte);
-  if (p === '/inventar/neu' || /^\/inventar\/[^/]+\/bearbeiten$/.test(p)) return hat('inventar:bearbeiten');
+  if (p === '/inventar/neu') return hat('inventar:erstellen');
+  if ( /^\/inventar\/[^/]+\/bearbeiten$/.test(p)) return hat('inventar:bearbeiten');
   if (p === '/inventar' || p === '/materialsuche' || /^\/inventar\/[^/]+$/.test(p)) return hat('inventar:lesen');
-  if (p === '/qr-code') return hat('inventar:bearbeiten');
+  if (p === '/qr-code') return hat('qr:erstellen');
   if (p === '/ausleihen') return hat('ausleihen:lesen');
   if (p === '/meldungen') return hat('inventar:lesen');
   if (p === '/inventur' || /^\/inventur\/[^/]+$/.test(p)) return hat('inventur:lesen');
