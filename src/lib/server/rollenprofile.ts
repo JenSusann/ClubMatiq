@@ -1,4 +1,4 @@
-import { standardrollenRechte, type Berechtigung } from './berechtigungen';
+import { rechteEnthalten, standardrollenRechte, type Berechtigung } from './berechtigungen';
 
 const geschuetzt = new Set<Berechtigung>(['benutzer:verwalten', 'verein:verwalten']);
 const erlaubt = new Set(standardrollenRechte('admin').filter(r => !geschuetzt.has(r)));
@@ -103,5 +103,5 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
 }
 
 export function kopiereStandardrollenrechte(rolle: string): Berechtigung[] {
-  return standardrollenRechte(rolle).filter(r => erlaubt.has(r));
+  return validiereRollenrechte([...erlaubt].filter(r => rechteEnthalten(rolle, r)));
 }

@@ -67,7 +67,7 @@ describe('Stammdaten Einzelrechte und Kompatibilität', () => {
   });
 });
 
-import { validiereRollenrechte } from '../../../src/lib/server/rollenprofile';
+import { kopiereStandardrollenrechte, validiereRollenrechte } from '../../../src/lib/server/rollenprofile';
 describe('Stammdaten Navigation und Voraussetzungen', () => {
   it.each(['kategorien','lagerorte','groessen','lieferanten','riegen','mitglieder','rabatte'])('isoliert Navigation und Schreibrecht für %s', bereich => {
     const lesen = (bereich + ':lesen') as Berechtigung;
@@ -85,5 +85,21 @@ describe('Stammdaten Navigation und Voraussetzungen', () => {
     const recht = (bereich + ':verwalten') as Berechtigung;
     expect(profilSeiteSichtbar('/stammdaten/' + bereich, [recht])).toBe(true);
     expect(profilSeitenzugriff('/stammdaten/' + bereich, [recht])).toBe(true);
+  });
+});
+
+describe('Standardrollenvorlagen mit Einzelrechten', () => {
+  it.each(['admin','materialverantwortlich','kassier','leiter','mitglied'])('kopiert delegierbare effektive Rechte für %s', rolle => {
+    const rechte = kopiereStandardrollenrechte(rolle);
+    expect(validiereRollenrechte(rechte)).toEqual(rechte);
+    expect(rechte).not.toContain('benutzer:verwalten');
+    expect(rechte).not.toContain('verein:verwalten');
+    expect(rechte.every(r => rechteEnthalten(rolle, r))).toBe(true);
+    expect(rechte).toContain('meldungen:lesen');
+    expect(rechte.includes('kategorien:erstellen')).toBe(rolle === 'admin' || rolle === 'materialverantwortlich');
+    expect(rechte.includes('mitglieder:importieren')).toBe(rolle === 'admin');
+  });
+  it('unbekannte Rollen erhalten keine Vorlage mit Rechten', () => {
+    expect(kopiereStandardrollenrechte('unbekannt')).toEqual([]);
   });
 });
