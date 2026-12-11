@@ -1,5 +1,17 @@
 import type { Berechtigung } from './server/berechtigungen';
 
+export const kleiderKachelRechte: Readonly<Record<string, Berechtigung>> = {
+  '/vereinskleider/bestellformulare': 'verkauf:verwalten',
+  '/vereinskleider/preiskorrekturen': 'finanzen:verwalten',
+  '/vereinskleider/verkauf': 'verkauf:verwalten',
+  '/vereinskleider/bestellungen': 'verkauf:verwalten',
+  '/vereinskleider/retouren': 'verkauf:verwalten',
+  '/vereinskleider/verrechnung': 'finanzen:lesen',
+  '/vereinskleider/bestand': 'verkauf:verwalten',
+  '/vereinskleider/bestellbedarf': 'verkauf:verwalten',
+  '/vereinskleider/sammelbestellungen': 'verkauf:verwalten',
+  '/vereinskleider/historie': 'verkauf:verwalten'
+};
 const seitenrechte: Record<string, Berechtigung> = {
   '/inventar': 'inventar:lesen',
   '/qr-code': 'inventar:bearbeiten',
@@ -15,7 +27,8 @@ const seitenrechte: Record<string, Berechtigung> = {
 /** Nur UI-Sichtbarkeit; serverseitige Autorisierung bleibt separat. */
 export function profilSeiteSichtbar(pfad: string, rechte: readonly Berechtigung[]): boolean {
   if (pfad === '/dashboard') return true;
-  const recht = seitenrechte[pfad];
+  if (pfad === '/vereinskleider') return Object.values(kleiderKachelRechte).some(r => rechte.includes(r));
+  const recht = kleiderKachelRechte[pfad] ?? seitenrechte[pfad];
   return !!recht && rechte.includes(recht);
 }
 

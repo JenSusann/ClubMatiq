@@ -1,0 +1,15 @@
+import { describe, it, expect } from 'vitest';
+import { profilSeiteSichtbar, kleiderKachelRechte } from '../../../src/lib/rollenSichtbarkeit';
+import { profilSeitenzugriff } from '../../../src/lib/server/rollenseiten';
+describe('Kleider-Kachelrechte', () => {
+  it.each(Object.entries(kleiderKachelRechte))('prüft %s konsistent', (pfad, recht) => {
+    expect(profilSeiteSichtbar(pfad, [recht])).toBe(true);
+    expect(profilSeitenzugriff(pfad, [recht])).toBe(true);
+    expect(profilSeiteSichtbar(pfad, [])).toBe(false);
+    expect(profilSeitenzugriff(pfad, [])).toBe(false);
+  });
+  it('öffnet das Menü auch für reine Finanzprofile', () => {
+    expect(profilSeitenzugriff('/vereinskleider', ['finanzen:lesen'])).toBe(true);
+    expect(profilSeitenzugriff('/vereinskleider/verkauf', ['finanzen:lesen'])).toBe(false);
+  });
+});

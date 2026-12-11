@@ -1,3 +1,4 @@
+import { profilSeiteSichtbar, kleiderKachelRechte } from '../rollenSichtbarkeit';
 import type { Berechtigung } from './berechtigungen';
 
 /** Explicit allowlist for custom profiles; unknown and administrative pages fail closed. */
@@ -11,11 +12,11 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   if (p === '/ausleihen') return hat('ausleihen:lesen');
   if (p === '/meldungen') return hat('inventar:lesen');
   if (p === '/inventur' || /^\/inventur\/[^/]+$/.test(p)) return hat('inventur:lesen');
-  if (p === '/inventarbewertung' || p === '/vereinskleider/verrechnung') return hat('finanzen:lesen');
+  if (p === '/vereinskleider' || Object.prototype.hasOwnProperty.call(kleiderKachelRechte, p)) return profilSeiteSichtbar(p, rechte);
+  if (p === '/inventarbewertung') return hat('finanzen:lesen');
   if (p === '/stammdaten/mitglieder') return hat('mitglieder:verwalten');
   if (p === '/stammdaten/rabatte') return hat('rabatte:verwalten');
   if (['/stammdaten', '/stammdaten/groessen', '/stammdaten/kategorien', '/stammdaten/lagerorte', '/stammdaten/lieferanten', '/stammdaten/riegen'].includes(p)) return hat('stammdaten:verwalten');
-  if (['/vereinskleider', '/vereinskleider/bestand', '/vereinskleider/bestellbedarf', '/vereinskleider/bestellformulare', '/vereinskleider/bestellungen', '/vereinskleider/historie', '/vereinskleider/retouren', '/vereinskleider/sammelbestellungen', '/vereinskleider/verkauf'].includes(p)) return hat('verkauf:verwalten');
   if (['/vereinskleider/preiskorrekturen', '/vereinskleider/preiskorrekturen/historie'].includes(p)) return hat('finanzen:verwalten');
   return false;
 }
