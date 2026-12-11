@@ -71,7 +71,7 @@ export const POST: RequestHandler = async ({
   // Berechtigung zur Verwaltung der Ausleihen prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'ausleihen:verwalten'
+    'ausleihen:erfassen'
   );
 
   if (berechtigungsfehler) {

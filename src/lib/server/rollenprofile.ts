@@ -20,6 +20,8 @@ erlaubt.add('inventar:loeschen');
 erlaubt.add('inventar:erstellen');
 erlaubt.add('inventar:archivieren');
 erlaubt.add('qr:erstellen');
+erlaubt.add('ausleihen:erfassen');
+erlaubt.add('ausleihen:rueckgabe');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'benutzer:bearbeiten': 'benutzer:lesen',
   'benutzer:einladen': 'benutzer:lesen',
@@ -28,6 +30,8 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'qr:erstellen': 'inventar:lesen',
   'inventar:loeschen': 'inventar:lesen',
   'inventar:bearbeiten': 'inventar:lesen',
+  'ausleihen:erfassen': 'ausleihen:lesen',
+  'ausleihen:rueckgabe': 'ausleihen:lesen',
   'ausleihen:verwalten': 'ausleihen:lesen',
   'inventur:erstellen': 'inventur:lesen',
   'inventur:zaehlen': 'inventur:lesen',
@@ -49,6 +53,7 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
     rechte.add(recht as Berechtigung);
   }
   for (const recht of rechte) {
+    if (recht === 'ausleihen:erfassen' && !rechte.has('inventar:lesen')) throw new Error('Fehlende Voraussetzung: inventar:lesen');
     const voraussetzung = abhaengigkeiten[recht];
     if (voraussetzung && !rechte.has(voraussetzung)) throw new Error('Fehlende Voraussetzung: ' + voraussetzung);
   }

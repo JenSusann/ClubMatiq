@@ -11,11 +11,13 @@
   const angezeigteRolle = $derived(
     echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle
   );
-  const darfAusleihenVerwalten = $derived(page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('ausleihen:verwalten') : angezeigteRolle !== 'mitglied');
+  const profil = $derived(echteRolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const standard = $derived(angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich' || angezeigteRolle === 'leiter');
+  const darfAusleihenVerwalten = $derived(profil !== null ? profil.includes('ausleihen:rueckgabe') : standard);
 
-  const darfAusleihenLesen = $derived(page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('ausleihen:lesen') : darfAusleihenVerwalten);
-  const darfInventarLesen = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('inventar:lesen'));
-  const darfErfassen = $derived(darfAusleihenVerwalten && darfInventarLesen);
+  const darfAusleihenLesen = $derived(profil !== null ? profil.includes('ausleihen:lesen') : standard);
+  const darfInventarLesen = $derived(profil === null || profil.includes('inventar:lesen'));
+  const darfErfassen = $derived((profil !== null ? profil.includes('ausleihen:erfassen') : standard) && darfInventarLesen);
 
   type Variante = {
     groesseId: string;

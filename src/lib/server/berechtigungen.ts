@@ -10,6 +10,8 @@ export type Berechtigung =
   | 'qr:erstellen'
   | 'ausleihen:lesen'
   | 'ausleihen:verwalten'
+  | 'ausleihen:erfassen'
+  | 'ausleihen:rueckgabe'
   | 'stammdaten:verwalten'
   | 'benutzer:verwalten'
   | 'benutzer:lesen'
@@ -108,6 +110,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung === 'ausleihen:erfassen' || berechtigung === 'ausleihen:rueckgabe') return profilrechte === undefined ? standardrollenRechte(rolle).includes('ausleihen:verwalten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'inventar:loeschen' || berechtigung === 'inventar:erstellen' || berechtigung === 'inventar:archivieren' || berechtigung === 'qr:erstellen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventar:bearbeiten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'benutzer:lesen' && profilrechte === undefined) return standardrollenRechte(rolle).includes('benutzer:verwalten');
   if (profilrechte !== undefined) {
