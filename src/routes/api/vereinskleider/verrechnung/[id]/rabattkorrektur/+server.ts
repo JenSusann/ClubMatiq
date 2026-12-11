@@ -12,6 +12,8 @@ class Rabattfehler extends Error {
 export const POST: RequestHandler = async ({ locals, params, request }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
   if (zugriff) return zugriff;
+  const finanzzugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+  if (finanzzugriff) return finanzzugriff;
   if (!/^[a-f0-9]{24}$/i.test(params.id)) return json({ fehler: 'Ungültige Rechnungs-ID.' }, { status: 400 });
   const body = await request.json().catch(() => null);
   let betrag: number, grund: string;
