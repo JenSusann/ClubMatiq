@@ -60,6 +60,7 @@
   async function ladeProfile() {
     profileLaden = true;
     zuweisungFreigegeben = false;
+    profilFehler = '';
     try {
       const antwort = await fetch('/api/rollen');
       if (antwort.status === 403) { profile = []; return; }

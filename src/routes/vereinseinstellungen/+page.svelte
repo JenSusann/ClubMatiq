@@ -6,21 +6,28 @@
   let rollenAktiv = $state(false);
   let rollenFreigabe = $state(false);
   let rollenLaden = $state(true);
+  let rollenStatusGeladen = $state(false);
+  let rollenStatusFehler = $state('');
   let rollenArbeitet = $state(false);
   let rollenBestaetigen = $state(false);
   async function ladeRollenstatus() {
     rollenLaden = true;
+    rollenStatusGeladen = false;
+    rollenStatusFehler = '';
+    rollenBestaetigen = false;
     try {
       const r = await fetch('/api/rollen/aktivierung');
       if (!r.ok) throw new Error('Rollenstatus konnte nicht geladen werden.');
       const d = await r.json();
-      rollenAktiv = d.aktiv === true;
-      rollenFreigabe = d.freigegeben === true;
-    } catch (e) { fehler = e instanceof Error ? e.message : 'Rollenstatus unbekannt.'; }
+      if (typeof d.aktiv !== 'boolean' || typeof d.freigegeben !== 'boolean') throw new Error('Ungültiger Rollenstatus.');
+      rollenAktiv = d.aktiv;
+      rollenFreigabe = d.freigegeben;
+      rollenStatusGeladen = true;
+    } catch (e) { rollenStatusFehler = e instanceof Error ? e.message : 'Rollenstatus unbekannt.'; }
     finally { rollenLaden = false; }
   }
   async function aendereRollenstatus() {
-    if (rollenArbeitet || page.data.demo) return;
+    if (rollenArbeitet || rollenLaden || !rollenStatusGeladen || page.data.demo) return;
     rollenArbeitet = true; fehler = ''; erfolg = '';
     try {
       const r = await fetch('/api/rollen/aktivierung', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktiv: !rollenAktiv }) });
@@ -29,7 +36,10 @@
       rollenAktiv = d.aktiv === true;
       rollenBestaetigen = false;
       erfolg = rollenAktiv ? 'Eigene Rollen aktiviert.' : 'Eigene Rollen deaktiviert.';
-    } catch (e) { fehler = e instanceof Error ? e.message : 'Änderung fehlgeschlagen.'; }
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Änderung fehlgeschlagen.';
+      await ladeRollenstatus();
+    }
     finally { rollenArbeitet = false; }
   }
   let name = $state('');
@@ -195,6 +205,9 @@
     <h2>Eigene Rollen</h2>
     <p class="beschreibung">Zusätzliche Rollenprofile für deinen Verein. Standardrollen bleiben erhalten.</p>
     {#if rollenLaden}<p>Rollenstatus wird geladen …</p>
+    {:else if !rollenStatusGeladen}
+      <p role="alert">{rollenStatusFehler || 'Rollenstatus unbekannt.'}</p>
+      <button class="sekundaer" onclick={ladeRollenstatus} disabled={rollenArbeitet}>Erneut laden</button>
     {:else}
       <p>Status: {rollenAktiv ? 'Aktiv' : 'Deaktiviert'}</p>
       {#if !rollenFreigabe}<p class="beschreibung">Die Zuweisung eigener Rollen ist bis zur technischen Sicherheitsfreigabe gesperrt.</p>{/if}

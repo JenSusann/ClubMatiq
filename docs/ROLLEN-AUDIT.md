@@ -98,3 +98,6 @@ Eigene reine Inventar-Leseprofile erhalten keine Einzelwerte, Inventarwerte oder
 
 ### Datenbankdiagnose
 `/api/test-db` erfordert neu einen angemeldeten Standardadministrator. Anonyme Anfragen und Profilkonten erhalten keinen Datenbankstatus; die Diagnose wird bei fehlender Berechtigung nicht ausgeführt. Diese Einschränkung betrifft bewusst auch bisherige Standardrollen ohne Administratorrechte.
+
+### Fehlerzustände der Rollenoberfläche
+Bei unbekanntem Aktivierungsstatus wird keine Aktivierung oder Deaktivierung angeboten. Ein erneuter Abruf ist möglich; nach fehlgeschlagenen Änderungen wird der Status erneut abgefragt. Die Benutzerverwaltung setzt die technische Zuweisungsfreigabe bei jedem Abruf zunächst auf false. Manuelle Browser-Abnahme steht aus.
