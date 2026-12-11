@@ -35,7 +35,7 @@ describe('Vereinskleider Excel API', () => {
   it.each([401,403])('verweigert Zugriff mit %s vor Datenbankzugriff', async status => {
     mocks.zugriff.mockReturnValue(new Response(null,{status}));
     expect((await anfrage({positionen:[position]})).status).toBe(status);
-    expect(mocks.zugriff).toHaveBeenCalledWith({vereinId:'verein-a'},'finanzen:lesen');
+    expect(mocks.zugriff).toHaveBeenCalledWith({vereinId:'verein-a'},'kleiderhistorie:lesen');
     expect(mocks.collection).not.toHaveBeenCalled();
   });
   it.each([null, {}, {positionen:[]}, {positionen:[null]}, {positionen:[{...position,vorgangId:'falsch'}]}, {positionen:[{...position,positionsIndex:-1}]}, {positionen:[{...position,positionsIndex:0.5}]}, {positionen:[position,{...position,vorgangId:id.toUpperCase()}]}, {positionen:Array(5001).fill(position)}])('weist ungültige Auswahl zurück: %#', async body => {
