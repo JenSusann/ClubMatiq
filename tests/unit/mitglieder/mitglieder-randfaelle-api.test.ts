@@ -26,7 +26,7 @@ beforeEach(() => {
   m.collection.bulkWrite.mockResolvedValue({ upsertedCount: 1, modifiedCount: 0, matchedCount: 0 });
 });
 describe('Mitglieder lesen', () => {
-  it('prüft die Berechtigung', async () => { const r = await GET({ locals, url: url() } as any) as Response; expect(r.status).toBe(200); expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:verwalten'); });
+  it('prüft die Berechtigung', async () => { const r = await GET({ locals, url: url() } as any) as Response; expect(r.status).toBe(200); expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:lesen'); });
   it('bricht bei fehlender Berechtigung ab', async () => { m.permission.mockReturnValue(new Response(null, { status: 403 })); const r = await GET({ locals, url: url() } as any) as Response; expect(r.status).toBe(403); expect(m.collection.find).not.toHaveBeenCalled(); });
   it('filtert nach Vorname, Nachname und ClubDesk-ID', async () => { for (const s of ['Anna', 'Muster', '1']) { const r = await GET({ locals, url: url(s) } as any) as Response; const data = await r.json(); expect(data).toHaveLength(1); expect(data[0].anzeigename).toBe('Anna Muster'); } });
   it('liefert leere Liste ohne Treffer', async () => { const r = await GET({ locals, url: url('unbekannt') } as any) as Response; expect(await r.json()).toEqual([]); });
