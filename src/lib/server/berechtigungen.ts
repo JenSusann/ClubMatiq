@@ -30,6 +30,15 @@ export type Berechtigung =
   | 'riegen:bearbeiten'
   | 'riegen:zuordnen'
   | 'riegen:zuordnung_entfernen'
+  | 'mitglieder:lesen'
+  | 'mitglieder:erstellen'
+  | 'mitglieder:bearbeiten'
+  | 'mitglieder:status'
+  | 'mitglieder:importieren'
+  | 'mitglieder:erstbezug'
+  | 'rabatte:lesen'
+  | 'rabatte:erstellen'
+  | 'rabatte:bearbeiten'
   | 'kategorien:lesen'
   | 'kategorien:erstellen'
   | 'kategorien:bearbeiten'
@@ -140,6 +149,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if ((["mitglieder:lesen","mitglieder:erstellen","mitglieder:bearbeiten","mitglieder:status","mitglieder:importieren","mitglieder:erstbezug","rabatte:lesen","rabatte:erstellen","rabatte:bearbeiten"] as string[]).includes(berechtigung)) { const alt = berechtigung.startsWith('mitglieder:') ? 'mitglieder:verwalten' : 'rabatte:verwalten'; return profilrechte === undefined ? standardrollenRechte(rolle).includes(alt) : profilrechte.includes(berechtigung) || profilrechte.includes(alt); }
   if (['kategorien:','lagerorte:','groessen:','lieferanten:','riegen:'].some(p=>berechtigung.startsWith(p))) return profilrechte === undefined ? standardrollenRechte(rolle).includes('stammdaten:verwalten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'meldungen:lesen' || berechtigung === 'meldungen:erfassen' || berechtigung === 'meldungen:alle_lesen' || berechtigung === 'meldungen:bearbeiten') return profilrechte === undefined ? standardrollenRechte(rolle).includes(berechtigung === 'meldungen:lesen' || berechtigung === 'meldungen:erfassen' ? 'inventar:lesen' : 'inventar:bearbeiten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'inventur:korrigieren' || berechtigung === 'inventur:stornieren') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventur:abschliessen') : profilrechte.includes(berechtigung);

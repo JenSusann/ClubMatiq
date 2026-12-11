@@ -34,7 +34,7 @@ export function profilSeiteSichtbar(pfad: string, rechte: readonly Berechtigung[
   if (pfad === '/stammdaten/lieferanten') return rechte.includes('lieferanten:lesen');
   if (pfad === '/stammdaten/riegen') return rechte.includes('riegen:lesen');
   if (pfad === '/stammdaten/kategorien') return rechte.includes('kategorien:lesen');
-  if (pfad === '/stammdaten') return rechte.some(r => ['lieferanten:lesen','riegen:lesen','lagerorte:lesen','groessen:lesen','kategorien:lesen','stammdaten:verwalten','inventar:erstellen','mitglieder:verwalten','rabatte:verwalten'].includes(r));
+  if (pfad === '/stammdaten') return rechte.some(r => ['lieferanten:lesen','riegen:lesen','lagerorte:lesen','groessen:lesen','kategorien:lesen','stammdaten:verwalten','inventar:erstellen','mitglieder:lesen','rabatte:lesen','mitglieder:verwalten','rabatte:verwalten'].includes(r));
   if (pfad === '/administration') return rechte.includes('benutzer:lesen') || rechte.includes('verein:bearbeiten') || rechte.includes('mail:verwalten');
   if (pfad === '/mail-einstellungen') return rechte.includes('mail:verwalten');
   if (pfad === '/vereinseinstellungen') return rechte.includes('verein:bearbeiten');

@@ -147,7 +147,7 @@ async function pruefeZuordnungen(vereinId: string, eingabe: RabattEingabe): Prom
 }
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'rabatte:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'rabatte:lesen');
   if (fehler) return fehler;
   try {
     const eintraege = await db.collection('rabattregeln')
@@ -161,7 +161,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'rabatte:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'rabatte:erstellen');
   if (fehler) return fehler;
   const parsed = parseRabatt(await request.json().catch(() => null));
   if (!parsed.wert) return json({ fehler: parsed.fehler }, { status: 400 });
@@ -180,7 +180,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 };
 
 export const PUT: RequestHandler = async ({ request, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'rabatte:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'rabatte:bearbeiten');
   if (fehler) return fehler;
   const daten: unknown = await request.json().catch(() => null);
   if (!daten || typeof daten !== 'object' || Array.isArray(daten)) {
