@@ -4,8 +4,15 @@
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
-  const darfZaehlen = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('inventur:zaehlen'));
-  const darfAbschliessen = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).includes('inventur:abschliessen'));
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle : page.data.benutzer?.rolle);
+  const standard = $derived(rolle === 'admin' || rolle === 'materialverantwortlich');
+  const darfKorrigieren = $derived(profil !== null ? profil.includes('inventur:korrigieren') : standard);
+  const darfStornieren = $derived(profil !== null ? profil.includes('inventur:stornieren') : standard);
+  const darfZaehlen = $derived(profil !== null ? profil.includes('inventur:zaehlen') : standard || rolle === 'leiter');
+  const darfAbschliessen = $derived(profil !== null ? profil.includes('inventur:abschliessen') : standard);
 
   type Inventur = {
     _id: string;
@@ -204,7 +211,7 @@
   }
 
   async function korrekturHistorieLaden() {
-    if (!darfAbschliessen) return;
+    if (!darfKorrigieren) return;
     korrekturHistorieLaedt = true;
     korrekturHistorieFehler = '';
     try {
@@ -538,7 +545,7 @@
   }
 
   async function inventurStornieren() {
-    if (!darfAbschliessen) return;
+    if (!darfStornieren) return;
     const grund = stornierungsgrund.trim();
     if (
       !inventur ||
@@ -614,7 +621,7 @@
   }
 
   async function korrekturSpeichern() {
-    if (!darfAbschliessen) return;
+    if (!darfKorrigieren) return;
     const position = gespeichertePositionen.find((p) => p._id === korrekturPositionId);
     const neuerWert = Number(korrekturMenge);
     const grund = korrekturGrund.trim();
@@ -842,7 +849,7 @@
                       ? 'Speichert ...'
                       : 'Speichern'}
                   </button>
-                  {#if abgeschlossen && darfAbschliessen}
+                  {#if abgeschlossen && darfKorrigieren}
                     <button class="korrektur-button" disabled={korrekturLaeuft || stornierenLaeuft}
                       onclick={() => korrekturStarten(position)}>Korrigieren</button>
                   {/if}
@@ -1007,7 +1014,7 @@
       {/if}
     </section>
 
-    {#if (abgeschlossen || storniert) && darfAbschliessen}
+    {#if (abgeschlossen || storniert) && darfKorrigieren}
       <section class="karte historie-bereich">
         <div class="historie-kopf">
           <h2>Nachträgliche Korrekturen ({korrekturHistorie.length})</h2>
@@ -1144,7 +1151,7 @@
       {/if}
     </section>
 
-    {#if darfAbschliessen && (inventur.status === 'offen' || inventur.status === 'abgeschlossen')}
+    {#if darfStornieren && (inventur.status === 'offen' || inventur.status === 'abgeschlossen')}
       <section class="karte stornieren-bereich">
         <h2>Inventur stornieren</h2>
         <p>
@@ -1181,7 +1188,7 @@
         >
           {stornierenLaeuft ? 'Wird storniert ...' : 'Inventur verbindlich stornieren'}
         </button>
-        <p class="warnung">Nur Administratoren und Materialverantwortliche dürfen stornieren. Bei abgeschlossenen Inventuren kann eine Rückbuchung abgelehnt werden, wenn der Bestand nicht ausreicht.</p>
+        <p class="warnung">Eine Stornierung erfordert eine entsprechende Berechtigung. Bei abgeschlossenen Inventuren kann eine Rückbuchung abgelehnt werden, wenn der Bestand nicht ausreicht.</p>
       </section>
     {:else if storniert}
       <section class="karte stornieren-bereich">

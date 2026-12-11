@@ -18,7 +18,7 @@ function gueltigeMenge(wert: unknown): wert is number {
 }
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:abschliessen');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:stornieren');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const inventurId = params.id;

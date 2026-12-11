@@ -23,6 +23,8 @@ export type Berechtigung =
   | 'inventur:lesen'
   | 'inventur:erstellen'
   | 'inventur:loeschen'
+  | 'inventur:korrigieren'
+  | 'inventur:stornieren'
   | 'inventarbewertung:speichern'
   | 'inventur:zaehlen'
   | 'rabatte:verwalten'
@@ -112,6 +114,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung === 'inventur:korrigieren' || berechtigung === 'inventur:stornieren') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventur:abschliessen') : profilrechte.includes(berechtigung);
   if (berechtigung === 'inventur:loeschen' || berechtigung === 'inventarbewertung:speichern') return profilrechte === undefined ? standardrollenRechte(rolle).includes(berechtigung === 'inventur:loeschen' ? 'inventur:erstellen' : 'finanzen:lesen') : profilrechte.includes(berechtigung);
   if (berechtigung === 'ausleihen:erfassen' || berechtigung === 'ausleihen:rueckgabe') return profilrechte === undefined ? standardrollenRechte(rolle).includes('ausleihen:verwalten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'inventar:loeschen' || berechtigung === 'inventar:erstellen' || berechtigung === 'inventar:archivieren' || berechtigung === 'qr:erstellen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventar:bearbeiten') : profilrechte.includes(berechtigung);
