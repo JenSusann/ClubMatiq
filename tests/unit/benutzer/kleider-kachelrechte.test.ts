@@ -37,6 +37,11 @@ describe('Kleider-Kachelrechte', () => {
     expect(profilSeitenzugriff('/vereinskleider/verkauf', ['kleiderretouren:verwalten'])).toBe(false);
     expect(profilSeitenzugriff('/vereinskleider/verrechnung', ['kleiderretouren:verwalten'])).toBe(false);
   });
+  it('isoliert Verkaufshistorie von Verrechnung und Verkauf', () => {
+    expect(profilSeitenzugriff('/vereinskleider/historie', ['kleiderhistorie:lesen'])).toBe(true);
+    expect(profilSeitenzugriff('/vereinskleider/verrechnung', ['kleiderhistorie:lesen'])).toBe(false);
+    expect(profilSeitenzugriff('/vereinskleider/verkauf', ['kleiderhistorie:lesen'])).toBe(false);
+  });
   it('öffnet das Menü auch für reine Finanzprofile', () => {
     expect(profilSeitenzugriff('/vereinskleider', ['finanzen:lesen'])).toBe(true);
     expect(profilSeitenzugriff('/vereinskleider/verkauf', ['finanzen:lesen'])).toBe(false);

@@ -9,7 +9,7 @@ function gueltigeId(wert: unknown): wert is string {
 }
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:lesen');
   if (zugriff) return zugriff;
   const daten = await request.json().catch(() => null);
   const auswahl: unknown = daten?.positionen;

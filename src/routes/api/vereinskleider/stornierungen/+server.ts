@@ -981,7 +981,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 // Gutschriften für die Verrechnungsübersicht laden.
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:lesen');
   if (zugriff) return zugriff;
   try {
     const vereinId = locals.benutzer!.vereinId;

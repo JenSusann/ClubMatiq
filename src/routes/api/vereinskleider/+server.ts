@@ -575,7 +575,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 // Verkaufshistorie: serverseitige Suche und Filter, ohne die Verkaufslogik zu verändern.
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:lesen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const vereinId = locals.benutzer!.vereinId;
@@ -692,7 +692,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       eintraege: [
         { $sort: { erstelltAm: -1, _id: -1 } },
         { $skip: (seite - 1) * limit }, { $limit: limit },
-        { $project: { rechnungsTreffer: 0, gutschriftFilter: 0, offenFilter: 0 } }
+        { $project: { kaeufer: 1, erstelltAm: 1, verkaufsart: 1, status: 1, zahlungsart: 1, zahlungsstatus: 1, bezahltBetrag: 1, endbetrag: 1, zwischentotal: 1, rabattTotal: 1, zusaetzlicherRabatt: 1, bemerkung: 1, riegen: 1, positionen: 1, rabatte: 1, rechnung: 1, rechnungen: 1, uebergaben: 1, retouren: 1, stornierungen: 1 } }
       ],
       zaehler: [{ $count: 'anzahl' }]
     } });
