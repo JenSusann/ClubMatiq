@@ -126,6 +126,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ fehler: error instanceof Error ? error.message : 'Ungültige Eingabe.' }, { status: 400 });
   }
 
+  if (eingabe.zusaetzlicherRabatt > 0) {
+    const rabattzugriff = pruefeBerechtigung(locals.benutzer, 'kleiderverkauf:rabatt');
+    if (rabattzugriff) return rabattzugriff;
+  }
   const vereinId = locals.benutzer!.vereinId;
   const session = client.startSession();
   try {

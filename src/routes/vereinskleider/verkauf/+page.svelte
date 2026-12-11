@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const rollenVorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfRabatt = $derived(profil !== null ? profil.includes('kleiderverkauf:rabatt') || profil.includes('verkauf:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich');
+
   import { verteileRabatte } from '../../../lib/rabattverteilung';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
@@ -143,7 +150,7 @@
   const hatOffenePreise = $derived(positionen.some((p) => p.preisOffen));
   const gesamtmenge = $derived(positionen.reduce((summe, p) => summe + p.menge, 0));
   const bereit = $derived(positionen.length > 0 && kaeufer.trim().length > 0);
-  const rabattZahl = $derived(Number(zusaetzlicherRabatt.replace(',', '.')));
+  const rabattZahl = $derived((darfRabatt ? Number(zusaetzlicherRabatt.replace(',', '.')) : 0));
   const heute = new Date().toISOString().slice(0, 10);
   const passendeRegeln = $derived(rabattregeln.filter((regel) => {
     if (regel.einmaligProMitglied && (!erstbezug || !ausgewaehltesMitglied || ausgewaehltesMitglied.erstbezugsRabattIds?.includes(regel._id))) return false;
@@ -680,9 +687,9 @@
               <p class="warnung" role="alert">Die ausgewählte Rabattregel ist nicht mehr gültig. Bitte neu auswählen.</p>
             {/if}
             <p class="hinweis">Mehrere Regeln sind bei erlaubter Kombination auswählbar. Erstbezüge haben Vorrang; weitere Regeln gelten für verbleibende Stücke. Für Erstbezüge muss ein ClubDesk-Mitglied ausgewählt werden.</p>
-            <label for="zusatzrabatt">Weiterer Rabatt in CHF (optional)</label>
+            {#if darfRabatt}<label for="zusatzrabatt">Weiterer Rabatt in CHF (optional)</label>
             <input id="zusatzrabatt" type="text" inputmode="decimal" bind:value={zusaetzlicherRabatt} />
-            {#if !rabattGueltig}<p class="warnung" role="alert">Bitte einen gültigen Rabatt zwischen CHF 0 und {formatCHF(restNachSonderrabatt)} eingeben.</p>{/if}
+            {#if !rabattGueltig}<p class="warnung" role="alert">Bitte einen gültigen Rabatt zwischen CHF 0 und {formatCHF(restNachSonderrabatt)} eingeben.</p>{/if}{/if}
           </div>
           <div class="zeile"><span>Positionen</span><strong>{positionen.length}</strong></div>
           <div class="zeile"><span>Stückzahl</span><strong>{gesamtmenge}</strong></div>

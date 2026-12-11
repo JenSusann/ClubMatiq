@@ -6,7 +6,7 @@
   const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
   const darfBestellaktion = (aktion: string) => profil !== null ? profil.some((r: string) => r === 'kleiderbestellungen:' + aktion || r === 'kleiderbestellungen:verwalten' || r === 'verkauf:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich';
   const darfExport = $derived(darfBestellaktion('exportieren') || (profil !== null ? profil.includes('finanzen:lesen') || profil.includes('kleiderhistorie:lesen') : rolle === 'kassier'));
-  const darfZahlung = $derived(profil !== null ? profil.includes('finanzen:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
+  const darfZahlung = $derived(profil !== null ? (profil.includes('finanzen:verwalten') || profil.includes('finanzen:zahlung_erfassen')) : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { bestellungenFiltern, standardBestellfilter } from '../../../lib/vereinskleider-bestellfilter';

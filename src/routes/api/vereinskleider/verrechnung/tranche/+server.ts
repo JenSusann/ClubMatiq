@@ -24,7 +24,7 @@ const rappen = (v: unknown): number => {
  * bleibt für Bestellungen ohne Rechnungstranchen bestehen.
  */
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:rechnung_erstellen');
   if (zugriff) return zugriff;
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || Array.isArray(body) || !idGueltig(body.verkaufId)) {

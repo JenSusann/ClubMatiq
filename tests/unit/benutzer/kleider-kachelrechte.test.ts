@@ -183,3 +183,16 @@ describe('Lieferantenbestellungen Einzelrechte', () => {
     expect(validiereRollenrechte(['kleiderlieferantenbestellungen:lesen', recht])).toHaveLength(2);
   });
 });
+
+describe('Finanzaktionen und manueller Verkaufsrabatt', () => {
+  it.each(['rechnung_erstellen','zahlung_erfassen','zahlung_korrigieren','gutschrift_bearbeiten','rabatt_korrigieren'])('trennt %s vom Lesen', aktion => {
+    const recht = ('finanzen:' + aktion) as Berechtigung;
+    expect(rechteEnthalten('mitglied', recht, ['finanzen:lesen'])).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [recht])).toBe(true);
+    expect(validiereRollenrechte(['finanzen:lesen', recht])).toHaveLength(2);
+  });
+  it('trennt manuelle Rabatte vom Verkauf', () => {
+    expect(rechteEnthalten('mitglied', 'kleiderverkauf:rabatt', ['kleiderverkauf:erfassen'])).toBe(false);
+    expect(rechteEnthalten('mitglied', 'kleiderverkauf:rabatt', ['verkauf:verwalten'])).toBe(true);
+  });
+});

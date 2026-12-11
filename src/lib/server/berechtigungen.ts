@@ -100,6 +100,12 @@ export type Berechtigung =
   | 'mitglieder:verwalten'
   | 'inventur:abschliessen'
   | 'finanzen:lesen'
+  | 'finanzen:rechnung_erstellen'
+  | 'finanzen:zahlung_erfassen'
+  | 'finanzen:zahlung_korrigieren'
+  | 'finanzen:gutschrift_bearbeiten'
+  | 'finanzen:rabatt_korrigieren'
+  | 'kleiderverkauf:rabatt'
   | 'finanzen:verwalten'
   | 'buchhaltungsabgleich:verwalten';
 
@@ -173,6 +179,9 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung === 'kleiderverkauf:rabatt') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('verkauf:verwalten');
+  if (berechtigung === 'finanzen:rabatt_korrigieren') return profilrechte === undefined ? standardrollenRechte(rolle).includes('finanzen:verwalten') && standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || (profilrechte.includes('finanzen:verwalten') && profilrechte.includes('verkauf:verwalten'));
+  if ((['finanzen:rechnung_erstellen','finanzen:zahlung_erfassen','finanzen:zahlung_korrigieren','finanzen:gutschrift_bearbeiten'] as Berechtigung[]).includes(berechtigung)) return profilrechte === undefined ? standardrollenRechte(rolle).includes('finanzen:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('finanzen:verwalten');
   if (berechtigung.startsWith('kleiderlieferantenbestellungen:') && berechtigung !== 'kleiderlieferantenbestellungen:verwalten') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('kleiderlieferantenbestellungen:verwalten') || profilrechte.includes('verkauf:verwalten');
   if (berechtigung.startsWith('kleiderbestellungen:') && berechtigung !== 'kleiderbestellungen:verwalten') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') || ((berechtigung === 'kleiderbestellungen:lesen' || berechtigung === 'kleiderbestellungen:exportieren') && standardrollenRechte(rolle).includes('finanzen:lesen')) : profilrechte.includes(berechtigung) || profilrechte.includes('kleiderbestellungen:verwalten') || profilrechte.includes('verkauf:verwalten') || ((berechtigung === 'kleiderbestellungen:lesen' || berechtigung === 'kleiderbestellungen:exportieren') && profilrechte.includes('finanzen:lesen'));
   if (berechtigung.startsWith('preiskorrekturen:') && berechtigung !== 'preiskorrekturen:verwalten') return profilrechte === undefined ? standardrollenRechte(rolle).includes('finanzen:verwalten') && (berechtigung !== 'preiskorrekturen:zukunftspreise' || standardrollenRechte(rolle).includes('inventar:bearbeiten')) : profilrechte.includes(berechtigung) || profilrechte.includes('preiskorrekturen:verwalten') || profilrechte.includes('finanzen:verwalten');

@@ -42,7 +42,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     return json({ fehler: 'Ungültige Preisfestlegung oder Zahlung.' }, { status: 400 });
   }
   if (eingabe.zahlung !== undefined) {
-    const zahlungszugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+    const zahlungszugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:zahlung_erfassen');
     if (zahlungszugriff) return zahlungszugriff;
   }
   const verkaufId = eingabe.verkaufId as string;
