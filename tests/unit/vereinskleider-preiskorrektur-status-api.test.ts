@@ -32,7 +32,7 @@ describe('Preisauftragsstatus API', () => {
     const response = await GET(event('a'));
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
-    expect(m.permission).toHaveBeenCalledWith(expect.anything(), 'preiskorrekturen:verwalten');
+    expect(m.permission).toHaveBeenCalledWith(expect.anything(), 'preiskorrekturen:lesen');
     expect(m.findOne).toHaveBeenCalledWith({ _id: JSON.stringify(['verein-a', 'a']), vereinId: 'verein-a' });
     expect(await response.json()).toMatchObject({ status: 'vorbereitet', totalRappen: 900,
       buchungsplanVorhanden: true, teilweiseVerrechnet: false, gebuchtAm: null, gutschriftIds: [] });

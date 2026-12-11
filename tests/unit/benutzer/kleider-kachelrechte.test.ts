@@ -134,3 +134,14 @@ describe('Retouren Einzelrechte', () => {
     expect(validiereRollenrechte(['kleiderretouren:lesen','kleiderretouren:erfassen'])).toHaveLength(2);
   });
 });
+
+describe('Preiskorrektur Einzelrechte', () => {
+  it.each(['vorbereiten','buchen','loeschen','zukunftspreise'])('trennt %s vom Leserecht', aktion => {
+    const recht = ('preiskorrekturen:' + aktion) as Berechtigung;
+    expect(rechteEnthalten('mitglied', recht, ['preiskorrekturen:lesen'])).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [recht])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, ['preiskorrekturen:verwalten'])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, ['verkauf:verwalten'])).toBe(false);
+    expect(() => validiereRollenrechte([recht])).toThrow('Fehlende Voraussetzung');
+  });
+});
