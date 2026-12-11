@@ -134,7 +134,7 @@ describe('POST /api/lagerorte', () => {
     mocks.permission.mockReturnValue(new Response('verboten', { status: 403 }));
     const response = await lagerortePost({name: 'XL'});
     expect(response.status).toBe(403);
-    expect(mocks.permission).toHaveBeenCalledWith(benutzer, 'kategorien:erstellen');
+    expect(mocks.permission).toHaveBeenCalledWith(benutzer, 'stammdaten:verwalten');
     expect(mocks.insertOne).not.toHaveBeenCalled();
   });
   it.each([null, 'text', 17, true, []])('lehnt ungültige Datenstruktur %j ab', async (value) => {
@@ -217,7 +217,7 @@ describe('POST /api/groessen', () => {
     mocks.permission.mockReturnValue(new Response('verboten', { status: 403 }));
     const response = await groessenPost({bezeichnung: 'XL', sortierung: 2});
     expect(response.status).toBe(403);
-    expect(mocks.permission).toHaveBeenCalledWith(benutzer, 'kategorien:erstellen');
+    expect(mocks.permission).toHaveBeenCalledWith(benutzer, 'stammdaten:verwalten');
     expect(mocks.insertOne).not.toHaveBeenCalled();
   });
   it.each([null, 'text', 17, true, []])('lehnt ungültige Datenstruktur %j ab', async (value) => {
