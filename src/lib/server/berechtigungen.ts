@@ -8,6 +8,7 @@ export type Berechtigung =
   | 'ausleihen:verwalten'
   | 'stammdaten:verwalten'
   | 'benutzer:verwalten'
+  | 'benutzer:lesen'
   | 'verein:verwalten'
   | 'inventur:lesen'
   | 'inventur:erstellen'
@@ -99,6 +100,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung === 'benutzer:lesen' && profilrechte === undefined) return standardrollenRechte(rolle).includes('benutzer:verwalten');
   if (profilrechte !== undefined) {
     if (berechtigung === 'benutzer:verwalten' || berechtigung === 'verein:verwalten') return false;
     if (berechtigung === 'kleiderhistorie:lesen') return profilrechte.includes(berechtigung) || profilrechte.includes('finanzen:lesen');

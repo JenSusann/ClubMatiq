@@ -11,6 +11,7 @@ erlaubt.add('kleiderretouren:verwalten');
 erlaubt.add('kleiderhistorie:lesen');
 erlaubt.add('kleiderverkauf:erfassen');
 erlaubt.add('kleiderbestellungen:verwalten');
+erlaubt.add('benutzer:lesen');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'inventar:bearbeiten': 'inventar:lesen',
   'ausleihen:verwalten': 'ausleihen:lesen',

@@ -13,6 +13,8 @@ export const kleiderKachelRechte: Readonly<Record<string, Berechtigung>> = {
   '/vereinskleider/historie': 'kleiderhistorie:lesen'
 };
 const seitenrechte: Record<string, Berechtigung> = {
+  '/administration': 'benutzer:lesen',
+  '/administration/benutzeruebersicht': 'benutzer:lesen',
   '/inventar': 'inventar:lesen',
   '/qr-code': 'inventar:bearbeiten',
   '/ausleihen': 'ausleihen:lesen',
