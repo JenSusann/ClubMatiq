@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  import type { Berechtigung } from '../../../lib/server/berechtigungen';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  function darf(recht: Berechtigung) { return profil !== null ? profil.includes(recht) || profil.includes('mitglieder:verwalten') : rolle === 'admin'; }
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   let importMeldung = $state('');
   import { onMount, tick } from 'svelte';
@@ -39,6 +46,7 @@
   let herkunftFilter = $state('');
   const statusText = { verfuegbar: 'Verfügbar', beansprucht: 'Beansprucht', nicht_berechtigt: 'Nicht anspruchsberechtigt' };
   async function anspruchAendern(m: Mitglied, id: string, beansprucht: boolean, bestaetigt = false) {
+    if (!darf('mitglieder:erstbezug')) return;
     if (speichern) return;
     if (!bestaetigt) { bestaetigung = { text: beansprucht ? 'Erstbezug als beansprucht markieren?' : 'Erstbezug wieder freigeben?', aktion: () => void anspruchAendern(m, id, beansprucht, true) }; return; }
     speichern = true;
@@ -64,6 +72,7 @@
   let validiert = $state(false);
   let bestaetigung = $state<{ text: string; aktion: () => void } | null>(null);
   async function oeffnen(m?: Mitglied) {
+    if (!darf(m ? 'mitglieder:bearbeiten' : 'mitglieder:erstellen')) return;
     mitgliedId = m?._id ?? '';
     formular = m ? { vorname: m.vorname, nachname: m.nachname, anrede: m.anrede, adresse: m.adresse, plz: m.plz, ort: m.ort, riegen: [...(m.riegen ?? [])] } : leer();
     formularFehler = '';
@@ -75,6 +84,7 @@
     formularElement?.querySelector('input')?.focus({ preventScroll: true });
   }
   async function mitgliedSpeichern(dublettenBestaetigt = false) {
+    if (!darf(mitgliedId ? 'mitglieder:bearbeiten' : 'mitglieder:erstellen')) return;
     if (speichern) return;
     validiert = true;
     if (!formular.vorname.trim() || !formular.nachname.trim()) {
@@ -103,6 +113,7 @@
     } finally { speichern = false; }
   }
   async function statusAendern(m: Mitglied, bestaetigt = false) {
+    if (!darf('mitglieder:status')) return;
     if (speichern) return;
     if (!bestaetigt) { bestaetigung = { text: m.aktiv ? 'Mitglied deaktivieren?' : 'Mitglied reaktivieren?', aktion: () => void statusAendern(m, true) }; return; }
     speichern = true;
@@ -120,7 +131,7 @@
   let riegen = $state<{ name: string; aktiv: boolean }[]>([]);
   async function riegenLaden() {
     try {
-      const antwort = await fetch('/api/riegen');
+      const antwort = await fetch('/api/mitglieder/riegen');
       if (!antwort.ok) throw new Error('Riegen konnten nicht geladen werden.');
       riegen = await antwort.json();
     } catch (e) {
@@ -174,7 +185,7 @@
   }
 
   async function csvImportieren(): Promise<void> {
-    if (!datei || importieren) return;
+    if (!darf('mitglieder:importieren') || !datei || importieren) return;
     importieren = true;
     importFehler = '';
     importErgebnis = null;
@@ -227,8 +238,9 @@
     <p>Erfasse Mitglieder manuell oder importiere sie aus ClubDesk.</p>
   </header>
 
-  <section class="karte" aria-label="Manuelle Mitgliederverwaltung">
-    <button type="button" class="cm-aktion-primaer" onclick={() => oeffnen()} disabled={speichern}>Mitglied hinzufügen</button>
+  {#if darf('mitglieder:erstellen') || darf('mitglieder:bearbeiten')}
+<section class="karte" aria-label="Manuelle Mitgliederverwaltung">
+    {#if darf('mitglieder:erstellen')}<button type="button" class="cm-aktion-primaer" onclick={() => oeffnen()} disabled={speichern}>Mitglied hinzufügen</button>{/if}
     
     {#if bearbeiten}
       <h2>{mitgliedId ? 'Mitglied bearbeiten' : 'Mitglied hinzufügen'}</h2>
@@ -252,7 +264,9 @@
       </form>
     {/if}
   </section>
-  <section class="karte" aria-labelledby="import-titel">
+{/if}
+  {#if darf('mitglieder:importieren')}
+<section class="karte" aria-labelledby="import-titel">
     <h2 id="import-titel">ClubDesk-CSV importieren</h2>
     <p>Exportiere deine Mitglieder in ClubDesk als CSV-Datei. Importiert werden Anrede, Nachname, Vorname, Adresse, Ort, PLZ, ID und Status. Das Feld «aktiv» wird beim Import auf «Ja» gesetzt.</p>
     <p class="hinweis">Bestehende Mitglieder mit derselben ClubDesk-ID werden aktualisiert. Mitglieder, die in der CSV fehlen, bleiben gespeichert. ClubDesk-Gruppen und Funktionen werden übernommen. Mehrfache Einträge mit derselben ID und demselben Namen werden zusammengeführt.</p>
@@ -269,6 +283,7 @@
       </div>
     {/if}
   </section>
+{/if}
 
   <section class="karte" aria-labelledby="liste-titel">
     <div class="listen-kopf">
@@ -340,7 +355,7 @@
                   {/if}
                 </details></td>
                 <td>{mitglied.herkunft === 'manuell' ? 'Manuell' : 'ClubDesk'}</td>
-                <td>{#if mitglied.herkunft === 'manuell'}<button type="button" class="sekundaer" disabled={speichern} onclick={() => oeffnen(mitglied)}>Bearbeiten</button> <button type="button" class="sekundaer" disabled={speichern} onclick={() => void statusAendern(mitglied)}>{mitglied.aktiv ? 'Deaktivieren' : 'Reaktivieren'}</button>{/if}</td>
+                <td>{#if mitglied.herkunft === 'manuell'}{#if darf('mitglieder:bearbeiten')}<button type="button" class="sekundaer" disabled={speichern} onclick={() => oeffnen(mitglied)}>Bearbeiten</button>{/if} {#if darf('mitglieder:status')}<button type="button" class="sekundaer" disabled={speichern} onclick={() => void statusAendern(mitglied)}>{mitglied.aktiv ? 'Deaktivieren' : 'Reaktivieren'}</button>{/if}{/if}</td>
                 <td>
                   {#each mitglied.erstbezugsstatus ?? [] as anspruch (anspruch.id)}
                     <div class="anspruch">
@@ -349,9 +364,9 @@
                       {#if anspruch.bezugsdatum}<span>Bezug: {new Date(anspruch.bezugsdatum).toLocaleDateString('de-CH')}</span>{/if}
                       {#if anspruch.verkaufsId}<span>Verkauf: {anspruch.verkaufsId}</span>{/if}
                       {#if anspruch.status === 'verfuegbar'}
-                        <button type="button" class="sekundaer" disabled={speichern} onclick={() => void anspruchAendern(mitglied, anspruch.id, true)}>Als beansprucht markieren</button>
+                        {#if darf('mitglieder:erstbezug')}<button type="button" class="sekundaer" disabled={speichern} onclick={() => void anspruchAendern(mitglied, anspruch.id, true)}>Als beansprucht markieren</button>{/if}
                       {:else if anspruch.status === 'beansprucht' && !anspruch.verkaufsId}
-                        <button type="button" class="sekundaer" disabled={speichern} onclick={() => void anspruchAendern(mitglied, anspruch.id, false)}>Freigeben</button>
+                        {#if darf('mitglieder:erstbezug')}<button type="button" class="sekundaer" disabled={speichern} onclick={() => void anspruchAendern(mitglied, anspruch.id, false)}>Freigeben</button>{/if}
                       {/if}
                     </div>
                   {:else}–{/each}
