@@ -17,6 +17,7 @@
     nachname: string;
     email: string;
     rolle: Benutzerrolle;
+    rollenprofilId?: string;
     aktiv: boolean;
   };
 
@@ -32,6 +33,7 @@
     nachname: string;
     email: string;
     rolle: Benutzerrolle;
+    rollenprofilId?: string;
     status: Einladungsstatus;
     erstelltAm: string;
     ablaufdatum: string;
@@ -50,7 +52,30 @@
   let vorname = $state('');
   let nachname = $state('');
   let email = $state('');
-  let rolle = $state<Benutzerrolle>('mitglied');
+  let rolle = $state('mitglied');
+  let profile = $state<{ _id: string; name: string }[]>([]);
+  let profilFehler = $state('');
+  let profileLaden = $state(true);
+  async function ladeProfile() {
+    profileLaden = true;
+    try {
+      const antwort = await fetch('/api/rollen');
+      if (antwort.status === 403) { profile = []; return; }
+      if (!antwort.ok) throw new Error('Rollenprofile konnten nicht geladen werden.');
+      const daten = await antwort.json();
+      if (!Array.isArray(daten.rollen)) throw new Error('Ungültige Rollenliste.');
+      profile = daten.rollen;
+    } catch { profilFehler = 'Rollenprofile konnten nicht geladen werden.'; }
+    finally { profileLaden = false; }
+  }
+  function rollenwahl(wert: string) {
+    return wert.startsWith('profil:') ? { rolle: 'mitglied', rollenprofilId: wert.slice(7) } : { rolle: wert };
+  }
+  function profilname(person: { rolle: Benutzerrolle; rollenprofilId?: string }) {
+    return person.rollenprofilId ? (profile.find(p => p._id === person.rollenprofilId)?.name ?? 'Eigenes Rollenprofil') : rollenname(person.rolle);
+  }
+  let ursprungsrolle = $state('');
+  let rollenwechsel = $state('');
   let speichern = $state(false);
   let anlageart = $state<'einladung' | 'manuell'>('einladung');
   let startpasswort = $state('');
@@ -241,7 +266,7 @@
           nachname: nachname.trim(),
           email: email.trim().toLowerCase(),
           ...(anlageart === 'manuell' ? { passwort: startpasswort } : {}),
-          rolle
+          ...rollenwahl(rolle)
         })
       });
 
@@ -295,6 +320,8 @@
 
   function bearbeitungStarten(person: Benutzer) {
     bearbeitenId = person.id;
+    ursprungsrolle = person.rollenprofilId ? 'profil:' + person.rollenprofilId : person.rolle;
+    rollenwechsel = ursprungsrolle;
     bearbeitung = { vorname: person.vorname, nachname: person.nachname, email: person.email, rolle: person.rolle };
     fehlermeldung = '';
     erfolgsmeldung = '';
@@ -307,13 +334,26 @@
     fehlermeldung = '';
     erfolgsmeldung = '';
     try {
+      const profilwechsel = rollenwechsel !== ursprungsrolle && (rollenwechsel.startsWith('profil:') || ursprungsrolle.startsWith('profil:'));
+      const stammdaten = { vorname: bearbeitung.vorname, nachname: bearbeitung.nachname, email: bearbeitung.email };
       const antwort = await fetch(`/api/benutzer/${encodeURIComponent(bearbeitenId)}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(bearbeitung)
+        body: JSON.stringify(profilwechsel || ursprungsrolle.startsWith('profil:') ? stammdaten : { ...stammdaten, rolle: rollenwechsel })
       });
       const daten = await antwort.json();
       if (!antwort.ok) throw new Error(daten.fehler ?? 'Benutzer konnte nicht geändert werden.');
+      if (profilwechsel) {
+        const auswahl = rollenwahl(rollenwechsel);
+        const r = await fetch(`/api/benutzer/${encodeURIComponent(bearbeitenId)}/rollenprofil`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify('rollenprofilId' in auswahl ? { rollenprofilId: auswahl.rollenprofilId } : { rolle: auswahl.rolle })
+        });
+        if (!r.ok) {
+          await ladeBenutzer();
+          throw new Error('Stammdaten gespeichert, Rollenwechsel fehlgeschlagen: ' + ((await r.json()).fehler ?? 'Unbekannter Fehler'));
+        }
+      }
       erfolgsmeldung = 'Benutzerdaten gespeichert.';
       bearbeitenId = null;
       await ladeBenutzer();
@@ -380,6 +420,7 @@
   onMount(() => {
     void ladeBenutzer();
     void ladeEinladungen();
+    void ladeProfile();
   });
 </script>
 <Aktionsmeldung fehler={fehlermeldung} erfolg={erfolgsmeldung} fehlerSchliessen={() => fehlermeldung = ''} erfolgSchliessen={() => erfolgsmeldung = ''} />
@@ -479,15 +520,19 @@
 
         <label>
           Benutzerrolle
-          <select bind:value={rolle}>
+          <select bind:value={rolle} disabled={profileLaden}>
             {#each rollen as eintrag}
               <option value={eintrag.wert}>
                 {eintrag.bezeichnung}
               </option>
             {/each}
+            {#each profile as profil (profil._id)}
+              <option value={'profil:' + profil._id}>{profil.name} (eigene Rolle)</option>
+            {/each}
           </select>
         </label>
       </div>
+      {#if profilFehler}<p role="alert">{profilFehler}</p>{/if}
 
       <div class="formular-aktionen">
         <button
@@ -560,7 +605,7 @@
                 <td>{person.email}</td>
 
                 <td>
-                  {rollenname(person.rolle)}
+                  {profilname(person)}
                 </td>
 
                 <td>
@@ -596,9 +641,15 @@
             <label>Nachname <input type="text" bind:value={bearbeitung.nachname} maxlength="100" required /></label>
             <label>E-Mail-Adresse <input type="email" bind:value={bearbeitung.email} maxlength="254" required /></label>
             <label>Benutzerrolle
-              <select bind:value={bearbeitung.rolle}>
+              <select bind:value={rollenwechsel} disabled={profileLaden}>
                 {#each rollen as eintrag}
                   <option value={eintrag.wert}>{eintrag.bezeichnung}</option>
+                {/each}
+                {#if ursprungsrolle.startsWith('profil:') && !profile.some(p => 'profil:' + p._id === ursprungsrolle)}
+                  <option value={ursprungsrolle}>Bestehendes Rollenprofil</option>
+                {/if}
+                {#each profile as profil (profil._id)}
+                  <option value={'profil:' + profil._id} disabled={bearbeitung.rolle === 'admin'}>{profil.name} (eigene Rolle)</option>
                 {/each}
               </select>
             </label>
@@ -682,7 +733,7 @@
                 <td>{einladung.email}</td>
 
                 <td>
-                  {rollenname(einladung.rolle)}
+                  {profilname(einladung)}
                 </td>
 
                 <td>
