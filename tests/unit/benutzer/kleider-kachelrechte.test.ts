@@ -47,3 +47,22 @@ describe('Kleider-Kachelrechte', () => {
     expect(profilSeitenzugriff('/vereinskleider/verkauf', ['finanzen:lesen'])).toBe(false);
   });
 });
+
+import { rechteEnthalten, type Berechtigung } from '../../../src/lib/server/berechtigungen';
+describe('Stammdaten Einzelrechte und Kompatibilität', () => {
+  it.each(['mitglieder:lesen','mitglieder:erstellen','mitglieder:bearbeiten','mitglieder:status','mitglieder:importieren','mitglieder:erstbezug','rabatte:lesen','rabatte:erstellen','rabatte:bearbeiten'] as Berechtigung[])('isoliert %s', recht => {
+    const alt = recht.startsWith('mitglieder:') ? 'mitglieder:verwalten' : 'rabatte:verwalten';
+    expect(rechteEnthalten('admin', recht)).toBe(true);
+    expect(rechteEnthalten('mitglied', recht)).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [])).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [recht])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, [alt])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, [alt === 'mitglieder:verwalten' ? 'rabatte:verwalten' : 'mitglieder:verwalten'])).toBe(false);
+  });
+  it.each(['kategorien:lesen','lagerorte:lesen','groessen:lesen','lieferanten:lesen','riegen:lesen'] as Berechtigung[])('prüft %s unabhängig', recht => {
+    expect(rechteEnthalten('admin', recht)).toBe(true);
+    expect(rechteEnthalten('mitglied', recht)).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [recht])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, [])).toBe(false);
+  });
+});
