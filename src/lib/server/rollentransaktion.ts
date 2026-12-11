@@ -1,10 +1,10 @@
 import { ObjectId, type Db, type MongoClient, type ClientSession } from 'mongodb';
 
-export async function mitRollenTransaktion<T>(client: MongoClient, db: Db, vereinId: string, akteur: string, aktion: (session: ClientSession) => Promise<T>): Promise<T> {
+export async function mitRollenTransaktion<T>(client: MongoClient, db: Db, vereinId: string, akteur: string, aktion: (session: ClientSession) => Promise<T>, aktivErforderlich = true): Promise<T> {
   return client.withSession(session => session.withTransaction(async () => {
     // Gemeinsamer Schreibkonfliktpunkt für alle künftigen Rollen- und Adminmutationen.
     const verein = await db.collection('vereine').findOneAndUpdate(
-      { _id: new ObjectId(vereinId), eigeneRollenAktiv: true },
+      { _id: new ObjectId(vereinId), ...(aktivErforderlich ? { eigeneRollenAktiv: true } : {}) },
       { $inc: { rollenRevision: 1 } },
       { session, returnDocument: 'after' }
     );

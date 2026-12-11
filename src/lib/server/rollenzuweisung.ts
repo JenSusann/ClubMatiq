@@ -57,7 +57,7 @@ export async function weiseStandardrolleZu(client: MongoClient, db: Db, vereinId
     const nachher = { rolle, rollenprofilId: null };
     await protokolliereZuweisung(db, session, vereinId, akteur, zielId, { rolle: ziel.rolle, rollenprofilId: ziel.rollenprofilId }, nachher);
     return nachher;
-  });
+  }, false);
 }
 
 /** Profilkonto und Audit gemeinsam anlegen; keine Freigabe durch den Client. */

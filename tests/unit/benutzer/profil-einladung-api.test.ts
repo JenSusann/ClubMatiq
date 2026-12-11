@@ -30,6 +30,14 @@ describe('Profil-Einladungen', () => {
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ rollenprofilId: id, rolle: 'mitglied', vereinId: id }), expect.any(Object));
     expect(m.send).toHaveBeenCalledOnce();
   });
+  it.each([0, 1])('verweigert parallelen Konflikt innerhalb der Transaktion %s', async position => {
+    m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({ name: 'TV' }).mockResolvedValueOnce({});
+    if (position === 1) m.findOne.mockResolvedValueOnce(null);
+    m.findOne.mockResolvedValueOnce({ email: body.email });
+    expect((await create()).status).toBe(409);
+    expect(m.insertOne).not.toHaveBeenCalled();
+    expect(m.send).not.toHaveBeenCalled();
+  });
   it('verweigert fehlende Freigabe', async () => {
     expect((await create()).status).toBe(400);
     expect(m.insertOne).not.toHaveBeenCalled();
@@ -50,6 +58,11 @@ describe('Profil-Einladungen', () => {
     m.findOne.mockResolvedValueOnce({ ...stored, ...patch });
     expect((await redeem()).status).toBe(410);
     expect(m.insertOne).not.toHaveBeenCalled();
+  });
+  it('meldet konkurrierende Kontoanlage als Konflikt', async () => {
+    m.findOne.mockResolvedValueOnce(stored);
+    m.insertOne.mockRejectedValueOnce({ code: 11000 });
+    expect((await redeem()).status).toBe(409);
   });
   it('verweigert deaktivierte Profile', async () => {
     m.findOne.mockResolvedValueOnce(stored); m.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
