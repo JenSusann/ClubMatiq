@@ -13,11 +13,20 @@ const ROLLEN_VORSCHAU_KEY = Symbol('clubmatiq-rollenvorschau');
 export class RollenVorschau {
   rolle = $state<Rolle>('admin');
 
+  profil = $state<{ id: string; name: string; berechtigungen: string[] } | null>(null);
+
+  profilWechseln(profil: { id: string; name: string; berechtigungen: string[] }) {
+    this.rolle = 'mitglied';
+    this.profil = profil;
+  }
+
   wechseln(neueRolle: Rolle) {
+    this.profil = null;
     this.rolle = neueRolle;
   }
 
   zuruecksetzen() {
+    this.profil = null;
     this.rolle = 'admin';
   }
 }

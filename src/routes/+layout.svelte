@@ -42,6 +42,15 @@
   const rollenNamen: Record<Rolle, string> = {
     admin:'Administrator', materialverantwortlich:'Materialverantwortliche', leiter:'Leiter/in', mitglied:'Mitglied', kassier:'Kassier/in'
   };
+  let eigeneProfile = $state<{ id: string; name: string; berechtigungen: string[] }[]>([]);
+  async function profileLaden() {
+    try {
+      const res = await fetch('/api/rollen', { cache: 'no-store' });
+      if (!res.ok) { eigeneProfile = []; return; }
+      const d = await res.json();
+      eigeneProfile = d.rollen.map((r: { _id: string; name: string; berechtigungen: string[] }) => ({ id: r._id, name: r.name, berechtigungen: r.berechtigungen }));
+    } catch { eigeneProfile = []; }
+  }
   const echteRolle = $derived(data.benutzer?.rolle ?? 'mitglied');
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
   const vorschauAktiv = $derived(echteRolle === 'admin' && angezeigteRolle !== 'admin');
@@ -58,7 +67,7 @@
     { titel:'Verrechnung', link:'/vereinskleider/verrechnung', rollen:[] },
     { titel:'Administration', link:'/administration', rollen:['admin'] }
   ];
-  const sichtbareNavigation = $derived(navigation.filter((n)=>(data.eigenesRollenprofil ? profilSeiteSichtbar(n.link, data.effektiveBerechtigungen ?? []) : n.rollen.includes(angezeigteRolle)) && (!data.demo || n.link !== '/mail-einstellungen')));
+  const sichtbareNavigation = $derived(navigation.filter((n)=>(rollenVorschau.profil && echteRolle === 'admin' ? profilSeiteSichtbar(n.link, rollenVorschau.profil.berechtigungen as Berechtigung[]) : data.eigenesRollenprofil ? profilSeiteSichtbar(n.link, data.effektiveBerechtigungen ?? []) : n.rollen.includes(angezeigteRolle)) && (!data.demo || n.link !== '/mail-einstellungen')));
   const adminLinks = ['/benutzer', '/vereinseinstellungen', '/mail-einstellungen'];
   const adminAktiv = $derived(adminLinks.some(link => page.url.pathname === link || page.url.pathname.startsWith(link + '/')));
   const istOeffentlicheSeite = $derived(page.url.pathname==='/' || page.url.pathname==='/anmelden' || page.url.pathname==='/registrieren' || page.url.pathname==='/funktionen' || page.url.pathname==='/docs' || page.url.pathname.startsWith('/docs/'));
@@ -106,6 +115,7 @@
     }
   }
   onMount(() => {
+    if (echteRolle === 'admin' && !data.eigenesRollenprofil) void profileLaden();
     const aktivitaet = () => {
       if (!data.benutzer || warnung || Date.now() - letzteMeldung < 60000) return;
       letzteMeldung = Date.now();
@@ -132,7 +142,13 @@
   });
   function rolleWechseln(event:Event) {
     if(echteRolle!=='admin') return;
-    const neueRolle=(event.currentTarget as HTMLSelectElement).value as Rolle;
+    const wert = (event.currentTarget as HTMLSelectElement).value;
+    if (wert.startsWith('profil:')) {
+      const profil = eigeneProfile.find(p => p.id === wert.slice(7));
+      if (profil) { rollenVorschau.profilWechseln(profil); void goto('/dashboard'); }
+      return;
+    }
+    const neueRolle = wert as Rolle;
     if(neueRolle in rollenNamen) rollenVorschau.wechseln(neueRolle);
   }
   async function abmelden() {
@@ -164,14 +180,14 @@
         <div class="public-links"><a href="/#funktionen">Funktionen</a><a href="/docs">Dokumentation</a>{#if data.benutzer}<a class="login" href="/dashboard">Dashboard →</a>{:else}<a href="/anmelden">Anmelden</a><a class="login" href="/registrieren">Registrieren →</a>{/if}</div>
       {:else if data.benutzer}
         <a class="hilfe-link" href="/docs">❔ Hilfe</a>
-        {#if echteRolle === 'admin' && !data.eigenesRollenprofil}<div class="rollenwechsel"><label for="rollen-auswahl">👁️ Rollenansicht</label><select id="rollen-auswahl" value={angezeigteRolle} onchange={rolleWechseln}><option value="admin">Administrator</option><option value="materialverantwortlich">Materialverantwortliche</option><option value="leiter">Leiter/in</option><option value="mitglied">Mitglied</option><option value="kassier">Kassier/in</option></select></div>{/if}
+        {#if echteRolle === 'admin' && !data.eigenesRollenprofil}<div class="rollenwechsel"><label for="rollen-auswahl">👁️ Rollenansicht</label><select id="rollen-auswahl" value={rollenVorschau.profil ? 'profil:' + rollenVorschau.profil.id : angezeigteRolle} onfocus={profileLaden} onchange={rolleWechseln}><option value="admin">Administrator</option><option value="materialverantwortlich">Materialverantwortliche</option><option value="leiter">Leiter/in</option><option value="mitglied">Mitglied</option><option value="kassier">Kassier/in</option>{#if eigeneProfile.length}<optgroup label="Eigene Rollen">{#each eigeneProfile as p (p.id)}<option value={'profil:' + p.id}>{p.name}</option>{/each}</optgroup>{/if}</select></div>{/if}
         <div class="benutzer-info"><span class="benutzer-name">{data.benutzer.vorname} {data.benutzer.nachname}</span><span class="benutzer-rolle">{data.eigenesRollenprofil ? 'Eigene Rolle' : rollenNamen[echteRolle]}</span></div>
         <button class="logout-button" onclick={abmelden} disabled={wirdAbgemeldet}>{wirdAbgemeldet?'Abmelden ...':'Abmelden'}</button>
       {/if}
     </div>
   </header>
   {#if logoutFehler}<div class="logout-fehler" role="alert">{logoutFehler}</div>{/if}
-  {#if vorschauAktiv && !istOeffentlicheSeite}<div class="vorschau-banner"><span>👁️ Vorschau als <strong>{rollenNamen[angezeigteRolle]}</strong> – Du bleibst Administrator.</span><button onclick={()=>rollenVorschau.zuruecksetzen()}>Vorschau beenden</button></div>{/if}
+  {#if vorschauAktiv && !istOeffentlicheSeite}<div class="vorschau-banner"><span>👁️ Vorschau als <strong>{rollenVorschau.profil?.name ?? rollenNamen[angezeigteRolle]}</strong> – Du bleibst Administrator.</span><button onclick={()=>rollenVorschau.zuruecksetzen()}>Vorschau beenden</button></div>{/if}
   {#if navigationAnzeigen}<nav aria-label="Hauptnavigation">{#each sichtbareNavigation as eintrag (eintrag.link)}<a href={eintrag.link} class:active={page.url.pathname === '/inventar/neu' ? eintrag.link === '/stammdaten' : page.url.pathname===eintrag.link || page.url.pathname.startsWith(eintrag.link+'/') || (eintrag.link === '/administration' && adminAktiv)}>{eintrag.titel}</a>{/each}</nav>{/if}
   <div class="content" class:auth-content={page.url.pathname==='/anmelden' || page.url.pathname==='/registrieren'}>{@render children()}</div>
     <footer>

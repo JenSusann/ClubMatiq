@@ -1,5 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { verwendeBestaetigung } from '../../../lib/bestaetigung';
+  const bestaetigen = verwendeBestaetigung();
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const vorschau = verwendeRollenVorschau();
   type Profil = { _id: string; name: string; beschreibung: string; berechtigungen: string[]; revision: number };
@@ -45,7 +47,7 @@
     finally { speichern = false; }
   }
   async function entfernen(r: Profil) {
-    if (!aktiv || speichern || vorschau.rolle !== 'admin' || !confirm('Rollenprofil «' + r.name + '» löschen?')) return;
+    if (!aktiv || speichern || vorschau.rolle !== 'admin' || !await bestaetigen('Rollenprofil «' + r.name + '» löschen?', 'Löschen', true)) return;
     speichern = true; fehler = ''; erfolg = '';
     try {
       const res = await fetch('/api/rollen', { method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:r._id,revision:r.revision}) });
@@ -58,7 +60,7 @@
 </script>
 <svelte:head><title>Rollenverwaltung – ClubMatiq</title></svelte:head>
 <main>
-  <a href="/administration">← Administration</a>
+  <a class="cm-zurueck" href="/administration">← Administration</a>
   <h1>Rollenverwaltung</h1>
   <p>Standardrollen bleiben geschützt. Eigene Profile enthalten ausschliesslich delegierbare Fachrechte.</p>
   {#if vorschau.rolle !== 'admin'}<p>In dieser Rollenansicht nicht verfügbar.</p>
@@ -71,9 +73,9 @@
         {#if rollen.length === 0}<p>Noch keine eigenen Rollen vorhanden.</p>{/if}
         {#each rollen as r (r._id)}
           <article><strong>{r.name}</strong><p>{r.beschreibung}</p><p>{r.berechtigungen.length} Berechtigungen</p>
-            <button disabled={speichern} onclick={() => bearbeiten(r)}>Bearbeiten</button>
-            <button disabled={speichern} onclick={() => { neu(); name = r.name + ' Kopie'; beschreibung = r.beschreibung; vorlage = 'profil:' + r._id; }}>Duplizieren</button>
-            <button disabled={speichern} onclick={() => entfernen(r)}>Löschen</button>
+            <button class="cm-aktion-neutral" disabled={speichern} onclick={() => bearbeiten(r)}>Bearbeiten</button>
+            <button class="cm-aktion-neutral" disabled={speichern} onclick={() => { neu(); name = r.name + ' Kopie'; beschreibung = r.beschreibung; vorlage = 'profil:' + r._id; }}>Duplizieren</button>
+            <button class="cm-aktion-gefahr" disabled={speichern} onclick={() => entfernen(r)}>Löschen</button>
           </article>
         {/each}
       </section>
@@ -89,12 +91,12 @@
               {/if}
             {/each}
           {:else}<p>Die Rechte der Vorlage werden serverseitig kopiert und können anschliessend bearbeitet werden.</p>{/if}
-          <button type="submit" disabled={speichern}>Speichern</button><button type="button" disabled={speichern} onclick={neu}>Zurücksetzen</button>
+          <button class="cm-aktion-primaer" type="submit" disabled={speichern}>Speichern</button><button class="cm-aktion-neutral" type="button" disabled={speichern} onclick={neu}>Zurücksetzen</button>
         </form>
       </section>
-    {:else}<button onclick={aktualisieren}>Erneut laden</button>{/if}
+    {:else}<button class="cm-aktion-neutral" onclick={aktualisieren}>Erneut laden</button>{/if}
   {/if}
 </main>
 <style>
-  main{max-width:1000px;margin:30px auto;padding:20px}section{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin:20px 0}article{border-bottom:1px solid #e2e8f0;padding:12px 0}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,textarea,select,button{font:inherit;padding:8px}button{margin:4px;cursor:pointer}fieldset{border:1px solid #cbd5e1;margin:12px 0}.check{flex-direction:row;align-items:center}.fehler{color:#b91c1c}
+  main{max-width:1000px;margin:30px auto;padding:20px}section{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin:20px 0}article{border-bottom:1px solid #e2e8f0;padding:12px 0}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,textarea,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{margin:4px;cursor:pointer}h1,h2{color:#172b4d}fieldset{border:1px solid #cbd5e1;margin:12px 0}.check{flex-direction:row;align-items:center}.fehler{color:#b91c1c}
 </style>

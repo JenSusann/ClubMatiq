@@ -32,8 +32,9 @@
     { titel: 'Benutzerverwaltung', beschreibung: 'Benutzer einladen und Vereinsmitglieder verwalten', icon: '👥', link: '/benutzer', rollen: ['admin'] }
   ];
 
-  const profil = $derived(data.eigenesRollenprofil ? profilKennzahlen(data.effektiveBerechtigungen) : null);
-  const sichtbareFunktionen = $derived(funktionen.filter((f) => (profil ? profilSeiteSichtbar(f.link, data.effektiveBerechtigungen) : f.rollen.includes(angezeigteRolle) && !(angezeigteRolle === 'kassier' && f.link === '/vereinskleider'))).map(f => f.link === '/inventar' && ['mitglied','leiter','kassier'].includes(angezeigteRolle) ? {...f, titel: 'Materialsuche', beschreibung: 'Material und Lagerorte suchen'} : f));
+  const profilRechte = $derived(echteRolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen as typeof data.effektiveBerechtigungen : data.eigenesRollenprofil ? data.effektiveBerechtigungen : null);
+  const profil = $derived(profilRechte ? profilKennzahlen(profilRechte) : null);
+  const sichtbareFunktionen = $derived(funktionen.filter((f) => (profil ? profilSeiteSichtbar(f.link, profilRechte ?? []) : f.rollen.includes(angezeigteRolle) && !(angezeigteRolle === 'kassier' && f.link === '/vereinskleider'))).map(f => f.link === '/inventar' && ['mitglied','leiter','kassier'].includes(angezeigteRolle) ? {...f, titel: 'Materialsuche', beschreibung: 'Material und Lagerorte suchen'} : f));
   const darfAusleihenSehen = $derived(profil?.ausleihen ?? ['admin','materialverantwortlich','leiter'].includes(angezeigteRolle));
   const darfFinanzenSehen = $derived(profil?.finanzen ?? ['admin','kassier'].includes(angezeigteRolle));
   const darfBestellungenSehen = $derived(profil?.inventar ?? (angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich'));
@@ -66,7 +67,9 @@
     <p>Was möchtest du heute erledigen?</p>
   </div>
 
-  {#if data.kennzahlen || data.kennzahlenFehler}
+  {#if rollenVorschau.profil && echteRolle === 'admin'}
+    <p class="hinweis">Eigene Rollenvorschau: Schnellzugriffe und Navigation werden nach Profilrechten gefiltert. Kennzahlen sind in dieser Vorschau ausgeblendet.</p>
+  {:else if data.kennzahlen || data.kennzahlenFehler}
     <section class="uebersicht" aria-label="Vereinskennzahlen">
       <div class="bereich-kopf">
         <div><h2>{angezeigteRolle === 'mitglied' ? 'Meine Meldungen' : angezeigteRolle === 'kassier' ? 'Finanzübersicht' : 'Vereinsübersicht'}</h2><p>Relevante Kennzahlen für deine Rolle</p></div>
