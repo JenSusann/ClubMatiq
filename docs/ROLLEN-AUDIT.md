@@ -104,3 +104,6 @@ Bei unbekanntem Aktivierungsstatus wird keine Aktivierung oder Deaktivierung ang
 
 ### Mandantenbindung der Session
 Der Hook verlangt eine nichtleere Vereins-ID der Session und lädt den aktiven Benutzer ausschliesslich innerhalb dieses Vereins. Abweichende oder fehlende Vereinszuordnungen führen zur Verwerfung des Cookies ohne Rechteauflösung oder Aktivitätsverlängerung. Bestehende Sessions ohne Vereins-ID müssen neu angemeldet werden.
+
+### Artikelbezogenes Lagerjournal
+Die Antwort verwendet eine explizite Freigabeliste statt Dokument-Spread. Technische Vereins-ID und unbekannte Zusatzfelder werden nicht ausgegeben. Die bestehenden Journal- und Suchfelder einschliesslich Benutzer- und Vorgangsreferenzen bleiben erhalten. Ein Regressionstest prüft auch künstlich ergänzte vertrauliche Felder.
