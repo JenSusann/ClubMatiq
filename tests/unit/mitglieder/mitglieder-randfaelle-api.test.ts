@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: () => m.collection } }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
-import { GET, POST } from '../../../src/routes/api/mitglieder/+server';
+import { GET, POST, PATCH } from '../../../src/routes/api/mitglieder/+server';
 const locals = { benutzer: { vereinId: 'verein-1' } } as any;
 const url = (suche = '') => new URL('http://localhost/api/mitglieder?suche=' + encodeURIComponent(suche));
 const member = (id: number, vorname = 'Anna', nachname = 'Muster') => ({ _id: { toString: () => String(id) }, clubdeskId: String(id), vorname, nachname, anrede: '', adresse: '', ort: '', plz: '', status: '', aktiv: true });
@@ -201,4 +201,28 @@ describe('Mitglieder – Riegenfilter und Importdetails (#38)',()=>{
  it('verweigert fehlenden Content-Type',async()=>{
   await messageZusatz(POST({locals,request:{headers:new Headers()}} as never),400,'CSV-Datei');
  });
+});
+
+describe('Einzelrechte Mitglieder', () => {
+  it.each([
+    [{ aktiv: false }, 'mitglieder:status'],
+    [{ daten: {} }, 'mitglieder:bearbeiten'],
+    [{ erstbezug: { id: 'a', beansprucht: true } }, 'mitglieder:erstbezug'],
+    [{ aktiv: false, daten: {} }, 'mitglieder:bearbeiten']
+  ] as const)('verweigert nicht erlaubte Änderung %j', async (daten, recht) => {
+    m.permission.mockImplementation((_b, r) => r === recht ? new Response(null, { status: 403 }) : null);
+    const request = new Request('http://localhost/api/mitglieder', { method: 'PATCH', body: JSON.stringify({ id: '507f1f77bcf86cd799439011', ...daten }) });
+    const res = await PATCH({ locals, request } as never);
+    expect(res.status).toBe(403);
+    expect(m.permission).toHaveBeenCalledWith(locals.benutzer, recht);
+    expect(m.collection.find).not.toHaveBeenCalled();
+  });
+  it('trennt manuelle Anlage vom CSV-Import', async () => {
+    m.permission.mockImplementation((_b, r) => r === 'mitglieder:erstellen' ? new Response(null, { status: 403 }) : null);
+    const request = new Request('http://localhost/api/mitglieder', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    expect((await post(request)).status).toBe(403);
+    expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:erstellen');
+    expect((await post(upload(csv))).status).toBe(200);
+    expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:importieren');
+  });
 });
