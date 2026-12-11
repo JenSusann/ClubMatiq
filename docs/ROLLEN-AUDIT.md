@@ -95,3 +95,6 @@ Gemeinsame transaktionsgebundene Referenzprüfung mit Vereinsfilter und erneuter
 
 ### Nachprüfung: Inventarwerte
 Eigene reine Inventar-Leseprofile erhalten keine Einzelwerte, Inventarwerte oder Preisfehlt-Indikatoren in den drei Inventar-Leseendpunkten. Inventarbearbeitung benötigt Einzelwerte für bestehende Formulare; Finanzleserechte erlauben ebenfalls die Anzeige. Standardrollen bleiben unverändert. Weitere finanzielle Datenpfade und UI-Darstellung sind vor Freigabe zu prüfen.
+
+### Datenbankdiagnose
+`/api/test-db` erfordert neu einen angemeldeten Standardadministrator. Anonyme Anfragen und Profilkonten erhalten keinen Datenbankstatus; die Diagnose wird bei fehlender Berechtigung nicht ausgeführt. Diese Einschränkung betrifft bewusst auch bisherige Standardrollen ohne Administratorrechte.
