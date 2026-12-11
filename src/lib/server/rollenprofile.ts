@@ -2,6 +2,7 @@ import { standardrollenRechte, type Berechtigung } from './berechtigungen';
 
 const geschuetzt = new Set<Berechtigung>(['benutzer:verwalten', 'verein:verwalten']);
 const erlaubt = new Set(standardrollenRechte('admin').filter(r => !geschuetzt.has(r)));
+for (const recht of ['kategorien:lesen','kategorien:erstellen','kategorien:bearbeiten','kategorien:loeschen'] as const) erlaubt.add(recht);
 erlaubt.add('kleiderformulare:verwalten');
 erlaubt.add('kleiderlieferantenbestellungen:verwalten');
 erlaubt.add('kleiderbestellbedarf:lesen');
@@ -29,6 +30,9 @@ erlaubt.add('inventur:stornieren');
 erlaubt.add('inventarbewertung:speichern');
 erlaubt.add('inventarbewertung:exportieren');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
+  'kategorien:erstellen':'kategorien:lesen',
+  'kategorien:bearbeiten':'kategorien:lesen',
+  'kategorien:loeschen':'kategorien:lesen',
   'benutzer:bearbeiten': 'benutzer:lesen',
   'benutzer:einladen': 'benutzer:lesen',
   'inventar:erstellen': 'inventar:lesen',

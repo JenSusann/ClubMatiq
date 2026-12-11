@@ -6,6 +6,8 @@
   const echteRolle = $derived(page.data.benutzer?.rolle ?? 'mitglied');
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
 
+  import { profilSeiteSichtbar } from '../../lib/rollenSichtbarkeit';
+  const profil = $derived(echteRolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
   const darfArtikelErfassen = $derived(angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
 
   const stammdaten = [
@@ -18,7 +20,7 @@
     { titel: 'Mitglieder', beschreibung: 'Mitglieder suchen und ClubDesk-CSV-Dateien importieren.', symbol: '👥', link: '/stammdaten/mitglieder', nurAdmin: true },
     { titel: 'Lieferanten', beschreibung: 'Lieferanten für Vereinskleider erfassen und verwalten.', symbol: '🚚', link: '/stammdaten/lieferanten', nurAdmin: false }
   ];
-  const sichtbareStammdaten = $derived(stammdaten.filter((eintrag) => (!eintrag.nurAdmin || angezeigteRolle === 'admin') && (!('artikelErfassung' in eintrag) || darfArtikelErfassen)));
+  const sichtbareStammdaten = $derived(stammdaten.filter((eintrag) => profil !== null ? (['/inventar/neu','/stammdaten/kategorien'].includes(eintrag.link) ? profilSeiteSichtbar(eintrag.link,profil) : eintrag.link === '/stammdaten/mitglieder' ? profil.includes('mitglieder:verwalten') : eintrag.link === '/stammdaten/rabatte' ? profil.includes('rabatte:verwalten') : profil.includes('stammdaten:verwalten')) : (!eintrag.nurAdmin || angezeigteRolle === 'admin') && (!('artikelErfassung' in eintrag) || darfArtikelErfassen)));
 </script>
 
 <svelte:head><title>Stammdaten – ClubMatiq</title></svelte:head>

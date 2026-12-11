@@ -16,6 +16,7 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   if (p === '/inventur' || /^\/inventur\/[^/]+$/.test(p)) return hat('inventur:lesen');
   if (p === '/vereinskleider' || Object.prototype.hasOwnProperty.call(kleiderKachelRechte, p)) return profilSeiteSichtbar(p, rechte);
   if (p === '/inventarbewertung') return hat('finanzen:lesen');
+  if (p === '/stammdaten' || p === '/stammdaten/kategorien') return profilSeiteSichtbar(p,rechte);
   if (p === '/stammdaten/mitglieder') return hat('mitglieder:verwalten');
   if (p === '/stammdaten/rabatte') return hat('rabatte:verwalten');
   if (['/stammdaten', '/stammdaten/groessen', '/stammdaten/kategorien', '/stammdaten/lagerorte', '/stammdaten/lieferanten', '/stammdaten/riegen'].includes(p)) return hat('stammdaten:verwalten');
