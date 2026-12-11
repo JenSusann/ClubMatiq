@@ -29,7 +29,7 @@ beforeEach(() => {
  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 describe('kategorien/[id] PATCH', () => {
- it('prüft Stammdaten-Berechtigung', async () => { await call('PATCH'); expect(mocks.permission).toHaveBeenCalledWith(benutzer,'stammdaten:verwalten'); });
+ it('prüft Stammdaten-Berechtigung', async () => { await call('PATCH'); expect(mocks.permission).toHaveBeenCalledWith(benutzer,'kategorien:bearbeiten'); });
  it('blockiert unberechtigte Zugriffe ohne Datenbankabfrage', async () => { mocks.permission.mockReturnValue(denied); expect((await call('PATCH')).status).toBe(403); expect(collection.updateOne).not.toHaveBeenCalled(); });
  it('verweigert ungültige IDs', async () => { expect((await call('PATCH', { name: ' Neu ' }, 'ungueltig')).status).toBe(400); });
  it.each([null, 12, {}, { name: ' ' }, { name: 123 }])('verweigert ungültige Daten %s', async (body) => { expect((await call('PATCH',body)).status).toBe(400); });
@@ -43,7 +43,7 @@ describe('kategorien/[id] PATCH', () => {
  it('liefert 500 bei Datenbankfehler', async () => { collection.updateOne.mockRejectedValueOnce(new Error('db')); expect((await call('PATCH')).status).toBe(500); });
 });
 describe('kategorien/[id] DELETE', () => {
- it('prüft Berechtigung', async () => { await call('DELETE'); expect(mocks.permission).toHaveBeenCalledWith(benutzer,'stammdaten:verwalten'); });
+ it('prüft Berechtigung', async () => { await call('DELETE'); expect(mocks.permission).toHaveBeenCalledWith(benutzer,'kategorien:loeschen'); });
  it('blockiert unberechtigte Zugriffe', async () => { mocks.permission.mockReturnValue(denied); expect((await call('DELETE')).status).toBe(403); });
  it('verweigert ungültige IDs', async () => { expect((await call('DELETE',null,'x')).status).toBe(400); });
  it('liefert 404, wenn Datensatz fehlt', async () => { collection.findOne.mockResolvedValueOnce(null); expect((await call('DELETE')).status).toBe(404); });
