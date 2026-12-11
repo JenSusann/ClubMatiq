@@ -1,0 +1,75 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+const mocks = vi.hoisted(() => ({ collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), skip: vi.fn(), limit: vi.fn(), toArray: vi.fn(), countDocuments: vi.fn() }));
+vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: mocks.collection } }));
+import { GET as bestand } from '../../../src/routes/api/vereinskleider/bestand/+server';
+import { GET as verkaeufe } from '../../../src/routes/api/vereinskleider/retouren/verkaeufe/+server';
+import { GET as groessen } from '../../../src/routes/api/vereinskleider/retouren/groessen/+server';
+import { rechteEnthalten, type Berechtigung } from '../../../src/lib/server/berechtigungen';
+const event = (rechte?: Berechtigung[], query = '') => ({ url: new URL('http://localhost/?' + query), locals: { benutzer: rechte === undefined ? null : { rolle: 'mitglied', vereinId: 'verein-a', profilrechte: rechte } } }) as never;
+beforeEach(() => {
+  vi.resetAllMocks();
+  const cursor = { project: mocks.project, sort: mocks.sort, skip: mocks.skip, limit: mocks.limit, toArray: mocks.toArray };
+  mocks.collection.mockReturnValue({ find: mocks.find, countDocuments: mocks.countDocuments });
+  for (const fn of [mocks.find, mocks.project, mocks.sort, mocks.skip, mocks.limit]) fn.mockReturnValue(cursor);
+  mocks.toArray.mockResolvedValue([]);
+  mocks.countDocuments.mockResolvedValue(0);
+});
+describe('Kleiderbestand und Retouren: isolierte APIs', () => {
+  for (const [handler, recht] of [[bestand, 'kleiderbestand:lesen'], [verkaeufe, 'kleiderretouren:verwalten'], [groessen, 'kleiderretouren:verwalten']] as const) {
+    it(recht + ': verweigert Zugriff vor Datenbankabfrage', async () => {
+      expect((await handler(event())).status).toBe(401);
+      expect((await handler(event(['finanzen:lesen']))).status).toBe(403);
+      expect(mocks.collection).not.toHaveBeenCalled();
+    });
+  }
+  it('Bestand: beschränkt alle Abfragen auf Verein und Kleidungsartikel', async () => {
+    mocks.toArray.mockResolvedValueOnce([{ _id: 'a', name: 'Shirt' }])
+      .mockResolvedValueOnce([{ _id: 'v', artikelId: 'a', menge: 2 }, { _id: 'f', artikelId: 'b' }])
+      .mockResolvedValueOnce([{ _id: 'g', bezeichnung: 'M' }])
+      .mockResolvedValueOnce([{ _id: 'p', artikelId: 'a' }, { _id: 'p2', artikelId: 'a', groesseId: 'g', verkaufspreis: 12 }]);
+    const r = await bestand(event(['kleiderbestand:lesen']));
+    const d = await r.json();
+    expect(d.artikel[0].varianten).toEqual([{ _id: 'v', artikelId: 'a', menge: 2 }]);
+    expect(d.preise[0]).toMatchObject({ groesseId: null, verkaufspreis: null });
+    expect(d.preise[1]).toMatchObject({ groesseId: 'g', verkaufspreis: 12 });
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a', istVereinskleidung: true });
+    expect(mocks.find).toHaveBeenCalledTimes(4);
+    expect(mocks.find.mock.calls.every(([f]) => f.vereinId === 'verein-a')).toBe(true);
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a', artikelId: { $in: ['a'] } });
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+  });
+  it('Retouren: validiert Seitengrenzen vor Datenbankzugriff', async () => {
+    for (const s of ['0','-1','1.5','10001','abc']) expect((await verkaeufe(event(['kleiderretouren:verwalten'], 'seite=' + s))).status).toBe(400);
+    expect(mocks.collection).not.toHaveBeenCalled();
+  });
+  it('Retouren: paginiert projizierte Verkaufsdaten des eigenen Vereins', async () => {
+    mocks.toArray.mockResolvedValue([{ _id: 'a', kaeufer: 'Test' }]);
+    mocks.countDocuments.mockResolvedValue(101);
+    const r = await verkaeufe(event(['kleiderretouren:verwalten'], 'seite=2'));
+    expect(await r.json()).toEqual({ verkaeufe: [{ _id: 'a', kaeufer: 'Test' }], seiten: 2 });
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a' });
+    expect(mocks.countDocuments).toHaveBeenCalledWith({ vereinId: 'verein-a' });
+    expect(mocks.skip).toHaveBeenCalledWith(100);
+    expect(mocks.limit).toHaveBeenCalledWith(100);
+    expect(mocks.project.mock.calls[0][0]).not.toHaveProperty('rechnungen');
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+  });
+  it('Retouren: Standardseite und leeres Ergebnis', async () => {
+    expect(await (await verkaeufe(event(['kleiderretouren:verwalten']))).json()).toEqual({ verkaeufe: [], seiten: 1 });
+    expect(mocks.skip).toHaveBeenCalledWith(0);
+  });
+  it('Retouren: Grössen ohne weitere Stammdaten', async () => {
+    mocks.toArray.mockResolvedValue([{ _id: 'g', bezeichnung: 'M', intern: true }]);
+    expect(await (await groessen(event(['kleiderretouren:verwalten']))).json()).toEqual([{ _id: 'g', bezeichnung: 'M' }]);
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a' });
+    expect(mocks.project).toHaveBeenCalledWith({ bezeichnung: 1 });
+  });
+  it('Einzelrechte erlauben weder Inventarbearbeitung noch allgemeine Finanzverwaltung', () => {
+    for (const recht of ['kleiderbestand:lesen','kleiderretouren:verwalten'] as const) {
+      expect(rechteEnthalten('mitglied', recht, [recht])).toBe(true);
+      for (const fremd of ['inventar:bearbeiten','finanzen:lesen','finanzen:verwalten','verkauf:verwalten'] as const) expect(rechteEnthalten('mitglied', fremd, [recht])).toBe(false);
+      expect(rechteEnthalten('admin', recht)).toBe(true);
+      expect(rechteEnthalten('mitglied', recht)).toBe(false);
+    }
+  });
+});
