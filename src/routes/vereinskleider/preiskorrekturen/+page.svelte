@@ -4,7 +4,9 @@
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
   const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
-  const darfZukunft = $derived(rolle === 'admin' || rolle === 'materialverantwortlich');
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darf = (aktion: string) => profil !== null ? profil.some((r: string) => r === 'preiskorrekturen:' + aktion || r === 'preiskorrekturen:verwalten' || r === 'finanzen:verwalten') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? '');
+  const darfZukunft = $derived(darf('zukunftspreise') && (profil !== null ? profil.includes('inventar:bearbeiten') : rolle === 'admin' || rolle === 'materialverantwortlich'));
   type Gutschrift = { id: string; rechnungId: string; rechnungsnummer: string; gutschriftnummer: string; betrag: number };
   let gutschriften = $state<Gutschrift[]>([]);
   import { onMount } from 'svelte';
@@ -96,7 +98,7 @@
     vorbereitet = false; bestaetigt = false; auftragId = crypto.randomUUID();
   }
   async function vorbereiten() {
-    if (!vorschau || !buchbar) return;
+    if (!darf('vorbereiten') || !vorschau || !buchbar) return;
     await aktion(async () => {
       const r = await request('/api/vereinskleider/preiskorrekturen/vorbereiten', {...eingabe, fingerabdruck: vorschau!.fingerabdruck, auftragId, ausgeschlossen});
       if (!r.ausfuehrbar || r.totalRappen !== total) throw new Error('Buchungsbetrag nicht bestätigt. Bitte Vorschau erneut erstellen.');
@@ -104,7 +106,7 @@
       });
   }
   async function buchen() {
-    if (!vorbereitet || !bestaetigt || gebucht) return;
+    if (!darf('buchen') || !vorbereitet || !bestaetigt || gebucht) return;
     await aktion(async () => {
       const r = await request('/api/vereinskleider/preiskorrekturen/ausfuehren', {auftragId, bestaetigt:true});
       gutschriftIds = r.gutschriftIds ?? []; gebucht = true;
@@ -114,7 +116,7 @@
       });
   }
   async function zukunftSpeichern() {
-    if (!gebucht || !preisBestaetigt || !preisIds.length) return;
+    if (!darfZukunft || !gebucht || !preisBestaetigt || !preisIds.length) return;
     await aktion(async () => {
       await request('/api/vereinskleider/preiskorrekturen/zukunftspreise', {auftragId,bestaetigt:true,preise:zukunft.filter(p => preisIds.includes(p._id)).map(p => ({preisId:p._id,bisher:p.verkaufspreis}))});
       preisGespeichert = true;
@@ -159,9 +161,9 @@
     {/each}
     </tbody></table></div>
     {#if !vorschau.positionen.length}<p>Keine passenden Verkäufe gefunden.</p>{/if}
-    {#if !vorbereitet && !gebucht}<button class="cm-aktion-primaer" disabled={busy || !buchbar || (neu ?? 0) >= (bisher ?? 0)} onclick={vorbereiten}>Auftrag vorbereiten</button>{/if}
+    {#if darf('vorbereiten') && !vorbereitet && !gebucht}<button class="cm-aktion-primaer" disabled={busy || !buchbar || (neu ?? 0) >= (bisher ?? 0)} onclick={vorbereiten}>Auftrag vorbereiten</button>{/if}
   {/if}
-  {#if vorbereitet && !gebucht}
+  {#if darf('buchen') && vorbereitet && !gebucht}
     <h2>3. Verbindliche Buchung</h2>
     <p>Auftrags-ID: {auftragId}</p>
     <p>Die Korrektur von {chf(total)} wird gebucht. Rückerstattungen werden nicht automatisch ausgezahlt.</p>

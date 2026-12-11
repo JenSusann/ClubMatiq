@@ -72,6 +72,11 @@ export type Berechtigung =
   | 'kleiderformulare:pdf'
   | 'kleiderformulare:stand_speichern'
   | 'preiskorrekturen:verwalten'
+  | 'preiskorrekturen:lesen'
+  | 'preiskorrekturen:vorbereiten'
+  | 'preiskorrekturen:buchen'
+  | 'preiskorrekturen:loeschen'
+  | 'preiskorrekturen:zukunftspreise'
   | 'kleiderverkauf:erfassen'
   | 'kleiderbestellungen:verwalten'
   | 'kleiderretouren:verwalten'
@@ -157,6 +162,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung.startsWith('preiskorrekturen:') && berechtigung !== 'preiskorrekturen:verwalten') return profilrechte === undefined ? standardrollenRechte(rolle).includes('finanzen:verwalten') && (berechtigung !== 'preiskorrekturen:zukunftspreise' || standardrollenRechte(rolle).includes('inventar:bearbeiten')) : profilrechte.includes(berechtigung) || profilrechte.includes('preiskorrekturen:verwalten') || profilrechte.includes('finanzen:verwalten');
   if (berechtigung === 'kleiderretouren:lesen' || berechtigung === 'kleiderretouren:erfassen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('kleiderretouren:verwalten') || profilrechte.includes('verkauf:verwalten');
   if (berechtigung.startsWith('kleiderformulare:') && berechtigung !== 'kleiderformulare:verwalten') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('kleiderformulare:verwalten') || profilrechte.includes('verkauf:verwalten');
   if ((["mitglieder:lesen","mitglieder:erstellen","mitglieder:bearbeiten","mitglieder:status","mitglieder:importieren","mitglieder:erstbezug","rabatte:lesen","rabatte:erstellen","rabatte:bearbeiten"] as string[]).includes(berechtigung)) { const alt = berechtigung.startsWith('mitglieder:') ? 'mitglieder:verwalten' : 'rabatte:verwalten'; return profilrechte === undefined ? standardrollenRechte(rolle).includes(alt) : profilrechte.includes(berechtigung) || profilrechte.includes(alt); }

@@ -4,7 +4,7 @@ import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:lesen');
   if (fehler) return fehler;
   const vereinId = locals.benutzer!.vereinId;
   const headers = { 'Cache-Control': 'no-store' };

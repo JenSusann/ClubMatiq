@@ -6,7 +6,7 @@ import { validierePreisAusfuehrung } from '../../../../../lib/server/vereinsklei
 import { vorbereitePreisAuftrag } from '../../../../../lib/server/vereinskleider-preiskorrektur-auftrag';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:vorbereiten');
   if (fehler) return fehler;
   const vereinId = locals.benutzer!.vereinId;
   let auftrag: ReturnType<typeof validierePreisAusfuehrung>;

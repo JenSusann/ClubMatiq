@@ -13,6 +13,11 @@ erlaubt.add('kleiderformulare:stand_speichern');
 erlaubt.add('kleiderlieferantenbestellungen:verwalten');
 erlaubt.add('kleiderbestellbedarf:lesen');
 erlaubt.add('preiskorrekturen:verwalten');
+erlaubt.add('preiskorrekturen:lesen');
+erlaubt.add('preiskorrekturen:vorbereiten');
+erlaubt.add('preiskorrekturen:buchen');
+erlaubt.add('preiskorrekturen:loeschen');
+erlaubt.add('preiskorrekturen:zukunftspreise');
 erlaubt.add('kleiderbestand:lesen');
 erlaubt.add('kleiderretouren:verwalten');
 erlaubt.add('kleiderretouren:lesen');
@@ -41,6 +46,10 @@ for (const recht of ['lagerorte:lesen','lagerorte:erstellen','lagerorte:bearbeit
 for (const recht of ["lieferanten:lesen","lieferanten:erstellen","lieferanten:bearbeiten","lieferanten:loeschen","riegen:lesen","riegen:erstellen","riegen:bearbeiten","riegen:zuordnen","riegen:zuordnung_entfernen"] as const) erlaubt.add(recht);
 for (const recht of ["mitglieder:lesen","mitglieder:erstellen","mitglieder:bearbeiten","mitglieder:status","mitglieder:importieren","mitglieder:erstbezug","rabatte:lesen","rabatte:erstellen","rabatte:bearbeiten"] as const) erlaubt.add(recht);
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
+  'preiskorrekturen:vorbereiten': 'preiskorrekturen:lesen',
+  'preiskorrekturen:buchen': 'preiskorrekturen:lesen',
+  'preiskorrekturen:loeschen': 'preiskorrekturen:lesen',
+  'preiskorrekturen:zukunftspreise': 'preiskorrekturen:lesen',
   'kleiderretouren:erfassen': 'kleiderretouren:lesen',
   'kleiderformulare:erstellen': 'kleiderformulare:lesen',
   'kleiderformulare:bearbeiten': 'kleiderformulare:lesen',
@@ -108,6 +117,7 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
     rechte.add(recht as Berechtigung);
   }
   for (const recht of rechte) {
+    if (recht === 'preiskorrekturen:zukunftspreise' && !rechte.has('inventar:bearbeiten')) throw new Error('Fehlende Voraussetzung: inventar:bearbeiten');
     if (recht === 'ausleihen:erfassen' && !rechte.has('inventar:lesen')) throw new Error('Fehlende Voraussetzung: inventar:lesen');
     if (recht === 'meldungen:erfassen' && !rechte.has('inventar:lesen')) throw new Error('Fehlende Voraussetzung: inventar:lesen');
     const voraussetzung = abhaengigkeiten[recht];
