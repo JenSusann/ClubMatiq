@@ -8,6 +8,11 @@ describe('Kleider-Kachelrechte', () => {
     expect(profilSeiteSichtbar(pfad, [])).toBe(false);
     expect(profilSeitenzugriff(pfad, [])).toBe(false);
   });
+  it('isoliert Bestellformulare von anderen Verkaufsfunktionen', () => {
+    expect(profilSeitenzugriff('/vereinskleider/bestellformulare', ['kleiderformulare:verwalten'])).toBe(true);
+    expect(profilSeitenzugriff('/vereinskleider/verkauf', ['kleiderformulare:verwalten'])).toBe(false);
+    expect(profilSeitenzugriff('/vereinskleider/bestellformulare', ['verkauf:verwalten'])).toBe(true);
+  });
   it('öffnet das Menü auch für reine Finanzprofile', () => {
     expect(profilSeitenzugriff('/vereinskleider', ['finanzen:lesen'])).toBe(true);
     expect(profilSeitenzugriff('/vereinskleider/verkauf', ['finanzen:lesen'])).toBe(false);

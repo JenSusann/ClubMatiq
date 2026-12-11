@@ -10,12 +10,12 @@ type Vorlage = FormularVorlage & { vereinId: string; archiviert: boolean; revisi
 const sammlung = () => db.collection<Vorlage>('vereinskleider_bestellformulare');
 const fehler = (text: string, status = 400) => json({ fehler: text }, { status });
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderformulare:verwalten');
   if (zugriff) return zugriff;
   return json(await sammlung().find({ vereinId: locals.benutzer!.vereinId }).sort({ aktualisiertAm: -1 }).limit(500).toArray());
 };
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderformulare:verwalten');
   if (zugriff) return zugriff;
   const benutzer = locals.benutzer!;
   const roh = await request.json().catch(() => null);
@@ -29,7 +29,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   return json({ ...dokument, _id: result.insertedId }, { status: 201 });
 };
 export const PATCH: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderformulare:verwalten');
   if (zugriff) return zugriff;
   const benutzer = locals.benutzer!;
   const roh = await request.json().catch(() => null);
