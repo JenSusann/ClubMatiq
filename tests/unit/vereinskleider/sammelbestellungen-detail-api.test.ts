@@ -67,9 +67,9 @@ describe('PATCH Vereinskleider-Sammelbestellung – Eingaben und Berechtigung', 
     expect((await call({ aktion: 'bestellen' })).status).toBe(403);
     expect(mocks.startSession).not.toHaveBeenCalled();
   });
-  it('prüft die Berechtigung verkauf:verwalten', async () => {
+  it('prüft die Berechtigung kleiderlieferantenbestellungen:verwalten', async () => {
     await call({ aktion: 'bestellen' });
-    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'verkauf:verwalten');
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:verwalten');
   });
   it.each(['abc', '', '123', 'z'.repeat(24)])('lehnt ungültige ID %s ab', async (badId) => {
     await assertError(await call({ aktion: 'bestellen' }, badId), 400, 'Sammelbestellungs-ID');

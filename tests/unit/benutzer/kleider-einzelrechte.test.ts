@@ -11,5 +11,9 @@ describe('Kleider-Einzelrechte', () => {
     expect(rechteEnthalten('materialverantwortlich', recht)).toBe(true);
     expect(rechteEnthalten('mitglied', recht)).toBe(false);
     expect(rechteEnthalten('mitglied', recht, ['verkauf:verwalten'])).toBe(true);
+    expect(rechteEnthalten('admin', recht, [])).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, ['finanzen:verwalten'])).toBe(false);
+    const anderes = recht === 'kleiderformulare:verwalten' ? 'kleiderlieferantenbestellungen:verwalten' : 'kleiderformulare:verwalten';
+    expect(rechteEnthalten('mitglied', anderes, [recht])).toBe(false);
   });
 });

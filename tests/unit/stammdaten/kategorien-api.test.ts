@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
   findOne: vi.fn(), insertOne: vi.fn(), collection: vi.fn()
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: (...args: unknown[]) => mocks.collection(...args) } }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args) }));
+vi.mock('../../../src/lib/server/berechtigungen', () => ({ hatBerechtigung: () => false, pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args) }));
 import { GET as kategorienGET, POST as kategorienPOST } from '../../../src/routes/api/kategorien/+server';
 import { GET as lagerorteGET, POST as lagerortePOST } from '../../../src/routes/api/lagerorte/+server';
 import { GET as groessenGET, POST as groessenPOST } from '../../../src/routes/api/groessen/+server';

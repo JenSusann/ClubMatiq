@@ -73,7 +73,7 @@ describe('Vereinskleider Sammelbestellungen GET', () => {
   it('verweigert Zugriff bei fehlender Berechtigung', async () => {
     mocks.permission.mockReturnValue(new Response('{}', { status: 403 }));
     expect((await GET(getEvent())).status).toBe(403);
-    expect(mocks.permission).toHaveBeenCalledWith({ vereinId: 'dddddddddddddddddddddddd' }, 'verkauf:verwalten');
+    expect(mocks.permission).toHaveBeenCalledWith({ vereinId: 'dddddddddddddddddddddddd' }, 'kleiderlieferantenbestellungen:verwalten');
   });
   it('liefert leeren Katalog und keine Bestellungen', async () => {
     setup({ artikel: [] });
