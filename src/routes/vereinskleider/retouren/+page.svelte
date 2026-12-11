@@ -75,7 +75,7 @@
     laden = true;
     fehler = '';
     try {
-      const antwort = await fetch(`/api/vereinskleider?seite=${zielSeite}`);
+      const antwort = await fetch(`/api/vereinskleider/retouren/verkaeufe?seite=${zielSeite}`);
       const daten: { verkaeufe?: Verkauf[]; seiten?: number; fehler?: string } = await antwort.json();
       if (!antwort.ok) throw new Error(daten.fehler ?? 'Verkäufe konnten nicht geladen werden.');
       verkaeufe = daten.verkaeufe ?? [];
@@ -131,7 +131,7 @@
   onMount(() => {
     void lade(1);
     void ladeHistorie(1);
-    void fetch('/api/groessen').then(async (r) => {
+    void fetch('/api/vereinskleider/retouren/groessen').then(async (r) => {
       if (!r.ok) return;
       const daten: unknown = await r.json();
       groessen = Array.isArray(daten) ? daten :
