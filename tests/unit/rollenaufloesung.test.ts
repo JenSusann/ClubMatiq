@@ -8,19 +8,25 @@ function setup() {
   const verein = vi.fn().mockResolvedValue({ eigeneRollenAktiv: true });
   const profil = vi.fn().mockResolvedValue({ berechtigungen: ['inventar:lesen'] });
   const db = { collection: (name: string) => ({ findOne: name === 'vereine' ? verein : profil }) } as unknown as Db;
-  const user = { vereinId, rollenprofilId, rolle: 'admin' };
+  const user = { vereinId, rollenprofilId, rolle: 'mitglied' };
   return { verein, profil, user, run: (patch: Record<string, unknown> = {}) => effektiveRollenrechte(db, { ...user, ...patch }) };
 }
 describe('Effektive Rollenrechte', () => {
   it.each([undefined, null])('behält Standardrechte ohne Zuweisung', async rollenprofilId => {
     const s = setup();
-    expect(await s.run({ rollenprofilId })).toEqual(standardrollenRechte('admin'));
+    expect(await s.run({ rollenprofilId, rolle: 'admin' })).toEqual(standardrollenRechte('admin'));
     expect(s.verein).not.toHaveBeenCalled();
   });
   it.each([{ rollenprofilIds: [] }, { rollenprofilIds: ['bad'] }, { rollenprofilIds: 'bad' }, { rollenprofilIds: false }])('verweigert Mehrfachreferenzen ohne Standardrollen-Fallback %j', async patch => {
     const s = setup();
     expect(await s.run({ rollenprofilId: null, ...patch })).toEqual([]);
     expect(await s.run(patch)).toEqual([]);
+    expect(s.verein).not.toHaveBeenCalled();
+    expect(s.profil).not.toHaveBeenCalled();
+  });
+  it.each(['admin', 'leiter', 'materialverantwortlich', 'kassier', 'unbekannt'])('verweigert Profil mit inkonsistenter Basisrolle %s', async rolle => {
+    const s = setup();
+    expect(await s.run({ rolle })).toEqual([]);
     expect(s.verein).not.toHaveBeenCalled();
     expect(s.profil).not.toHaveBeenCalled();
   });
