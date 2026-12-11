@@ -45,8 +45,9 @@ export const handle = async ({
     const sessions = db.collection('sessions');
     const filter = { tokenHash, ablaufdatum: { $gt: jetzt }, erstelltAm: { $gt: new Date(jetzt.getTime() - 2 * 60 * 60 * 1000) }, letzteAktivitaet: { $gt: grenze } };
     const session = await sessions.findOne(filter);
-    if (session && typeof session.benutzerId === 'string' && ObjectId.isValid(session.benutzerId)) {
-      const benutzer = await db.collection('benutzer').findOne({ _id: new ObjectId(session.benutzerId), aktiv: true });
+    if (session && typeof session.benutzerId === 'string' && ObjectId.isValid(session.benutzerId) && typeof session.vereinId === 'string' && session.vereinId.length > 0) {
+      const kandidat = await db.collection('benutzer').findOne({ _id: new ObjectId(session.benutzerId), vereinId: session.vereinId, aktiv: true });
+      const benutzer = kandidat?.vereinId === session.vereinId ? kandidat : null;
       // Profil-Sessions benötigen eine separate interne Freigabe nach dem API-Audit.
       const standard = benutzer && benutzer.rollenprofilId == null && benutzer.rollenprofilIds == null;
       const profilrechte = benutzer && !standard ? await profilSessionRechte(db, { vereinId: benutzer.vereinId, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId, rollenprofilIds: benutzer.rollenprofilIds }) : null;

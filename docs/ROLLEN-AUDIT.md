@@ -101,3 +101,6 @@ Eigene reine Inventar-Leseprofile erhalten keine Einzelwerte, Inventarwerte oder
 
 ### Fehlerzustände der Rollenoberfläche
 Bei unbekanntem Aktivierungsstatus wird keine Aktivierung oder Deaktivierung angeboten. Ein erneuter Abruf ist möglich; nach fehlgeschlagenen Änderungen wird der Status erneut abgefragt. Die Benutzerverwaltung setzt die technische Zuweisungsfreigabe bei jedem Abruf zunächst auf false. Manuelle Browser-Abnahme steht aus.
+
+### Mandantenbindung der Session
+Der Hook verlangt eine nichtleere Vereins-ID der Session und lädt den aktiven Benutzer ausschliesslich innerhalb dieses Vereins. Abweichende oder fehlende Vereinszuordnungen führen zur Verwerfung des Cookies ohne Rechteauflösung oder Aktivitätsverlängerung. Bestehende Sessions ohne Vereins-ID müssen neu angemeldet werden.
