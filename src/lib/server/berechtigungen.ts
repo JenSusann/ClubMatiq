@@ -4,6 +4,7 @@ export type Benutzerrolle = App.Benutzerrolle;
 export type Berechtigung =
   | 'inventar:lesen'
   | 'inventar:bearbeiten'
+  | 'inventar:loeschen'
   | 'ausleihen:lesen'
   | 'ausleihen:verwalten'
   | 'stammdaten:verwalten'
@@ -104,6 +105,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung === 'inventar:loeschen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventar:bearbeiten') : profilrechte.includes('inventar:loeschen');
   if (berechtigung === 'benutzer:lesen' && profilrechte === undefined) return standardrollenRechte(rolle).includes('benutzer:verwalten');
   if (profilrechte !== undefined) {
     if (berechtigung === 'benutzer:verwalten' || berechtigung === 'verein:verwalten') return false;

@@ -9,7 +9,9 @@
   const rollenVorschau = verwendeRollenVorschau();
   const echteRolle = $derived(page.data.benutzer?.rolle ?? 'mitglied');
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
-  const darfBearbeiten = $derived(page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('inventar:bearbeiten') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+  const profil = $derived(echteRolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darfLoeschen = $derived(profil !== null ? profil.includes('inventar:loeschen') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+  const darfBearbeiten = $derived(profil !== null ? profil.includes('inventar:bearbeiten') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
 
   const werteSichtbar = $derived(!page.data.eigenesRollenprofil || ((page.data.effektiveBerechtigungen ?? []).includes('finanzen:lesen') || (page.data.effektiveBerechtigungen ?? []).includes('inventar:bearbeiten')));
 
@@ -97,7 +99,7 @@
   }
 
   async function artikelLoeschen(a: Artikel) {
-    if (!darfBearbeiten) return;
+    if (!darfLoeschen) return;
     const bestaetigt = await bestaetigen(
       `Möchtest du den Artikel "${a.name}" wirklich löschen?\n\n` +
       'Der Artikel und seine Grössenbestände werden dauerhaft gelöscht.', 'Löschen', true
@@ -282,6 +284,8 @@
                       <button type="button" class="details-button" disabled={wirdGeloescht !== null} onclick={() => archivStatusAendern(a)}>
                         {wirdGeloescht === a._id ? 'Speichern ...' : a.archiviert ? 'Reaktivieren' : 'Archivieren'}
                       </button>
+                    {/if}
+                    {#if darfLoeschen}
                       <button type="button" class="loeschen-button"
                         disabled={wirdGeloescht !== null}
                         onclick={() => artikelLoeschen(a)}>

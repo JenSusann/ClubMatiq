@@ -567,7 +567,7 @@ export const DELETE: RequestHandler = async ({
 }) => {
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'inventar:bearbeiten'
+    'inventar:loeschen'
   );
 
   if (berechtigungsfehler) {
