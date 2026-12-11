@@ -4,7 +4,7 @@ import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderretouren:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderretouren:lesen');
   if (zugriff) return zugriff;
   const seiteText = url.searchParams.get('seite') ?? '1';
   if (!/^[1-9]\d*$/.test(seiteText) || !Number.isSafeInteger(Number(seiteText))) {

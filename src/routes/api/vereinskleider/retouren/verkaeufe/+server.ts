@@ -3,7 +3,7 @@ import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderretouren:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderretouren:lesen');
   if (zugriff) return zugriff;
   const seite = Number(url.searchParams.get('seite') ?? '1');
   if (!Number.isSafeInteger(seite) || seite < 1 || seite > 10000) return json({ fehler: 'Ungültige Seitennummer.' }, { status: 400 });

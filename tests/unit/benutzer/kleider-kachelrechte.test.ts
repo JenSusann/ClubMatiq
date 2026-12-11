@@ -122,3 +122,15 @@ describe('Bestellformular Einzelrechte', () => {
     expect(profilSeitenzugriff('/vereinskleider/verkauf', ['kleiderformulare:lesen'])).toBe(false);
   });
 });
+
+describe('Retouren Einzelrechte', () => {
+  it('trennt lesenden Zugriff von finanziell wirksamer Erfassung', () => {
+    expect(profilSeitenzugriff('/vereinskleider/retouren', ['kleiderretouren:lesen'])).toBe(true);
+    expect(rechteEnthalten('mitglied', 'kleiderretouren:erfassen', ['kleiderretouren:lesen'])).toBe(false);
+    expect(rechteEnthalten('mitglied', 'kleiderretouren:erfassen', ['kleiderretouren:verwalten'])).toBe(true);
+    expect(rechteEnthalten('mitglied', 'kleiderretouren:erfassen', ['verkauf:verwalten'])).toBe(true);
+    expect(rechteEnthalten('mitglied', 'kleiderretouren:erfassen', ['finanzen:verwalten'])).toBe(false);
+    expect(() => validiereRollenrechte(['kleiderretouren:erfassen'])).toThrow('Fehlende Voraussetzung');
+    expect(validiereRollenrechte(['kleiderretouren:lesen','kleiderretouren:erfassen'])).toHaveLength(2);
+  });
+});
