@@ -4,6 +4,12 @@ const geschuetzt = new Set<Berechtigung>(['benutzer:verwalten', 'verein:verwalte
 const erlaubt = new Set(standardrollenRechte('admin').filter(r => !geschuetzt.has(r)));
 for (const recht of ['kategorien:lesen','kategorien:erstellen','kategorien:bearbeiten','kategorien:loeschen'] as const) erlaubt.add(recht);
 erlaubt.add('kleiderformulare:verwalten');
+erlaubt.add('kleiderformulare:lesen');
+erlaubt.add('kleiderformulare:erstellen');
+erlaubt.add('kleiderformulare:bearbeiten');
+erlaubt.add('kleiderformulare:loeschen');
+erlaubt.add('kleiderformulare:pdf');
+erlaubt.add('kleiderformulare:stand_speichern');
 erlaubt.add('kleiderlieferantenbestellungen:verwalten');
 erlaubt.add('kleiderbestellbedarf:lesen');
 erlaubt.add('preiskorrekturen:verwalten');
@@ -33,6 +39,11 @@ for (const recht of ['lagerorte:lesen','lagerorte:erstellen','lagerorte:bearbeit
 for (const recht of ["lieferanten:lesen","lieferanten:erstellen","lieferanten:bearbeiten","lieferanten:loeschen","riegen:lesen","riegen:erstellen","riegen:bearbeiten","riegen:zuordnen","riegen:zuordnung_entfernen"] as const) erlaubt.add(recht);
 for (const recht of ["mitglieder:lesen","mitglieder:erstellen","mitglieder:bearbeiten","mitglieder:status","mitglieder:importieren","mitglieder:erstbezug","rabatte:lesen","rabatte:erstellen","rabatte:bearbeiten"] as const) erlaubt.add(recht);
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
+  'kleiderformulare:erstellen': 'kleiderformulare:lesen',
+  'kleiderformulare:bearbeiten': 'kleiderformulare:lesen',
+  'kleiderformulare:loeschen': 'kleiderformulare:lesen',
+  'kleiderformulare:pdf': 'kleiderformulare:lesen',
+  'kleiderformulare:stand_speichern': 'kleiderformulare:lesen',
   'lagerorte:erstellen':'lagerorte:lesen',
   'lagerorte:bearbeiten':'lagerorte:lesen',
   'lagerorte:loeschen':'lagerorte:lesen',

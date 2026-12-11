@@ -65,6 +65,12 @@ export type Berechtigung =
   | 'rabatte:verwalten'
   | 'verkauf:verwalten'
   | 'kleiderformulare:verwalten'
+  | 'kleiderformulare:lesen'
+  | 'kleiderformulare:erstellen'
+  | 'kleiderformulare:bearbeiten'
+  | 'kleiderformulare:loeschen'
+  | 'kleiderformulare:pdf'
+  | 'kleiderformulare:stand_speichern'
   | 'preiskorrekturen:verwalten'
   | 'kleiderverkauf:erfassen'
   | 'kleiderbestellungen:verwalten'
@@ -149,6 +155,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung.startsWith('kleiderformulare:') && berechtigung !== 'kleiderformulare:verwalten') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('kleiderformulare:verwalten') || profilrechte.includes('verkauf:verwalten');
   if ((["mitglieder:lesen","mitglieder:erstellen","mitglieder:bearbeiten","mitglieder:status","mitglieder:importieren","mitglieder:erstbezug","rabatte:lesen","rabatte:erstellen","rabatte:bearbeiten"] as string[]).includes(berechtigung)) { const alt = berechtigung.startsWith('mitglieder:') ? 'mitglieder:verwalten' : 'rabatte:verwalten'; return profilrechte === undefined ? standardrollenRechte(rolle).includes(alt) : profilrechte.includes(berechtigung) || profilrechte.includes(alt); }
   if (['kategorien:','lagerorte:','groessen:','lieferanten:','riegen:'].some(p=>berechtigung.startsWith(p))) return profilrechte === undefined ? standardrollenRechte(rolle).includes('stammdaten:verwalten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'meldungen:lesen' || berechtigung === 'meldungen:erfassen' || berechtigung === 'meldungen:alle_lesen' || berechtigung === 'meldungen:bearbeiten') return profilrechte === undefined ? standardrollenRechte(rolle).includes(berechtigung === 'meldungen:lesen' || berechtigung === 'meldungen:erfassen' ? 'inventar:lesen' : 'inventar:bearbeiten') : profilrechte.includes(berechtigung);

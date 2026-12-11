@@ -40,6 +40,7 @@ export function profilSeiteSichtbar(pfad: string, rechte: readonly Berechtigung[
   if (pfad === '/administration') return rechte.includes('benutzer:lesen') || rechte.includes('verein:bearbeiten') || rechte.includes('mail:verwalten');
   if (pfad === '/mail-einstellungen') return rechte.includes('mail:verwalten');
   if (pfad === '/vereinseinstellungen') return rechte.includes('verein:bearbeiten');
+  if (pfad === '/vereinskleider/bestellformulare') return rechte.includes('kleiderformulare:lesen') || rechte.includes('kleiderformulare:verwalten') || rechte.includes('verkauf:verwalten');
   if (pfad === '/dashboard') return true;
   if (pfad === '/vereinskleider') return Object.keys(kleiderKachelRechte).some(p => profilSeiteSichtbar(p, rechte));
   const recht = kleiderKachelRechte[pfad] ?? seitenrechte[pfad];

@@ -5,7 +5,7 @@ import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
   if (!locals.benutzer) error(401, 'Nicht angemeldet.');
-  if (!hatBerechtigung(locals.benutzer, 'verkauf:verwalten')) error(403, 'Keine Berechtigung.');
+  if (!hatBerechtigung(locals.benutzer, 'kleiderformulare:lesen')) error(403, 'Keine Berechtigung.');
   const vereinId = locals.benutzer.vereinId;
   const [artikel, varianten, groessen, riegen, mitglieder] = await Promise.all([
     db.collection('artikel').find({ vereinId, istVereinskleidung: true, archiviert: { $ne: true } }).sort({ name: 1 }).toArray(),
