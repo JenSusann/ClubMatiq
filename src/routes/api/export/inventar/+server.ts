@@ -30,6 +30,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   if (modus !== 'inventar' && modus !== 'bewertung') {
     return json({ fehler: 'Ungültiger Exporttyp.' }, { status: 400 });
   }
+  if (modus === 'bewertung' && !hatBerechtigung(locals.benutzer, 'inventarbewertung:exportieren')) return json({fehler:'Keine Berechtigung für den Bewertungsexport.'},{status:403});
   const suche = lower((url.searchParams.get('suche') ?? '').trim());
   const kategorie = url.searchParams.get('kategorie') ?? '';
   const lagerort = url.searchParams.get('lagerort') ?? '';

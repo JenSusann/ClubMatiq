@@ -26,6 +26,7 @@ erlaubt.add('inventur:loeschen');
 erlaubt.add('inventur:korrigieren');
 erlaubt.add('inventur:stornieren');
 erlaubt.add('inventarbewertung:speichern');
+erlaubt.add('inventarbewertung:exportieren');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'benutzer:bearbeiten': 'benutzer:lesen',
   'benutzer:einladen': 'benutzer:lesen',
@@ -40,6 +41,7 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'inventur:korrigieren': 'inventur:lesen',
   'inventur:stornieren': 'inventur:lesen',
   'inventur:loeschen': 'inventur:lesen',
+  'inventarbewertung:exportieren': 'finanzen:lesen',
   'inventarbewertung:speichern': 'finanzen:lesen',
   'inventur:erstellen': 'inventur:lesen',
   'inventur:zaehlen': 'inventur:lesen',
