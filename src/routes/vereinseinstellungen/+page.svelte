@@ -3,6 +3,35 @@
   import { page } from '$app/state';
   import { invalidate } from '$app/navigation';
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
+  let rollenAktiv = $state(false);
+  let rollenFreigabe = $state(false);
+  let rollenLaden = $state(true);
+  let rollenArbeitet = $state(false);
+  let rollenBestaetigen = $state(false);
+  async function ladeRollenstatus() {
+    rollenLaden = true;
+    try {
+      const r = await fetch('/api/rollen/aktivierung');
+      if (!r.ok) throw new Error('Rollenstatus konnte nicht geladen werden.');
+      const d = await r.json();
+      rollenAktiv = d.aktiv === true;
+      rollenFreigabe = d.freigegeben === true;
+    } catch (e) { fehler = e instanceof Error ? e.message : 'Rollenstatus unbekannt.'; }
+    finally { rollenLaden = false; }
+  }
+  async function aendereRollenstatus() {
+    if (rollenArbeitet || page.data.demo) return;
+    rollenArbeitet = true; fehler = ''; erfolg = '';
+    try {
+      const r = await fetch('/api/rollen/aktivierung', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktiv: !rollenAktiv }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.fehler ?? 'Rollenstatus konnte nicht geändert werden.');
+      rollenAktiv = d.aktiv === true;
+      rollenBestaetigen = false;
+      erfolg = rollenAktiv ? 'Eigene Rollen aktiviert.' : 'Eigene Rollen deaktiviert.';
+    } catch (e) { fehler = e instanceof Error ? e.message : 'Änderung fehlgeschlagen.'; }
+    finally { rollenArbeitet = false; }
+  }
   let name = $state('');
   let kuerzel = $state('');
   let adresse = $state({ strasse: '', plz: '', ort: '' });
@@ -100,7 +129,7 @@
       fehler = e instanceof Error ? e.message : 'Speichern fehlgeschlagen.';
     } finally { speichern = false; }
   }
-  onMount(() => { void lade(); return () => { if (vorschau) URL.revokeObjectURL(vorschau); }; });
+  onMount(() => { void lade(); void ladeRollenstatus(); return () => { if (vorschau) URL.revokeObjectURL(vorschau); }; });
 </script>
 <svelte:head><title>Vereinseinstellungen | ClubMatiq</title></svelte:head>
 <Aktionsmeldung {fehler} {erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
@@ -162,6 +191,25 @@
       {/if}
     </section>
   {/if}
+  <section class="karte">
+    <h2>Eigene Rollen</h2>
+    <p class="beschreibung">Zusätzliche Rollenprofile für deinen Verein. Standardrollen bleiben erhalten.</p>
+    {#if rollenLaden}<p>Rollenstatus wird geladen …</p>
+    {:else}
+      <p>Status: {rollenAktiv ? 'Aktiv' : 'Deaktiviert'}</p>
+      {#if !rollenFreigabe}<p class="beschreibung">Die Zuweisung eigener Rollen ist bis zur technischen Sicherheitsfreigabe gesperrt.</p>{/if}
+      {#if rollenAktiv}<p><a href="/administration/rollen">Rollen verwalten</a></p>{/if}
+      {#if !page.data.demo}
+        {#if rollenBestaetigen}
+          <p>{rollenAktiv ? 'Eigene Rollen deaktivieren? Bestehende Zuweisungen müssen vorher entfernt werden.' : 'Eigene Rollen für diesen Verein aktivieren?'}</p>
+          <button class="primaer" onclick={aendereRollenstatus} disabled={rollenArbeitet}>Bestätigen</button>
+          <button class="sekundaer" onclick={() => rollenBestaetigen = false} disabled={rollenArbeitet}>Abbrechen</button>
+        {:else}
+          <button class="sekundaer" onclick={() => rollenBestaetigen = true}>{rollenAktiv ? 'Deaktivieren' : 'Aktivieren'}</button>
+        {/if}
+      {/if}
+    {/if}
+  </section>
   <section class="karte"><h2>E-Mail-Versand</h2><p class="beschreibung">Die Versandkonfiguration wird separat verwaltet.</p>{#if !page.data.demo}<p><a href="/mail-einstellungen">Zu den E-Mail-Einstellungen</a></p>{/if}</section>
 </div>
 <style>
