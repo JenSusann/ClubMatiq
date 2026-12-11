@@ -1,5 +1,12 @@
 <script lang="ts">
   import TabellenScroll from '../../../lib/TabellenScroll.svelte';
+  import { page } from '$app/state';
+  import { profilSeiteSichtbar } from '../../../lib/rollenSichtbarkeit';
+  import type { Berechtigung } from '../../../lib/server/berechtigungen';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen as Berechtigung[] : page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []) as Berechtigung[] : null);
+  const darfEntwurf = $derived(profil !== null ? profilSeiteSichtbar('/vereinskleider/sammelbestellungen', profil) : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   import { onMount } from 'svelte';
   type Bedarf = { artikelId: string; artikelname: string; groesseId: string | null; kategorieId: string | null; lieferantId: string | null; lieferantName: string | null; offen: number; bestand: number | null; reserviert: number; verfuegbar: number; ausstehend: number; entwurf: number; nachbestellen: number };
   type Stammdatum = { _id: string; name?: string; bezeichnung?: string };
@@ -38,7 +45,7 @@
     else delete auswahl[key(p)];
   }
   async function entwurfErstellen() {
-    if (speichern || !gewaehlt.length || !auswahlLieferant) return;
+    if (!darfEntwurf || speichern || !gewaehlt.length || !auswahlLieferant) return;
     if (gewaehlt.some(p => p.lieferantId !== auswahlLieferant || !Number.isSafeInteger(auswahl[key(p)]) || auswahl[key(p)] < 1 || auswahl[key(p)] > p.nachbestellen)) {
       meldung = 'Bitte gültige Mengen und Positionen desselben Lieferanten auswählen.'; return;
     }
@@ -69,6 +76,7 @@
   const gewaehlt = $derived(offene.filter(p => Object.hasOwn(auswahl, key(p))));
   const auswahlLieferant = $derived(gewaehlt[0]?.lieferantId ?? null);
   function auswahlHinweis(p: Bedarf): string {
+    if (!darfEntwurf) return 'Nur Lesezugriff.';
     if (speichern) return 'Entwurf wird gespeichert.';
     if (p.bestand === null) return 'Bestand unbekannt – Artikel oder Grösse prüfen.';
     if (p.nachbestellen <= 0) return 'Kein verbleibender Nachbestellbedarf.';
@@ -85,9 +93,10 @@
   async function ladenDaten() {
     laden = true; fehler = ''; auswahl = {}; entwurfOffen = false;
     try {
-      const antworten = await Promise.all(['/api/vereinskleider/sammelbestellungen', '/api/groessen', '/api/kategorien', '/api/lieferanten'].map(p => fetch(p)));
+      const antworten = await Promise.all([fetch('/api/vereinskleider/bestellbedarf'), ...(darfEntwurf ? [fetch('/api/vereinskleider/bestellbedarf/lieferanten')] : [])]);
       if (antworten.some(a => !a.ok)) throw new Error('Bestellbedarf oder Stammdaten konnten nicht geladen werden.');
-      const [daten, g, k, l] = await Promise.all(antworten.map(a => a.json()));
+      const [daten, l = []] = await Promise.all(antworten.map(a => a.json()));
+      const g = daten.groessen; const k = daten.kategorien;
       bedarf = daten.bedarf;
       alleLieferanten = Array.isArray(l) ? l : l.lieferanten ?? [];
       groessen = Array.isArray(g) ? g : g.groessen ?? [];
@@ -118,8 +127,8 @@
     </section>
     <p class="hinweis">Der freie Bestand berücksichtigt Reservierungen und die Anprobierreserve. Entwürfe werden separat von bereits bestellten Mengen angezeigt.</p>
     {#if meldung}<p role="status">{meldung}</p>{/if}
-    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft} class="cm-aktion-excel">{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button><button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a></div>
-    {#if entwurfOffen && gewaehlt.length}
+    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft} class="cm-aktion-excel">{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button>{#if darfEntwurf}<button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a>{/if}</div>
+    {#if darfEntwurf && entwurfOffen && gewaehlt.length}
       <section class="entwurf" aria-label="Bestellentwurf prüfen">
         <h2>Bestellentwurf prüfen</h2>
         <label>Lieferant<select bind:value={alternativLieferant} disabled={speichern}>

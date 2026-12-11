@@ -4,6 +4,7 @@ const geschuetzt = new Set<Berechtigung>(['benutzer:verwalten', 'verein:verwalte
 const erlaubt = new Set(standardrollenRechte('admin').filter(r => !geschuetzt.has(r)));
 erlaubt.add('kleiderformulare:verwalten');
 erlaubt.add('kleiderlieferantenbestellungen:verwalten');
+erlaubt.add('kleiderbestellbedarf:lesen');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'inventar:bearbeiten': 'inventar:lesen',
   'ausleihen:verwalten': 'ausleihen:lesen',
