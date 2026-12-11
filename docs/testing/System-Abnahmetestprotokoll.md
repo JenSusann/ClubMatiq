@@ -1449,7 +1449,7 @@ Ergebnis: Demo 13/13, Produktion 15/15. Separate Release-Prüfungen, nicht zur h
 
 ## V2 – Issue #208 Kleiderbestellformulare
 
-09.12.2026: Automatisierte Prüfungen und Quality Gate erfolgreich ([CI 48413683216](https://github.com/JenSusann/ClubMatiq/actions/runs/48413683216)). Technische Umsetzung und 13 vorbereitete manuelle Prüfungen siehe [ST-208 – Kleiderbestellformulare](ST-208-Kleiderbestellformulare.md). DEV- und DEMO-Abnahme noch offen; keine Aufnahme in die historische Abnahmequote. PR #214 noch offen.
+09.12.2026: Automatisierte Prüfungen und Quality Gate erfolgreich ([CI 48413683216](https://github.com/JenSusann/ClubMatiq/actions/runs/48413683216)). Technische Umsetzung und 13 manuelle Prüfungen siehe [ST-208 – Kleiderbestellformulare](#st-208--kleiderbestellformulare). DEV 13/13 gemäss späterer Anwenderbestätigung; DEMO-Abnahme noch offen; keine Aufnahme in die historische Abnahmequote. PR #214 noch offen.
 
 ## V2 – Issue #99 Benutzerdefinierte Rollen
 
@@ -1480,3 +1480,202 @@ Vor ST-99-05 bis ST-99-12 technische Freigabe ausschliesslich in isolierter Test
 
 DEV-Vorbereitung und Rücknahme: siehe [DEV-Seed – Eigene Rollen](DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung).
 
+
+
+## V2 – Konsolidierte Issue-Abnahmen (11.12.2026)
+
+Aus den bisherigen Einzelprotokollen übernommen. Historische Gesamtquoten bleiben unverändert; offene DEMO-Prüfungen und Einschränkungen der Nachweise bleiben bestehen.
+
+### Abnahmetestprotokoll – Issue #72
+
+Version: V2.0.0 · Umgebung: DEV, später DEMO · Status: DEV-Abnahme bestanden
+
+Voraussetzungen: Indexmigration erfolgreich, Seed ausgeführt, Administrator angemeldet. Ausschliesslich Testdaten verwenden.
+
+| ID | Durchführung | Erwartetes Ergebnis | Ergebnis |
+|---|---|---|---|
+| ST-72-01 | Mitglied mit Vor- und Nachnamen ohne ClubDesk-ID erstellen | Mitglied erscheint als Manuell mit stabiler ID | Bestanden |
+| ST-72-02 | Pflichtfelder leer lassen | Keine Speicherung | Bestanden |
+| ST-72-03 | Identischen Namen erneut erfassen, Warnung abbrechen | Keine Dublette gespeichert | Bestanden |
+| ST-72-04 | Identischen Namen erneut erfassen und bestätigen | Separates Mitglied mit eigener ID | Bestanden |
+| ST-72-05 | Adresse und aktive Riege ändern | Änderungen bleiben nach Neuladen erhalten | Bestanden |
+| ST-72-06 | Mitglied deaktivieren und reaktivieren | Aktivfilter und Verkaufsauswahl berücksichtigen Status | Bestanden |
+| ST-72-07 | ClubDesk-CSV erneut importieren | Manuelle Mitglieder und Erstbezugsdaten bleiben erhalten | Bestanden |
+| ST-72-08 | Seed-Mitglieder nach Erstbezugsstatus filtern | Verfügbare, beanspruchte und nicht berechtigte Ansprüche korrekt angezeigt | Bestanden |
+| ST-72-09 | Verfügbaren Erstbezug manuell beanspruchen | Status und Datum aktualisiert; kein Verkauf oder Lagerabgang | Bestanden |
+| ST-72-10 | Manuell beanspruchten Erstbezug freigeben | Anspruch erneut verfügbar | Bestanden |
+| ST-72-11 | Beanspruchten Erstbezug im Verkauf erneut anwenden | Server verweigert doppelten Erstbezug; keine Bestandsänderung | Bestanden |
+| ST-72-12 | Freigegebenen Erstbezug im Verkauf anwenden | Berechtigter Erstbezug erfolgreich; Status und Verkaufsreferenz sichtbar | Bestanden |
+| ST-72-13 | Erstbezug mit aktivem Verkauf freigeben | Freigabe blockiert; Verkaufsdaten unverändert | Bestanden |
+| ST-72-14 | Erstbezugsstatus eines ClubDesk-Mitglieds ohne Verkauf ändern | Änderung und Rücknahme möglich | Bestanden |
+| ST-72-15 | Nicht berechtigtes oder inaktives Mitglied prüfen | Kein neuer Erstbezug möglich | Bestanden |
+| ST-72-16 | Als Benutzer ohne Mitgliederverwaltungsrecht zugreifen | Zugriff und Mutation verweigert | Bestanden |
+| ST-72-17 | Fremde Mitglieder-ID über API ändern | Zugriff verweigert; fremder Datensatz unverändert | Bestanden |
+| ST-72-18 | Zwei parallele Beanspruchungen desselben Anspruchs auslösen | Höchstens eine erfolgreich; keine doppelte Beanspruchung | Bestanden |
+| ST-72-19 | Änderungshistorie in DEV-Datenbank kontrollieren | Anspruch, Aktion, Datum und Benutzer nachvollziehbar | Bestanden |
+| ST-72-20 | Zwei manuelle Mitglieder ohne ClubDesk-ID speichern | Beide erfolgreich; ClubDesk-ID bleibt pro Verein eindeutig | Bestanden |
+
+DEV-Abnahme: 06.12.2026, ST-72-01 bis ST-72-20 bestanden (durch Anwenderin bestätigt). UI-Nachprüfung: programminterne Dialoge, Pflichtfelder und automatisches Scrollen bestanden.
+
+Zusätzliche Nachprüfung ST-72-21: Herkunftsfilter Alle / Manuell / ClubDesk, kombinierbar mit bestehenden Filtern; bestanden (durch Anwenderin bestätigt am 06.12.2026).  DEMO-Abnahme: ausstehend, vor Release V2.0.0.
+
+Bei Fehlern: Test-ID, tatsächliches Ergebnis und Nachprüfung dokumentieren. Keine Freigabe vor bestandener CI und DEV-Abnahme.
+
+
+### ST-126 – ClubDesk-Gruppenzuordnung
+
+DEV-Abnahme: 06.12.2026, 9/9 bestanden gemäss Anwenderbestätigung. Keine Bemerkungen. DEMO-Abnahme vor Release V2.0.0.
+
+| Test | Erwartung | Status |
+| --- | --- | --- |
+| ST-126-01 | Riege wählen; bestehende Zuordnung derselben Gruppe und Funktion zu dieser Riege fehlt in der Auswahl. | Bestanden |
+| ST-126-02 | Andere Funktion derselben Gruppe bleibt separat auswählbar. | Bestanden |
+| ST-126-03 | Dieselbe Gruppe und Funktion einer anderen aktiven Riege zuordnen. | Bestanden |
+| ST-126-04 | Nach Speichern verschwindet die Kombination ohne Neuladen der Seite. | Bestanden |
+| ST-126-05 | Nach Entfernen erscheint die Kombination wieder. | Bestanden |
+| ST-126-06 | Suche nach Gruppe und Funktion, Gross-/Kleinschreibung und leere Trefferliste prüfen. | Bestanden |
+| ST-126-07 | Riegenwechsel und Suchänderung setzen alte Gruppenauswahl zurück. | Bestanden |
+| ST-126-08 | Hinweis zur automatischen Mitgliederzuordnung stimmt mit Mitgliederübersicht überein. | Bestanden |
+| ST-126-09 | Bestehende Zuordnungen und Riegenverwaltung bleiben unverändert funktionsfähig. | Bestanden |
+
+Keine Datenbankmigration erforderlich. Bestehende API und Eindeutigkeitsregel (Verein, Gruppe, Funktion, Riege) bleiben unverändert.
+
+
+### ST-206 – Artikelbezogene Massenpreiskorrektur
+
+Version V2.0.0. DEV-Abnahme gemäss manueller Rückmeldung abgeschlossen; DEMO-Abnahme ausstehend. Ausschliesslich Testvereine verwenden. Vor Buchung Rechnungs-PDF, Zahlungsstände und Lagerbestand dokumentieren.
+
+#### Testaufbau
+
+DEV-/DEMO-Seed enthält Hoodie, Grösse M, CHF 55, vier Verkäufe ST-206 Test 1–4 mit sieben Stück (2, 1, 3, 1). Die ersten zwei sind verrechnet, der erste bezahlt. Zielpreis CHF 45. Erwartet: CHF 30 Gutschriften (CHF 20 bezahlt, CHF 10 offen), CHF 40 offene Preiskorrekturen, total CHF 70. Separate Verkäufe für Rabatt, Retoure und Teilrechnung vorbereiten. Seed nur in der jeweiligen Testumgebung anwenden; bestehende Buchungen nicht ohne ausdrückliche Reset-Freigabe löschen.
+
+| Test | Erwartung | Status |
+| --- | --- | --- |
+| ST-206-01 | Artikel, Grösse, Zeitraum und Preis filtern; sieben Stück ergeben CHF 70 Nettodifferenz ohne Rabatt. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-02 | Vorschau verändert keine Daten; offene und verrechnete Beträge getrennt sichtbar. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-03 | Verkauf ausschliessen; alle zugehörigen Positionen und Summen werden ausgeschlossen. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-04 | Ohne Bestätigung keine Buchung; ungültige Preise und fehlender Grund werden abgelehnt. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-05 | Offene Verkäufe werden preislich angepasst, ohne Gutschrift. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-06 | Verrechnete Verkäufe erhalten Gutschriften mit Originalrechnungsreferenz und eigenem PDF; Originalrechnung unverändert. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-07 | Bezahlte Rechnung zeigt Rückerstattungsanspruch; keine automatische Auszahlung. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-08 | Historischer Prozentrabatt, Fixbetrag und Erstbezug werden berücksichtigt; unklare Fälle bleiben gesperrt. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-09 | Retouren und Stornos werden nicht doppelt gutgeschrieben. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-10 | Teilrechnung: offene und verrechnete Mengen korrekt aufteilen; nächste Tranche übernimmt offene Korrektur. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-11 | Folgekorrektur CHF 45 auf CHF 40 berücksichtigt bereits gebuchte Gutschriften; bei unveränderten Originalrechnungen nach historischem Preis CHF 55 suchen. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-12 | Änderung eines Verkaufs nach Vorschau verhindert veraltete Buchung. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-13 | Wiederaufnahme mit Auftrags-ID und erneuter Ausführungsversuch erzeugen keine doppelten Gutschriften. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-14 | Zukünftige Preise bleiben ohne separate Bestätigung unverändert; bestätigte Auswahl wird angepasst. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-15 | Kassier darf historische Korrektur buchen, aber keine zukünftigen Preise ändern; Mitglied und Leiter erhalten keinen Zugriff. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-16 | Fremder Verein kann weder Auftrag noch Gutschrift lesen oder buchen. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-17 | Lagerbestand und Lagerjournal vor/nach Korrektur identisch. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-18 | Gutschriftenabgleich CSV enthält Preiskorrektur, Betrag und Auftragsreferenz. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-19 | Preiserhöhung wird nicht automatisch gebucht. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-20 | Mehrere Grössen und mobile Darstellung prüfen; PDF-Links und Rechnungsnummern stimmen. | DEV bestanden (09.12.2026); DEMO offen |
+
+#### DEV-Zwischenstand 09.12.2026
+
+Manuelle Rückmeldung: CHF 70 Erstkorrektur (CHF 40 offen, CHF 30 Gutschriften), CHF 15 Folgekorrektur, zukünftiger Preis CHF 45 gespeichert. Vorschau, Ausschluss und Bestätigung bestätigt. Einzelne Negativvarianten (ungültige Preise/fehlender Grund) und explizite Zeitraumgrenzen nicht separat protokolliert.
+
+Zusätzliche manuelle Abnahme: separate Historienseite, Systembuttons, Wiederaufnahme, Löschen vorbereiteter Aufträge, Sicherheitsabfrage und Erfolgsmeldung bestätigt. CSV und Sperre für Preiserhöhungen bestätigt. Direkter erneuter API-Ausführungsversuch und automatisierte Historien-/Löschtests nicht separat geprüft.
+
+Abschliessende Rückmeldung der Testerin: sämtliche verbleibenden manuellen DEV-Tests bestanden (ST-206-08/09/10/17/20). Einzelne Testdaten und Beträge dieser Szenarien wurden nicht separat übermittelt.
+
+#### Abnahme
+
+DEV: 20/20 gemäss manueller Rückmeldung bestanden. DEMO: offen. Automatisierte CI ersetzt keine manuelle Abnahme. Abweichungen mit Auftrags-ID, erwarteten und tatsächlichen Beträgen dokumentieren.
+
+
+### ST-208 – Kleiderbestellformulare
+
+Zielrelease V2.0.0, PR #214. DEV und DEMO getrennt abnehmen; ausschliesslich Testdaten verwenden.
+
+#### Vorbereitung
+
+Feature-Branch lokal aktualisieren, npm ci und npm run dev ausführen. Mit Admin oder Materialverantwortlichen anmelden. Vorhandene Beispielvorlage verwenden, sofern der Seed bereits eingespielt wurde; sonst eine Testvorlage anlegen. Kein Datenbankreset erforderlich. Für TWINT nur einen ausdrücklich freigegebenen Test-QR verwenden; keine Zahlung auslösen.
+
+#### Abnahme
+
+| Test | Handlung und erwartetes Ergebnis | DEV | DEMO |
+| --- | --- | --- | --- |
+| ST-208-01 | Vorlage erstellen, speichern, erneut öffnen, bearbeiten, duplizieren, archivieren und reaktivieren. Löschen ohne gespeicherte Formularstände möglich; Original und Kopie unabhängig; archivierte Vorlage nicht neu ausgeben. | Bestanden | Offen |
+| ST-208-02 | Abschnitte und Artikel umsortieren, Varianten auswählen, leere Variantenauswahl und grössenlosen Artikel prüfen. PDF übernimmt Reihenfolge und Grössen-Checkboxen. | Bestanden | Offen |
+| ST-208-03 | Kinder/Damen/Herren/Unisex und keine Angabe auswählen; PDF zeigt gewählte Kennzeichnung. | Bestanden | Offen |
+| ST-208-04 | Allgemeines Formular und riegenbezogenes Formular ausgeben. Allgemeine und passende Riegenabschnitte sowie handschriftliches Namensfeld prüfen. | Bestanden | Offen |
+| ST-208-05 | Allgemeine Erstbezugshinweise und frei konfigurierbare Auswahloptionen prüfen; kein individueller Anspruch im Riegenformular. | Bestanden | Offen |
+| ST-208-06 | Aktuellen Preis, Fixpreis, Richtpreis, offenen Preis und Druckkosten prüfen. Druckkosten nicht separat im PDF anzeigen, keine automatische Addition. | Bestanden | Offen |
+| ST-208-07 | Pflichtartikel, Sonderaktion, Hinweise, Frist, Datum, Unterschrift, Bemerkungen und Gesamtbetrag konfigurieren; optionale Felder ein-/ausblenden. | Bestanden | Offen |
+| ST-208-08 | Empfänger, IBAN, Zweck, Frist und Test-PNG hinterlegen; Vorschau, Download, QR-Lesbarkeit und Entfernen prüfen. Ungültige Datei ablehnen. | Bestanden | Offen |
+| ST-208-09 | Umfangreiches Sortiment mit Logo und langen Hinweisen als A4-PDF ausgeben. Seitenumbrüche, Überschriften, Lesbarkeit und abgeschnittene Inhalte visuell prüfen. | Bestanden | Offen |
+| ST-208-10 | Formularstand speichern, Stammdatenpreis ändern, neue Vorschau öffnen und alten Stand herunterladen. Alter Stand bleibt unverändert, auch nach Archivierung. | Bestanden | Offen |
+| ST-208-11 | Vor und nach PDF-Ausgabe und Stand-Speicherung Lager, Bestellungen, Rechnungen, Zahlungen und Erstbezugsstatus vergleichen. Keine fachlichen Buchungen. | Bestanden | Offen |
+| ST-208-12 | Mit Mitglied, Leiter und Kassier direkte URL/API prüfen; mit zweitem DEV-Verein fremde Vorlagen und Stände abrufen. Zugriff verweigert. | Bestanden | Offen |
+| ST-208-13 | Hilfe-Center, Beispielvorlage, mobile Bedienung, Fehleranzeige bei veralteten Referenzen und paralleler Vorlagenänderung prüfen. | Bestanden | Offen |
+
+#### Technische Umsetzung
+
+- Vorlagenmodell und Validierung: src/lib/server/kleiderbestellformular.ts; Referenzprüfung: kleiderbestellformular-referenzen.ts.
+- Druckdaten: kleiderbestellformular-druckdaten.ts; PDF mit pdf-lib: kleiderbestellformular-pdf.ts.
+- UI: src/routes/vereinskleider/bestellformulare; API: src/routes/api/vereinskleider/bestellformulare.
+- MongoDB: vereinskleider_bestellformulare (Revision und Archivstatus), vereinskleider_bestellformular_staende (unveränderliche PDF-Bytes, Revision und Metadaten). Historienliste auf 100 neueste Stände begrenzt.
+- Autorisierung verkauf:verwalten, Mandantenfilter vereinId, optimistische Revision bei Änderungen. Keine neue Rolle oder Migration erforderlich.
+- Grössenkategorie optional pro Formularposition, keine automatische Grössenfilterung. Druckkosten werden im PDF nicht separat ausgewiesen. QR-PNG wird auf Format und Abmessungen geprüft; keine Prüfung des Zahlungsempfängers oder der tatsächlichen QR-Funktion.
+- DEV-/DEMO-Seeds und Hilfeartikel ergänzt. Bestehende Seed-Vereine erhalten die Vorlage nicht zwingend durch erneuten Seed ohne Reset.
+
+#### Automatisierte Nachweise
+
+CI [48413090750](https://github.com/JenSusann/ClubMatiq/actions/runs/48413090750), Commit b9082be: erfolgreich, einschliesslich Quality Gate. Unit-Tests, MongoDB-Integration, PDF-Erzeugung, Mandantentrennung, Revision, Preisarten, Grössenkategorien, Druckkosten, Erstbezugsansprüche und unveränderliche Stände. Keine visuelle oder manuelle Abnahme daraus ableiten. Exakte Coverage-Werte dieses Laufs hier nicht ausgewertet.
+
+DEV: 13/13 am 09.12.2026 durch Anwenderin bestätigt (Sammelbestätigung; keine einzelnen Testprotokolle übermittelt). DEMO: 0/13 bestätigt. Keine produktive Abnahme.
+
+
+### ST-212 – Rollenbasiertes Dashboard
+
+Zielrelease V2.0.0. DEV und DEMO getrennt abnehmen. Keine produktiven Daten verändern.
+
+#### Abnahme
+
+| Test | Erwartung | DEV | DEMO |
+| --- | --- | --- | --- |
+| ST-212-01 | Mitglied: nur eigene aktive Meldungen, Materialsuche und Meldungen; keine QR-Code-Erstellung; keine Bestandszahlen. | Bestanden | Offen |
+| ST-212-02 | Leiter: Bestand, offene Ausleihen, eigene Meldungen; keine Mindestbestands- oder Finanzzahlen. | Bestanden | Offen |
+| ST-212-03 | Materialverantwortlich: Artikel, Bestand, Ausleihen, Meldungen, Mindestbestand, Bestellungen und Inventuren. | Bestanden | Offen |
+| ST-212-04 | Kassier: offene und bezahlte Rechnungen, Gutschriften, direkter Verrechnungslink; keine operativen Kennzahlen. | Bestanden | Offen |
+| ST-212-05 | Admin: kombinierte Übersicht; alle fünf Vorschaurollen wechseln; eigene Meldungen entsprechen dem Admin-Konto. | Bestanden | Offen |
+| ST-212-06 | Echte Konten beider DEV-Vereine: keine fremden Daten; direkte geschützte API-Aufrufe bleiben gesperrt. | Bestanden | Offen |
+| ST-212-07 | Aktualisieren, Nullwerte, Fehlerzustand, mobile Ansicht und Links prüfen. | Bestanden | Offen |
+
+#### Technik
+
+- src/routes/dashboard/+page.server.ts: Abfragen nach tatsächlicher Sitzungsrolle oder validierter Admin-Vorschau, alle Filter mit vereinId, eigene Meldungen mit gemeldetVonId.
+- src/routes/dashboard/+page.svelte: Darstellung nach tatsächlicher Rolle bzw. Admin-Vorschau. Vorschau ist keine Autorisierungsquelle. Nur Administratoren dürfen den Parameter rolle für die Kennzahlenabfrage verwenden; während des Wechsels werden alte Kennzahlen ausgeblendet.
+- Finanzkennzahlen zählen Belege, keine CHF-Summen. Bestehende Rechte bleiben unverändert.
+- tests/unit/dashboard-rollen.test.ts: 16 Fälle mit simulierten Datenbankzugriffen.
+- Separate echte MongoDB-Integration der Dashboard-Abfragen ausstehend; manuelle DEV-Abnahme bestätigt.
+- CI nach QR-Korrektur gemäss Anwenderin grün. DEMO-Abnahme ausstehend.
+
+DEV: Alle sieben Tests durch Anwenderin bestätigt. QR-Code-Erstellung anschliessend auf Admin und Materialverantwortliche eingeschränkt; gezielte Nachprüfung durch Anwenderin bestanden.
+
+Nachprüfung ST-212-05 nach serverseitiger Vorschaukorrektur: offen. CI der Korrektur gemäss Anwenderin grün; neue Vorschautests noch nicht ausgewertet.
+
+
+### ST-215 – Bestellbemerkungen
+
+Issue #215 | V2.0.0 | DEV / DEMO
+
+Voraussetzung: Admin, mindestens eine Vereinskleiderbestellung mit mehrzeiliger Bemerkung und eine ältere Bestellung ohne Bemerkung.
+
+| ID | Durchführung | Erwartung | DEV | DEMO |
+|---|---|---|---|---|
+| ST-215-01 | Bestellung mit Bemerkung erfassen, Übersicht neu laden | Originaltext sichtbar | Bestanden | Offen |
+| ST-215-02 | Nach einem Wort der Bemerkung suchen | Passende Bestellung erscheint | Bestanden | Offen |
+| ST-215-03 | Teilmenge und Rest übergeben | Bemerkung in Übersicht und Übergabehistorie erhalten | Bestanden | Offen |
+| ST-215-04 | Andere Bestellung mit Grund stornieren | Ursprüngliche Bemerkung und Stornierungsgrund getrennt sichtbar | Bestanden | Offen |
+| ST-215-05 | Alte Bestellung ohne Bemerkung öffnen | Keine leere Bemerkungsanzeige, kein Fehler | Bestanden | Offen |
+| ST-215-06 | Gefilterte Bestellungen als Excel exportieren | Bemerkung in Bestellpositionen und Verkaufsvorgängen, bisherige Beträge unverändert | Bestanden | Offen |
+| ST-215-07 | Lange und mehrzeilige Bemerkung prüfen | Lesbarer Umbruch ohne Überlagerung | Bestanden | Offen |
+| ST-215-08 | Mit zweitem Verein und Mitglied prüfen | Keine fremden Bemerkungen, bestehende Rechte unverändert | Bestanden | Offen |
+| ST-215-09 | Lieferantenbestellung mit Bemerkung öffnen und Einzel-PDF erzeugen | Bestehende Bemerkungsanzeige bleibt erhalten | Bestanden | Offen |
+
+Keine Änderung an Lager-, Zahlungs- oder Buchungslogik. Gesamt-PDF für Lieferanten fasst Artikel zusammen; individuelle Verkaufsbemerkungen werden nicht automatisch an Lieferanten weitergegeben.
+
+DEV: 9/9 am 10.12.2026 durch Anwenderin bestätigt (Sammelbestätigung). DEMO beim Release ausstehend.
