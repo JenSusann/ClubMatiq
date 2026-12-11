@@ -1,7 +1,7 @@
 
 import { json } from '@sveltejs/kit';
 import { db } from '../../../lib/server/mongodb';
-import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
+import { hatBerechtigung, pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 // ========================================
@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && !hatBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:verwalten')) {
     return berechtigungsfehler;
   }
 

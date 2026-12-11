@@ -130,7 +130,7 @@ async function reservierungenZuteilen(
 }
 
 export const PATCH: RequestHandler = async ({ params, request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:verwalten');
   if (zugriff) return zugriff;
   if (!gueltigeId(params.id)) return json({ fehler: 'Ungültige Sammelbestellungs-ID.' }, { status: 400 });
   const eingabe: unknown = await request.json().catch(() => null);

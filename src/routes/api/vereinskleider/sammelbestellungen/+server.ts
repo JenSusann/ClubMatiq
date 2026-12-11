@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 import { ladeUebersicht, gueltigeId, schluessel, type SammelPosition, type Sammelbestellung } from '../../../../lib/server/bestellbedarf-uebersicht';
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:verwalten');
   if (zugriff) return zugriff;
   try {
     return json(await ladeUebersicht(locals.benutzer!.vereinId));
@@ -18,7 +18,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:verwalten');
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe))

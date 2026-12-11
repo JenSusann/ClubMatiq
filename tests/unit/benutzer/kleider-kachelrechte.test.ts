@@ -13,6 +13,11 @@ describe('Kleider-Kachelrechte', () => {
     expect(profilSeitenzugriff('/vereinskleider/verkauf', ['kleiderformulare:verwalten'])).toBe(false);
     expect(profilSeitenzugriff('/vereinskleider/bestellformulare', ['verkauf:verwalten'])).toBe(true);
   });
+  it('isoliert Lieferantenbestellungen', () => {
+    expect(profilSeitenzugriff('/vereinskleider/sammelbestellungen', ['kleiderlieferantenbestellungen:verwalten'])).toBe(true);
+    expect(profilSeitenzugriff('/vereinskleider/verkauf', ['kleiderlieferantenbestellungen:verwalten'])).toBe(false);
+    expect(profilSeitenzugriff('/vereinskleider/sammelbestellungen', ['verkauf:verwalten'])).toBe(true);
+  });
   it('öffnet das Menü auch für reine Finanzprofile', () => {
     expect(profilSeitenzugriff('/vereinskleider', ['finanzen:lesen'])).toBe(true);
     expect(profilSeitenzugriff('/vereinskleider/verkauf', ['finanzen:lesen'])).toBe(false);
