@@ -1679,3 +1679,37 @@ Voraussetzung: Admin, mindestens eine Vereinskleiderbestellung mit mehrzeiliger 
 Keine Änderung an Lager-, Zahlungs- oder Buchungslogik. Gesamt-PDF für Lieferanten fasst Artikel zusammen; individuelle Verkaufsbemerkungen werden nicht automatisch an Lieferanten weitergegeben.
 
 DEV: 9/9 am 10.12.2026 durch Anwenderin bestätigt (Sammelbestätigung). DEMO beim Release ausstehend.
+
+
+## V2 – Passwort-Reset ST-88
+
+### Manuelle Abnahme (07.12.2026)
+| ID | Prüfung | Erwartung |
+|---|---|---|
+| ST-88-01 | Anmeldung und Reset-Link | Formular erreichbar |
+| ST-88-02 | Aktives Konto mit Mailprovider | Reset-Mail erhalten |
+| ST-88-03 | Unbekanntes/deaktiviertes Konto | Gleiche neutrale Rückmeldung, keine Mail |
+| ST-88-04 | Neuer Link angefordert | Alter Link ungültig |
+| ST-88-05 | Link nach 30 Minuten | Abgelehnt |
+| ST-88-06 | Ungültiges oder bisheriges Passwort | Keine Änderung |
+| ST-88-07 | Gültiges neues Passwort | Anmeldung nur mit neuem Passwort möglich |
+| ST-88-08 | Zweite Nutzung desselben Links | Abgelehnt |
+| ST-88-09 | Zweiter Browser mit bestehender Sitzung | Sitzung invalidiert |
+| ST-88-10 | Vereins-Mailprovider nicht verfügbar | Neutrale Rückmeldung |
+| ST-88-11 | Demo | Kein Reset-Versand |
+| ST-88-12 | Rate-Limits | Weitere Anfragen begrenzt |
+| ST-88-13 | Browser-Netzwerk und URL | Token nicht in Query, keine Weitergabe per Referrer |
+| ST-88-14 | Erfolgreicher Reset | Sicherheitsbenachrichtigung erhalten |
+| ST-88-15 | Vergleich Antwortzeiten | Keine belastbare Kontounterscheidung; separat messen |
+| ST-88-16 | Vereins-ID passend oder unpassend; Mehrdeutigkeit nur im isolierten Test | Nur eindeutig zugeordnetes Konto erhält einen Reset-Link |
+| ST-88-17 | Explizit ausgewähltes Resend und fehlende Mailkonfiguration | Versand nur bei expliziter Auswahl und gültigen Zugangsdaten |
+| ST-88-18 | Geplanter Worker im Zieldeployment | Anfrage wird ohne manuellen Eingriff verarbeitet |
+| ST-88-19 | Abgelaufene Warteschlangen-Anfrage | Kein Versand; TTL bereinigt Dokument |
+| ST-88-20 | Langsamer Mailprovider | HTTP-Antwort wartet nicht auf Versand |
+
+Automatisierte Prüfung: npm run check, npm test, npm run test:integration. Integration ausschliesslich gegen clubmatiq_test. CI #1364 (Commit ff18db2): Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage bestanden. https://github.com/JenSusann/ClubMatiq/actions/runs/47656861672. CI #1376 (Commit d4be675): alle vier Prüfjobs bestanden, inklusive MongoDB-Warteschlangentests. https://github.com/JenSusann/ClubMatiq/actions/runs/47791534379. Manuelle Abnahme: 19 von 20 Prüfungen gemäss Rückmeldung der Projektleitung bestanden. ST-88-18 bleibt bis zum produktiven V2.0.0-Deployment offen.
+
+### Abnahmeergebnis 07.12.2026
+
+Gemäss Bestätigung der Projektleitung: ST-88-01 bis ST-88-17 sowie ST-88-19 und ST-88-20 bestanden (19/20). ST-88-18 ist nicht fehlgeschlagen, sondern bis zur produktiven Veröffentlichung V2.0.0 zurückgestellt. Nach Veröffentlichung im Netlify-Dashboard die geplante Ausführung und einen vollständigen Reset mit einem autorisierten Testkonto prüfen und Ergebnis dokumentieren. Keine produktive Änderung im Rahmen dieser Abnahme.
+

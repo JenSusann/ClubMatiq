@@ -328,3 +328,46 @@ V1.0.0 ist gemäss Projektleitung produktiv veröffentlicht. Für den weiteren B
 Eine direkte ClubDesk-Synchronisation oder TWINT-Zahlungsintegration ist nicht als umgesetzt nachgewiesen. Solche Erweiterungen benötigen eine separate technische und fachliche Prüfung. Der Prototyp bleibt auch ohne direkte Anbindung an eine externe Vereinsbuchhaltung nutzbar.
 
 > **Dokumentationsregel:** Implementierung, bestätigte Testergebnisse und geplante Erweiterungen getrennt ausweisen. Änderungen über Issues, Commits und Testprotokoll nachvollziehbar halten.
+
+
+## V2 – Passwort zurücksetzen (Issue #88)
+
+### Bedienung
+Auf der Anmeldung «Passwort vergessen» wählen und die hinterlegte E-Mail-Adresse eingeben. Bei identischer E-Mail-Adresse in mehreren Vereinen zusätzlich die Vereins-ID eingeben (bei der Vereinsadministration erfragen). Die Rückmeldung ist unabhängig davon, ob ein Konto gefunden wurde. Bei einem berechtigten Konto und funktionierendem Vereins-Mailversand wird ein Link nach Verarbeitung der Warteschlange zugestellt. Dies kann einige Minuten dauern. Dieser gilt 30 Minuten. Nur der neueste Link ist gültig. Das neue Passwort muss 12 bis 1024 Zeichen umfassen, sich vom bisherigen unterscheiden und zweimal eingegeben werden. Nach erfolgreicher Änderung erneut anmelden. Bei fehlender E-Mail die Vereinsadministration kontaktieren.
+
+### Betrieb und Deployment
+- Serverseitige Umgebungsvariable `PASSWORD_RESET_BASE_URL` auf die vertrauenswürdige HTTPS-Origin der jeweiligen Umgebung setzen (ohne Pfad, Query oder Fragment). Lokal ist HTTP für localhost bzw. 127.0.0.1 ausserhalb der Produktion zulässig.
+- Vereinsbezogenen Mailprovider konfigurieren und Testversand prüfen. Keine globale Ersatzkonfiguration. Passwort-Reset unterstützt SMTP, Microsoft 365 und ausdrücklich vom Verein ausgewähltes Resend. Resend verwendet die vorhandenen zentralen Umgebungsvariablen RESEND_API_KEY und RESEND_FROM_EMAIL; ohne explizite Auswahl erfolgt kein Versand.
+- Datenbankschema inklusive Reset-Hash-Index, Ablaufdatum-Index und TTL-Index der Rate-Limits mit dem bestehenden Initialisierungsskript je Zielumgebung abgleichen.
+- Demo: Reset deaktiviert. Keine echten Reset-Mails aus der Demo.
+- Keine Tokens, Passwörter oder Mail-Zugangsdaten in Logs oder Testnachweisen speichern.
+- Abgelaufene eingebettete Reset-Daten werden bei neuer Ausstellung bereinigt. Keinen TTL-Index auf Benutzerdokumente setzen.
+
+### Asynchrone Verarbeitung und Netlify
+- Die API speichert gültige, rate-limitierte Anfragen unabhängig vom Kontostatus in `passwort_reset_anfragen`. Keine Kontosuche und kein Mailversand im HTTP-Anfragepfad.
+- TTL-Index auf `ablaufdatum` (10 Minuten), Verarbeitungsindex auf `status, erstelltAm`. Die TTL-Bereinigung erfolgt verzögert durch MongoDB; abgelaufene Anfragen werden unabhängig davon nicht übernommen.
+- `netlify/functions/passwort-reset-worker.mts` ist für minütliche Ausführung konfiguriert. Pro Lauf maximal 20 Übernahmen, keine weitere Übernahme nach 15 Sekunden; laufende Provideraufrufe können länger dauern.
+- Vor Freigabe im Netlify-Dashboard prüfen, ob die Funktion erkannt wird, tatsächlich geplant läuft und die richtige Datenbank sowie Mail- und URL-Umgebungsvariablen erhält. Scheduled Functions laufen nicht automatisch in allen Preview- oder Branch-Deployments. DEV-Abnahme benötigt eine Umgebung mit funktionierender Ausführung.
+- Bei Providerfehler oder Prozessabbruch wird kein automatischer Wiederholungsversand garantiert. Betroffene Benutzer können nach Ablauf der Rate-Limits erneut anfragen. Keine personenbezogenen Daten oder Tokens protokollieren.
+
+### Sicherheitsgrenzen
+Die Mindestantwortdauer von 1,5 Sekunden bleibt bestehen. Kontosuche und Mailversand erfolgen ausschliesslich im separaten Worker; damit entfällt die direkte Abhängigkeit der HTTP-Antwortzeit vom Mailprovider und Kontostatus. Timing-Messungen und tatsächliche Worker-Ausführung bleiben Teil der Abnahme. Mehrdeutige E-Mail-Zuordnungen ohne Vereins-ID werden neutral abgelehnt. Eine optionale Vereins-ID grenzt die Suche ein. Die reguläre Registrierung erzwingt einen global eindeutigen E-Mail-Index; identische Adressen sind daher im regulären Betrieb nicht vorgesehen. Vor Freigabe den Index in der Zielumgebung verifizieren.
+
+### Lokaler DEV-Betrieb
+
+DEV läuft lokal, nicht auf Netlify. In der lokalen `.env` muss `MONGODB_DB_NAME=clubmatiq_dev` und `PASSWORD_RESET_BASE_URL=http://localhost:5173` gesetzt sein. Nach der Datenbankinitialisierung (`npm run db:init:dev -- --apply`) in getrennten Terminals `npm run dev` und `npm run dev:reset-worker` starten. Der Worker verarbeitet Anfragen im Minutenintervall. Für Resend muss der Verein Resend ausdrücklich auswählen; API-Key und Absender müssen lokal konfiguriert sein. Bei onboarding@resend.dev gelten die Empfängerbeschränkungen des Resend-Testbetriebs.
+
+#### Windows: HTTPS-Zertifikate
+
+Bei `UNABLE_TO_GET_ISSUER_CERT_LOCALLY` unter Node.js 26 kann der vertrauenswürdige Windows-Zertifikatsspeicher eingebunden werden:
+
+```powershell
+$env:NODE_USE_SYSTEM_CA = "1"
+node -e "fetch('https://api.resend.com').then(r => console.log('HTTP-Status:', r.status)).catch(e => console.error(e.message, e.cause?.code))"
+npm run dev:reset-worker
+```
+
+Die TLS-Prüfung darf nicht deaktiviert werden. Die lokale Zertifikatslösung wurde am 07.12.2026 vom Anwender als erfolgreich bestätigt; die vollständige manuelle Reset-Abnahme ist separat zu protokollieren. DEMO bleibt ohne Reset-Versand. Der produktive Scheduled Worker muss bei der Freigabe separat verifiziert werden.
+
+
+[Abnahme ST-88](../testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88).
