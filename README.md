@@ -918,3 +918,5 @@ Die 376 Paketeinträge (inklusive transitiver und optionaler Abhängigkeiten) si
 - Eigene Projektlizenz: Abruf einer Datei `LICENSE` ergab 404; keine Open-Source-Freigabe unterstellen. Lizenzentscheidung der Projektleitung und Prüfung weiterer Lizenzdateinamen offen.
 
 **V2-Entwicklungsstand:** [DEV-Testdaten und Seed-Sicherheitsprüfungen (#145)](docs/testing/DEV-Seed.md).
+
+**V2 – Benutzerdefinierte Rollen (#99, Entwicklung):** [Architektur und Rollen-Audit](docs/entwicklung/Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis) · [DEV-Vorbereitung und Bedienung](docs/testing/DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung) · [Abnahmekatalog ST-99](docs/testing/System-Abnahmetestprotokoll.md#v2--issue-99-benutzerdefinierte-rollen). Keine produktive Freigabe.
