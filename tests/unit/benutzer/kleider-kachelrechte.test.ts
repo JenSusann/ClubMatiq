@@ -27,6 +27,11 @@ describe('Kleider-Kachelrechte', () => {
     expect(profilSeitenzugriff('/vereinskleider/preiskorrekturen/historie', ['preiskorrekturen:verwalten'])).toBe(true);
     expect(profilSeitenzugriff('/vereinskleider/verrechnung', ['preiskorrekturen:verwalten'])).toBe(false);
   });
+  it('isoliert Kleiderbestand von Inventar und Verkauf', () => {
+    expect(profilSeitenzugriff('/vereinskleider/bestand', ['kleiderbestand:lesen'])).toBe(true);
+    expect(profilSeitenzugriff('/inventar', ['kleiderbestand:lesen'])).toBe(false);
+    expect(profilSeitenzugriff('/vereinskleider/verkauf', ['kleiderbestand:lesen'])).toBe(false);
+  });
   it('öffnet das Menü auch für reine Finanzprofile', () => {
     expect(profilSeitenzugriff('/vereinskleider', ['finanzen:lesen'])).toBe(true);
     expect(profilSeitenzugriff('/vereinskleider/verkauf', ['finanzen:lesen'])).toBe(false);

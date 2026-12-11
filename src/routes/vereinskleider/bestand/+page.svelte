@@ -7,12 +7,13 @@
     fehlerMeldungen[schluessel] = istFehler;
     preisFeedback = { text, fehler: istFehler };
   }
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darfBearbeiten = $derived(profil !== null ? profil.includes('inventar:bearbeiten') : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   import { onMount } from 'svelte';
 
-  type Kategorie = {
-    _id: string;
-    name: string;
-  };
 
   type Groesse = {
     _id: string;
@@ -135,6 +136,7 @@
     artikelId: string,
     groesseId: string | null
   ) {
+    if (!darfBearbeiten) return;
     const schluessel = preisSchluessel(
       artikelId,
       groesseId
@@ -192,6 +194,7 @@
       groesseId
     );
 
+    if (!darfBearbeiten) return;
     const formular = formulare[schluessel];
 
     if (!formular || speichern[schluessel]) {
@@ -297,11 +300,12 @@
   let massenBestaetigt = $state(false);
 
   function massenOeffnen(id: string) {
+    if (!darfBearbeiten) return;
     massenArtikel = massenArtikel === id ? '' : id;
     massenVP = ''; massenTyp = 'fix'; massenDruck = false; massenKosten = '0'; massenBestaetigt = false;
   }
   async function massenPreisSpeichern(id: string) {
-    if (massenSpeichern || !massenBestaetigt) return;
+    if (!darfBearbeiten || massenSpeichern || !massenBestaetigt) return;
     const vp = betragLesen(massenVP, false);
     const dk = betragLesen(massenKosten, false);
     if (vp == null || (massenDruck && dk == null)) {
@@ -328,62 +332,13 @@
 
   onMount(async () => {
     try {
-      const [
-        kategorienAntwort,
-        artikelAntwort,
-        groessenAntwort,
-        preiseAntwort
-      ] = await Promise.all([
-        fetch('/api/kategorien'),
-        fetch('/api/artikel'),
-        fetch('/api/groessen'),
-        fetch('/api/vereinskleider/preise')
-      ]);
-
-      if (
-        !kategorienAntwort.ok ||
-        !artikelAntwort.ok ||
-        !groessenAntwort.ok ||
-        !preiseAntwort.ok
-      ) {
-        throw new Error(
-          'Die Vereinskleiderdaten konnten nicht geladen werden.'
-        );
-      }
-
-      const kategorien: Kategorie[] =
-        await kategorienAntwort.json();
-
-      const alleArtikel: Artikel[] =
-        await artikelAntwort.json();
-
-      groessen = await groessenAntwort.json();
-      preise = await preiseAntwort.json();
-
-      const kleiderArtikel = alleArtikel.filter(
-        (eintrag) => eintrag.istVereinskleidung === true
-      );
-      kategorieGefunden = kleiderArtikel.length > 0;
-
-      artikel = await Promise.all(
-        kleiderArtikel.map(async (eintrag) => {
-          if (!eintrag.hatGroessen) {
-            return eintrag;
-          }
-
-          const antwort = await fetch(
-            `/api/artikel/${eintrag._id}`
-          );
-
-          if (!antwort.ok) {
-            throw new Error(
-              `Grössen für ${eintrag.name} konnten nicht geladen werden.`
-            );
-          }
-
-          return (await antwort.json()) as Artikel;
-        })
-      );
+      const antwort = await fetch('/api/vereinskleider/bestand');
+      if (!antwort.ok) throw new Error('Die Vereinskleiderdaten konnten nicht geladen werden.');
+      const daten = await antwort.json();
+      artikel = daten.artikel;
+      groessen = daten.groessen;
+      preise = daten.preise;
+      kategorieGefunden = artikel.length > 0;
     } catch (error) {
       fehler =
         error instanceof Error
@@ -587,10 +542,10 @@
 
               {#if eintrag.hatGroessen &&
                 geoeffneteArtikel.includes(eintrag._id)}
-                <button type="button" disabled={massenSpeichern || Object.values(speichern).some(Boolean)} onclick={() => massenOeffnen(eintrag._id)}>
+                <button type="button" disabled={!darfBearbeiten || massenSpeichern || Object.values(speichern).some(Boolean)} onclick={() => massenOeffnen(eintrag._id)}>
                   {massenArtikel === eintrag._id ? 'Abbrechen' : 'Preise für alle Grössen bearbeiten'}
                 </button>
-                {#if massenArtikel === eintrag._id}
+                {#if darfBearbeiten && massenArtikel === eintrag._id}
                   <div class="preisformular">
                     <h4>Preise für alle aktiven Grössen</h4>
                     <div class="formularfelder">
@@ -740,6 +695,7 @@
                           <td>
                             <button
                               type="button"
+                              disabled={!darfBearbeiten}
                               onclick={() =>
                                 preisBearbeiten(
                                   eintrag._id,
@@ -753,7 +709,7 @@
                           </td>
                         </tr>
 
-                        {#if preisBearbeitung.includes(schluessel) && formulare[schluessel]}
+                        {#if darfBearbeiten && preisBearbeitung.includes(schluessel) && formulare[schluessel]}
                           <tr class="formularzeile">
                             <td colspan="11">
                               <div class="preisformular">
@@ -946,7 +902,8 @@
 
                   <button
                     type="button"
-                    onclick={() =>
+                    disabled={!darfBearbeiten}
+                              onclick={() =>
                       preisBearbeiten(eintrag._id, null)}
                   >
                     {preisBearbeitung.includes(schluessel)
@@ -955,7 +912,7 @@
                   </button>
                 </div>
 
-                {#if preisBearbeitung.includes(schluessel) && formulare[schluessel]}
+                {#if darfBearbeiten && preisBearbeitung.includes(schluessel) && formulare[schluessel]}
                   <div class="preisformular">
                     <h4>Preis bearbeiten</h4>
 
