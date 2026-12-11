@@ -156,3 +156,19 @@ describe('Bestellverwaltung Einzelrechte', () => {
     expect(validiereRollenrechte(['kleiderbestellungen:lesen', recht])).toHaveLength(2);
   });
 });
+
+describe('Inventarbewertung getrennt von Vereinskleiderfinanzen', () => {
+  it.each(['lesen','speichern','exportieren'])('Materialverantwortliche haben kein Recht %s', aktion => {
+    const recht = ('inventarbewertung:' + aktion) as Berechtigung;
+    expect(rechteEnthalten('materialverantwortlich', recht)).toBe(false);
+    expect(rechteEnthalten('admin', recht)).toBe(true);
+    expect(rechteEnthalten('kassier', recht)).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, ['finanzen:lesen'])).toBe(false);
+  });
+  it('erhält Vereinskleiderfinanzen und trennt die Seiten', () => {
+    expect(rechteEnthalten('materialverantwortlich', 'finanzen:lesen')).toBe(true);
+    expect(rechteEnthalten('materialverantwortlich', 'finanzen:verwalten')).toBe(true);
+    expect(profilSeitenzugriff('/inventarbewertung', ['finanzen:lesen'])).toBe(false);
+    expect(profilSeitenzugriff('/inventarbewertung', ['inventarbewertung:lesen'])).toBe(true);
+  });
+});

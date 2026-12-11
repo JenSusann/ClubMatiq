@@ -59,6 +59,7 @@ export type Berechtigung =
   | 'inventur:loeschen'
   | 'inventur:korrigieren'
   | 'inventur:stornieren'
+  | 'inventarbewertung:lesen'
   | 'inventarbewertung:speichern'
   | 'inventarbewertung:exportieren'
   | 'inventur:zaehlen'
@@ -175,7 +176,8 @@ export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profi
   if (['kategorien:','lagerorte:','groessen:','lieferanten:','riegen:'].some(p=>berechtigung.startsWith(p))) return profilrechte === undefined ? standardrollenRechte(rolle).includes('stammdaten:verwalten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'meldungen:lesen' || berechtigung === 'meldungen:erfassen' || berechtigung === 'meldungen:alle_lesen' || berechtigung === 'meldungen:bearbeiten') return profilrechte === undefined ? standardrollenRechte(rolle).includes(berechtigung === 'meldungen:lesen' || berechtigung === 'meldungen:erfassen' ? 'inventar:lesen' : 'inventar:bearbeiten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'inventur:korrigieren' || berechtigung === 'inventur:stornieren') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventur:abschliessen') : profilrechte.includes(berechtigung);
-  if (berechtigung === 'inventur:loeschen' || berechtigung === 'inventarbewertung:speichern' || berechtigung === 'inventarbewertung:exportieren') return profilrechte === undefined ? standardrollenRechte(rolle).includes(berechtigung === 'inventur:loeschen' ? 'inventur:erstellen' : 'finanzen:lesen') : profilrechte.includes(berechtigung);
+  if (berechtigung.startsWith('inventarbewertung:')) return profilrechte === undefined ? rolle === 'admin' || rolle === 'kassier' : profilrechte.includes(berechtigung);
+  if (berechtigung === 'inventur:loeschen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventur:erstellen') : profilrechte.includes(berechtigung);
   if (berechtigung === 'ausleihen:erfassen' || berechtigung === 'ausleihen:rueckgabe') return profilrechte === undefined ? standardrollenRechte(rolle).includes('ausleihen:verwalten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'inventar:loeschen' || berechtigung === 'inventar:erstellen' || berechtigung === 'inventar:archivieren' || berechtigung === 'qr:erstellen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventar:bearbeiten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'benutzer:lesen' && profilrechte === undefined) return standardrollenRechte(rolle).includes('benutzer:verwalten');

@@ -61,7 +61,7 @@
     { titel:'Ausleihen', link:'/ausleihen', rollen:['admin','materialverantwortlich','leiter'] },
     { titel:'Vereinskleider', link:'/vereinskleider', rollen:['admin','materialverantwortlich', 'kassier'] },
     { titel:'Inventur', link:'/inventur', rollen:['admin','materialverantwortlich'] },
-    { titel:'Inventarbewertung', link:'/inventarbewertung', rollen:['admin','materialverantwortlich', 'kassier'] },
+    { titel:'Inventarbewertung', link:'/inventarbewertung', rollen:['admin', 'kassier'] },
     { titel:'Schadensmeldungen', link:'/meldungen', rollen:['admin','materialverantwortlich','leiter','mitglied'] },
     { titel:'Stammdaten', link:'/stammdaten', rollen:['admin','materialverantwortlich'] },
     { titel:'Verrechnung', link:'/vereinskleider/verrechnung', rollen:[] },

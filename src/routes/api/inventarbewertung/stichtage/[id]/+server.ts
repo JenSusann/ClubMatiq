@@ -13,7 +13,7 @@ const geld = (wert: number | null) => wert === null ? '' : wert.toFixed(2).repla
 
 export const GET: RequestHandler = async ({ locals, params, url }) => {
   if (!locals.benutzer) return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  if (!hatBerechtigung(locals.benutzer, 'finanzen:lesen'))
+  if (!hatBerechtigung(locals.benutzer, 'inventarbewertung:lesen'))
     return json({ fehler: 'Keine Berechtigung für die Inventarbewertung.' }, { status: 403 });
   if (url.searchParams.get('format') === 'csv' && !hatBerechtigung(locals.benutzer, 'inventarbewertung:exportieren')) return json({fehler:'Keine Berechtigung für den Bewertungsexport.'},{status:403});
   if (!/^[a-f0-9]{24}$/i.test(params.id)) return json({ fehler: 'Ungültige Aufnahme-ID.' }, { status: 400 });

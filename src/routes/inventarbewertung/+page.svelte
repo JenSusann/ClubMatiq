@@ -7,8 +7,8 @@
   const vorschau = verwendeRollenVorschau();
   const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
   const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle : page.data.benutzer?.rolle);
-  const darfExportieren = $derived(profil !== null ? profil.includes('inventarbewertung:exportieren') : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
-  const darfSpeichern = $derived(profil !== null ? profil.includes('inventarbewertung:speichern') : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
+  const darfExportieren = $derived(profil !== null ? profil.includes('inventarbewertung:exportieren') : rolle === 'admin' || rolle === 'kassier');
+  const darfSpeichern = $derived(profil !== null ? profil.includes('inventarbewertung:speichern') : rolle === 'admin' || rolle === 'kassier');
 
   type Variante = {
     groesseId: string;

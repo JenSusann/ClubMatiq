@@ -45,6 +45,7 @@ erlaubt.add('inventur:loeschen');
 for (const recht of ['meldungen:lesen','meldungen:erfassen','meldungen:alle_lesen','meldungen:bearbeiten'] as const) erlaubt.add(recht);
 erlaubt.add('inventur:korrigieren');
 erlaubt.add('inventur:stornieren');
+erlaubt.add('inventarbewertung:lesen');
 erlaubt.add('inventarbewertung:speichern');
 erlaubt.add('inventarbewertung:exportieren');
 for (const recht of ['lagerorte:lesen','lagerorte:erstellen','lagerorte:bearbeiten','lagerorte:loeschen','groessen:lesen','groessen:erstellen','groessen:bearbeiten','groessen:loeschen'] as const) erlaubt.add(recht);
@@ -104,8 +105,8 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'meldungen:alle_lesen': 'meldungen:lesen',
   'meldungen:bearbeiten': 'meldungen:alle_lesen',
   'inventur:loeschen': 'inventur:lesen',
-  'inventarbewertung:exportieren': 'finanzen:lesen',
-  'inventarbewertung:speichern': 'finanzen:lesen',
+  'inventarbewertung:exportieren': 'inventarbewertung:lesen',
+  'inventarbewertung:speichern': 'inventarbewertung:lesen',
   'inventur:erstellen': 'inventur:lesen',
   'inventur:zaehlen': 'inventur:lesen',
   'inventur:abschliessen': 'inventur:lesen',

@@ -15,7 +15,7 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   if (p === '/meldungen') return hat('meldungen:lesen');
   if (p === '/inventur' || /^\/inventur\/[^/]+$/.test(p)) return hat('inventur:lesen');
   if (p === '/vereinskleider' || Object.prototype.hasOwnProperty.call(kleiderKachelRechte, p)) return profilSeiteSichtbar(p, rechte);
-  if (p === '/inventarbewertung') return hat('finanzen:lesen');
+  if (p === '/inventarbewertung') return hat('inventarbewertung:lesen');
   if (p === '/stammdaten' || p === '/stammdaten/kategorien' || p === '/stammdaten/lagerorte' || p === '/stammdaten/groessen' || p === '/stammdaten/lieferanten' || p === '/stammdaten/riegen') return profilSeiteSichtbar(p,rechte);
   if (p === '/stammdaten/mitglieder' || p === '/stammdaten/rabatte') return profilSeiteSichtbar(p, rechte);
   if (['/vereinskleider/preiskorrekturen', '/vereinskleider/preiskorrekturen/historie'].includes(p)) return profilSeiteSichtbar('/vereinskleider/preiskorrekturen', rechte);
@@ -24,5 +24,6 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
 
 /** Standard sessions and API requests retain their separate authorization paths. */
 export function profilSeiteGesperrt(pfad: string, benutzer: App.Locals['benutzer'], standard: true | undefined, rechte: readonly Berechtigung[] | undefined): boolean {
+  if (benutzer && standard && benutzer.rolle === 'materialverantwortlich' && /^\/inventarbewertung(?:\/|$)/.test(pfad)) return true;
   return !!benutzer && !pfad.startsWith('/api/') && !standard && rechte !== undefined && !profilSeitenzugriff(pfad, rechte);
 }

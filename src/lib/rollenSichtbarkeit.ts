@@ -21,7 +21,7 @@ const seitenrechte: Record<string, Berechtigung> = {
   '/ausleihen': 'ausleihen:lesen',
   '/vereinskleider': 'verkauf:verwalten',
   '/inventur': 'inventur:lesen',
-  '/inventarbewertung': 'finanzen:lesen',
+  '/inventarbewertung': 'inventarbewertung:lesen',
   '/meldungen': 'meldungen:lesen',
   '/vereinskleider/verrechnung': 'finanzen:lesen',
   '/stammdaten': 'stammdaten:verwalten'
