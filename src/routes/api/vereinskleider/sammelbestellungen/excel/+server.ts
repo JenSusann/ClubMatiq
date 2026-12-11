@@ -9,7 +9,7 @@ function gueltigeId(wert: unknown): wert is string {
 }
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:exportieren');
   if (zugriff) return zugriff;
   const daten = await request.json().catch(() => null);
   const ids: unknown = daten?.bestellungIds;

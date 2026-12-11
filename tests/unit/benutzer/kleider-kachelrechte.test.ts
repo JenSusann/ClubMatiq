@@ -172,3 +172,14 @@ describe('Inventarbewertung getrennt von Vereinskleiderfinanzen', () => {
     expect(profilSeitenzugriff('/inventarbewertung', ['inventarbewertung:lesen'])).toBe(true);
   });
 });
+
+describe('Lieferantenbestellungen Einzelrechte', () => {
+  it.each(['erstellen','bestellen','wareneingang','exportieren'])('isoliert %s', aktion => {
+    const recht = ('kleiderlieferantenbestellungen:' + aktion) as Berechtigung;
+    expect(rechteEnthalten('mitglied', recht, ['kleiderlieferantenbestellungen:lesen'])).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [recht])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, ['kleiderlieferantenbestellungen:verwalten'])).toBe(true);
+    expect(() => validiereRollenrechte([recht])).toThrow('Fehlende Voraussetzung');
+    expect(validiereRollenrechte(['kleiderlieferantenbestellungen:lesen', recht])).toHaveLength(2);
+  });
+});
