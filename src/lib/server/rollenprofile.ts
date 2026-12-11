@@ -15,6 +15,7 @@ erlaubt.add('benutzer:lesen');
 erlaubt.add('benutzer:bearbeiten');
 erlaubt.add('benutzer:einladen');
 erlaubt.add('verein:bearbeiten');
+erlaubt.add('mail:verwalten');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'benutzer:bearbeiten': 'benutzer:lesen',
   'benutzer:einladen': 'benutzer:lesen',

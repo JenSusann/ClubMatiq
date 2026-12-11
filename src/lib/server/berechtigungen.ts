@@ -13,6 +13,7 @@ export type Berechtigung =
   | 'benutzer:einladen'
   | 'verein:verwalten'
   | 'verein:bearbeiten'
+  | 'mail:verwalten'
   | 'inventur:lesen'
   | 'inventur:erstellen'
   | 'inventur:zaehlen'

@@ -2,6 +2,8 @@
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   // Vereinseigene E-Mail-Konfiguration (nur Admin-Zugriff auf diese Seite)
+  let konfigurationGeschuetzt = $state(true);
+  let geladen = $state(false);
   let mailMethode = $state<'resend' | 'smtp' | 'microsoft365'>('resend');
   let m365TenantId = $state('');
   let m365ClientId = $state('');
@@ -27,6 +29,8 @@
       const daten = await antwort.json();
       if (!antwort.ok) throw new Error(daten.fehler ?? 'E-Mail-Einstellungen konnten nicht geladen werden.');
       mailMethode = daten.methode;
+      konfigurationGeschuetzt = daten.konfigurationGeschuetzt === true;
+      geladen = true;
       if (daten.microsoft365) {
         m365TenantId = daten.microsoft365.tenantId;
         m365ClientId = daten.microsoft365.clientId;
@@ -48,6 +52,7 @@
 
   async function speichereMailEinstellungen(event: SubmitEvent) {
     event.preventDefault();
+    if (!geladen || konfigurationGeschuetzt) return;
     mailSpeichern = true;
     mailFehler = '';
     mailErfolg = '';
@@ -83,6 +88,7 @@
   }
 
   async function testeMailEinstellungen() {
+    if (!geladen || mailTesten) return;
     mailTesten = true;
     mailFehler = '';
     mailErfolg = '';
@@ -104,7 +110,7 @@
 <svelte:head><title>E-Mail-Einstellungen | ClubMatiq</title></svelte:head>
 <div class="seite">
   <a href="/administration" class="zurueck">← Zurück zur Administration</a>
-<header class="kopf"><div><p class="untertitel">Administration</p><h1>E-Mail-Einstellungen</h1><p>Versandmethode des Vereins konfigurieren und testen – nur für Administratoren.</p></div></header><p style="margin-bottom:20px"><a href="/docs/e-mail-einstellungen">Ausführliche Einrichtungsanleitung →</a></p>
+<header class="kopf"><div><p class="untertitel">Administration</p><h1>E-Mail-Einstellungen</h1><p>Versandmethode des Vereins konfigurieren und testen entsprechend deiner Berechtigung.</p></div></header><p style="margin-bottom:20px"><a href="/docs/e-mail-einstellungen">Ausführliche Einrichtungsanleitung →</a></p>
   <section class="karte">
     <div class="abschnitt-titel">
       <h2>Versandmethode des Vereins</h2>
@@ -112,7 +118,9 @@
     </div>
     
     
-    <form onsubmit={speichereMailEinstellungen}>
+    {#if !geladen}<p>Konfiguration noch nicht geladen.</p>
+    {:else if konfigurationGeschuetzt}<p>Aktive Versandmethode: {mailMethode}</p><p class="beschreibung">Du kannst den gespeicherten Versand testen. Zugangsdaten und Änderungen der Versandkonfiguration bleiben Administratoren vorbehalten.</p>
+    {:else}<form onsubmit={speichereMailEinstellungen}>
       <div class="formular-raster">
         <label>Versandmethode
           <select bind:value={mailMethode}>
@@ -150,8 +158,8 @@
       <div class="formular-aktionen">
         <button class="primaer cm-aktion-primaer" type="submit" disabled={mailSpeichern}>{mailSpeichern ? 'Speichert …' : 'E-Mail-Einstellungen speichern'}</button>
       </div>
-    </form>
-    {#if mailMethode === 'smtp' || mailMethode === 'microsoft365'}
+    </form>{/if}
+    {#if geladen && (mailMethode === 'smtp' || mailMethode === 'microsoft365')}
       <div class="formular-aktionen" style="margin-top: 12px">
         <button type="button" class="sekundaer" onclick={testeMailEinstellungen} disabled={mailTesten || mailSpeichern}>
           {mailTesten ? 'Test läuft …' : mailMethode === 'microsoft365' ? 'Microsoft-365-Testmail senden' : 'Gespeicherte SMTP-Einstellungen testen'}
