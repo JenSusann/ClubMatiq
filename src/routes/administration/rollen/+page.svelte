@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { verwendeBestaetigung } from '../../../lib/bestaetigung';
   const bestaetigen = verwendeBestaetigung();
@@ -42,7 +43,8 @@
       const res = await fetch('/api/rollen', { method: bearbeitung ? 'PATCH' : 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.fehler || 'Speichern fehlgeschlagen.');
-      neu(); await aktualisieren(); erfolg = 'Rollenprofil gespeichert.';
+      const meldung = bearbeitung ? 'Rollenprofil erfolgreich bearbeitet.' : vorlage.startsWith('profil:') ? 'Rollenprofil erfolgreich dupliziert.' : 'Rollenprofil erfolgreich erstellt.';
+      neu(); await aktualisieren(); erfolg = meldung;
     } catch (e) { fehler = e instanceof Error ? e.message : 'Speichern fehlgeschlagen.'; }
     finally { speichern = false; }
   }
@@ -53,7 +55,7 @@
       const res = await fetch('/api/rollen', { method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({id:r._id,revision:r.revision}) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.fehler || 'Löschen fehlgeschlagen.');
-      neu(); await aktualisieren(); erfolg = 'Rollenprofil gelöscht.';
+      neu(); await aktualisieren(); erfolg = 'Rollenprofil erfolgreich gelöscht.';
     } catch (e) { fehler = e instanceof Error ? e.message : 'Löschen fehlgeschlagen.'; }
     finally { speichern = false; }
   }
@@ -65,8 +67,7 @@
   <p>Standardrollen bleiben geschützt. Eigene Profile enthalten ausschliesslich delegierbare Fachrechte.</p>
   {#if vorschau.rolle !== 'admin'}<p>In dieser Rollenansicht nicht verfügbar.</p>
   {:else}
-    {#if fehler}<p role="alert" class="fehler">{fehler}</p>{/if}
-    {#if erfolg}<p role="status">{erfolg}</p>{/if}
+    <Aktionsmeldung {fehler} {erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
     {#if laden}<p>Rollen werden geladen …</p>
     {:else if aktiv}
       <section><div class="abschnitt-kopf"><div><h2>Eigene Rollen</h2><p class="hinweis">Alle individuellen Rollen deines Vereins.</p></div><button class="cm-aktion-neutral" onclick={aktualisieren} disabled={laden || speichern}>Aktualisieren</button></div>
@@ -98,5 +99,5 @@
   {/if}
 </main>
 <style>
-  main{max-width:1000px;margin:30px auto;padding:20px}section{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin:20px 0}.abschnitt-kopf{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.abschnitt-kopf h2{margin:0}.hinweis{color:#64748b;margin:6px 0 0}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:14px 12px;border-bottom:1px solid #e2e8f0;vertical-align:middle}th{color:#64748b;background:#f1f5f9;white-space:nowrap}.rollen-aktionen{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.rollen-aktionen button{margin:0;white-space:nowrap}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,textarea,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{margin:4px;cursor:pointer}button.cm-aktion-gefahr{background:#fee2e2!important;color:#991b1b!important}button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}h1,h2{color:#172b4d}fieldset{border:1px solid #cbd5e1;margin:12px 0}.check{flex-direction:row;align-items:center}.fehler{color:#b91c1c}
+  main{max-width:1000px;margin:30px auto;padding:20px}section{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin:20px 0}.abschnitt-kopf{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.abschnitt-kopf h2{margin:0}.hinweis{color:#64748b;margin:6px 0 0}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:14px 12px;border-bottom:1px solid #e2e8f0;vertical-align:middle}th{color:#64748b;background:#f1f5f9;white-space:nowrap}.rollen-aktionen{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.rollen-aktionen button{margin:0;white-space:nowrap}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,textarea,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{margin:4px;cursor:pointer}button.cm-aktion-gefahr{background:#fee2e2!important;color:#991b1b!important}button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}h1,h2{color:#172b4d}fieldset{border:1px solid #cbd5e1;margin:12px 0}.check{flex-direction:row;align-items:center}
 </style>
