@@ -25,7 +25,7 @@ export async function loescheRolle(client: MongoClient, db: Db, vereinId: string
     // Rollenreferenzen werden als kanonische ObjectId-Strings gespeichert.
     const referenz = { vereinId, $or: [{ rollenprofilId: id }, { rollenprofilIds: id }] };
     if (await db.collection('benutzer').findOne(referenz, { session }) ||
-        await db.collection('einladungen').findOne(referenz, { session })) throw new Error('ROLLEN_REFERENZIERT');
+        await db.collection('einladungen').findOne({ ...referenz, status: 'offen' }, { session })) throw new Error('ROLLEN_REFERENZIERT');
     const result = await db.collection(ROLLEN_COLLECTION).deleteOne(filter, { session });
     if (!result.deletedCount) throw new Error('ROLLEN_KONFLIKT');
     await protokolliereRollenAenderung(db, session, vereinId, akteur, id, 'geloescht', vorher, null);

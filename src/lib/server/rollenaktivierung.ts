@@ -19,7 +19,7 @@ export async function setzeRollenaktivierung(client: MongoClient, db: Db, verein
         { rollenprofilIds: { $exists: true, $ne: null } }
       ] };
       if (await db.collection('benutzer').findOne(filter, { session }) ||
-          await db.collection('einladungen').findOne(filter, { session })) {
+          await db.collection('einladungen').findOne({ ...filter, status: 'offen' }, { session })) {
         throw new Error('ROLLEN_REFERENZIERT');
       }
     }

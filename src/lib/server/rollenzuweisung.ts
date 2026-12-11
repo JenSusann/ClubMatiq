@@ -26,6 +26,8 @@ import { mitRollenTransaktion } from './rollentransaktion';
 export async function weiseBenutzerProfilZu(client: MongoClient, db: Db, vereinId: string, akteur: string, zielId: string, profilId: unknown) {
   if (!/^[a-f0-9]{24}$/.test(zielId) || zielId === akteur) throw new Error('ROLLEN_ZIEL_UNGUELTIG');
   return mitRollenTransaktion(client, db, vereinId, akteur, async session => {
+    const freigabe = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), rollenSessionsFreigegeben: true }, { session });
+    if (!freigabe) throw new Error('ROLLEN_DEAKTIVIERT');
     const id = await pruefeProfilzuweisung(db, session, vereinId, profilId);
     const benutzer = db.collection('benutzer');
     const filter = { _id: new ObjectId(zielId), vereinId };

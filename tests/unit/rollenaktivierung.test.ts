@@ -38,6 +38,7 @@ describe('Rollenaktivierung', () => {
   it('deaktiviert ohne Referenzen', async () => {
     const s = setup(true); await s.run(false);
     expect(s.vereine.updateOne).toHaveBeenCalledWith({ _id: new ObjectId(s.vereinId) }, { $set: { eigeneRollenAktiv: false } }, { session: s.session });
+    expect(s.einladungen.findOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: s.vereinId, status: 'offen' }), { session: s.session });
   });
   it('blockiert referenzierende Benutzer', async () => {
     const s = setup(true); s.benutzer.findOne.mockResolvedValue({ rollenprofilId: 'id' });

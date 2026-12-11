@@ -42,13 +42,13 @@ import type { MongoClient } from 'mongodb';
 describe('Bestehende Benutzer – interne Profilzuweisung', () => {
   const akteur = '507f1f77bcf86cd799439013';
   const ziel = '507f1f77bcf86cd799439014';
-  function fixture(person: unknown, matchedCount = 1) {
+  function fixture(person: unknown, matchedCount = 1, freigabe = true) {
     const updateOne = vi.fn().mockResolvedValue({ matchedCount });
     const deleteMany = vi.fn().mockResolvedValue({});
     const insertOne = vi.fn().mockResolvedValue({});
     const db = { collection: (name: string) => ({
       findOneAndUpdate: async () => ({}),
-      findOne: async (filter: { _id: ObjectId }) => name === 'rollenprofile' ? { berechtigungen: [] } : filter._id.toString() === akteur ? { rolle: 'admin' } : person,
+      findOne: async (filter: { _id: ObjectId }) => name === 'vereine' ? (freigabe ? {} : null) : name === 'rollenprofile' ? { berechtigungen: [] } : filter._id.toString() === akteur ? { rolle: 'admin' } : person,
       updateOne, deleteMany, insertOne
     }) } as unknown as Db;
     const client = { withSession: async (fn: (s: unknown) => unknown) => fn({ withTransaction: async (cb: () => unknown) => cb() }) } as unknown as MongoClient;
@@ -62,6 +62,11 @@ describe('Bestehende Benutzer – interne Profilzuweisung', () => {
   it.each([{ person: null }, { person: { rolle: 'admin' } }, { person: { rolle: 'mitglied', rollenprofilIds: [] } }])('schützt unzulässige Konten %j', async ({ person }) => {
     const m = fixture(person);
     await expect(weiseBenutzerProfilZu(m.client, m.db, vereinId, akteur, ziel, id)).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert Zuweisung ohne transaktionale Freigabe', async () => {
+    const m = fixture({ rolle: 'leiter' }, 1, false);
+    await expect(weiseBenutzerProfilZu(m.client, m.db, vereinId, akteur, ziel, id)).rejects.toThrow('ROLLEN_DEAKTIVIERT');
     expect(m.updateOne).not.toHaveBeenCalled();
   });
   it('widerruft Sessions und protokolliert Zuweisung', async () => {

@@ -15,6 +15,7 @@ describe('Profilzuweisungs-API', () => {
   it('verwirft fehlerhaftes JSON', async () => { const r = await PATCH({ locals: { benutzer: admin }, params: { id }, request: new Request('http://localhost', { method: 'PATCH', body: '{' }) } as never); expect(r.status).toBe(400); });
   it('verweigert fehlende Freigabe', async () => { m.findOne.mockResolvedValue(null); expect((await run({ rollenprofilId: id })).status).toBe(403); expect(m.profil).not.toHaveBeenCalled(); });
   it('weist Profil zu', async () => { expect((await run({ rollenprofilId: id })).status).toBe(200); expect(m.profil).toHaveBeenCalledWith(expect.anything(), expect.anything(), id, id, id, id); });
+  it('erlaubt Rückwechsel auch ohne Sessionfreigabe', async () => { m.findOne.mockResolvedValue(null); expect((await run({ rolle: 'leiter' })).status).toBe(200); expect(m.standard).toHaveBeenCalled(); });
   it('wechselt Standardrolle', async () => { expect((await run({ rolle: 'leiter' })).status).toBe(200); expect(m.standard).toHaveBeenCalled(); });
   it('verwirft unbekanntes Feld', async () => { expect((await run({ fremd: true })).status).toBe(400); });
   it.each([{ code: 'ROLLEN_DEAKTIVIERT', status: 403 }, { code: 'ROLLEN_ADMIN_ERFORDERLICH', status: 403 }, { code: 'ROLLEN_ZIEL_UNGUELTIG', status: 400 }, { code: 'ROLLEN_REFERENZ_UNGUELTIG', status: 400 }, { code: 'DB', status: 500 }])('übersetzt Fehler %j', async ({ code, status }) => { m.profil.mockRejectedValue(new Error(code)); expect((await run({ rollenprofilId: id })).status).toBe(status); });

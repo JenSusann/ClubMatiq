@@ -49,6 +49,7 @@ describe('Rollenverwaltung',()=>{
   it('löscht unreferenzierte Rolle und protokolliert',async()=>{
     expect(await loescheRolle(client,db,'v','a',id,1)).toBe(true);
     expect(benutzer.findOne).toHaveBeenCalledWith({vereinId:'v',$or:[{rollenprofilId:id},{rollenprofilIds:id}]},{session});
+    expect(einladungen.findOne).toHaveBeenCalledWith({vereinId:'v',$or:[{rollenprofilId:id},{rollenprofilIds:id}],status:'offen'},{session});
     expect(m.audit).toHaveBeenCalledWith(db,session,'v','a',id,'geloescht',profil,null);
   });
   it('verweigert Benutzerreferenz',async()=>{

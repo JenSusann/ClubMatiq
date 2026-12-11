@@ -13,7 +13,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
   if (!daten || typeof daten !== 'object' || Array.isArray(daten) || Object.keys(daten).length !== 1) return json({ fehler: 'Genau eine Rolle auswählen.' }, { status: 400 });
   try {
     const verein = await db.collection('vereine').findOne({ _id: new ObjectId(admin.vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true });
-    if (!verein) return json({ fehler: 'Eigene Rollen sind noch nicht freigegeben.' }, { status: 403 });
+    if (!verein && 'rollenprofilId' in daten) return json({ fehler: 'Eigene Rollen sind noch nicht freigegeben.' }, { status: 403 });
     if ('rollenprofilId' in daten) return json(await weiseBenutzerProfilZu(client, db, admin.vereinId, admin.id, params.id, daten.rollenprofilId));
     if ('rolle' in daten) return json(await weiseStandardrolleZu(client, db, admin.vereinId, admin.id, params.id, daten.rolle));
     return json({ fehler: 'Ungültige Rollenangabe.' }, { status: 400 });
