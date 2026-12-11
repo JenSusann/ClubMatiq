@@ -146,7 +146,7 @@
         {#if historieId===v._id}
           <h3>Gespeicherte Formularstände</h3>
           {#each staende as s (s._id)}
-            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.riegenId ? (data.riegen.find(r=>r.id===s.riegenId)?.name ?? 'Riegenformular') : s.mitgliedId ? 'Personalisiert (früher)' : 'Allgemein'} · <a class="cm-aktion-neutral" href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a></p>
+            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.riegenId ? (data.riegen.find(r=>r.id===s.riegenId)?.name ?? 'Riegenformular') : s.mitgliedId ? 'Personalisiert (früher)' : 'Allgemein'}{#if darf('pdf')} · <a class="cm-aktion-neutral" href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a>{/if}</p>
           {:else}<p>Keine Formularstände vorhanden.</p>{/each}
         {/if}
         {#if darf('erstellen')}<button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>{/if}

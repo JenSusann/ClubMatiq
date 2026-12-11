@@ -103,3 +103,22 @@ describe('Standardrollenvorlagen mit Einzelrechten', () => {
     expect(kopiereStandardrollenrechte('unbekannt')).toEqual([]);
   });
 });
+
+describe('Bestellformular Einzelrechte', () => {
+  it.each(['erstellen','bearbeiten','loeschen','pdf','stand_speichern'])('trennt %s vom Leserecht', aktion => {
+    const recht = ('kleiderformulare:' + aktion) as Berechtigung;
+    const lesen = 'kleiderformulare:lesen';
+    expect(rechteEnthalten('mitglied', recht, [lesen])).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [lesen, recht])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, ['kleiderformulare:verwalten'])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, ['verkauf:verwalten'])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, ['finanzen:verwalten'])).toBe(false);
+    expect(() => validiereRollenrechte([recht])).toThrow('Fehlende Voraussetzung');
+    expect(validiereRollenrechte([lesen, recht])).toEqual([lesen, recht]);
+  });
+  it('Leser sehen ausschliesslich die Formularkachel', () => {
+    expect(profilSeitenzugriff('/vereinskleider', ['kleiderformulare:lesen'])).toBe(true);
+    expect(profilSeitenzugriff('/vereinskleider/bestellformulare', ['kleiderformulare:lesen'])).toBe(true);
+    expect(profilSeitenzugriff('/vereinskleider/verkauf', ['kleiderformulare:lesen'])).toBe(false);
+  });
+});
