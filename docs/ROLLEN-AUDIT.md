@@ -107,3 +107,6 @@ Der Hook verlangt eine nichtleere Vereins-ID der Session und lädt den aktiven B
 
 ### Artikelbezogenes Lagerjournal
 Die Antwort verwendet eine explizite Freigabeliste statt Dokument-Spread. Technische Vereins-ID und unbekannte Zusatzfelder werden nicht ausgegeben. Die bestehenden Journal- und Suchfelder einschliesslich Benutzer- und Vorgangsreferenzen bleiben erhalten. Ein Regressionstest prüft auch künstlich ergänzte vertrauliche Felder.
+
+### Inventaroberfläche ohne Wertberechtigung
+Eigene Rollen ohne Finanzlese- oder Inventarbearbeitungsrecht sehen keine Wertkennzahlen oder Preisspalten in Übersicht und Detail. Fehlende API-Werte werden defensiv behandelt. Standardrollen behalten die bisherige Darstellung. Browser-Abnahme ausstehend.

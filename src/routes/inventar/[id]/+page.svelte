@@ -2,11 +2,13 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
 
+  const werteSichtbar = $derived(!page.data.eigenesRollenprofil || (page.data.effektiveBerechtigungen ?? []).some(r => r === 'finanzen:lesen' || r === 'inventar:bearbeiten'));
+
   type Variante = {
     _id: string;
     groesseId: string;
     menge: number;
-    einzelwert: number | null;
+    einzelwert?: number | null;
   };
 
   type Artikel = {
@@ -17,7 +19,7 @@
     lagerortId: string;
     lieferantId?: string | null;
     menge: number;
-    einzelwert: number | null;
+    einzelwert?: number | null;
     hatGroessen: boolean;
     varianten: Variante[];
   };
@@ -189,7 +191,7 @@
             <p class="hinweis">Zugeordneter Lieferant nicht mehr vorhanden</p>
           {/if}
         </div>
-        {#if !artikel.hatGroessen}
+        {#if !artikel.hatGroessen && werteSichtbar}
           <div>
             <span class="feldname">Einzelwert</span>
             <p>{artikel.einzelwert == null ? 'Preis fehlt' : geldbetrag(artikel.einzelwert)}</p>
@@ -208,14 +210,14 @@
           <div class="tabelle-wrapper">
             <table>
               <thead>
-                <tr><th>Grösse</th><th>Menge</th><th>Einzelwert</th></tr>
+                <tr><th>Grösse</th><th>Menge</th>{#if werteSichtbar}<th>Einzelwert</th>{/if}</tr>
               </thead>
               <tbody>
                 {#each artikel.varianten as variante (variante._id)}
                   <tr>
                     <td>{groessenName(variante.groesseId)}</td>
                     <td>{variante.menge}</td>
-                    <td>{variante.einzelwert == null ? 'Preis fehlt' : geldbetrag(variante.einzelwert)}</td>
+                    {#if werteSichtbar}<td>{variante.einzelwert == null ? 'Preis fehlt' : geldbetrag(variante.einzelwert)}</td>{/if}
                   </tr>
                 {/each}
               </tbody>
