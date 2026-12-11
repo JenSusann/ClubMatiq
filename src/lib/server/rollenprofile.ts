@@ -62,7 +62,15 @@ erlaubt.add('finanzen:zahlung_korrigieren');
 erlaubt.add('finanzen:gutschrift_bearbeiten');
 erlaubt.add('finanzen:rabatt_korrigieren');
 erlaubt.add('kleiderverkauf:rabatt');
+erlaubt.add('kleiderbestand:preise_bearbeiten');
+erlaubt.add('kleiderbestellbedarf:exportieren');
+erlaubt.add('kleiderhistorie:exportieren');
+erlaubt.add('kleiderhistorie:pdf');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
+  'kleiderbestand:preise_bearbeiten': 'kleiderbestand:lesen',
+  'kleiderbestellbedarf:exportieren': 'kleiderbestellbedarf:lesen',
+  'kleiderhistorie:exportieren': 'kleiderhistorie:lesen',
+  'kleiderhistorie:pdf': 'kleiderhistorie:lesen',
   'finanzen:rechnung_erstellen': 'finanzen:lesen',
   'finanzen:zahlung_erfassen': 'finanzen:lesen',
   'finanzen:zahlung_korrigieren': 'finanzen:lesen',

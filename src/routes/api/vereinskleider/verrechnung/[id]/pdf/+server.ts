@@ -82,8 +82,8 @@ function zahlungsartText(art: string | undefined): string {
 }
 
 export const GET: RequestHandler = async ({ locals, params, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:lesen');
-  if (zugriff) return zugriff;
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:pdf');
+  if (zugriff && pruefeBerechtigung(locals.benutzer, 'finanzen:lesen')) return zugriff;
 
   if (!/^[a-f\d]{24}$/i.test(params.id)) {
     return json({ fehler: 'Ungueltige Rechnungs-ID.' }, { status: 400 });

@@ -11,7 +11,7 @@
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const vorschau = verwendeRollenVorschau();
   const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
-  const darfBearbeiten = $derived(profil !== null ? profil.includes('inventar:bearbeiten') : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
+  const darfBearbeiten = $derived(profil !== null ? profil.includes('kleiderbestand:preise_bearbeiten') || profil.includes('inventar:bearbeiten') : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   import { onMount } from 'svelte';
 
 

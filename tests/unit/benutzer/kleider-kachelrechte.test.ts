@@ -196,3 +196,13 @@ describe('Finanzaktionen und manueller Verkaufsrabatt', () => {
     expect(rechteEnthalten('mitglied', 'kleiderverkauf:rabatt', ['verkauf:verwalten'])).toBe(true);
   });
 });
+
+describe('Bestand Bedarf und Historie Einzelrechte', () => {
+  it.each(["kleiderbestand:preise_bearbeiten","kleiderbestellbedarf:exportieren","kleiderhistorie:exportieren","kleiderhistorie:pdf"])('trennt %s vom Leserecht', wert => {
+    const recht = wert as Berechtigung;
+    const lesen = (wert.split(':')[0] + ':lesen') as Berechtigung;
+    expect(rechteEnthalten('mitglied', recht, [lesen])).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [recht])).toBe(true);
+    expect(validiereRollenrechte([lesen, recht])).toHaveLength(2);
+  });
+});

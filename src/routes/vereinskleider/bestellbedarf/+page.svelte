@@ -1,12 +1,12 @@
 <script lang="ts">
   import TabellenScroll from '../../../lib/TabellenScroll.svelte';
   import { page } from '$app/state';
-  import { profilSeiteSichtbar } from '../../../lib/rollenSichtbarkeit';
   import type { Berechtigung } from '../../../lib/server/berechtigungen';
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const vorschau = verwendeRollenVorschau();
   const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen as Berechtigung[] : page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []) as Berechtigung[] : null);
-  const darfEntwurf = $derived(profil !== null ? profilSeiteSichtbar('/vereinskleider/sammelbestellungen', profil) : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
+  const darfEntwurf = $derived(profil !== null ? profil.includes('kleiderlieferantenbestellungen:erstellen') || profil.includes('kleiderlieferantenbestellungen:verwalten') || profil.includes('verkauf:verwalten') : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
+  const darfExport = $derived(profil !== null ? profil.includes('kleiderbestellbedarf:exportieren') || profil.includes('verkauf:verwalten') : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   import { onMount } from 'svelte';
   type Bedarf = { artikelId: string; artikelname: string; groesseId: string | null; kategorieId: string | null; lieferantId: string | null; lieferantName: string | null; offen: number; bestand: number | null; reserviert: number; verfuegbar: number; ausstehend: number; entwurf: number; nachbestellen: number };
   type Stammdatum = { _id: string; name?: string; bezeichnung?: string };
@@ -25,6 +25,7 @@
   let speichern = $state(false);
   let exportLaeuft = $state(false);
   async function excelExport() {
+    if (!darfExport) return;
     if (exportLaeuft) return;
     exportLaeuft = true; meldung = '';
     try {
@@ -127,7 +128,7 @@
     </section>
     <p class="hinweis">Der freie Bestand berücksichtigt Reservierungen und die Anprobierreserve. Entwürfe werden separat von bereits bestellten Mengen angezeigt.</p>
     {#if meldung}<p role="status">{meldung}</p>{/if}
-    <div class="aktionen"><button onclick={excelExport} disabled={exportLaeuft} class="cm-aktion-excel">{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button>{#if darfEntwurf}<button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a>{/if}</div>
+    <div class="aktionen">{#if darfExport}<button onclick={excelExport} disabled={exportLaeuft} class="cm-aktion-excel">{exportLaeuft ? "Export läuft …" : "Excel exportieren"}</button>{/if}{#if darfEntwurf}<button disabled={!gewaehlt.length || speichern} onclick={() => { alternativLieferant = auswahlLieferant ?? ''; entwurfOffen = !entwurfOffen; }}>Entwurf vorbereiten ({gewaehlt.length})</button><a href="/vereinskleider/sammelbestellungen">Zu den Lieferantenbestellungen</a>{/if}</div>
     {#if darfEntwurf && entwurfOffen && gewaehlt.length}
       <section class="entwurf" aria-label="Bestellentwurf prüfen">
         <h2>Bestellentwurf prüfen</h2>

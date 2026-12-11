@@ -5,7 +5,7 @@ import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { ladeUebersicht } from '../../../../../lib/server/bestellbedarf-uebersicht';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderbestellbedarf:lesen');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderbestellbedarf:exportieren');
   if (zugriff) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   const suche = (url.searchParams.get('suche') ?? '').trim().toLocaleLowerCase('de-CH');
