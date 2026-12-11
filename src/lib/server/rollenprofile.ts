@@ -30,6 +30,7 @@ erlaubt.add('inventur:stornieren');
 erlaubt.add('inventarbewertung:speichern');
 erlaubt.add('inventarbewertung:exportieren');
 for (const recht of ['lagerorte:lesen','lagerorte:erstellen','lagerorte:bearbeiten','lagerorte:loeschen','groessen:lesen','groessen:erstellen','groessen:bearbeiten','groessen:loeschen'] as const) erlaubt.add(recht);
+for (const recht of ["lieferanten:lesen","lieferanten:erstellen","lieferanten:bearbeiten","lieferanten:loeschen","riegen:lesen","riegen:erstellen","riegen:bearbeiten","riegen:zuordnen","riegen:zuordnung_entfernen"] as const) erlaubt.add(recht);
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'lagerorte:erstellen':'lagerorte:lesen',
   'lagerorte:bearbeiten':'lagerorte:lesen',
@@ -37,6 +38,13 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'groessen:erstellen':'groessen:lesen',
   'groessen:bearbeiten':'groessen:lesen',
   'groessen:loeschen':'groessen:lesen',
+  'lieferanten:erstellen':'lieferanten:lesen',
+  'lieferanten:bearbeiten':'lieferanten:lesen',
+  'lieferanten:loeschen':'lieferanten:lesen',
+  'riegen:erstellen':'riegen:lesen',
+  'riegen:bearbeiten':'riegen:lesen',
+  'riegen:zuordnen':'riegen:lesen',
+  'riegen:zuordnung_entfernen':'riegen:lesen',
   'kategorien:erstellen':'kategorien:lesen',
   'kategorien:bearbeiten':'kategorien:lesen',
   'kategorien:loeschen':'kategorien:lesen',

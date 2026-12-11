@@ -49,8 +49,8 @@ function leseDaten(eingabe: unknown): { daten: Pick<Lieferant, 'name' | 'kontakt
 
 export const GET: RequestHandler = async ({ locals }) => {
   const profil = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen);
-  const eingeschraenkt = profil === undefined ? locals.benutzer?.rolle === 'kassier' : !profil.includes('stammdaten:verwalten');
-  const recht = eingeschraenkt ? 'inventar:lesen' : 'stammdaten:verwalten';
+  const eingeschraenkt = profil === undefined ? locals.benutzer?.rolle === 'kassier' : !profil.includes('lieferanten:lesen');
+  const recht = eingeschraenkt ? 'inventar:lesen' : 'lieferanten:lesen';
   const zugriff = profil === undefined || !locals.benutzer
     ? pruefeBerechtigung(locals.benutzer, recht)
     : rechteEnthalten(locals.benutzer.rolle, recht, profil) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
@@ -69,8 +69,8 @@ export const GET: RequestHandler = async ({ locals }) => {
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const zugriff = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen) === undefined || !locals.benutzer
-    ? pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten')
-    : rechteEnthalten(locals.benutzer.rolle, 'stammdaten:verwalten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
+    ? pruefeBerechtigung(locals.benutzer, 'lieferanten:erstellen')
+    : rechteEnthalten(locals.benutzer.rolle, 'lieferanten:erstellen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   const validiert = leseDaten(eingabe);
@@ -94,8 +94,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 export const PATCH: RequestHandler = async ({ request, locals }) => {
   const zugriff = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen) === undefined || !locals.benutzer
-    ? pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten')
-    : rechteEnthalten(locals.benutzer.rolle, 'stammdaten:verwalten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
+    ? pruefeBerechtigung(locals.benutzer, 'lieferanten:bearbeiten')
+    : rechteEnthalten(locals.benutzer.rolle, 'lieferanten:bearbeiten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe)) {
@@ -120,8 +120,8 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
 
 export const DELETE: RequestHandler = async ({ request, locals }) => {
   const zugriff = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen) === undefined || !locals.benutzer
-    ? pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten')
-    : rechteEnthalten(locals.benutzer.rolle, 'stammdaten:verwalten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
+    ? pruefeBerechtigung(locals.benutzer, 'lieferanten:loeschen')
+    : rechteEnthalten(locals.benutzer.rolle, 'lieferanten:loeschen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe)) {
