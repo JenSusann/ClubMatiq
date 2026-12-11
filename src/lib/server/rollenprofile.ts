@@ -29,7 +29,14 @@ erlaubt.add('inventur:korrigieren');
 erlaubt.add('inventur:stornieren');
 erlaubt.add('inventarbewertung:speichern');
 erlaubt.add('inventarbewertung:exportieren');
+for (const recht of ['lagerorte:lesen','lagerorte:erstellen','lagerorte:bearbeiten','lagerorte:loeschen','groessen:lesen','groessen:erstellen','groessen:bearbeiten','groessen:loeschen'] as const) erlaubt.add(recht);
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
+  'lagerorte:erstellen':'lagerorte:lesen',
+  'lagerorte:bearbeiten':'lagerorte:lesen',
+  'lagerorte:loeschen':'lagerorte:lesen',
+  'groessen:erstellen':'groessen:lesen',
+  'groessen:bearbeiten':'groessen:lesen',
+  'groessen:loeschen':'groessen:lesen',
   'kategorien:erstellen':'kategorien:lesen',
   'kategorien:bearbeiten':'kategorien:lesen',
   'kategorien:loeschen':'kategorien:lesen',

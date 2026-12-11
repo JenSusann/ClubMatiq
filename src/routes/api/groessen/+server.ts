@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler && !hatBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:verwalten') && !hatBerechtigung(locals.benutzer, 'kleiderhistorie:lesen')) {
+  if (berechtigungsfehler && pruefeBerechtigung(locals.benutzer, 'groessen:lesen') && !hatBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:verwalten') && !hatBerechtigung(locals.benutzer, 'kleiderhistorie:lesen')) {
     return berechtigungsfehler;
   }
 
@@ -59,7 +59,7 @@ export const POST: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'groessen:erstellen'
   );
 
   if (berechtigungsfehler) {
