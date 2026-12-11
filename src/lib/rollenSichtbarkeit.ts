@@ -29,6 +29,8 @@ const seitenrechte: Record<string, Berechtigung> = {
 
 /** Nur UI-Sichtbarkeit; serverseitige Autorisierung bleibt separat. */
 export function profilSeiteSichtbar(pfad: string, rechte: readonly Berechtigung[]): boolean {
+  if (pfad === '/stammdaten/mitglieder') return rechte.includes('mitglieder:lesen') || rechte.includes('mitglieder:verwalten');
+  if (pfad === '/stammdaten/rabatte') return rechte.includes('rabatte:lesen') || rechte.includes('rabatte:verwalten');
   if (pfad === '/stammdaten/lagerorte') return rechte.includes('lagerorte:lesen');
   if (pfad === '/stammdaten/groessen') return rechte.includes('groessen:lesen');
   if (pfad === '/stammdaten/lieferanten') return rechte.includes('lieferanten:lesen');

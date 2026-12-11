@@ -17,9 +17,7 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
   if (p === '/vereinskleider' || Object.prototype.hasOwnProperty.call(kleiderKachelRechte, p)) return profilSeiteSichtbar(p, rechte);
   if (p === '/inventarbewertung') return hat('finanzen:lesen');
   if (p === '/stammdaten' || p === '/stammdaten/kategorien' || p === '/stammdaten/lagerorte' || p === '/stammdaten/groessen' || p === '/stammdaten/lieferanten' || p === '/stammdaten/riegen') return profilSeiteSichtbar(p,rechte);
-  if (p === '/stammdaten/mitglieder') return hat('mitglieder:lesen') || hat('mitglieder:verwalten');
-  if (p === '/stammdaten/rabatte') return hat('rabatte:lesen') || hat('rabatte:verwalten');
-  if (['/stammdaten', '/stammdaten/groessen', '/stammdaten/kategorien', '/stammdaten/lagerorte', '/stammdaten/lieferanten', '/stammdaten/riegen'].includes(p)) return hat('stammdaten:verwalten');
+  if (p === '/stammdaten/mitglieder' || p === '/stammdaten/rabatte') return profilSeiteSichtbar(p, rechte);
   if (['/vereinskleider/preiskorrekturen', '/vereinskleider/preiskorrekturen/historie'].includes(p)) return profilSeiteSichtbar('/vereinskleider/preiskorrekturen', rechte);
   return false;
 }

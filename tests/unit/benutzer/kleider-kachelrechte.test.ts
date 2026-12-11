@@ -66,3 +66,24 @@ describe('Stammdaten Einzelrechte und Kompatibilität', () => {
     expect(rechteEnthalten('mitglied', recht, [])).toBe(false);
   });
 });
+
+import { validiereRollenrechte } from '../../../src/lib/server/rollenprofile';
+describe('Stammdaten Navigation und Voraussetzungen', () => {
+  it.each(['kategorien','lagerorte','groessen','lieferanten','riegen','mitglieder','rabatte'])('isoliert Navigation und Schreibrecht für %s', bereich => {
+    const lesen = (bereich + ':lesen') as Berechtigung;
+    const schreiben = (bereich + ':erstellen') as Berechtigung;
+    const pfad = '/stammdaten/' + bereich;
+    expect(profilSeiteSichtbar(pfad, [lesen])).toBe(true);
+    expect(profilSeitenzugriff(pfad, [lesen])).toBe(true);
+    expect(profilSeiteSichtbar('/stammdaten', [lesen])).toBe(true);
+    expect(profilSeiteSichtbar(pfad, [])).toBe(false);
+    expect(profilSeitenzugriff(pfad, [])).toBe(false);
+    expect(() => validiereRollenrechte([schreiben])).toThrow('Fehlende Voraussetzung');
+    expect(validiereRollenrechte([lesen, schreiben])).toEqual([lesen, schreiben]);
+  });
+  it.each(['mitglieder','rabatte'])('erhält bestehendes Sammelrecht für %s', bereich => {
+    const recht = (bereich + ':verwalten') as Berechtigung;
+    expect(profilSeiteSichtbar('/stammdaten/' + bereich, [recht])).toBe(true);
+    expect(profilSeitenzugriff('/stammdaten/' + bereich, [recht])).toBe(true);
+  });
+});
