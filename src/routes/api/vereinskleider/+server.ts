@@ -116,7 +116,7 @@ function pruefeEingabe(daten: unknown) {
 }
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'kleiderverkauf:erfassen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   let eingabe: ReturnType<typeof pruefeEingabe>;

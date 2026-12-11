@@ -11,12 +11,12 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const zugriff = profil === undefined || !locals.benutzer
     ? pruefeBerechtigung(locals.benutzer, 'finanzen:lesen')
     : rechteEnthalten(locals.benutzer.rolle, 'finanzen:lesen', profil) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
-  if (zugriff) return zugriff;
+  if (zugriff && (!locals.benutzer || !rechteEnthalten(locals.benutzer.rolle, 'kleiderverkauf:erfassen', profil))) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   const suche = (url.searchParams.get('suche') ?? '').trim().toLowerCase();
   if (suche.length < 2) return json([]);
   if (suche.length > 120) return json({ fehler: 'Suchbegriff zu lang.' }, { status: 400 });
-  const details = profil === undefined ? locals.benutzer!.rolle !== 'kassier' : profil.includes('verkauf:verwalten') || profil.includes('mitglieder:verwalten');
+  const details = profil === undefined ? locals.benutzer!.rolle !== 'kassier' : rechteEnthalten(locals.benutzer!.rolle, 'kleiderverkauf:erfassen', profil) || profil.includes('mitglieder:verwalten');
   const [mitglieder, regeln, riegen] = await Promise.all([
     db.collection<Mitglied>('clubdesk_mitglieder').find({ vereinId, aktiv: true }).sort({ nachname: 1, vorname: 1 }).toArray(),
     details ? db.collection<Riegenregel & { vereinId: string }>('clubdesk_gruppenzuordnungen').find({ vereinId }).toArray() : Promise.resolve([]),

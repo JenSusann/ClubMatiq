@@ -103,11 +103,11 @@ export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profi
     if (berechtigung === 'benutzer:verwalten' || berechtigung === 'verein:verwalten') return false;
     if (berechtigung === 'kleiderhistorie:lesen') return profilrechte.includes(berechtigung) || profilrechte.includes('finanzen:lesen');
     if (berechtigung === 'preiskorrekturen:verwalten') return profilrechte.includes(berechtigung) || profilrechte.includes('finanzen:verwalten');
-    return profilrechte.includes(berechtigung) || ((['kleiderformulare:verwalten', 'kleiderlieferantenbestellungen:verwalten', 'kleiderbestellbedarf:lesen', 'kleiderbestand:lesen', 'kleiderretouren:verwalten'] as Berechtigung[]).includes(berechtigung) && profilrechte.includes('verkauf:verwalten'));
+    return profilrechte.includes(berechtigung) || ((['kleiderformulare:verwalten', 'kleiderlieferantenbestellungen:verwalten', 'kleiderbestellbedarf:lesen', 'kleiderbestand:lesen', 'kleiderretouren:verwalten', 'kleiderverkauf:erfassen'] as Berechtigung[]).includes(berechtigung) && profilrechte.includes('verkauf:verwalten'));
   }
   if (berechtigung === 'kleiderhistorie:lesen') return standardrollenRechte(rolle).includes('finanzen:lesen');
   if (berechtigung === 'preiskorrekturen:verwalten') return standardrollenRechte(rolle).includes('finanzen:verwalten');
-  return standardrollenRechte(rolle).includes((['kleiderformulare:verwalten', 'kleiderlieferantenbestellungen:verwalten', 'kleiderbestellbedarf:lesen', 'kleiderbestand:lesen', 'kleiderretouren:verwalten'] as Berechtigung[]).includes(berechtigung) ? 'verkauf:verwalten' : berechtigung);
+  return standardrollenRechte(rolle).includes((['kleiderformulare:verwalten', 'kleiderlieferantenbestellungen:verwalten', 'kleiderbestellbedarf:lesen', 'kleiderbestand:lesen', 'kleiderretouren:verwalten', 'kleiderverkauf:erfassen'] as Berechtigung[]).includes(berechtigung) ? 'verkauf:verwalten' : berechtigung);
 }
 
 export function hatBerechtigung(

@@ -3,7 +3,6 @@
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
 
-  type Kategorie = { _id: string; name: string };
   type Groesse = { _id: string; bezeichnung: string; sortierung: number };
   type Variante = { _id: string; groesseId: string; menge: number; einzelwert: number; aktiv?: boolean };
   type Artikel = {
@@ -387,33 +386,16 @@
   const bestellTotal = $derived(warenkorbAufteilung.reduce((summe, p) => summe + p.bestellung, 0));
 
   async function datenLaden(): Promise<void> {
-    const [kategorienAntwort, artikelAntwort, groessenAntwort, preiseAntwort, rabatteAntwort, riegenAntwort] = await Promise.all([
-      fetch('/api/kategorien'),
-      fetch('/api/artikel'),
-      fetch('/api/groessen'),
-      fetch('/api/vereinskleider/preise'),
-      fetch('/api/rabatte'),
-      fetch('/api/riegen')
-    ]);
-    if (![kategorienAntwort, artikelAntwort, groessenAntwort, preiseAntwort, rabatteAntwort, riegenAntwort].every((r) => r.ok)) {
-      throw new Error('Die Vereinskleiderdaten konnten nicht geladen werden.');
-    }
-    const kategorien: Kategorie[] = await kategorienAntwort.json();
-    const alleArtikel: Artikel[] = await artikelAntwort.json();
-    groessen = await groessenAntwort.json();
-    preise = await preiseAntwort.json();
-    rabattregeln = await rabatteAntwort.json();
-    const riegenDaten: { name: string; aktiv: boolean }[] = await riegenAntwort.json();
-    riegenOptionen = riegenDaten.filter(r => r.aktiv).map(r => r.name);
+    const antwort = await fetch('/api/vereinskleider/verkauf/daten');
+    if (!antwort.ok) throw new Error('Die Vereinskleiderdaten konnten nicht geladen werden.');
+    const daten = await antwort.json();
+    groessen = daten.groessen;
+    preise = daten.preise;
+    rabattregeln = daten.rabatte;
+    riegenOptionen = daten.riegen.map((r: { name: string }) => r.name);
     riegen = riegen.filter(r => riegenOptionen.includes(r));
-    const kleider = alleArtikel.filter((a) => a.istVereinskleidung === true && a.archiviert !== true);
-    kategorieGefunden = kleider.length > 0;
-    artikel = await Promise.all(kleider.map(async (a) => {
-      if (!a.hatGroessen) return a;
-      const antwort = await fetch(`/api/artikel/${a._id}`);
-      if (!antwort.ok) throw new Error(`Grössen für ${a.name} konnten nicht geladen werden.`);
-      return (await antwort.json()) as Artikel;
-    }));
+    artikel = daten.artikel;
+    kategorieGefunden = artikel.length > 0;
   }
 
   async function vorgangSpeichern(): Promise<void> {
