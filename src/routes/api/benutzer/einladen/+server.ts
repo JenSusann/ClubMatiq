@@ -176,8 +176,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
     const ergebnis = 'rollenprofilId' in eingabe
       ? await mitRollenTransaktion(client, db, vereinId, locals.benutzer!.id, async session => {
-        const freigabe = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), rollenSessionsFreigegeben: true }, { session });
+        const freigabe = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true }, { session });
         if (!freigabe) throw new Error('ROLLEN_DEAKTIVIERT');
+        if (await db.collection('benutzer').findOne({ email }, { session })) throw new Error('EINLADUNG_KONFLIKT');
+        if (await einladungen.findOne({ vereinId, email, status: 'offen', ablaufdatum: { $gt: new Date() } }, { session })) throw new Error('EINLADUNG_KONFLIKT');
         const rollenprofilId = await pruefeProfilzuweisung(db, session, vereinId, eingabe.rollenprofilId);
         return einladungen.insertOne({ ...einladung, rollenprofilId }, { session });
       })
@@ -217,6 +219,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     );
   } catch (error) {
     if (error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH', 'ROLLEN_REFERENZ_UNGUELTIG'].includes(error.message)) return json({ fehler: 'Rollenprofil nicht verfügbar.' }, { status: 400 });
+    if (error instanceof Error && error.message === 'EINLADUNG_KONFLIKT') return json({ fehler: 'Benutzer oder gültige Einladung bereits vorhanden.' }, { status: 409 });
     console.error(
       'Fehler beim Erstellen der Einladung:',
       error

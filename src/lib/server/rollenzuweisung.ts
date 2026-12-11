@@ -26,7 +26,7 @@ import { mitRollenTransaktion } from './rollentransaktion';
 export async function weiseBenutzerProfilZu(client: MongoClient, db: Db, vereinId: string, akteur: string, zielId: string, profilId: unknown) {
   if (!/^[a-f0-9]{24}$/.test(zielId) || zielId === akteur) throw new Error('ROLLEN_ZIEL_UNGUELTIG');
   return mitRollenTransaktion(client, db, vereinId, akteur, async session => {
-    const freigabe = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), rollenSessionsFreigegeben: true }, { session });
+    const freigabe = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true }, { session });
     if (!freigabe) throw new Error('ROLLEN_DEAKTIVIERT');
     const id = await pruefeProfilzuweisung(db, session, vereinId, profilId);
     const benutzer = db.collection('benutzer');
@@ -63,7 +63,7 @@ export async function weiseStandardrolleZu(client: MongoClient, db: Db, vereinId
 /** Profilkonto und Audit gemeinsam anlegen; keine Freigabe durch den Client. */
 export async function erstelleProfilBenutzer(client: MongoClient, db: Db, vereinId: string, akteur: string, profilId: unknown, dokument: { email: string; vorname: string; nachname: string; passwortHash: string; erstelltAm: Date }) {
   return mitRollenTransaktion(client, db, vereinId, akteur, async session => {
-    const verein = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), rollenSessionsFreigegeben: true }, { session });
+    const verein = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true }, { session });
     if (!verein) throw new Error('ROLLEN_DEAKTIVIERT');
     const id = await pruefeProfilzuweisung(db, session, vereinId, profilId);
     const nachher = profilZuweisungsfelder(id);

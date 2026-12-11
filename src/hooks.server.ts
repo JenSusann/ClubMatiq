@@ -49,7 +49,7 @@ export const handle = async ({
       const kandidat = await db.collection('benutzer').findOne({ _id: new ObjectId(session.benutzerId), vereinId: session.vereinId, aktiv: true });
       const benutzer = kandidat?.vereinId === session.vereinId ? kandidat : null;
       // Profil-Sessions benötigen eine separate interne Freigabe nach dem API-Audit.
-      const standard = benutzer && benutzer.rollenprofilId == null && benutzer.rollenprofilIds == null;
+      const standard = benutzer && benutzer.rollenprofilId == null && benutzer.rollenprofilIds == null && ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(benutzer.rolle);
       const profilrechte = benutzer && !standard ? await profilSessionRechte(db, { vereinId: benutzer.vereinId, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId, rollenprofilIds: benutzer.rollenprofilIds }) : null;
       if (benutzer && (standard || profilrechte !== null)) {
         event.locals.benutzer = {

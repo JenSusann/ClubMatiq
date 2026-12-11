@@ -71,6 +71,7 @@ export const POST: RequestHandler = async ({ request }) => {
     if (error instanceof Error && error.message === 'EINLADUNG_UNGUELTIG') {
       return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 410 });
     }
+    if (error && typeof error === 'object' && 'code' in error && error.code === 11000) return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
     console.error('Einladung annehmen fehlgeschlagen:', error);
     return json({ fehler: 'Das Konto konnte nicht erstellt werden.' }, { status: 500 });
   } finally {
