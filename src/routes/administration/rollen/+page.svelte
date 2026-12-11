@@ -18,7 +18,7 @@
   let aktiv = $state(false);
   let fehler = $state('');
   let erfolg = $state('');
-  const gruppen: Record<string,string> = { inventar:'Inventar', ausleihen:'Ausleihen', stammdaten:'Stammdaten', inventur:'Inventur', rabatte:'Rabatte', verkauf:'Verkauf (bisheriges Sammelrecht)', kleiderformulare:'Kleiderbestellformulare', kleiderlieferantenbestellungen:'Lieferantenbestellungen', kleiderbestellbedarf:'Bestellbedarf', preiskorrekturen:'Preiskorrekturen', kleiderbestand:'Kleiderbestand und Preise (Lesen)', kleiderretouren:'Retouren', kleiderhistorie:'Verkaufshistorie', kleiderverkauf:'Verkauf erfassen', kleiderbestellungen:'Bestellverwaltung', mitglieder:'Mitglieder', finanzen:'Finanzen', buchhaltungsabgleich:'Buchhaltungsabgleich' };
+  const gruppen: Record<string,string> = { benutzer:'Benutzerverwaltung', verein:'Vereinseinstellungen', mail:'E-Mail-Einstellungen', qr:'QR-Code', inventarbewertung:'Inventarbewertung', inventar:'Inventar', ausleihen:'Ausleihen', stammdaten:'Stammdaten', inventur:'Inventur', rabatte:'Rabatte', verkauf:'Verkauf (bisheriges Sammelrecht)', kleiderformulare:'Kleiderbestellformulare', kleiderlieferantenbestellungen:'Lieferantenbestellungen', kleiderbestellbedarf:'Bestellbedarf', preiskorrekturen:'Preiskorrekturen', kleiderbestand:'Kleiderbestand und Preise (Lesen)', kleiderretouren:'Retouren', kleiderhistorie:'Verkaufshistorie', kleiderverkauf:'Verkauf erfassen', kleiderbestellungen:'Bestellverwaltung', mitglieder:'Mitglieder', finanzen:'Finanzen', buchhaltungsabgleich:'Buchhaltungsabgleich' };
   const standard = ['admin','materialverantwortlich','leiter','mitglied','kassier'];
   async function aktualisieren() {
     laden = true; fehler = '';
@@ -86,9 +86,9 @@
           <label>Beschreibung<textarea maxlength="1000" bind:value={beschreibung}></textarea></label>
           {#if !bearbeitung}<label>Vorlage<select bind:value={vorlage}><option value="">Leeres Profil</option>{#each standard as s}<option value={'standard:' + s}>{s}</option>{/each}{#each rollen as r}<option value={'profil:' + r._id}>{r.name}</option>{/each}</select></label>{/if}
           {#if !vorlage}
-            {#each Object.entries(gruppen) as [key, titel]}
+            {#each [...new Set(rechte.map(r => r.split(':')[0]))].sort((a,b) => (gruppen[a] ?? a).localeCompare(gruppen[b] ?? b, 'de')) as key (key)}
               {#if rechte.some(r => r.startsWith(key + ':'))}
-                <fieldset><legend>{titel}</legend>{#each rechte.filter(r => r.startsWith(key + ':')) as recht}<label class="check"><input type="checkbox" bind:group={auswahl} value={recht} />{recht.split(':')[1]}</label>{/each}</fieldset>
+                <details class="rechte-gruppe"><summary><span>{gruppen[key] ?? key}</span><span class="rechte-anzahl">{auswahl.filter(r => r.startsWith(key + ':')).length} / {rechte.filter(r => r.startsWith(key + ':')).length} ausgewählt</span></summary><fieldset aria-label={gruppen[key] ?? key}>{#each rechte.filter(r => r.startsWith(key + ':')) as recht (recht)}<label class="check"><input type="checkbox" bind:group={auswahl} value={recht} />{recht.split(':')[1]}</label>{/each}</fieldset></details>
               {/if}
             {/each}
           {:else}<p>Die Rechte der Vorlage werden serverseitig kopiert und können anschliessend bearbeitet werden.</p>{/if}
@@ -100,4 +100,5 @@
 </main>
 <style>
   main{max-width:1000px;margin:30px auto;padding:20px}section{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin:20px 0}.abschnitt-kopf{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.abschnitt-kopf h2{margin:0}.hinweis{color:#64748b;margin:6px 0 0}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:14px 12px;border-bottom:1px solid #e2e8f0;vertical-align:middle}th{color:#64748b;background:#f1f5f9;white-space:nowrap}.rollen-aktionen{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.rollen-aktionen button{margin:0;white-space:nowrap}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,textarea,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{margin:4px;cursor:pointer}button.cm-aktion-gefahr{background:#fee2e2!important;color:#991b1b!important}button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}h1,h2{color:#172b4d}fieldset{border:1px solid #cbd5e1;margin:12px 0}.check{flex-direction:row;align-items:center}
+  .rechte-gruppe{border:1px solid #cbd5e1;border-radius:8px;margin:8px 0}.rechte-gruppe summary{cursor:pointer;padding:12px 14px;font-weight:600;color:#172b4d}.rechte-gruppe summary:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.rechte-anzahl{float:right;font-size:13px;font-weight:400;color:#64748b}.rechte-gruppe fieldset{border:0;border-top:1px solid #e2e8f0;margin:0;padding:4px 14px}.rechte-gruppe[open] summary{background:#f1f5f9;border-radius:8px 8px 0 0}
 </style>
