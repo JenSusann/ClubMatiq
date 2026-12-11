@@ -115,3 +115,8 @@ Eigene Rollen ohne Finanzlese- oder Inventarbearbeitungsrecht sehen keine Wertke
 ### Getrennte Inventur- und Exportrechte
 
 Offener Inventurstatus und Zählberechtigung werden getrennt ausgewertet. Profile mit Abschlussrecht können ohne Zählrecht abschliessen und zurücksetzen; Zählfelder bleiben gesperrt. Offene Inventuren ohne Abschlussrecht werden nicht als storniert bezeichnet. Der Inventar-CSV-Export verlangt bei eigenen Profilen wie die API `finanzen:lesen`; Standardrollen bleiben unverändert. Manuelle UI-Abnahme ausstehend.
+
+
+### Ausleihen: Lesen und Verwalten
+
+Eigene Profile mit `ausleihen:lesen` erhalten die Übersicht ohne Erfassungs- und Rückgabeaktionen. Ohne `inventar:lesen` wird die Inventar-API nicht abgefragt; Artikel- und Grössenreferenzen werden ersatzweise als IDs angezeigt. Neue Ausleihen benötigen in der UI zusätzlich Inventar-Leserecht für die Artikelauswahl; Rückgaben bleiben mit Verwaltungsrecht möglich. Die API-Rechte werden nicht erweitert. Manuelle Abnahme und Verbesserung der Namensanzeige ohne Inventarrecht ausstehend.

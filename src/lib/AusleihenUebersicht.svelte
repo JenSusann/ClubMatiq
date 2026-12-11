@@ -1,7 +1,7 @@
 
 <script lang="ts">
   import Aktionsmeldung from './Aktionsmeldung.svelte';
-  let { nachRueckgabe }: { nachRueckgabe?: () => Promise<void> } = $props();
+  let { nachRueckgabe, darfVerwalten = true, darfInventarLesen = true }: { nachRueckgabe?: () => Promise<void>; darfVerwalten?: boolean; darfInventarLesen?: boolean } = $props();
   export async function aktualisieren() { await datenLaden(); }
   import { onMount } from 'svelte';
 
@@ -89,7 +89,7 @@
 
   function artikelName(id: string) {
     return artikel.find((a) => a._id === id)?.name
-      ?? 'Unbekannter Artikel';
+      ?? (darfInventarLesen ? 'Unbekannter Artikel' : `Artikel ${id}`);
   }
 
   function groessenName(ausleihe: Ausleihe) {
@@ -102,7 +102,7 @@
     return (
       eintrag?.varianten.find(
         (v) => v.groesseId === ausleihe.groesseId
-      )?.groesse ?? 'Unbekannt'
+      )?.groesse ?? (darfInventarLesen ? 'Unbekannt' : ausleihe.groesseId)
     );
   }
 
@@ -127,16 +127,16 @@
     try {
       const [ausleihenAntwort, artikelAntwort] = await Promise.all([
         fetch('/api/ausleihen'),
-        fetch('/api/inventar-uebersicht')
+        darfInventarLesen ? fetch('/api/inventar-uebersicht') : Promise.resolve(null)
       ]);
 
-      if (!ausleihenAntwort.ok || !artikelAntwort.ok) {
+      if (!ausleihenAntwort.ok || (artikelAntwort !== null && !artikelAntwort.ok)) {
         throw new Error('Ausleihen konnten nicht geladen werden.');
       }
 
       const [neueAusleihen, neueArtikel] = await Promise.all([
         ausleihenAntwort.json(),
-        artikelAntwort.json()
+        artikelAntwort ? artikelAntwort.json() : Promise.resolve([])
       ]);
 
       ausleihen = neueAusleihen;
@@ -156,6 +156,7 @@
   // ========================================
 
   function rueckgabeOeffnen(ausleihe: Ausleihe) {
+    if (!darfVerwalten) return;
     rueckgabeFehler = '';
     rueckgabeId = ausleihe._id;
 
@@ -173,7 +174,7 @@
   }
 
   async function rueckgabeSpeichern() {
-    if (!aktuelleRueckgabe || rueckgabeSpeichert) return;
+    if (!darfVerwalten || !aktuelleRueckgabe || rueckgabeSpeichert) return;
 
     const nochOffen =
       aktuelleRueckgabe.menge -
@@ -323,7 +324,7 @@
             <th>Rückgabe geplant</th>
             <th>Menge</th>
             <th>Status</th>
-            <th>Aktionen</th>
+            {#if darfVerwalten}<th>Aktionen</th>{/if}
           </tr>
         </thead>
 
@@ -384,6 +385,7 @@
                 {/if}
               </td>
 
+              {#if darfVerwalten}
               <td>
                 {#if ausleihe.status !== 'abgeschlossen'}
                   <button
@@ -397,6 +399,7 @@
                   <span class="zusatz">Erledigt</span>
                 {/if}
               </td>
+              {/if}
             </tr>
           {/each}
         </tbody>
@@ -415,7 +418,7 @@
      RÜCKGABEFENSTER
      ======================================== -->
 
-{#if aktuelleRueckgabe}
+{#if darfVerwalten && aktuelleRueckgabe}
   <div class="rueckgabe-hintergrund">
     <div
       class="rueckgabe-dialog"
