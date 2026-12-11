@@ -6,6 +6,13 @@
   type Person = {id:string;vorname:string;nachname:string;email:string;aktiv:boolean;bearbeitbar:boolean};
   const vorschau = verwendeRollenVorschau();
   const darfBearbeiten = $derived((page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.effektiveBerechtigungen ?? []).includes('benutzer:bearbeiten'));
+  const darfEinladen = $derived((page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.effektiveBerechtigungen ?? []).includes('benutzer:einladen'));
+  let einVorname = $state(''); let einNachname = $state(''); let einEmail = $state(''); let einladen = $state(false);
+  async function einladungSenden() {
+    if (!darfEinladen || einladen) return;
+    einladen=true; fehler=''; erfolg='';
+    try { const r=await fetch('/api/benutzer/einladen',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vorname:einVorname,nachname:einNachname,email:einEmail,rolle:'mitglied'})}); const d=await r.json(); if(!r.ok) throw new Error(d.fehler ?? 'Einladung fehlgeschlagen.'); einVorname='';einNachname='';einEmail=''; if(d.versandFehler) fehler=d.nachricht; else erfolg=d.nachricht; } catch(e){fehler=e instanceof Error?e.message:'Einladung fehlgeschlagen.';} finally{einladen=false;}
+  }
   let auswahl = $state<Person|null>(null);
   let vorname = $state(''); let nachname = $state(''); let speichern = $state(false); let erfolg = $state('');
   async function sichern() {
@@ -32,6 +39,7 @@
 <main>
   <a href="/administration">← Zurück zur Administration</a>
   <h1>Benutzerübersicht</h1>
+  {#if darfEinladen}<form onsubmit={e=>{e.preventDefault();void einladungSenden();}}><h2>Mitglied einladen</h2><label for="ein-vorname">Vorname</label><input id="ein-vorname" bind:value={einVorname} required maxlength="100"/><label for="ein-nachname">Nachname</label><input id="ein-nachname" bind:value={einNachname} required maxlength="100"/><label for="ein-email">E-Mail</label><input id="ein-email" type="email" bind:value={einEmail} required maxlength="254"/><button type="submit" class="cm-aktion-primaer" disabled={einladen}>Einladung senden</button></form>{/if}
   <button class="cm-aktion-neutral" type="button" onclick={aktualisieren} disabled={laden}>Aktualisieren</button>
   {#if laden}<p>Benutzer werden geladen…</p>
   {:else}

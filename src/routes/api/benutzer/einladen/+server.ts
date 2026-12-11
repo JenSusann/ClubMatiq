@@ -4,6 +4,8 @@ import 'dotenv/config';
 import { versendeEinladung } from '../../../../lib/server/email';
 import type { RequestHandler } from './$types';
 import { db, client } from '../../../../lib/server/mongodb';
+import { validiereRollenrechte } from '../../../../lib/server/rollenprofile';
+import { ROLLEN_COLLECTION } from '../../../../lib/server/rollenpersistenz';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import {
   erstelleEinladungstoken,
@@ -29,9 +31,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     'benutzer:verwalten'
   );
 
-  if (fehler) {
-    return fehler;
-  }
+  const delegiert = fehler !== null;
+  if (delegiert && pruefeBerechtigung(locals.benutzer, 'benutzer:einladen')) return fehler;
 
   let daten: unknown;
 
@@ -56,6 +57,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
 
   const eingabe = daten as Record<string, unknown>;
+  if (delegiert && (eingabe.rolle !== 'mitglied' || Object.keys(eingabe).some(k=>!['vorname','nachname','email','rolle'].includes(k)))) return json({fehler:'Nur gewöhnliche Mitglieder dürfen eingeladen werden.'},{status:403});
 
   const vorname =
     typeof eingabe.vorname === 'string'
@@ -174,7 +176,19 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     });
     const vereinsname = typeof verein?.name === 'string' ? verein.name : 'deinem Verein';
 
-    const ergebnis = 'rollenprofilId' in eingabe
+    const ergebnis = delegiert ? await client.withSession(session=>session.withTransaction(async()=>{
+        const b = locals.benutzer!;
+        const freigabe = await db.collection('vereine').findOneAndUpdate({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session,returnDocument:'after'});
+        if (!freigabe) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
+        const akteur = await db.collection('benutzer').findOne({_id:new ObjectId(b.id),vereinId,aktiv:true,rolle:'mitglied',rollenprofilIds:null},{session});
+        if (!akteur || typeof akteur.rollenprofilId !== 'string' || !/^[a-f0-9]{24}$/.test(akteur.rollenprofilId)) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
+        const profil = await db.collection(ROLLEN_COLLECTION).findOne({_id:new ObjectId(akteur.rollenprofilId),vereinId},{session});
+        if (!validiereRollenrechte(profil?.berechtigungen).includes('benutzer:einladen')) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
+        if (await db.collection('benutzer').findOne({email},{session}) || await einladungen.findOne({vereinId,email,status:'offen',ablaufdatum:{$gt:new Date()}},{session})) throw new Error('EINLADUNG_KONFLIKT');
+        const result = await einladungen.insertOne(einladung,{session});
+        await db.collection('rollenhistorie').insertOne({vereinId,akteur:b.id,aktion:'mitglied_eingeladen',einladungId:result.insertedId.toString(),zeitpunkt:new Date()},{session});
+        return result;
+      })) : 'rollenprofilId' in eingabe
       ? await mitRollenTransaktion(client, db, vereinId, locals.benutzer!.id, async session => {
         const freigabe = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true }, { session });
         if (!freigabe) throw new Error('ROLLEN_DEAKTIVIERT');
@@ -219,6 +233,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     );
   } catch (error) {
     if (error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH', 'ROLLEN_REFERENZ_UNGUELTIG'].includes(error.message)) return json({ fehler: 'Rollenprofil nicht verfügbar.' }, { status: 400 });
+    if (error instanceof Error && error.message === 'EINLADUNG_RECHT_ENTZOGEN') return json({fehler:'Keine Berechtigung.'},{status:403});
     if (error instanceof Error && error.message === 'EINLADUNG_KONFLIKT') return json({ fehler: 'Benutzer oder gültige Einladung bereits vorhanden.' }, { status: 409 });
     console.error(
       'Fehler beim Erstellen der Einladung:',
