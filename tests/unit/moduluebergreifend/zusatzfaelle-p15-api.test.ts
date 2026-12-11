@@ -89,7 +89,7 @@ describe('Paket 15 – Einladungen', () => {
     expect(m.endSession).toHaveBeenCalledTimes(1);
   });
   it('POST behandelt bereits registrierte E-Mail mit 409', async () => {
-    m.findOne.mockResolvedValueOnce({ _id: id, email: 'test@example.ch' }).mockResolvedValueOnce({ _id: positionId });
+    m.findOne.mockResolvedValueOnce({ _id: id, email: 'test@example.ch', rolle: 'mitglied' }).mockResolvedValueOnce({ _id: positionId });
     const res = await einladungPost({ request: req({ token, passwort: 'ein-sicheres-passwort-123' }) } as never);
     expect(res.status).toBe(409);
     expect(m.endSession).toHaveBeenCalledTimes(1);
