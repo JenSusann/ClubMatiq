@@ -116,6 +116,16 @@ describe('Issue #15 – Benutzer bearbeiten', () => {
     expect((await PATCH(eventBearbeiten({ rolle: 'mitglied' }))).status).toBe(409);
     expect(mocks.updateOne).not.toHaveBeenCalled();
   });
+  it.each([{ rollenprofilId: id }, { rollenprofilIds: [] }])('verhindert direkten Rollenwechsel eines Profilkontos %j', async profil => {
+    mocks.findOne.mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce({ ...ziel, ...profil });
+    expect((await PATCH(eventBearbeiten({ rolle: 'admin' }))).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([{ rollenprofilId: id }, { rollenprofilIds: [] }])('verweigert inkonsistenten Administrator %j', async profil => {
+    mocks.findOne.mockResolvedValueOnce({ rolle: 'admin', aktiv: true, ...profil });
+    expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(403);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
   it('löscht Sessions bei Rollenwechsel', async () => {
     expect((await PATCH(eventBearbeiten({ rolle: 'leiter' }))).status).toBe(200);
     expect(mocks.deleteMany).toHaveBeenCalledWith({ benutzerId: id, vereinId: '123456789012345678901234' }, {session:expect.any(Object)});

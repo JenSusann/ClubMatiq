@@ -12,7 +12,7 @@ export async function mitRollenTransaktion<T>(client: MongoClient, db: Db, verei
     const admin = await db.collection('benutzer').findOne(
       { _id: new ObjectId(akteur), vereinId, aktiv: true, rolle: 'admin' }, { session }
     );
-    if (!admin) throw new Error('ROLLEN_ADMIN_ERFORDERLICH');
+    if (!admin || admin.rollenprofilId != null || admin.rollenprofilIds != null) throw new Error('ROLLEN_ADMIN_ERFORDERLICH');
     return aktion(session);
   }));
 }

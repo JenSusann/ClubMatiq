@@ -58,10 +58,13 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
     return await client.withSession(session => session.withTransaction(async () => {
     await db.collection('vereine').updateOne({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session });
     const akteur = await collection.findOne({ _id: new ObjectId(locals.benutzer!.id), vereinId, rolle: 'admin', aktiv: true }, { session });
-    if (!akteur) return json({ fehler: 'Administrator erforderlich.' }, { status: 403 });
+    if (!akteur || akteur.rollenprofilId != null || akteur.rollenprofilIds != null) return json({ fehler: 'Administrator erforderlich.' }, { status: 403 });
     const ziel = await collection.findOne({ _id: benutzerId, vereinId }, { session });
     if (!ziel) return json({ fehler: 'Benutzer nicht gefunden.' }, { status: 404 });
 
+    if (aenderungen.rolle !== undefined && (ziel.rollenprofilId != null || ziel.rollenprofilIds != null)) {
+      return json({ fehler: 'Profilrollen müssen über die Rollenzuweisung geändert werden.' }, { status: 409 });
+    }
     if (aenderungen.aktiv === false && params.id === locals.benutzer!.id) {
       return json({ fehler: 'Du kannst dich nicht selbst deaktivieren.' }, { status: 409 });
     }
@@ -72,7 +75,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
       (aenderungen.aktiv === false || (aenderungen.rolle !== undefined && aenderungen.rolle !== 'admin'));
     if (adminEntzug) {
       const andereAdmins = await collection.countDocuments({
-        vereinId, rolle: 'admin', aktiv: true, _id: { $ne: benutzerId }
+        vereinId, rolle: 'admin', aktiv: true, rollenprofilId: null, rollenprofilIds: null, _id: { $ne: benutzerId }
       }, { session });
       if (andereAdmins === 0) {
         return json({ fehler: 'Der letzte aktive Administrator muss erhalten bleiben.' }, { status: 409 });
@@ -141,7 +144,7 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
     if (!ziel) return json({ fehler: 'Benutzer nicht gefunden.' }, { status: 404 });
     if (ziel.rolle === 'admin' && ziel.aktiv !== false) {
       const andereAdmins = await collection.countDocuments({
-        vereinId, rolle: 'admin', aktiv: true, _id: { $ne: _id }
+        vereinId, rolle: 'admin', aktiv: true, rollenprofilId: null, rollenprofilIds: null, _id: { $ne: _id }
       });
       if (andereAdmins === 0) {
         return json({ fehler: 'Der letzte aktive Administrator kann nicht gelöscht werden.' }, { status: 409 });
@@ -158,9 +161,9 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
       await session.withTransaction(async () => {
         await db.collection('vereine').updateOne({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session });
         const akteur = await collection.findOne({ _id: new ObjectId(locals.benutzer!.id), vereinId, rolle: 'admin', aktiv: true }, { session });
-        if (!akteur) throw new Error('BENUTZER_KONFLIKT');
+        if (!akteur || akteur.rollenprofilId != null || akteur.rollenprofilIds != null) throw new Error('BENUTZER_KONFLIKT');
         if (ziel.rolle === 'admin' && ziel.aktiv !== false) {
-          const andereAdmins = await collection.countDocuments({ vereinId, rolle: 'admin', aktiv: true, _id: { $ne: _id } }, { session });
+          const andereAdmins = await collection.countDocuments({ vereinId, rolle: 'admin', aktiv: true, rollenprofilId: null, rollenprofilIds: null, _id: { $ne: _id } }, { session });
           if (!andereAdmins) throw new Error('BENUTZER_KONFLIKT');
         }
         const ergebnis = await collection.deleteOne({ _id, vereinId, rolle: ziel.rolle, aktiv: ziel.aktiv }, { session });

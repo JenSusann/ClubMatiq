@@ -11,12 +11,12 @@ export async function setzeRollenaktivierung(client: MongoClient, db: Db, verein
     const admin = await db.collection('benutzer').findOne(
       { _id: new ObjectId(akteur), vereinId, rolle: 'admin', aktiv: true }, { session }
     );
-    if (!admin) throw new Error('ROLLEN_ADMIN_ERFORDERLICH');
+    if (!admin || admin.rollenprofilId != null || admin.rollenprofilIds != null) throw new Error('ROLLEN_ADMIN_ERFORDERLICH');
     if ((verein.eigeneRollenAktiv === true) === aktiv) return;
     if (!aktiv) {
       const filter = { vereinId, $or: [
         { rollenprofilId: { $exists: true, $ne: null } },
-        { 'rollenprofilIds.0': { $exists: true } }
+        { rollenprofilIds: { $exists: true, $ne: null } }
       ] };
       if (await db.collection('benutzer').findOne(filter, { session }) ||
           await db.collection('einladungen').findOne(filter, { session })) {
