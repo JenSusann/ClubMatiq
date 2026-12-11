@@ -25,6 +25,11 @@ erlaubt.add('kleiderretouren:erfassen');
 erlaubt.add('kleiderhistorie:lesen');
 erlaubt.add('kleiderverkauf:erfassen');
 erlaubt.add('kleiderbestellungen:verwalten');
+erlaubt.add('kleiderbestellungen:lesen');
+erlaubt.add('kleiderbestellungen:uebergabe');
+erlaubt.add('kleiderbestellungen:preisfestlegung');
+erlaubt.add('kleiderbestellungen:stornieren');
+erlaubt.add('kleiderbestellungen:exportieren');
 erlaubt.add('benutzer:lesen');
 erlaubt.add('benutzer:bearbeiten');
 erlaubt.add('benutzer:einladen');
@@ -46,6 +51,10 @@ for (const recht of ['lagerorte:lesen','lagerorte:erstellen','lagerorte:bearbeit
 for (const recht of ["lieferanten:lesen","lieferanten:erstellen","lieferanten:bearbeiten","lieferanten:loeschen","riegen:lesen","riegen:erstellen","riegen:bearbeiten","riegen:zuordnen","riegen:zuordnung_entfernen"] as const) erlaubt.add(recht);
 for (const recht of ["mitglieder:lesen","mitglieder:erstellen","mitglieder:bearbeiten","mitglieder:status","mitglieder:importieren","mitglieder:erstbezug","rabatte:lesen","rabatte:erstellen","rabatte:bearbeiten"] as const) erlaubt.add(recht);
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
+  'kleiderbestellungen:uebergabe': 'kleiderbestellungen:lesen',
+  'kleiderbestellungen:preisfestlegung': 'kleiderbestellungen:lesen',
+  'kleiderbestellungen:stornieren': 'kleiderbestellungen:lesen',
+  'kleiderbestellungen:exportieren': 'kleiderbestellungen:lesen',
   'preiskorrekturen:vorbereiten': 'preiskorrekturen:lesen',
   'preiskorrekturen:buchen': 'preiskorrekturen:lesen',
   'preiskorrekturen:loeschen': 'preiskorrekturen:lesen',

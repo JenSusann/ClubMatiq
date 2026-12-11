@@ -145,3 +145,14 @@ describe('Preiskorrektur Einzelrechte', () => {
     expect(() => validiereRollenrechte([recht])).toThrow('Fehlende Voraussetzung');
   });
 });
+
+describe('Bestellverwaltung Einzelrechte', () => {
+  it.each(['uebergabe','preisfestlegung','stornieren','exportieren'])('isoliert %s', aktion => {
+    const recht = ('kleiderbestellungen:' + aktion) as Berechtigung;
+    expect(rechteEnthalten('mitglied', recht, ['kleiderbestellungen:lesen'])).toBe(false);
+    expect(rechteEnthalten('mitglied', recht, [recht])).toBe(true);
+    expect(rechteEnthalten('mitglied', recht, ['kleiderbestellungen:verwalten'])).toBe(true);
+    expect(() => validiereRollenrechte([recht])).toThrow('Fehlende Voraussetzung');
+    expect(validiereRollenrechte(['kleiderbestellungen:lesen', recht])).toHaveLength(2);
+  });
+});

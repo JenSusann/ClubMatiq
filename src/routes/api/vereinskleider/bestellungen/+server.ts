@@ -20,7 +20,7 @@ type Positionsstatus = 'offen' | 'teilweise' | 'abgeschlossen' | 'storniert';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
-  if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:verwalten')) return zugriff;
+  if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:lesen')) return zugriff;
 
   const vereinId = locals.benutzer!.vereinId;
   const suche = (url.searchParams.get('suche') ?? '').trim().toLocaleLowerCase('de-CH');

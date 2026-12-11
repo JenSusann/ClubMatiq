@@ -71,7 +71,7 @@ const gueltigeRappen = (wert: unknown): wert is number =>
 // Bereits bezahlte Beträge bleiben erhalten; Rückerstattungen werden vorgemerkt.
 // Ein PDF für die Gutschrift und die Auszahlung sind separate Folgeschritte.
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:stornieren');
   if (zugriff) return zugriff;
   const roh: unknown = await request.json().catch(() => null);
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) {

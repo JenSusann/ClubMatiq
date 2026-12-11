@@ -3,7 +3,7 @@ import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async ({locals,url}) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer,'kleiderbestellungen:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer,'kleiderbestellungen:lesen');
   if (zugriff && pruefeBerechtigung(locals.benutzer,'finanzen:lesen')) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   const headers = {'Cache-Control':'no-store'};

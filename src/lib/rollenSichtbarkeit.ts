@@ -43,6 +43,7 @@ export function profilSeiteSichtbar(pfad: string, rechte: readonly Berechtigung[
   if (pfad === '/vereinskleider/bestellformulare') return rechte.includes('kleiderformulare:lesen') || rechte.includes('kleiderformulare:verwalten') || rechte.includes('verkauf:verwalten');
   if (pfad === '/vereinskleider/retouren') return rechte.includes('kleiderretouren:lesen') || rechte.includes('kleiderretouren:verwalten') || rechte.includes('verkauf:verwalten');
   if (pfad === '/vereinskleider/preiskorrekturen') return rechte.includes('preiskorrekturen:lesen') || rechte.includes('preiskorrekturen:verwalten') || rechte.includes('finanzen:verwalten');
+  if (pfad === '/vereinskleider/bestellungen') return rechte.includes('kleiderbestellungen:lesen') || rechte.includes('kleiderbestellungen:verwalten') || rechte.includes('verkauf:verwalten') || rechte.includes('finanzen:lesen');
   if (pfad === '/dashboard') return true;
   if (pfad === '/vereinskleider') return Object.keys(kleiderKachelRechte).some(p => profilSeiteSichtbar(p, rechte));
   const recht = kleiderKachelRechte[pfad] ?? seitenrechte[pfad];

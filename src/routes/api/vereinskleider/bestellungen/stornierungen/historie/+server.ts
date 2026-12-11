@@ -9,7 +9,7 @@ type Verkauf = { _id: import('mongodb').ObjectId; vereinId: string; kaeufer?: st
 
 export const GET: RequestHandler = async ({ locals }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
-  if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:verwalten')) return zugriff;
+  if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:lesen')) return zugriff;
   try {
     const vereinId = locals.benutzer!.vereinId;
     const vorgaenge = await db.collection<Verkauf>('vereinskleider_verkaeufe')

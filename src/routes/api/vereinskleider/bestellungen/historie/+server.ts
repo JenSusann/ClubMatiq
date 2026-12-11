@@ -29,7 +29,7 @@ type Verkaufsdokument = {
 
 export const GET: RequestHandler = async ({ locals }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
-  if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:verwalten')) return zugriff;
+  if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:lesen')) return zugriff;
 
   try {
     const vereinId = locals.benutzer!.vereinId;
