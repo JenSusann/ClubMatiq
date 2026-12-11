@@ -111,9 +111,8 @@
     inventur?.status === 'abgeschlossen'
   );
   const storniert = $derived(inventur?.status === 'storniert');
-  const bearbeitbar = $derived(
-    darfZaehlen && inventur?.status === 'offen'
-  );
+  const offen = $derived(inventur?.status === 'offen');
+  const bearbeitbar = $derived(darfZaehlen && offen);
 
   const gezaehlt = $derived(
     gespeichertePositionen.filter(
@@ -154,7 +153,7 @@
   );
 
   const bereitZumAbschluss = $derived(
-    bearbeitbar &&
+    darfAbschliessen && offen &&
     positionen.length > 0 &&
     offenePositionen === 0 &&
     ungespeicherteAnzahl === 0 &&
@@ -483,7 +482,7 @@
   async function inventurZuruecksetzen() {
     if (!darfAbschliessen) return;
     if (
-      !bearbeitbar ||
+      !offen ||
       !zuruecksetzenBestaetigt ||
       speichernId !== null ||
       abschliessenLaeuft ||
@@ -904,7 +903,7 @@
       {/if}
     {/if}
 
-    {#if bearbeitbar && darfAbschliessen}
+    {#if offen && darfAbschliessen}
       <section class="karte zuruecksetzen-bereich">
         <h2>Zählung zurücksetzen</h2>
         <p>
@@ -952,7 +951,7 @@
           Bestandskorrekturen:
           <strong>{inventur.anzahlKorrekturen ?? 0}</strong>
         </p>
-      {:else if bearbeitbar}
+      {:else if offen && darfAbschliessen}
         <p>
           Vor dem Abschluss müssen alle Positionen gezählt
           und gespeichert sein.
@@ -1001,8 +1000,10 @@
           direkt in das Inventar übernommen. Dieser Vorgang
           kann nicht über diese Seite rückgängig gemacht werden.
         </p>
-      {:else}
+      {:else if storniert}
         <p>Diese Inventur wurde storniert und kann nicht mehr abgeschlossen werden.</p>
+      {:else if offen}
+        <p>Für den Abschluss dieser offenen Inventur fehlt die Berechtigung.</p>
       {/if}
     </section>
 

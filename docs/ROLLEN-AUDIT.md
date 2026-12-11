@@ -110,3 +110,8 @@ Die Antwort verwendet eine explizite Freigabeliste statt Dokument-Spread. Techni
 
 ### Inventaroberfläche ohne Wertberechtigung
 Eigene Rollen ohne Finanzlese- oder Inventarbearbeitungsrecht sehen keine Wertkennzahlen oder Preisspalten in Übersicht und Detail. Fehlende API-Werte werden defensiv behandelt. Standardrollen behalten die bisherige Darstellung. Browser-Abnahme ausstehend.
+
+
+### Getrennte Inventur- und Exportrechte
+
+Offener Inventurstatus und Zählberechtigung werden getrennt ausgewertet. Profile mit Abschlussrecht können ohne Zählrecht abschliessen und zurücksetzen; Zählfelder bleiben gesperrt. Offene Inventuren ohne Abschlussrecht werden nicht als storniert bezeichnet. Der Inventar-CSV-Export verlangt bei eigenen Profilen wie die API `finanzen:lesen`; Standardrollen bleiben unverändert. Manuelle UI-Abnahme ausstehend.

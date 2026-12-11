@@ -210,7 +210,7 @@
     </div>
 
     <section class="bereich">
-      {#if darfBearbeiten || (page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('finanzen:lesen') : angezeigteRolle === 'kassier')}
+      {#if page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('finanzen:lesen') : darfBearbeiten || angezeigteRolle === 'kassier'}
         <div class="export-zeile">
           <a class="export-button" href={exportUrl}>CSV exportieren (aktuelle Filter)</a>
         </div>
