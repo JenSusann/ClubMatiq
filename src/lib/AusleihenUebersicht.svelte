@@ -1,13 +1,15 @@
 
 <script lang="ts">
   import Aktionsmeldung from './Aktionsmeldung.svelte';
-  let { nachRueckgabe, darfVerwalten = true, darfInventarLesen = true }: { nachRueckgabe?: () => Promise<void>; darfVerwalten?: boolean; darfInventarLesen?: boolean } = $props();
+  let { nachRueckgabe, darfVerwalten = true }: { nachRueckgabe?: () => Promise<void>; darfVerwalten?: boolean } = $props();
   export async function aktualisieren() { await datenLaden(); }
   import { onMount } from 'svelte';
 
   type Ausleihe = {
     _id: string;
     artikelId: string;
+    artikelName?: string | null;
+    groesseName?: string | null;
     groesseId: string | null;
     person: string;
     menge: number;
@@ -18,20 +20,8 @@
     zurueckgegeben: number;
   };
 
-  type Variante = {
-    groesseId: string;
-    groesse: string;
-  };
-
-  type Artikel = {
-    _id: string;
-    name: string;
-    varianten: Variante[];
-  };
-
   // Daten
   let ausleihen = $state<Ausleihe[]>([]);
-  let artikel = $state<Artikel[]>([]);
 
   // Übersicht
   let filter = $state('offen');
@@ -88,22 +78,13 @@
   );
 
   function artikelName(id: string) {
-    return artikel.find((a) => a._id === id)?.name
-      ?? (darfInventarLesen ? 'Unbekannter Artikel' : `Artikel ${id}`);
+    return ausleihen.find(a => a.artikelId === id)?.artikelName ?? 'Unbekannter Artikel';
   }
 
   function groessenName(ausleihe: Ausleihe) {
     if (!ausleihe.groesseId) return '';
 
-    const eintrag = artikel.find(
-      (a) => a._id === ausleihe.artikelId
-    );
-
-    return (
-      eintrag?.varianten.find(
-        (v) => v.groesseId === ausleihe.groesseId
-      )?.groesse ?? (darfInventarLesen ? 'Unbekannt' : ausleihe.groesseId)
-    );
+    return ausleihe.groesseName ?? 'Unbekannt';
   }
 
   function datumFormatieren(datum: string) {
@@ -125,22 +106,9 @@
     fehlermeldung = '';
 
     try {
-      const [ausleihenAntwort, artikelAntwort] = await Promise.all([
-        fetch('/api/ausleihen'),
-        darfInventarLesen ? fetch('/api/inventar-uebersicht') : Promise.resolve(null)
-      ]);
-
-      if (!ausleihenAntwort.ok || (artikelAntwort !== null && !artikelAntwort.ok)) {
-        throw new Error('Ausleihen konnten nicht geladen werden.');
-      }
-
-      const [neueAusleihen, neueArtikel] = await Promise.all([
-        ausleihenAntwort.json(),
-        artikelAntwort ? artikelAntwort.json() : Promise.resolve([])
-      ]);
-
-      ausleihen = neueAusleihen;
-      artikel = neueArtikel;
+      const antwort = await fetch('/api/ausleihen');
+      if (!antwort.ok) throw new Error('Ausleihen konnten nicht geladen werden.');
+      ausleihen = await antwort.json();
     } catch (error) {
       fehlermeldung =
         error instanceof Error

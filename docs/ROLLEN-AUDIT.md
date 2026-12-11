@@ -120,3 +120,8 @@ Offener Inventurstatus und Zählberechtigung werden getrennt ausgewertet. Profil
 ### Ausleihen: Lesen und Verwalten
 
 Eigene Profile mit `ausleihen:lesen` erhalten die Übersicht ohne Erfassungs- und Rückgabeaktionen. Ohne `inventar:lesen` wird die Inventar-API nicht abgefragt; Artikel- und Grössenreferenzen werden ersatzweise als IDs angezeigt. Neue Ausleihen benötigen in der UI zusätzlich Inventar-Leserecht für die Artikelauswahl; Rückgaben bleiben mit Verwaltungsrecht möglich. Die API-Rechte werden nicht erweitert. Manuelle Abnahme und Verbesserung der Namensanzeige ohne Inventarrecht ausstehend.
+
+
+### Ausleihreferenzen
+
+GET /api/ausleihen löst ausschliesslich referenzierte Artikel und Grössen des eigenen Vereins mit Namensprojektion auf. Die Antwort verwendet eine Feld-Allowlist. Die Übersicht benötigt keine Inventar-API mehr. Fehlende Referenzen bleiben unbekannt. Regressionstest prüft Vereinsfilter und interne Felder.

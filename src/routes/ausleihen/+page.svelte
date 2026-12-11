@@ -393,7 +393,7 @@
   {:else if darfAusleihenVerwalten}
     <p>Zum Erfassen neuer Ausleihen wird zusätzlich das Inventar-Leserecht benötigt.</p>
   {/if}
-    <AusleihenUebersicht bind:this={uebersicht} darfVerwalten={darfAusleihenVerwalten} darfInventarLesen={darfInventarLesen} nachRueckgabe={darfErfassen ? artikelLaden : undefined} />
+    <AusleihenUebersicht bind:this={uebersicht} darfVerwalten={darfAusleihenVerwalten} nachRueckgabe={darfErfassen ? artikelLaden : undefined} />
   {/if}
 
 </main>
