@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb';
 import { db, client } from '../../../../lib/server/mongodb';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
+import { inventarWerteSichtbar } from '../../../../lib/server/inventarwert-sichtbarkeit';
 import type { RequestHandler } from './$types';
 
 class InventurVariantensperre extends Error {}
@@ -32,6 +33,7 @@ export const GET: RequestHandler = async ({
     return berechtigungsfehler;
   }
 
+  const werteSichtbar = inventarWerteSichtbar(locals.benutzer);
   const vereinId = locals.benutzer!.vereinId;
   const artikelId = params.id;
 
@@ -76,13 +78,14 @@ export const GET: RequestHandler = async ({
 
     return json({
       ...artikel,
+      ...(!werteSichtbar ? { einzelwert: undefined } : {}),
       _id: artikel._id.toString(),
       varianten: varianten.map((variante) => ({
         _id: variante._id.toString(),
         artikelId: variante.artikelId,
         groesseId: variante.groesseId,
         menge: variante.menge,
-        einzelwert: variante.einzelwert ?? null,
+        einzelwert: werteSichtbar ? variante.einzelwert ?? null : undefined,
         mindestbestand: variante.mindestbestand ?? 0,
         inventurGesperrt: gesperrteGroessen.has(variante.groesseId),
         aktiv: variante.aktiv !== false

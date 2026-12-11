@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { db } from '../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
+import { inventarWerteSichtbar } from '../../../lib/server/inventarwert-sichtbarkeit';
 import type { RequestHandler } from './$types';
 
 // Gemeinsame Inventardaten für Inventarverwaltung und Inventarbewertung.
@@ -10,6 +11,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'inventar:lesen');
   if (fehler) return fehler;
 
+  const werteSichtbar = inventarWerteSichtbar(locals.benutzer);
   const vereinId = locals.benutzer!.vereinId;
 
   try {
@@ -80,10 +82,10 @@ export const GET: RequestHandler = async ({ locals }) => {
         unterMindestbestand: eintrag.hatGroessen
           ? artikelVarianten.some((v) => v.unterMindestbestand)
           : Number.isSafeInteger(eintrag.mindestbestand) && eintrag.mindestbestand > 0 && gesamtmenge < eintrag.mindestbestand,
-        inventarwert,
-        einzelwert,
-        preisFehlt,
-        varianten: artikelVarianten
+        inventarwert: werteSichtbar ? inventarwert : undefined,
+        einzelwert: werteSichtbar ? einzelwert : undefined,
+        preisFehlt: werteSichtbar ? preisFehlt : undefined,
+        varianten: werteSichtbar ? artikelVarianten : artikelVarianten.map(v => ({ ...v, einzelwert: undefined, preisFehlt: undefined }))
       };
     });
 

@@ -92,3 +92,6 @@ Manuelle Benutzeranlage und Einladung lehnen Profilfelder ausdrücklich ab, bis 
 ## Zuweisungsgrundlage
 
 Gemeinsame transaktionsgebundene Referenzprüfung mit Vereinsfilter und erneuter Validierung gespeicherter Rechte, sichere Basisrolle Mitglied und Audit der alten/neuen Zuweisung. Noch nicht an öffentliche Schreibendpunkte angeschlossen; Übergangsschutz bleibt aktiv.
+
+### Nachprüfung: Inventarwerte
+Eigene reine Inventar-Leseprofile erhalten keine Einzelwerte, Inventarwerte oder Preisfehlt-Indikatoren in den drei Inventar-Leseendpunkten. Inventarbearbeitung benötigt Einzelwerte für bestehende Formulare; Finanzleserechte erlauben ebenfalls die Anzeige. Standardrollen bleiben unverändert. Weitere finanzielle Datenpfade und UI-Darstellung sind vor Freigabe zu prüfen.
