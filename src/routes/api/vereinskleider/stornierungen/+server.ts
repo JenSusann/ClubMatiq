@@ -96,7 +96,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const verkauf = await sammlung.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Stornierungsfehler('Verkauf nicht gefunden.', 404);
       if (verkauf.positionen?.[index] && verkauf.positionen[index].verkaufsart !== 'bestellung') {
-        throw new Stornierungsfehler('Nur Bestellpositionen können hier storniert werden.', 403);
+        throw new Stornierungsfehler('Nur Bestellpositionen können hier storniert werden.', 409);
       }
       if (verkauf.status === 'storniert') throw new Stornierungsfehler('Der Verkauf ist bereits storniert.', 409);
       if (verkauf.hatNachtraeglicheRabattkorrektur === true && (!verkauf.rechnungId || (verkauf.trancheRechnungIds ?? []).length > 0 || verkauf.rabattTotal !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0 || (verkauf.rabatte ?? []).length > 0 || (verkauf.erstbezugsIds ?? []).length > 0 || (verkauf.retouren ?? []).length > 0)) {
