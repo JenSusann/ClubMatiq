@@ -19,6 +19,10 @@
   let fehler = $state('');
   let erfolg = $state('');
   const gruppen: Record<string,string> = { meldungen:'Schadensmeldungen', benutzer:'Benutzerverwaltung', verein:'Vereinseinstellungen', mail:'E-Mail-Einstellungen', qr:'QR-Code', inventarbewertung:'Inventarbewertung', inventar:'Inventar', ausleihen:'Ausleihen', stammdaten:'Stammdaten', inventur:'Inventur', rabatte:'Rabatte', verkauf:'Verkauf (bisheriges Sammelrecht)', kleiderformulare:'Kleiderbestellformulare', kleiderlieferantenbestellungen:'Lieferantenbestellungen', kleiderbestellbedarf:'Bestellbedarf', preiskorrekturen:'Preiskorrekturen', kleiderbestand:'Kleiderbestand und Preise (Lesen)', kleiderretouren:'Retouren', kleiderhistorie:'Verkaufshistorie', kleiderverkauf:'Verkauf erfassen', kleiderbestellungen:'Bestellverwaltung', mitglieder:'Mitglieder', finanzen:'Finanzen', buchhaltungsabgleich:'Buchhaltungsabgleich' };
+  const hauptgruppen: Record<string,string[]> = { 'Administration':['benutzer','verein','mail'], 'Inventar':['inventar','qr'], 'Ausleihen':['ausleihen'], 'Vereinskleider':['verkauf','kleiderformulare','kleiderverkauf','kleiderbestellungen','kleiderretouren','kleiderbestand','kleiderbestellbedarf','kleiderlieferantenbestellungen','kleiderhistorie','preiskorrekturen','finanzen','buchhaltungsabgleich'], 'Inventur':['inventur'], 'Inventarbewertung':['inventarbewertung'], 'Schadensmeldungen':['meldungen'], 'Stammdaten':['stammdaten','kategorien','lagerorte','groessen','lieferanten','riegen','mitglieder','rabatte'] };
+  const gruppenname = (recht: string) => Object.entries(hauptgruppen).find(([, keys]) => keys.includes(recht.split(':')[0]))?.[0] ?? 'Weitere Berechtigungen';
+  const bereiche = $derived([...Object.keys(hauptgruppen), 'Weitere Berechtigungen'].map(titel => ({titel, rechte:rechte.filter(r => gruppenname(r) === titel)})).filter(b => b.rechte.length));
+  const aktionen: Record<string,string> = {lesen:'Lesen', erstellen:'Erstellen', bearbeiten:'Bearbeiten', loeschen:'Löschen', verwalten:'Verwalten (Sammelrecht)', erfassen:'Erfassen', rueckgabe:'Rückgabe erfassen', alle_lesen:'Alle lesen', zaehlen:'Zählen', abschliessen:'Abschliessen', korrigieren:'Korrigieren', stornieren:'Stornieren', speichern:'Speichern', exportieren:'Exportieren', archivieren:'Archivieren', einladen:'Einladen'};
   const standard = ['admin','materialverantwortlich','leiter','mitglied','kassier'];
   async function aktualisieren() {
     laden = true; fehler = '';
@@ -73,7 +77,7 @@
       <section><div class="abschnitt-kopf"><div><h2>Eigene Rollen</h2><p class="hinweis">Alle individuellen Rollen deines Vereins.</p></div><button class="cm-aktion-neutral" onclick={aktualisieren} disabled={laden || speichern}>Aktualisieren</button></div>
         {#if rollen.length === 0}<p>Noch keine eigenen Rollen vorhanden.</p>{/if}
         <div class="cm-tabellenbereich"><table><thead><tr><th>Name</th><th>Beschreibung</th><th>Berechtigungen</th><th>Aktion</th></tr></thead><tbody>{#each rollen as r (r._id)}
-          <tr><td><strong>{r.name}</strong></td><td>{r.beschreibung}</td><td>{r.berechtigungen.length}</td><td><div class="rollen-aktionen">
+          <tr><td><strong>{r.name}</strong></td><td>{r.beschreibung}</td><td><details><summary>{r.berechtigungen.length} Rechte</summary>{#each [...new Set(r.berechtigungen.map(gruppenname))] as titel}<div class="rollen-gruppenzeile"><strong>{titel}</strong>: {r.berechtigungen.filter(recht => gruppenname(recht) === titel).length}</div>{/each}</details></td><td><div class="rollen-aktionen">
             <button class="cm-aktion-primaer" disabled={speichern} onclick={() => bearbeiten(r)}>Bearbeiten</button>
             <button class="cm-aktion-neutral" disabled={speichern} onclick={() => { neu(); name = r.name + ' Kopie'; beschreibung = r.beschreibung; vorlage = 'profil:' + r._id; }}>Duplizieren</button>
             <button class="cm-aktion-gefahr" disabled={speichern} onclick={() => entfernen(r)}>Löschen</button>
@@ -86,10 +90,14 @@
           <label>Beschreibung<textarea maxlength="1000" bind:value={beschreibung}></textarea></label>
           {#if !bearbeitung}<label>Vorlage<select bind:value={vorlage}><option value="">Leeres Profil</option>{#each standard as s}<option value={'standard:' + s}>{s}</option>{/each}{#each rollen as r}<option value={'profil:' + r._id}>{r.name}</option>{/each}</select></label>{/if}
           {#if !vorlage}
-            {#each [...new Set(rechte.map(r => r.split(':')[0]))].sort((a,b) => (gruppen[a] ?? a).localeCompare(gruppen[b] ?? b, 'de')) as key (key)}
+            {#each bereiche as bereich (bereich.titel)}
+            <details class="rechte-gruppe hauptgruppe"><summary><span>{bereich.titel}</span><span class="rechte-anzahl">{bereich.rechte.filter(r => auswahl.includes(r)).length} / {bereich.rechte.length} ausgewählt</span></summary><div class="untergruppen">
+            {#each [...new Set(bereich.rechte.map(r => r.split(':')[0]))] as key (key)}
               {#if rechte.some(r => r.startsWith(key + ':'))}
-                <details class="rechte-gruppe"><summary><span>{gruppen[key] ?? key}</span><span class="rechte-anzahl">{auswahl.filter(r => r.startsWith(key + ':')).length} / {rechte.filter(r => r.startsWith(key + ':')).length} ausgewählt</span></summary><fieldset aria-label={gruppen[key] ?? key}>{#each rechte.filter(r => r.startsWith(key + ':')) as recht (recht)}<label class="check"><input type="checkbox" bind:group={auswahl} value={recht} />{recht.split(':')[1]}</label>{/each}</fieldset></details>
+                <details class="rechte-gruppe"><summary><span>{gruppen[key] ?? key}</span><span class="rechte-anzahl">{auswahl.filter(r => r.startsWith(key + ':')).length} / {rechte.filter(r => r.startsWith(key + ':')).length} ausgewählt</span></summary><fieldset aria-label={gruppen[key] ?? key}>{#each rechte.filter(r => r.startsWith(key + ':')) as recht (recht)}<label class="check"><input type="checkbox" bind:group={auswahl} value={recht} />{aktionen[recht.split(':')[1]] ?? recht.split(':')[1]}</label>{/each}</fieldset></details>
               {/if}
+            {/each}
+            </div></details>
             {/each}
           {:else}<p>Die Rechte der Vorlage werden serverseitig kopiert und können anschliessend bearbeitet werden.</p>{/if}
           <button class="cm-aktion-primaer" type="submit" disabled={speichern}>Speichern</button><button class="cm-aktion-neutral" type="button" disabled={speichern} onclick={neu}>Zurücksetzen</button>
@@ -101,4 +109,5 @@
 <style>
   main{max-width:1000px;margin:30px auto;padding:20px}section{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin:20px 0}.abschnitt-kopf{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}.abschnitt-kopf h2{margin:0}.hinweis{color:#64748b;margin:6px 0 0}table{width:100%;border-collapse:collapse;text-align:left}th,td{padding:14px 12px;border-bottom:1px solid #e2e8f0;vertical-align:middle}th{color:#64748b;background:#f1f5f9;white-space:nowrap}.rollen-aktionen{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.rollen-aktionen button{margin:0;white-space:nowrap}label{display:flex;flex-direction:column;gap:6px;margin:12px 0}input,textarea,select{font:inherit;padding:10px;border:1px solid #cbd5e1;border-radius:8px}button{margin:4px;cursor:pointer}button.cm-aktion-gefahr{background:#fee2e2!important;color:#991b1b!important}button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}h1,h2{color:#172b4d}fieldset{border:1px solid #cbd5e1;margin:12px 0}.check{flex-direction:row;align-items:center}
   .rechte-gruppe{border:1px solid #cbd5e1;border-radius:8px;margin:8px 0}.rechte-gruppe summary{cursor:pointer;padding:12px 14px;font-weight:600;color:#172b4d}.rechte-gruppe summary:focus-visible{outline:2px solid #2563eb;outline-offset:2px}.rechte-anzahl{float:right;font-size:13px;font-weight:400;color:#64748b}.rechte-gruppe fieldset{border:0;border-top:1px solid #e2e8f0;margin:0;padding:4px 14px}.rechte-gruppe[open] summary{background:#f1f5f9;border-radius:8px 8px 0 0}
+  .hauptgruppe>summary{font-size:16px}.untergruppen{padding:4px 14px 12px}.untergruppen .rechte-gruppe{margin:8px 0}.rollen-gruppenzeile{font-size:13px;margin-top:5px}
 </style>
