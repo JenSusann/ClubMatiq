@@ -226,3 +226,19 @@ describe('Einzelrechte Mitglieder', () => {
     expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:importieren');
   });
 });
+
+describe('Mitglieder PATCH Zugriffsgrenzen', () => {
+  it.each([401, 403])('verweigert PATCH ohne Leserecht (%s) vor dem Parsen', async status => {
+    m.permission.mockReturnValue(new Response(null, { status }));
+    const json = vi.fn();
+    const res = await PATCH({ locals, request: { json } } as never);
+    expect(res.status).toBe(status);
+    expect(json).not.toHaveBeenCalled();
+  });
+  it('verweigert Import bei ausschliesslichem Erstellungsrecht', async () => {
+    m.permission.mockImplementation((_b, r) => r === 'mitglieder:importieren' ? new Response(null, { status: 403 }) : null);
+    expect((await post(upload(csv))).status).toBe(403);
+    expect(m.collection.bulkWrite).not.toHaveBeenCalled();
+    expect(m.collection.createIndex).not.toHaveBeenCalled();
+  });
+});
