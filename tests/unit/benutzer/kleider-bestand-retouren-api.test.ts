@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mocks = vi.hoisted(() => ({ collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), skip: vi.fn(), limit: vi.fn(), toArray: vi.fn(), countDocuments: vi.fn() }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: mocks.collection } }));
+import { GET as verkaufsdaten } from '../../../src/routes/api/vereinskleider/verkauf/daten/+server';
 import { GET as bestand } from '../../../src/routes/api/vereinskleider/bestand/+server';
 import { GET as verkaeufe } from '../../../src/routes/api/vereinskleider/retouren/verkaeufe/+server';
 import { GET as groessen } from '../../../src/routes/api/vereinskleider/retouren/groessen/+server';
@@ -71,5 +72,45 @@ describe('Kleiderbestand und Retouren: isolierte APIs', () => {
       expect(rechteEnthalten('admin', recht)).toBe(true);
       expect(rechteEnthalten('mitglied', recht)).toBe(false);
     }
+  });
+});
+
+describe('Verkaufsdaten und Historienrechte', () => {
+  it('verweigert Verkaufsdaten ohne Verkaufsrecht vor DB-Zugriff', async () => {
+    expect((await verkaufsdaten(event())).status).toBe(401);
+    expect((await verkaufsdaten(event(['kleiderhistorie:lesen']))).status).toBe(403);
+    expect(mocks.collection).not.toHaveBeenCalled();
+  });
+  it('liefert ausschliesslich mandantenbezogene Verkaufsdaten mit normalisierten Preisen und Rabatten', async () => {
+    mocks.toArray.mockResolvedValueOnce([{_id:'a', name:'Shirt'}])
+      .mockResolvedValueOnce([{_id:'v',artikelId:'a',menge:2},{_id:'x',artikelId:'b'}])
+      .mockResolvedValueOnce([{_id:'g',bezeichnung:'M'}])
+      .mockResolvedValueOnce([{artikelId:'a',preistyp:'variabel'},{artikelId:'a',groesseId:'g',preistyp:'fix',verkaufspreis:20},{artikelId:'a',preistyp:'variabel',verkaufspreis:15}])
+      .mockResolvedValueOnce([{_id:'r'},{_id:'r2',artikelIds:['a'],kategorieIds:['k'],riegen:['TI']}])
+      .mockResolvedValueOnce([{name:'TI'}]);
+    const r = await verkaufsdaten(event(['kleiderverkauf:erfassen']));
+    expect(r.status).toBe(200);
+    const d = await r.json();
+    expect(d.artikel[0].varianten).toEqual([{_id:'v',artikelId:'a',menge:2}]);
+    expect(d.preise.map((p: {preisOffen:boolean})=>p.preisOffen)).toEqual([true,false,false]);
+    expect(d.preise[0]).toMatchObject({groesseId:null,verkaufspreis:null});
+    expect(d.rabatte[0]).toMatchObject({artikelIds:[],kategorieIds:[],riegen:[]});
+    expect(d.rabatte[1]).toMatchObject({artikelIds:['a'],kategorieIds:['k'],riegen:['TI']});
+    expect(mocks.find).toHaveBeenCalledTimes(6);
+    expect(mocks.find.mock.calls.every(([f])=>f.vereinId==='verein-a')).toBe(true);
+    expect(mocks.project.mock.calls.every(([p])=>!('einzelwert' in p)&&!('druckkosten' in p))).toBe(true);
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+  });
+  it('trennt Historie und Verkauf von allgemeinen Verwaltungsrechten', () => {
+    for (const recht of ['kleiderhistorie:lesen','kleiderverkauf:erfassen'] as const) {
+      expect(rechteEnthalten('mitglied',recht,[recht])).toBe(true);
+      expect(rechteEnthalten('admin',recht,[])).toBe(false);
+      expect(rechteEnthalten('admin',recht)).toBe(true);
+      expect(rechteEnthalten('mitglied',recht)).toBe(false);
+      for (const fremd of ['finanzen:lesen','finanzen:verwalten','verkauf:verwalten','stammdaten:verwalten','inventar:bearbeiten'] as const) expect(rechteEnthalten('mitglied',fremd,[recht])).toBe(false);
+    }
+    expect(rechteEnthalten('mitglied','kleiderhistorie:lesen',['finanzen:lesen'])).toBe(true);
+    expect(rechteEnthalten('mitglied','kleiderverkauf:erfassen',['verkauf:verwalten'])).toBe(true);
+    expect(rechteEnthalten('mitglied','kleiderhistorie:lesen',['kleiderverkauf:erfassen'])).toBe(false);
   });
 });
