@@ -12,7 +12,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   try {
     const v = await db.collection('vereine').findOne({ _id: new ObjectId(locals.benutzer!.vereinId) });
     if (!v) return json({ fehler: 'Verein nicht gefunden.' }, { status: 404 });
-    return json({ aktiv: v.eigeneRollenAktiv === true, freigegeben: v.rollenSessionsFreigegeben === true });
+    return json({ aktiv: v.eigeneRollenAktiv === true, freigegeben: v.rollenSessionsFreigegeben === true }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch { return json({ fehler: 'Rollenstatus konnte nicht geladen werden.' }, { status: 500 }); }
 };
 export const PATCH: RequestHandler = async ({ locals, request }) => {
@@ -22,7 +22,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
   const b = locals.benutzer!;
   try {
     await setzeRollenaktivierung(client, db, b.vereinId, b.id, d.aktiv);
-    return json({ aktiv: d.aktiv });
+    return json({ aktiv: d.aktiv }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
     const code = e instanceof Error ? e.message : '';
     if (code === 'ROLLEN_REFERENZIERT') return json({ fehler: 'Eigene Rollen sind noch Benutzern oder Einladungen zugewiesen.' }, { status: 409 });
