@@ -24,6 +24,6 @@ export function profilSeitenzugriff(pfad: string, rechte: readonly Berechtigung[
 
 /** Standard sessions and API requests retain their separate authorization paths. */
 export function profilSeiteGesperrt(pfad: string, benutzer: App.Locals['benutzer'], standard: true | undefined, rechte: readonly Berechtigung[] | undefined): boolean {
-  if (benutzer && standard && benutzer.rolle === 'materialverantwortlich' && /^\/inventarbewertung(?:\/|$)/.test(pfad)) return true;
+  if (benutzer && standard && !['admin', 'kassier'].includes(benutzer.rolle) && /^\/inventarbewertung(?:\/|$)/.test(pfad)) return true;
   return !!benutzer && !pfad.startsWith('/api/') && !standard && rechte !== undefined && !profilSeitenzugriff(pfad, rechte);
 }

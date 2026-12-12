@@ -7,11 +7,12 @@ import type { RequestHandler } from './$types';
 // Gemeinsame Inventardaten für Inventarverwaltung und Inventarbewertung.
 // Fehlende Preise bleiben in den bisherigen numerischen Feldern 0,
 // werden aber zusätzlich explizit gekennzeichnet.
-export const GET: RequestHandler = async ({ locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'inventar:lesen');
+export const GET: RequestHandler = async ({ locals, url }) => {
+  const bewertung = url?.searchParams.get('ansicht') === 'bewertung';
+  const fehler = pruefeBerechtigung(locals.benutzer, bewertung ? 'inventarbewertung:lesen' : 'inventar:lesen');
   if (fehler) return fehler;
 
-  const werteSichtbar = inventarWerteSichtbar(locals.benutzer);
+  const werteSichtbar = bewertung || inventarWerteSichtbar(locals.benutzer);
   const vereinId = locals.benutzer!.vereinId;
 
   try {
@@ -89,7 +90,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       };
     });
 
-    return json(daten);
+    return json(bewertung ? daten.map(({ archiviertVonName: _name, beschreibung: _beschreibung, ...eintrag }) => eintrag) : daten, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Inventarübersicht:', error);
     return json({ fehler: 'Inventarübersicht konnte nicht geladen werden.' }, { status: 500 });

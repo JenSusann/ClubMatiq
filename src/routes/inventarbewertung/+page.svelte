@@ -170,7 +170,7 @@
     wirdGeladen = true;
     fehler = '';
     try {
-      const antwort = await fetch('/api/inventar-uebersicht');
+      const antwort = await fetch('/api/inventar-uebersicht?ansicht=bewertung');
       if (!antwort.ok) {
         const daten = await antwort.json().catch(() => ({}));
         throw new Error(daten.fehler || 'Inventarbewertung konnte nicht geladen werden.');

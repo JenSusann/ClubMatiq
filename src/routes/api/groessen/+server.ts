@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler && pruefeBerechtigung(locals.benutzer, 'groessen:lesen') && !hatBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:lesen') && !hatBerechtigung(locals.benutzer, 'kleiderhistorie:lesen')) {
+  if (berechtigungsfehler && pruefeBerechtigung(locals.benutzer, 'groessen:lesen') && !hatBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:lesen') && !hatBerechtigung(locals.benutzer, 'kleiderhistorie:lesen') && !hatBerechtigung(locals.benutzer, 'inventur:lesen')) {
     return berechtigungsfehler;
   }
 
