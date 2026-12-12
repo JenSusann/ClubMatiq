@@ -88,6 +88,35 @@ describe.skipIf(!enabled)('Issue #145 – isolierter authentifizierter DEV-Seed'
       await db.command({revokeRolesFromUser:'clubmatiq_dev_user',roles:[{role:'read',db:'clubmatiq_test'}]});
     }
   }, 30000);
+  it('prüft technische Rollenfreigabe ausschliesslich im Musterverein (#99)', async () => {
+    const release = (...args: string[]) => exec(process.execPath, [resolve('scripts/rollen-testfreigabe.mjs'), ...args], { cwd, timeout: 30000 });
+    const vorher = await snapshot();
+    await release('--enable', '--dry-run');
+    expect(await snapshot()).toEqual(vorher);
+    await db.command({grantRolesToUser:'clubmatiq_dev_user',roles:[{role:'read',db:'clubmatiq_test'}]});
+    try {
+      await expect(release('--enable','--dry-run')).rejects.toThrow('DEV-Rollenprüfung');
+      await expect(release('--enable','--apply')).rejects.toThrow('DEV-Rollenprüfung');
+      expect(await snapshot()).toEqual(vorher);
+    } finally {
+      await db.command({revokeRolesFromUser:'clubmatiq_dev_user',roles:[{role:'read',db:'clubmatiq_test'}]});
+    }
+    const vereine = db.collection('vereine');
+    const fremd = await vereine.findOne({name:'Turnverein Beispieldorf'});
+    const muster = await vereine.findOne({name:'Turnverein Musterhausen'});
+    expect(muster).not.toBeNull();
+    await release('--enable','--apply');
+    try {
+      expect(await vereine.findOne({_id:muster!._id})).toMatchObject({rollenSessionsFreigegeben:true});
+      expect(await vereine.findOne({name:'Turnverein Beispieldorf'})).toEqual(fremd);
+      expect(await db.collection('rollenhistorie').countDocuments({vereinId:muster!._id.toString(),aktion:'testfreigabe',nachher:true})).toBe(1);
+    } finally {
+      await release('--disable','--apply');
+    }
+    expect(await vereine.findOne({_id:muster!._id})).toMatchObject({rollenSessionsFreigegeben:false});
+    expect(await vereine.findOne({name:'Turnverein Beispieldorf'})).toEqual(fremd);
+    expect(await db.collection('rollenhistorie').countDocuments({vereinId:muster!._id.toString(),aktion:'testfreigabe',nachher:false})).toBe(1);
+  }, 120000);
   it('rollt einen fehlgeschlagenen Reset vollständig zurück', async () => {
     const vorher=await snapshot();
     await db.collection('artikel').createIndex({vereinId:1},{unique:false,name:'seed_test_marker'});
