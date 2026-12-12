@@ -101,3 +101,9 @@ it('blockiert nicht migrierbare Altprofile vor dem Duplizieren',async()=>{
  expect((await POST(event({quellrolleId:id,name:'Kopie',beschreibung:''}))).status).toBe(400);
  expect(m.speichern).not.toHaveBeenCalled();
 });
+
+it('verhindert Zwischenspeicherung von Rollenprofilen',async()=>{
+  for (const response of [await GET(event()),await POST(event(profil)),await PATCH(event({id,revision:1,profil}))]) {
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  }
+});
