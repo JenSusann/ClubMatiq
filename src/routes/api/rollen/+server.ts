@@ -37,7 +37,7 @@ export const GET: RequestHandler = async ({locals, url}) => {
     const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true});
     const rollen = await rollenListe(db,vereinId);
     const profilvorlagen = Object.fromEntries(rollen.map(r => { try { const rechte = loeseFreigegebeneSammelrechteAb(r.berechtigungen); pruefeNeueAltberechtigungen(rechte); return [r._id.toString(),rechte]; } catch { return [r._id.toString(),null]; } }));
-    return json({rollen,profilvorlagen,berechtigungen:delegierbareRechte(),altberechtigungen:freigegebeneAltberechtigungen(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
+    return json({rollen,profilvorlagen,berechtigungen:delegierbareRechte(),altberechtigungen:freigegebeneAltberechtigungen(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true},{headers:{'Cache-Control':'private, no-store'}});
   } catch (error) { return fehlerAntwort(error); }
 };
 
@@ -61,7 +61,7 @@ export const POST: RequestHandler = async ({locals,request}) => {
       pruefeNeueAltberechtigungen(validiereRollenprofil(profil).berechtigungen);
     } catch { return json({fehler:'Ungültiges Rollenprofil.'},{status:400}); }
     const b = locals.benutzer!;
-    return json(await speichereRolle(client,db,b.vereinId,b.id,profil),{status:201});
+    return json(await speichereRolle(client,db,b.vereinId,b.id,profil),{status:201,headers:{'Cache-Control':'private, no-store'}});
   } catch (error) { return fehlerAntwort(error); }
 };
 
@@ -81,7 +81,7 @@ export const PATCH: RequestHandler = async ({locals,request}) => {
     }
     try { validiereRollenprofil(profil); } catch { return json({fehler:'Ungültiges Rollenprofil.'},{status:400}); }
     const b = locals.benutzer!;
-    return json(await speichereRolle(client,db,b.vereinId,b.id,profil,{id:daten.id,revision:daten.revision}));
+    return json(await speichereRolle(client,db,b.vereinId,b.id,profil,{id:daten.id,revision:daten.revision}),{headers:{'Cache-Control':'private, no-store'}});
   } catch (error) { return fehlerAntwort(error); }
 };
 
