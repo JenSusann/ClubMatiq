@@ -30,7 +30,7 @@ export const GET: RequestHandler = async ({locals}) => {
     if (fehler) return fehler;
     const vereinId = locals.benutzer!.vereinId;
     const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true});
-    return json({rollen:await rollenListe(db,vereinId),berechtigungen:delegierbareRechte(),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
+    return json({rollen:await rollenListe(db,vereinId),berechtigungen:delegierbareRechte(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
   } catch (error) { return fehlerAntwort(error); }
 };
 

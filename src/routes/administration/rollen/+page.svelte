@@ -13,6 +13,11 @@
   let auswahl = $state<string[]>([]);
   let bearbeitung = $state<Profil | null>(null);
   let vorlage = $state('');
+  let standardvorlagen = $state<Record<string,string[]>>({});
+  function vorlageAnwenden(wert: string) {
+    vorlage = wert;
+    auswahl = wert.startsWith('standard:') ? [...(standardvorlagen[wert.slice(9)] ?? [])] : wert.startsWith('profil:') ? [...(rollen.find(r => r._id === wert.slice(7))?.berechtigungen ?? [])] : [];
+  }
   let laden = $state(true);
   let speichern = $state(false);
   let aktiv = $state(false);
@@ -31,7 +36,7 @@
       const d = await res.json();
       aktiv = res.ok;
       if (!res.ok) throw new Error(d.fehler || 'Rollen konnten nicht geladen werden.');
-      rollen = d.rollen; rechte = d.berechtigungen;
+      rollen = d.rollen; rechte = d.berechtigungen; standardvorlagen = d.standardvorlagen ?? {};
     } catch (e) { fehler = e instanceof Error ? e.message : 'Laden fehlgeschlagen.'; }
     finally { laden = false; }
   }
@@ -43,7 +48,7 @@
     speichern = true; fehler = ''; erfolg = '';
     try {
       const profil = { name, beschreibung, berechtigungen: auswahl };
-      const body = bearbeitung ? { id: bearbeitung._id, revision: bearbeitung.revision, profil } : vorlage.startsWith('standard:') ? { name, beschreibung, standardrolle: vorlage.slice(9) } : vorlage.startsWith('profil:') ? { name, beschreibung, quellrolleId: vorlage.slice(7) } : profil;
+      const body = bearbeitung ? { id: bearbeitung._id, revision: bearbeitung.revision, profil } : profil;
       const res = await fetch('/api/rollen', { method: bearbeitung ? 'PATCH' : 'POST', headers: { 'Content-Type':'application/json' }, body: JSON.stringify(body) });
       const d = await res.json();
       if (!res.ok) throw new Error(d.fehler || 'Speichern fehlgeschlagen.');
@@ -68,7 +73,7 @@
 <main>
   <a class="cm-zurueck" href="/administration">← Administration</a>
   <h1>Rollenverwaltung</h1>
-  <p>Standardrollen bleiben geschützt. Eigene Profile enthalten ausschliesslich delegierbare Fachrechte.</p>
+  <p>Standardrollen bleiben geschützt. Eigene Profile enthalten ausschliesslich delegierbare Fachrechte. Vorlagen können vor dem Speichern angepasst werden. Sammelrechte können weiterhin Einzelrechte einschliessen.</p>
   {#if vorschau.rolle !== 'admin'}<p>In dieser Rollenansicht nicht verfügbar.</p>
   {:else}
     <Aktionsmeldung {fehler} {erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
@@ -79,7 +84,7 @@
         <div class="cm-tabellenbereich"><table><thead><tr><th>Name</th><th>Beschreibung</th><th>Berechtigungen</th><th>Aktion</th></tr></thead><tbody>{#each rollen as r (r._id)}
           <tr><td><strong>{r.name}</strong></td><td>{r.beschreibung}</td><td><details><summary>{r.berechtigungen.length} Rechte</summary>{#each [...new Set(r.berechtigungen.map(gruppenname))] as titel}<div class="rollen-gruppenzeile"><strong>{titel}</strong>: {r.berechtigungen.filter(recht => gruppenname(recht) === titel).length}<ul>{#each r.berechtigungen.filter(recht => gruppenname(recht) === titel) as recht}<li>{gruppen[recht.split(":")[0]] ?? recht.split(":")[0]} – {aktionen[recht.split(":")[1]] ?? recht.split(":")[1]}</li>{/each}</ul></div>{/each}</details></td><td><div class="rollen-aktionen">
             <button class="cm-aktion-primaer" disabled={speichern} onclick={() => bearbeiten(r)}>Bearbeiten</button>
-            <button class="cm-aktion-neutral" disabled={speichern} onclick={() => { neu(); name = r.name + ' Kopie'; beschreibung = r.beschreibung; vorlage = 'profil:' + r._id; }}>Duplizieren</button>
+            <button class="cm-aktion-neutral" disabled={speichern} onclick={() => { neu(); name = r.name + ' Kopie'; beschreibung = r.beschreibung; vorlageAnwenden('profil:' + r._id); }}>Duplizieren</button>
             <button class="cm-aktion-gefahr" disabled={speichern} onclick={() => entfernen(r)}>Löschen</button>
           </div></td></tr>
         {/each}</tbody></table></div>
@@ -88,8 +93,8 @@
         <form onsubmit={(e) => { e.preventDefault(); void sichern(); }}>
           <label>Name<input required maxlength="80" bind:value={name} /></label>
           <label>Beschreibung<textarea maxlength="1000" bind:value={beschreibung}></textarea></label>
-          {#if !bearbeitung}<label>Vorlage<select bind:value={vorlage}><option value="">Leeres Profil</option>{#each standard as s}<option value={'standard:' + s}>{s}</option>{/each}{#each rollen as r}<option value={'profil:' + r._id}>{r.name}</option>{/each}</select></label>{/if}
-          {#if !vorlage}
+          {#if !bearbeitung}<label>Vorlage<select value={vorlage} onchange={(event) => vorlageAnwenden(event.currentTarget.value)}><option value="">Leeres Profil</option>{#each standard as s}<option value={'standard:' + s}>{s}</option>{/each}{#each rollen as r}<option value={'profil:' + r._id}>{r.name}</option>{/each}</select></label>{/if}
+          {#if true}
             {#each bereiche as bereich (bereich.titel)}
             <details class="rechte-gruppe hauptgruppe"><summary><span>{bereich.titel}</span><span class="rechte-anzahl">{bereich.rechte.filter(r => auswahl.includes(r)).length} / {bereich.rechte.length} ausgewählt</span></summary><div class="untergruppen">
             {#each [...new Set(bereich.rechte.map(r => r.split(':')[0]))] as key (key)}
