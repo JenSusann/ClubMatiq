@@ -18,6 +18,20 @@
     vorlage = wert;
     auswahl = wert.startsWith('standard:') ? [...(standardvorlagen[wert.slice(9)] ?? [])] : wert.startsWith('profil:') ? [...(rollen.find(r => r._id === wert.slice(7))?.berechtigungen ?? [])] : [];
   }
+  type Migration = { id:string; name:string; revision:number; bisher:string[]; sammelrechte:string[]; hinzu:string[]; voraussetzungen:{recht:string; fehlt:string}[]; automatischAnwendbar:boolean };
+  let migration = $state<Migration[] | null>(null);
+  let migrationLaden = $state(false);
+  async function migrationAnzeigen() {
+    if (migrationLaden) return;
+    migrationLaden = true; fehler = ''; migration = null;
+    try {
+      const res = await fetch('/api/rollen?migration=vorschau', {cache:'no-store'});
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.fehler || 'Migrationsvorschau fehlgeschlagen.');
+      migration = d.rollen;
+    } catch (e) { fehler = e instanceof Error ? e.message : 'Migrationsvorschau fehlgeschlagen.'; }
+    finally { migrationLaden = false; }
+  }
   let laden = $state(true);
   let speichern = $state(false);
   let aktiv = $state(false);
@@ -30,7 +44,7 @@
   const aktionen: Record<string,string> = {lesen:'Lesen', erstellen:'Erstellen', bearbeiten:'Bearbeiten', loeschen:'Löschen', verwalten:'Verwalten (Sammelrecht)', erfassen:'Erfassen', rueckgabe:'Rückgabe erfassen', alle_lesen:'Alle lesen', zaehlen:'Zählen', abschliessen:'Abschliessen', korrigieren:'Korrigieren', stornieren:'Stornieren', speichern:'Speichern', exportieren:'Exportieren', archivieren:'Archivieren', einladen:'Einladen', testen:'Testversand', pdf:'PDF herunterladen', preise_bearbeiten:'Preise bearbeiten', einkaufspreise_lesen:'Einkaufspreise lesen', rechnung_erstellen:'Rechnung erstellen', zahlung_erfassen:'Zahlung erfassen', zahlung_korrigieren:'Zahlung korrigieren', gutschrift_bearbeiten:'Gutschrift bearbeiten', rabatt_korrigieren:'Rabatt korrigieren', rabatt:'Manuellen Rabatt gewähren', stand_speichern:'Stand speichern', wareneingang:'Wareneingang buchen', erstbezug:'Erstbezug bearbeiten', status:'Status ändern', zuordnung_entfernen:'Zuordnung entfernen'};
   const standard = ['admin','materialverantwortlich','leiter','mitglied','kassier'];
   async function aktualisieren() {
-    laden = true; fehler = '';
+    laden = true; fehler = ''; migration = null;
     try {
       const res = await fetch('/api/rollen');
       const d = await res.json();
@@ -80,6 +94,24 @@
     {#if laden}<p>Rollen werden geladen …</p>
     {:else if aktiv}
       <section><div class="abschnitt-kopf"><div><h2>Eigene Rollen</h2><p class="hinweis">Alle individuellen Rollen deines Vereins.</p></div><button class="cm-aktion-neutral" onclick={aktualisieren} disabled={laden || speichern}>Aktualisieren</button></div>
+        <button class="cm-aktion-neutral" onclick={migrationAnzeigen} disabled={migrationLaden || speichern}>{migrationLaden ? 'Vorschau wird geladen …' : 'Berechtigungsmigration prüfen'}</button>
+        {#if migration !== null}
+          <section aria-label="Migrationsvorschau">
+            <h3>Migrationsvorschau</h3>
+            <p>Diese Prüfung verändert keine Rollen. Aufgeführte Einzelrechte sind bisher implizit wirksam; fehlende Voraussetzungen werden nicht automatisch vergeben.</p>
+            <button class="cm-aktion-neutral" onclick={() => migration = null}>Vorschau schliessen</button>
+            {#if migration.length === 0}<p>Keine eigenen Rollen vorhanden.</p>{/if}
+            {#each migration as m (m.id)}
+              <details class="rechte-gruppe"><summary>{m.name} – {m.sammelrechte.length} Sammelrechte, {m.hinzu.length} implizite Einzelrechte</summary>
+                <p><strong>Bisherige Sammelrechte</strong></p>
+                {#if m.sammelrechte.length === 0}<p>Keine.</p>{:else}<ul>{#each m.sammelrechte as recht}<li>{recht}</li>{/each}</ul>{/if}
+                <p><strong>Implizite Einzelrechte</strong></p>
+                {#if m.hinzu.length === 0}<p>Keine.</p>{:else}<ul>{#each m.hinzu as recht}<li>{recht}</li>{/each}</ul>{/if}
+                {#if m.voraussetzungen.length}<p><strong>Fehlende Voraussetzungen – manuell prüfen</strong></p><ul>{#each m.voraussetzungen as v}<li>{v.recht}: {v.fehlt}</li>{/each}</ul>{/if}
+              </details>
+            {/each}
+          </section>
+        {/if}
         {#if rollen.length === 0}<p>Noch keine eigenen Rollen vorhanden.</p>{/if}
         <div class="cm-tabellenbereich"><table><thead><tr><th>Name</th><th>Beschreibung</th><th>Berechtigungen</th><th>Aktion</th></tr></thead><tbody>{#each rollen as r (r._id)}
           <tr><td><strong>{r.name}</strong></td><td>{r.beschreibung}</td><td><details><summary>{r.berechtigungen.length} Rechte</summary>{#each [...new Set(r.berechtigungen.map(gruppenname))] as titel}<div class="rollen-gruppenzeile"><strong>{titel}</strong>: {r.berechtigungen.filter(recht => gruppenname(recht) === titel).length}<ul>{#each r.berechtigungen.filter(recht => gruppenname(recht) === titel) as recht}<li>{gruppen[recht.split(":")[0]] ?? recht.split(":")[0]} – {aktionen[recht.split(":")[1]] ?? recht.split(":")[1]}</li>{/each}</ul></div>{/each}</details></td><td><div class="rollen-aktionen">
