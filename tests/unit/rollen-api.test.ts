@@ -61,3 +61,24 @@ describe('Rollen API',()=>{
   it('behandelt Updatefehler',async()=>{m.speichern.mockRejectedValue(new Error('ROLLEN_KONFLIKT'));expect((await PATCH(event({id,revision:1,profil}))).status).toBe(409)});
   it('behandelt Löschfehler',async()=>{m.loeschen.mockRejectedValue(new Error('ROLLEN_REFERENZIERT'));expect((await DELETE(event({id,revision:1}))).status).toBe(409)});
 });
+
+it('meldet abgelehnte Altberechtigung als 400',async()=>{
+  m.speichern.mockRejectedValue(new Error('ROLLEN_ALTBERECHTIGUNG'));
+  expect((await POST(event(profil))).status).toBe(400);
+  expect((await PATCH(event({id,revision:1,profil}))).status).toBe(400);
+});
+it('dupliziert Altprofil mit Einzelrechten',async()=>{
+  m.liste.mockResolvedValue([{_id:id,berechtigungen:['mail:verwalten']}]);
+  expect((await POST(event({quellrolleId:id,name:'Kopie',beschreibung:''}))).status).toBe(201);
+  expect(m.speichern.mock.calls[0][4].berechtigungen.sort()).toEqual(['mail:lesen','mail:testen']);
+});
+it.each(['einzelrechte_materialisieren','sammelrechte_abloesen'])('migriert mit Aktion %s',async aktion=>{
+  m.liste.mockResolvedValue([{_id:id,revision:1,name:'Team',beschreibung:'',berechtigungen:['mail:verwalten']}]);
+  expect((await PATCH(event({id,revision:1,aktion}))).status).toBe(200);
+  expect(m.speichern.mock.calls[0][4].berechtigungen).toContain('mail:testen');
+});
+it('verweigert Migration bei veralteter Revision',async()=>{
+  m.liste.mockResolvedValue([{_id:id,revision:2}]);
+  expect((await PATCH(event({id,revision:1,aktion:'sammelrechte_abloesen'}))).status).toBe(409);
+  expect(m.speichern).not.toHaveBeenCalled();
+});
