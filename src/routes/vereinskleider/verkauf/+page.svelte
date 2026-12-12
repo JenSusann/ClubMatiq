@@ -4,6 +4,7 @@
   const rollenVorschau = verwendeRollenVorschau();
   const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
   const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfZahlung = $derived(profil !== null ? profil.includes('finanzen:zahlung_erfassen') || profil.includes('finanzen:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
   const darfRabatt = $derived(profil !== null ? profil.includes('kleiderverkauf:rabatt') || profil.includes('verkauf:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich');
 
   import { verteileRabatte } from '../../../lib/rabattverteilung';
@@ -419,7 +420,7 @@
           mitgliedId: ausgewaehltesMitglied?._id ?? null,
           verkaufsart,
           zahlungsart,
-          zahlungErhalten: zahlungsart !== 'rechnung' && zahlungErhalten,
+          zahlungErhalten: darfZahlung && zahlungsart !== 'rechnung' && zahlungErhalten,
           bemerkung,
           riegen,
           positionen: positionen.map((p) => p.preisOffen ? { artikelId: p.artikelId, groesseId: p.groesseId, menge: p.menge, preisOffen: true } : p),
@@ -551,7 +552,7 @@
                 <option value="bar">Barzahlung</option>
               </select>
             </div>
-            {#if zahlungsart === 'twint' || zahlungsart === 'bar'}
+            {#if darfZahlung && (zahlungsart === 'twint' || zahlungsart === 'bar')}
               <div class="volle-breite">
                 <label class="checkzeile zahlung-bestaetigung">
                   <input type="checkbox" bind:checked={zahlungErhalten} />
