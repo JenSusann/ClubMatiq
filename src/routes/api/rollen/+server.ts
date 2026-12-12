@@ -35,7 +35,9 @@ export const GET: RequestHandler = async ({locals, url}) => {
       return json({rollen:rollen.map(r => ({id:r._id.toString(), name:r.name, revision:r.revision, ...vorschauRollenmigration(r.berechtigungen)}))},{headers:{'Cache-Control':'private, no-store'}});
     }
     const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true});
-    return json({rollen:await rollenListe(db,vereinId),berechtigungen:delegierbareRechte(),altberechtigungen:freigegebeneAltberechtigungen(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
+    const rollen = await rollenListe(db,vereinId);
+    const profilvorlagen = Object.fromEntries(rollen.map(r => { try { return [r._id.toString(),loeseFreigegebeneSammelrechteAb(r.berechtigungen)]; } catch { return [r._id.toString(),null]; } }));
+    return json({rollen,profilvorlagen,berechtigungen:delegierbareRechte(),altberechtigungen:freigegebeneAltberechtigungen(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
   } catch (error) { return fehlerAntwort(error); }
 };
 

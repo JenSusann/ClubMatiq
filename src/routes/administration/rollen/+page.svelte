@@ -16,9 +16,10 @@
   let bearbeitung = $state<Profil | null>(null);
   let vorlage = $state('');
   let standardvorlagen = $state<Record<string,string[]>>({});
+  let profilvorlagen = $state<Record<string,string[] | null>>({});
   function vorlageAnwenden(wert: string) {
     vorlage = wert;
-    auswahl = wert.startsWith('standard:') ? [...(standardvorlagen[wert.slice(9)] ?? [])] : wert.startsWith('profil:') ? [...(rollen.find(r => r._id === wert.slice(7))?.berechtigungen ?? [])] : [];
+    auswahl = wert.startsWith('standard:') ? [...(standardvorlagen[wert.slice(9)] ?? [])] : wert.startsWith('profil:') ? [...(profilvorlagen[wert.slice(7)] ?? [])] : [];
   }
   type Migration = { id:string; name:string; revision:number; bisher:string[]; sammelrechte:string[]; hinzu:string[]; voraussetzungen:{recht:string; fehlt:string}[]; abloesbar:string[]; automatischAnwendbar:boolean };
   let migration = $state<Migration[] | null>(null);
@@ -64,7 +65,7 @@
       const d = await res.json();
       aktiv = res.ok;
       if (!res.ok) throw new Error(d.fehler || 'Rollen konnten nicht geladen werden.');
-      rollen = d.rollen; rechte = d.berechtigungen; altberechtigungen = d.altberechtigungen ?? []; standardvorlagen = d.standardvorlagen ?? {};
+      rollen = d.rollen; rechte = d.berechtigungen; altberechtigungen = d.altberechtigungen ?? []; standardvorlagen = d.standardvorlagen ?? {}; profilvorlagen = d.profilvorlagen ?? {};
     } catch (e) { fehler = e instanceof Error ? e.message : 'Laden fehlgeschlagen.'; }
     finally { laden = false; }
   }
@@ -132,7 +133,7 @@
         <div class="cm-tabellenbereich"><table><thead><tr><th>Name</th><th>Beschreibung</th><th>Berechtigungen</th><th>Aktion</th></tr></thead><tbody>{#each rollen as r (r._id)}
           <tr><td><strong>{r.name}</strong></td><td>{r.beschreibung}</td><td><details><summary>{r.berechtigungen.length} Rechte</summary>{#each [...new Set(r.berechtigungen.map(gruppenname))] as titel}<div class="rollen-gruppenzeile"><strong>{titel}</strong>: {r.berechtigungen.filter(recht => gruppenname(recht) === titel).length}<ul>{#each r.berechtigungen.filter(recht => gruppenname(recht) === titel) as recht}<li>{gruppen[recht.split(":")[0]] ?? recht.split(":")[0]} – {aktionen[recht.split(":")[1]] ?? recht.split(":")[1]}</li>{/each}</ul></div>{/each}</details></td><td><div class="rollen-aktionen">
             <button class="cm-aktion-primaer" disabled={speichern} onclick={() => bearbeiten(r)}>Bearbeiten</button>
-            <button class="cm-aktion-neutral" disabled={speichern} onclick={() => { neu(); name = r.name + ' Kopie'; beschreibung = r.beschreibung; vorlageAnwenden('profil:' + r._id); }}>Duplizieren</button>
+            <button class="cm-aktion-neutral" disabled={speichern || !profilvorlagen[r._id]} onclick={() => { neu(); name = r.name + ' Kopie'; beschreibung = r.beschreibung; vorlageAnwenden('profil:' + r._id); }}>Duplizieren</button>
             <button class="cm-aktion-gefahr" disabled={speichern} onclick={() => entfernen(r)}>Löschen</button>
           </div></td></tr>
         {/each}</tbody></table></div>
@@ -141,7 +142,7 @@
         <form onsubmit={(e) => { e.preventDefault(); void sichern(); }}>
           <label>Name<input required maxlength="80" bind:value={name} /></label>
           <label>Beschreibung<textarea maxlength="1000" bind:value={beschreibung}></textarea></label>
-          {#if !bearbeitung}<label>Vorlage<select value={vorlage} onchange={(event) => vorlageAnwenden(event.currentTarget.value)}><option value="">Leeres Profil</option>{#each standard as s}<option value={'standard:' + s}>{s}</option>{/each}{#each rollen as r}<option value={'profil:' + r._id}>{r.name}</option>{/each}</select></label>{/if}
+          {#if !bearbeitung}<label>Vorlage<select value={vorlage} onchange={(event) => vorlageAnwenden(event.currentTarget.value)}><option value="">Leeres Profil</option>{#each standard as s}<option value={'standard:' + s}>{s}</option>{/each}{#each rollen as r}<option value={'profil:' + r._id} disabled={!profilvorlagen[r._id]}>{r.name}{!profilvorlagen[r._id] ? ' (Migration erforderlich)' : ''}</option>{/each}</select></label>{/if}
           {#if true}
             {#each bereiche as bereich (bereich.titel)}
             <details class="rechte-gruppe hauptgruppe"><summary><span>{bereich.titel}</span><span class="rechte-anzahl">{bereich.rechte.filter(r => auswahl.includes(r)).length} / {bereich.rechte.length} ausgewählt</span></summary><div class="untergruppen">

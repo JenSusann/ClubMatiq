@@ -82,3 +82,15 @@ it('verweigert Migration bei veralteter Revision',async()=>{
   expect((await PATCH(event({id,revision:1,aktion:'sammelrechte_abloesen'}))).status).toBe(409);
   expect(m.speichern).not.toHaveBeenCalled();
 });
+
+it('liefert migrierte Profilvorlagen ohne Änderung der Originalrolle',async()=>{
+  const alt={_id:id,berechtigungen:['mail:verwalten']};
+  m.liste.mockResolvedValue([alt]);
+  const d=await (await GET(event())).json();
+  expect(d.profilvorlagen[id].sort()).toEqual(['mail:lesen','mail:testen']);
+  expect(d.rollen[0].berechtigungen).toEqual(['mail:verwalten']);
+});
+it('markiert nicht migrierbare Profilvorlagen',async()=>{
+  m.liste.mockResolvedValue([{_id:id,berechtigungen:['unbekannt']}]);
+  expect((await (await GET(event())).json()).profilvorlagen[id]).toBeNull();
+});
