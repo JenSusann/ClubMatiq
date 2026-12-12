@@ -37,8 +37,8 @@ export function profilSeiteSichtbar(pfad: string, rechte: readonly Berechtigung[
   if (pfad === '/stammdaten/riegen') return rechte.includes('riegen:lesen');
   if (pfad === '/stammdaten/kategorien') return rechte.includes('kategorien:lesen');
   if (pfad === '/stammdaten') return rechte.some(r => ['lieferanten:lesen','riegen:lesen','lagerorte:lesen','groessen:lesen','kategorien:lesen','stammdaten:verwalten','inventar:erstellen','mitglieder:lesen','rabatte:lesen','mitglieder:verwalten','rabatte:verwalten'].includes(r));
-  if (pfad === '/administration') return rechte.includes('benutzer:lesen') || rechte.includes('verein:bearbeiten') || rechte.includes('mail:verwalten');
-  if (pfad === '/mail-einstellungen') return rechte.includes('mail:verwalten');
+  if (pfad === '/administration') return rechte.includes('benutzer:lesen') || rechte.includes('verein:bearbeiten') || (rechte.includes('mail:lesen') || rechte.includes('mail:verwalten'));
+  if (pfad === '/mail-einstellungen') return (rechte.includes('mail:lesen') || rechte.includes('mail:verwalten'));
   if (pfad === '/vereinseinstellungen') return rechte.includes('verein:bearbeiten');
   if (pfad === '/vereinskleider/bestellformulare') return rechte.includes('kleiderformulare:lesen') || rechte.includes('kleiderformulare:verwalten') || rechte.includes('verkauf:verwalten');
   if (pfad === '/vereinskleider/retouren') return rechte.includes('kleiderretouren:lesen') || rechte.includes('kleiderretouren:verwalten') || rechte.includes('verkauf:verwalten');

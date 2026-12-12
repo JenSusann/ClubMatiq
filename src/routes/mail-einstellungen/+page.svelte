@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darfTesten = $derived(profil !== null ? profil.includes('mail:testen') || profil.includes('mail:verwalten') : page.data.benutzer?.rolle === 'admin' && (!vorschau.rolle || vorschau.rolle === 'admin'));
+  const darfKonfigurieren = $derived(page.data.benutzer?.rolle === 'admin' && profil === null && (!vorschau.rolle || vorschau.rolle === 'admin'));
+
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   // Vereinseigene E-Mail-Konfiguration (nur Admin-Zugriff auf diese Seite)
@@ -52,7 +59,7 @@
 
   async function speichereMailEinstellungen(event: SubmitEvent) {
     event.preventDefault();
-    if (!geladen || konfigurationGeschuetzt) return;
+    if (!geladen || konfigurationGeschuetzt || !darfKonfigurieren) return;
     mailSpeichern = true;
     mailFehler = '';
     mailErfolg = '';
@@ -88,7 +95,7 @@
   }
 
   async function testeMailEinstellungen() {
-    if (!geladen || mailTesten) return;
+    if (!geladen || mailTesten || !darfTesten) return;
     mailTesten = true;
     mailFehler = '';
     mailErfolg = '';
@@ -120,7 +127,7 @@
     
     {#if !geladen}<p>Konfiguration noch nicht geladen.</p>
     {:else if konfigurationGeschuetzt}<p>Aktive Versandmethode: {mailMethode}</p><p class="beschreibung">Du kannst den gespeicherten Versand testen. Zugangsdaten und Änderungen der Versandkonfiguration bleiben Administratoren vorbehalten.</p>
-    {:else}<form onsubmit={speichereMailEinstellungen}>
+    {:else if darfKonfigurieren}<form onsubmit={speichereMailEinstellungen}>
       <div class="formular-raster">
         <label>Versandmethode
           <select bind:value={mailMethode}>
@@ -161,9 +168,9 @@
     </form>{/if}
     {#if geladen && (mailMethode === 'smtp' || mailMethode === 'microsoft365')}
       <div class="formular-aktionen" style="margin-top: 12px">
-        <button type="button" class="sekundaer" onclick={testeMailEinstellungen} disabled={mailTesten || mailSpeichern}>
+        {#if darfTesten}<button type="button" class="sekundaer" onclick={testeMailEinstellungen} disabled={mailTesten || mailSpeichern}>
           {mailTesten ? 'Test läuft …' : mailMethode === 'microsoft365' ? 'Microsoft-365-Testmail senden' : 'Gespeicherte SMTP-Einstellungen testen'}
-        </button>
+        </button>{/if}
       </div>
       <p class="beschreibung" style="margin-top: 8px">Der Test versendet eine E-Mail an deine eigene Benutzeradresse. Änderungen vorher speichern.</p>
     {/if}

@@ -50,6 +50,8 @@ export type Berechtigung =
   | 'verein:verwalten'
   | 'verein:bearbeiten'
   | 'mail:verwalten'
+  | 'mail:lesen'
+  | 'mail:testen'
   | 'inventur:lesen'
   | 'inventur:erstellen'
   | 'meldungen:lesen'
@@ -202,6 +204,9 @@ export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profi
   if (berechtigung === 'inventur:loeschen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventur:erstellen') : profilrechte.includes(berechtigung);
   if (berechtigung === 'ausleihen:erfassen' || berechtigung === 'ausleihen:rueckgabe') return profilrechte === undefined ? standardrollenRechte(rolle).includes('ausleihen:verwalten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'inventar:loeschen' || berechtigung === 'inventar:erstellen' || berechtigung === 'inventar:archivieren' || berechtigung === 'qr:erstellen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventar:bearbeiten') : profilrechte.includes(berechtigung);
+  if (berechtigung === 'mail:lesen' || berechtigung === 'mail:testen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('benutzer:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('mail:verwalten');
+  if (profilrechte === undefined && (berechtigung === 'benutzer:bearbeiten' || berechtigung === 'benutzer:einladen' || berechtigung === 'mail:verwalten')) return standardrollenRechte(rolle).includes('benutzer:verwalten');
+  if (profilrechte === undefined && berechtigung === 'verein:bearbeiten') return standardrollenRechte(rolle).includes('verein:verwalten');
   if (berechtigung === 'benutzer:lesen' && profilrechte === undefined) return standardrollenRechte(rolle).includes('benutzer:verwalten');
   if (profilrechte !== undefined) {
     if (berechtigung === 'benutzer:verwalten' || berechtigung === 'verein:verwalten') return false;

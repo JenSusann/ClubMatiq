@@ -40,6 +40,8 @@ erlaubt.add('benutzer:bearbeiten');
 erlaubt.add('benutzer:einladen');
 erlaubt.add('verein:bearbeiten');
 erlaubt.add('mail:verwalten');
+erlaubt.add('mail:lesen');
+erlaubt.add('mail:testen');
 erlaubt.add('inventar:loeschen');
 erlaubt.add('inventar:erstellen');
 erlaubt.add('inventar:archivieren');
@@ -118,6 +120,7 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'kategorien:erstellen':'kategorien:lesen',
   'kategorien:bearbeiten':'kategorien:lesen',
   'kategorien:loeschen':'kategorien:lesen',
+  'mail:testen': 'mail:lesen',
   'benutzer:bearbeiten': 'benutzer:lesen',
   'benutzer:einladen': 'benutzer:lesen',
   'inventar:erstellen': 'inventar:lesen',

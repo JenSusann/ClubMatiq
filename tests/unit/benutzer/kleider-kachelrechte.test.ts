@@ -206,3 +206,18 @@ describe('Bestand Bedarf und Historie Einzelrechte', () => {
     expect(validiereRollenrechte([lesen, recht])).toHaveLength(2);
   });
 });
+
+describe('Delegierte Administration', () => {
+  it('trennt Mailstatus und Testversand', () => {
+    expect(rechteEnthalten('mitglied', 'mail:testen', ['mail:lesen'])).toBe(false);
+    expect(rechteEnthalten('mitglied', 'mail:testen', ['mail:verwalten'])).toBe(true);
+    expect(profilSeitenzugriff('/mail-einstellungen', ['mail:lesen'])).toBe(true);
+    expect(validiereRollenrechte(['mail:lesen','mail:testen'])).toHaveLength(2);
+  });
+  it('enthält delegierbare Adminrechte ohne geschützte Rechte in der Vorlage', () => {
+    const rechte = kopiereStandardrollenrechte('admin');
+    expect(rechte).toEqual(expect.arrayContaining(['benutzer:lesen','benutzer:bearbeiten','benutzer:einladen','verein:bearbeiten','mail:lesen','mail:testen']));
+    expect(rechte).not.toContain('benutzer:verwalten');
+    expect(rechte).not.toContain('verein:verwalten');
+  });
+});

@@ -7,7 +7,7 @@ import { ladeMailKonfiguration, entschluesseln } from '../../../../lib/server/ma
 
 export const POST: RequestHandler = async ({ locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');
-  if (fehler && pruefeBerechtigung(locals.benutzer, 'mail:verwalten')) return fehler;
+  if (fehler && pruefeBerechtigung(locals.benutzer, 'mail:testen')) return fehler;
   try {
     const mail = await ladeMailKonfiguration(locals.benutzer!.vereinId);
     if (mail.methode === 'microsoft365') {
