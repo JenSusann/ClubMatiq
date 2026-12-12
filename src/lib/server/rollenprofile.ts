@@ -152,6 +152,8 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
 
 const abloesbareSammelrechte = new Set<Berechtigung>(['mail:verwalten','mitglieder:verwalten','rabatte:verwalten','kleiderformulare:verwalten','kleiderretouren:verwalten','kleiderbestellungen:verwalten','kleiderlieferantenbestellungen:verwalten']);
 
+export function freigegebeneAltberechtigungen(): Berechtigung[] { return [...abloesbareSammelrechte]; }
+
 export function delegierbareRechte(): Berechtigung[] {
   return [...erlaubt];
 }

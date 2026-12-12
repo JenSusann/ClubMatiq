@@ -8,6 +8,8 @@
   type Profil = { _id: string; name: string; beschreibung: string; berechtigungen: string[]; revision: number };
   let rollen = $state<Profil[]>([]);
   let rechte = $state<string[]>([]);
+  let altberechtigungen = $state<string[]>([]);
+  const sichtbareRechte = $derived(rechte.filter(r => !altberechtigungen.includes(r) || auswahl.includes(r)));
   let name = $state('');
   let beschreibung = $state('');
   let auswahl = $state<string[]>([]);
@@ -52,7 +54,7 @@
   const gruppen: Record<string,string> = { kategorien:'Kategorien', lagerorte:'Lagerorte', groessen:'Grössen', lieferanten:'Lieferanten', riegen:'Riegen', meldungen:'Schadensmeldungen', benutzer:'Benutzerverwaltung', verein:'Vereinseinstellungen', mail:'E-Mail-Einstellungen', qr:'QR-Code', inventarbewertung:'Inventarbewertung', inventar:'Inventar', ausleihen:'Ausleihen', stammdaten:'Stammdaten', inventur:'Inventur', rabatte:'Rabatte', verkauf:'Verkauf (bisheriges Sammelrecht)', kleiderformulare:'Kleiderbestellformulare', kleiderlieferantenbestellungen:'Lieferantenbestellungen', kleiderbestellbedarf:'Bestellbedarf', preiskorrekturen:'Preiskorrekturen', kleiderbestand:'Kleiderbestand und Preise', kleiderretouren:'Retouren', kleiderhistorie:'Verkaufshistorie', kleiderverkauf:'Verkauf', kleiderbestellungen:'Bestellverwaltung', mitglieder:'Mitglieder', finanzen:'Finanzen', buchhaltungsabgleich:'Buchhaltungsabgleich' };
   const hauptgruppen: Record<string,string[]> = { 'Administration':['benutzer','verein','mail'], 'Inventar':['inventar','qr'], 'Ausleihen':['ausleihen'], 'Vereinskleider':['verkauf','kleiderformulare','kleiderverkauf','kleiderbestellungen','kleiderretouren','kleiderbestand','kleiderbestellbedarf','kleiderlieferantenbestellungen','kleiderhistorie','preiskorrekturen','finanzen','buchhaltungsabgleich'], 'Inventur':['inventur'], 'Inventarbewertung':['inventarbewertung'], 'Schadensmeldungen':['meldungen'], 'Stammdaten':['stammdaten','kategorien','lagerorte','groessen','lieferanten','riegen','mitglieder','rabatte'] };
   const gruppenname = (recht: string) => Object.entries(hauptgruppen).find(([, keys]) => keys.includes(recht.split(':')[0]))?.[0] ?? 'Weitere Berechtigungen';
-  const bereiche = $derived([...Object.keys(hauptgruppen), 'Weitere Berechtigungen'].map(titel => ({titel, rechte:rechte.filter(r => gruppenname(r) === titel)})).filter(b => b.rechte.length));
+  const bereiche = $derived([...Object.keys(hauptgruppen), 'Weitere Berechtigungen'].map(titel => ({titel, rechte:sichtbareRechte.filter(r => gruppenname(r) === titel)})).filter(b => b.rechte.length));
   const aktionen: Record<string,string> = {lesen:'Lesen', erstellen:'Erstellen', bearbeiten:'Bearbeiten', loeschen:'Löschen', verwalten:'Verwalten (Sammelrecht)', erfassen:'Erfassen', rueckgabe:'Rückgabe erfassen', alle_lesen:'Alle lesen', zaehlen:'Zählen', abschliessen:'Abschliessen', korrigieren:'Korrigieren', stornieren:'Stornieren', speichern:'Speichern', exportieren:'Exportieren', archivieren:'Archivieren', einladen:'Einladen', testen:'Testversand', pdf:'PDF herunterladen', preise_bearbeiten:'Preise bearbeiten', einkaufspreise_lesen:'Einkaufspreise lesen', rechnung_erstellen:'Rechnung erstellen', zahlung_erfassen:'Zahlung erfassen', zahlung_korrigieren:'Zahlung korrigieren', gutschrift_bearbeiten:'Gutschrift bearbeiten', rabatt_korrigieren:'Rabatt korrigieren', rabatt:'Manuellen Rabatt gewähren', stand_speichern:'Stand speichern', wareneingang:'Wareneingang buchen', erstbezug:'Erstbezug bearbeiten', status:'Status ändern', zuordnung_entfernen:'Zuordnung entfernen'};
   const standard = ['admin','materialverantwortlich','leiter','mitglied','kassier'];
   async function aktualisieren() {
@@ -62,7 +64,7 @@
       const d = await res.json();
       aktiv = res.ok;
       if (!res.ok) throw new Error(d.fehler || 'Rollen konnten nicht geladen werden.');
-      rollen = d.rollen; rechte = d.berechtigungen; standardvorlagen = d.standardvorlagen ?? {};
+      rollen = d.rollen; rechte = d.berechtigungen; altberechtigungen = d.altberechtigungen ?? []; standardvorlagen = d.standardvorlagen ?? {};
     } catch (e) { fehler = e instanceof Error ? e.message : 'Laden fehlgeschlagen.'; }
     finally { laden = false; }
   }
@@ -145,7 +147,7 @@
             <details class="rechte-gruppe hauptgruppe"><summary><span>{bereich.titel}</span><span class="rechte-anzahl">{bereich.rechte.filter(r => auswahl.includes(r)).length} / {bereich.rechte.length} ausgewählt</span></summary><div class="untergruppen">
             {#each [...new Set(bereich.rechte.map(r => r.split(':')[0]))] as key (key)}
               {#if rechte.some(r => r.startsWith(key + ':'))}
-                <details class="rechte-gruppe"><summary><span>{gruppen[key] ?? key}</span><span class="rechte-anzahl">{auswahl.filter(r => r.startsWith(key + ':')).length} / {rechte.filter(r => r.startsWith(key + ':')).length} ausgewählt</span></summary><fieldset aria-label={gruppen[key] ?? key}>{#each rechte.filter(r => r.startsWith(key + ':')) as recht (recht)}<label class="check"><input type="checkbox" bind:group={auswahl} value={recht} />{aktionen[recht.split(':')[1]] ?? recht.split(':')[1]}</label>{/each}</fieldset></details>
+                <details class="rechte-gruppe"><summary><span>{gruppen[key] ?? key}</span><span class="rechte-anzahl">{auswahl.filter(r => r.startsWith(key + ':')).length} / {sichtbareRechte.filter(r => r.startsWith(key + ':')).length} ausgewählt</span></summary><fieldset aria-label={gruppen[key] ?? key}>{#each sichtbareRechte.filter(r => r.startsWith(key + ':')) as recht (recht)}<label class="check"><input type="checkbox" bind:group={auswahl} value={recht} />{aktionen[recht.split(':')[1]] ?? recht.split(':')[1]}{#if altberechtigungen.includes(recht)} (Altberechtigung – Migration empfohlen){/if}</label>{/each}</fieldset></details>
               {/if}
             {/each}
             </div></details>

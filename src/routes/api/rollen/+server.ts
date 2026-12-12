@@ -5,7 +5,7 @@ import { db, client } from '../../../lib/server/mongodb';
 import { rollenListe } from '../../../lib/server/rollenpersistenz';
 import { eigeneRollenAktiv, validiereRollenprofil } from '../../../lib/server/rollenmodell';
 import { speichereRolle, loescheRolle } from '../../../lib/server/rollenverwaltung';
-import { kopiereStandardrollenrechte, delegierbareRechte, vorschauRollenmigration, materialisiereRollenrechte, loeseFreigegebeneSammelrechteAb } from '../../../lib/server/rollenprofile';
+import { kopiereStandardrollenrechte, delegierbareRechte, freigegebeneAltberechtigungen, vorschauRollenmigration, materialisiereRollenrechte, loeseFreigegebeneSammelrechteAb } from '../../../lib/server/rollenprofile';
 
 async function zugang(benutzer: App.Locals['benutzer']) {
   if (!benutzer) return json({fehler:'Nicht angemeldet.'},{status:401});
@@ -34,7 +34,7 @@ export const GET: RequestHandler = async ({locals, url}) => {
       return json({rollen:rollen.map(r => ({id:r._id.toString(), name:r.name, revision:r.revision, ...vorschauRollenmigration(r.berechtigungen)}))},{headers:{'Cache-Control':'private, no-store'}});
     }
     const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true});
-    return json({rollen:await rollenListe(db,vereinId),berechtigungen:delegierbareRechte(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
+    return json({rollen:await rollenListe(db,vereinId),berechtigungen:delegierbareRechte(),altberechtigungen:freigegebeneAltberechtigungen(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
   } catch (error) { return fehlerAntwort(error); }
 };
 
