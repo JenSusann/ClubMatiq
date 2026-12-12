@@ -18,6 +18,7 @@ async function zugang(benutzer: App.Locals['benutzer']) {
 function fehlerAntwort(error: unknown) {
   if (error && typeof error === 'object' && 'code' in error && error.code === 11000) return json({fehler:'Rollenname bereits vorhanden.'},{status:409});
   const code = error instanceof Error ? error.message : '';
+  if (code === 'ROLLEN_ALTBERECHTIGUNG') return json({fehler:'Altberechtigungen dürfen nicht neu vergeben werden. Bitte Einzelrechte verwenden.'},{status:400});
   if (code === 'ROLLEN_KONFLIKT' || code === 'ROLLEN_REFERENZIERT') return json({fehler:code},{status:409});
   if (code === 'ROLLEN_DEAKTIVIERT' || code === 'ROLLEN_ADMIN_ERFORDERLICH') return json({fehler:code},{status:403});
   console.error('Rollenverwaltung fehlgeschlagen:',error);
@@ -53,7 +54,7 @@ export const POST: RequestHandler = async ({locals,request}) => {
         if (typeof daten.quellrolleId !== 'string' || !/^[a-f0-9]{24}$/.test(daten.quellrolleId)) throw new Error('Ungültige Quellrolle.');
         const quelle = (await rollenListe(db,locals.benutzer!.vereinId)).find(r => r._id.toString() === daten.quellrolleId);
         if (!quelle) throw new Error('Unbekannte Quellrolle.');
-        profil = {name:daten.name,beschreibung:daten.beschreibung,berechtigungen:quelle.berechtigungen};
+        profil = {name:daten.name,beschreibung:daten.beschreibung,berechtigungen:loeseFreigegebeneSammelrechteAb(quelle.berechtigungen)};
       } else profil = daten;
       validiereRollenprofil(profil);
     } catch { return json({fehler:'Ungültiges Rollenprofil.'},{status:400}); }

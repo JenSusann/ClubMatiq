@@ -1,13 +1,15 @@
 import type { Db, MongoClient } from 'mongodb';
 import { erstelleRollenindizes, rolleErstellen, rolleBearbeiten, rollenFilter, ROLLEN_COLLECTION } from './rollenpersistenz';
 import { mitRollenTransaktion, protokolliereRollenAenderung } from './rollentransaktion';
-import type { Rollenprofil } from './rollenmodell';
+import { validiereRollenprofil, type Rollenprofil } from './rollenmodell';
+import { pruefeNeueAltberechtigungen } from './rollenprofile';
 
 export async function speichereRolle(client: MongoClient, db: Db, vereinId: string, akteur: string, eingabe: unknown, referenz?: { id: string; revision: number }) {
   await erstelleRollenindizes(db);
   return mitRollenTransaktion(client, db, vereinId, akteur, async session => {
     const vorher = referenz ? await db.collection<Rollenprofil>(ROLLEN_COLLECTION).findOne(rollenFilter(vereinId, referenz.id, referenz.revision), { session }) : null;
     if (referenz && !vorher) throw new Error('ROLLEN_KONFLIKT');
+    pruefeNeueAltberechtigungen(validiereRollenprofil(eingabe).berechtigungen, vorher?.berechtigungen ?? []);
     const nachher = referenz
       ? await rolleBearbeiten(db, session, vereinId, akteur, referenz.id, referenz.revision, eingabe)
       : await rolleErstellen(db, session, vereinId, akteur, eingabe);

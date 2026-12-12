@@ -48,3 +48,10 @@ it.each(['kleiderformulare','kleiderretouren','kleiderbestellungen','kleiderlief
   expect(neu.every(r => r.startsWith(gruppe + ':'))).toBe(true);
   expect(loeseFreigegebeneSammelrechteAb(neu)).toEqual(neu);
 });
+
+import { pruefeNeueAltberechtigungen } from '../../../src/lib/server/rollenprofile';
+it('blockiert neue Altberechtigungen und erlaubt bestehende unverändert', () => {
+  expect(() => pruefeNeueAltberechtigungen(['mail:verwalten'])).toThrow('ROLLEN_ALTBERECHTIGUNG');
+  expect(() => pruefeNeueAltberechtigungen(['mail:verwalten'], ['mail:verwalten'])).not.toThrow();
+  expect(() => pruefeNeueAltberechtigungen(['mail:lesen','mail:testen'], ['mail:verwalten'])).not.toThrow();
+});

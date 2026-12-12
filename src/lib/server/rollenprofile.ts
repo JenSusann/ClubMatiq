@@ -206,3 +206,10 @@ export function loeseFreigegebeneSammelrechteAb(wert: unknown): Berechtigung[] {
   }
   return neu;
 }
+
+/** Legacy permissions may be retained, but never newly assigned. */
+export function pruefeNeueAltberechtigungen(neu: unknown, bisher: readonly Berechtigung[] = []): void {
+  for (const recht of validiereRollenrechte(neu)) {
+    if (abloesbareSammelrechte.has(recht) && !bisher.includes(recht)) throw new Error('ROLLEN_ALTBERECHTIGUNG');
+  }
+}
