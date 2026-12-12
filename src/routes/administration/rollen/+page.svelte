@@ -18,7 +18,7 @@
     vorlage = wert;
     auswahl = wert.startsWith('standard:') ? [...(standardvorlagen[wert.slice(9)] ?? [])] : wert.startsWith('profil:') ? [...(rollen.find(r => r._id === wert.slice(7))?.berechtigungen ?? [])] : [];
   }
-  type Migration = { id:string; name:string; revision:number; bisher:string[]; sammelrechte:string[]; hinzu:string[]; voraussetzungen:{recht:string; fehlt:string}[]; automatischAnwendbar:boolean };
+  type Migration = { id:string; name:string; revision:number; bisher:string[]; sammelrechte:string[]; hinzu:string[]; voraussetzungen:{recht:string; fehlt:string}[]; abloesbar:string[]; automatischAnwendbar:boolean };
   let migration = $state<Migration[] | null>(null);
   let migrationLaden = $state(false);
   async function migrationAnzeigen() {
@@ -32,12 +32,12 @@
     } catch (e) { fehler = e instanceof Error ? e.message : 'Migrationsvorschau fehlgeschlagen.'; }
     finally { migrationLaden = false; }
   }
-  async function einzelrechteUebernehmen(m: Migration) {
-    if (speichern || migrationLaden || vorschau.rolle !== 'admin' || !m.hinzu.length || m.voraussetzungen.length) return;
-    if (!await bestaetigen('Bereits wirksame Einzelrechte für «' + m.name + '» ausdrücklich speichern? Sammelrechte bleiben vorerst erhalten.', 'Übernehmen', false)) return;
+  async function einzelrechteUebernehmen(m: Migration, abloesen = false) {
+    if (speichern || migrationLaden || vorschau.rolle !== 'admin' || (!m.hinzu.length && !abloesen) || m.voraussetzungen.length) return;
+    if (!await bestaetigen(abloesen ? 'Freigegebene Sammelrechte für «' + m.name + '» durch Einzelrechte ersetzen?' : 'Bereits wirksame Einzelrechte für «' + m.name + '» ausdrücklich speichern? Sammelrechte bleiben vorerst erhalten.', 'Übernehmen', false)) return;
     speichern = true; fehler = ''; erfolg = '';
     try {
-      const res = await fetch('/api/rollen', {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:m.id,revision:m.revision,aktion:'einzelrechte_materialisieren'})});
+      const res = await fetch('/api/rollen', {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:m.id,revision:m.revision,aktion:abloesen ? 'sammelrechte_abloesen' : 'einzelrechte_materialisieren'})});
       const d = await res.json();
       if (!res.ok) throw new Error(d.fehler || 'Übernahme fehlgeschlagen.');
       await aktualisieren(); erfolg = 'Einzelrechte erfolgreich übernommen.';
@@ -120,6 +120,7 @@
                 <p><strong>Implizite Einzelrechte</strong></p>
                 {#if m.hinzu.length === 0}<p>Keine.</p>{:else}<ul>{#each m.hinzu as recht}<li>{recht}</li>{/each}</ul>{/if}
                 {#if m.hinzu.length && !m.voraussetzungen.length}<button class="cm-aktion-primaer" disabled={speichern || migrationLaden} onclick={() => einzelrechteUebernehmen(m)}>Einzelrechte übernehmen</button>{/if}
+                {#if m.abloesbar?.length && !m.voraussetzungen.length}<p>Ablösbare Sammelrechte: {m.abloesbar.join(', ')}</p><button class="cm-aktion-primaer" disabled={speichern || migrationLaden} onclick={() => einzelrechteUebernehmen(m,true)}>Freigegebene Sammelrechte ablösen</button>{/if}
                 {#if m.voraussetzungen.length}<p><strong>Fehlende Voraussetzungen – manuell prüfen</strong></p><ul>{#each m.voraussetzungen as v}<li>{v.recht}: {v.fehlt}</li>{/each}</ul>{/if}
               </details>
             {/each}

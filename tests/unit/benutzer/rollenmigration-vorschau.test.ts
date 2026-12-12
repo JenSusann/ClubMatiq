@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { vorschauRollenmigration, materialisiereRollenrechte } from '../../../src/lib/server/rollenprofile';
+import { vorschauRollenmigration, materialisiereRollenrechte, loeseFreigegebeneSammelrechteAb } from '../../../src/lib/server/rollenprofile';
 describe('Rollenmigration Vorschau', () => {
   it('zeigt implizite Einzelrechte ohne Eingabe zu verändern', () => {
     const rechte = ['mail:verwalten'];
@@ -24,4 +24,8 @@ it('materialisiert wirksame Mailrechte idempotent und behält Altberechtigung', 
 });
 it('materialisiert keine zusätzlichen Rechte für reine Inventarleser', () => {
   expect(materialisiereRollenrechte(['inventar:lesen'])).toEqual(['inventar:lesen']);
+});
+
+it('ersetzt Mail-Sammelrecht ohne weitere Rechte zu vergeben', () => {
+  expect(loeseFreigegebeneSammelrechteAb(['mail:verwalten']).sort()).toEqual(['mail:lesen','mail:testen']);
 });

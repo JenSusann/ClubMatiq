@@ -173,7 +173,7 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
 }
 
 export function kopiereStandardrollenrechte(rolle: string): Berechtigung[] {
-  return validiereRollenrechte([...erlaubt].filter(r => rechteEnthalten(rolle, r)));
+  return validiereRollenrechte([...erlaubt].filter(r => r !== 'mail:verwalten' && rechteEnthalten(rolle, r)));
 }
 
 /** Read-only migration proposal. Never persist or grant prerequisite rights implicitly. */
@@ -183,11 +183,22 @@ export function vorschauRollenmigration(wert: unknown) {
   const einzeln = [...erlaubt].filter(r => !r.endsWith(':verwalten') && rechteEnthalten('mitglied', r, bisher));
   const hinzu = einzeln.filter(r => !bisher.includes(r));
   const voraussetzungen = einzeln.filter(r => abhaengigkeiten[r] && !einzeln.includes(abhaengigkeiten[r]!)).map(r => ({recht:r, fehlt:abhaengigkeiten[r]!}));
-  return { bisher, sammelrechte, hinzu, voraussetzungen, automatischAnwendbar: false };
+  const abloesbar = sammelrechte.filter(r => r === 'mail:verwalten');
+  return { bisher, sammelrechte, hinzu, voraussetzungen, abloesbar, automatischAnwendbar: false };
 }
 
 /** Explicitly materialise already effective rights, retaining legacy keys until their consumers are migrated. */
 export function materialisiereRollenrechte(wert: unknown): Berechtigung[] {
   const v = vorschauRollenmigration(wert);
   return validiereRollenrechte([...v.bisher, ...v.hinzu]);
+}
+
+export function loeseFreigegebeneSammelrechteAb(wert: unknown): Berechtigung[] {
+  const v = vorschauRollenmigration(wert);
+  const neu = validiereRollenrechte([...v.bisher.filter(r => !v.abloesbar.includes(r)), ...v.hinzu]);
+  for (const recht of erlaubt) {
+    if (v.abloesbar.includes(recht)) continue;
+    if (rechteEnthalten('mitglied', recht, v.bisher) !== rechteEnthalten('mitglied', recht, neu)) throw new Error('Berechtigungsumfang verändert.');
+  }
+  return neu;
 }
