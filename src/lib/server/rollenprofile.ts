@@ -185,7 +185,7 @@ export function vorschauRollenmigration(wert: unknown) {
   const bisher = validiereRollenrechte(wert);
   const sammelrechte = bisher.filter(r => r.endsWith(':verwalten') && r !== 'buchhaltungsabgleich:verwalten');
   const einzeln = [...erlaubt].filter(r => !r.endsWith(':verwalten') && rechteEnthalten('mitglied', r, bisher));
-  const hinzu = einzeln.filter(r => !bisher.includes(r) && (r !== 'preiskorrekturen:zukunftspreise' || bisher.includes('inventar:bearbeiten')));
+  const hinzu = einzeln.filter(r => !bisher.includes(r) && (r !== 'preiskorrekturen:zukunftspreise' || bisher.includes('inventar:bearbeiten')) && (r !== 'kleiderbestand:einkaufspreise_lesen' || einzeln.includes('kleiderbestand:lesen')));
   const zielrechte = new Set([...bisher, ...einzeln]);
   const voraussetzungen = einzeln.flatMap(recht => {
     const benoetigt: Berechtigung[] = [];

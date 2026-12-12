@@ -75,3 +75,14 @@ it('erhält Zukunftspreisrecht bei vorhandener Inventarbearbeitung', () => {
   expect(neu).toContain('preiskorrekturen:zukunftspreise');
   expect(neu).not.toContain('preiskorrekturen:verwalten');
 });
+
+it('materialisiert kein isoliertes Einkaufspreisrecht ohne Bestandszugriff', () => {
+  const rechte = ['inventar:lesen','inventar:bearbeiten'];
+  const v = vorschauRollenmigration(rechte);
+  expect(v.hinzu).not.toContain('kleiderbestand:einkaufspreise_lesen');
+  expect(v.voraussetzungen).toContainEqual({recht:'kleiderbestand:einkaufspreise_lesen',fehlt:'kleiderbestand:lesen'});
+  expect(materialisiereRollenrechte(rechte)).not.toContain('kleiderbestand:lesen');
+});
+it('materialisiert Einkaufspreisrecht bei vorhandenem Bestandszugriff', () => {
+  expect(materialisiereRollenrechte(['inventar:lesen','inventar:bearbeiten','kleiderbestand:lesen'])).toContain('kleiderbestand:einkaufspreise_lesen');
+});
