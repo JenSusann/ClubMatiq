@@ -183,7 +183,7 @@ export function vorschauRollenmigration(wert: unknown) {
   const einzeln = [...erlaubt].filter(r => !r.endsWith(':verwalten') && rechteEnthalten('mitglied', r, bisher));
   const hinzu = einzeln.filter(r => !bisher.includes(r));
   const voraussetzungen = einzeln.filter(r => abhaengigkeiten[r] && !einzeln.includes(abhaengigkeiten[r]!)).map(r => ({recht:r, fehlt:abhaengigkeiten[r]!}));
-  const abloesbar = sammelrechte.filter(r => r === 'mail:verwalten');
+  const abloesbar: Berechtigung[] = sammelrechte.filter(r => r === 'mail:verwalten');
   return { bisher, sammelrechte, hinzu, voraussetzungen, abloesbar, automatischAnwendbar: false };
 }
 
