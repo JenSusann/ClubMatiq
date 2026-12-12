@@ -10,6 +10,14 @@ const patch = (d: unknown, benutzer: unknown = admin) => PATCH({ locals: { benut
 describe('Rollenaktivierung API', () => {
   beforeEach(() => { vi.resetAllMocks(); m.find.mockResolvedValue({ eigeneRollenAktiv: true, rollenSessionsFreigegeben: false }); m.set.mockResolvedValue(undefined); });
   it.each([null, { ...admin, rolle: 'mitglied' }, { ...admin, profilrechte: [] }, { ...admin, vereinId: 'bad' }])('verweigert %j', async b => { expect((await get(b)).status).toBe(403); expect((await patch({ aktiv: true }, b)).status).toBe(403); });
+  it('verhindert Caching des Rollenstatus und der Aktivierungsantwort', async () => {
+    expect((await get()).headers.get('Cache-Control')).toBe('private, no-store');
+    expect((await patch({ aktiv: true })).headers.get('Cache-Control')).toBe('private, no-store');
+  });
+  it('verweigert isolierte Manipulation der technischen Freigabe', async () => {
+    expect((await patch({ rollenSessionsFreigegeben: true })).status).toBe(400);
+    expect(m.set).not.toHaveBeenCalled();
+  });
   it('liefert Status', async () => { expect(await (await get()).json()).toEqual({ aktiv: true, freigegeben: false }); });
   it('liefert Standardstatus', async () => { m.find.mockResolvedValue({ rollenSessionsFreigegeben: true }); expect(await (await get()).json()).toEqual({ aktiv: false, freigegeben: true }); });
   it('fehlender Verein', async () => { m.find.mockResolvedValue(null); expect((await get()).status).toBe(404); });
