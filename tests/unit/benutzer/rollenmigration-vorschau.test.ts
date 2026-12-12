@@ -96,3 +96,16 @@ it('materialisiert bei Ablösung keine unabhängigen impliziten Rechte', () => {
   const neu = loeseFreigegebeneSammelrechteAb(['mail:verwalten','inventar:lesen','inventar:bearbeiten','kleiderbestand:lesen']);
   expect(neu.sort()).toEqual(['mail:lesen','mail:testen','inventar:lesen','inventar:bearbeiten','kleiderbestand:lesen'].sort());
 });
+
+import { kopiereStandardrollenrechte } from '../../../src/lib/server/rollenprofile';
+it.each(['admin','materialverantwortlich','leiter','mitglied','kassier'])('verwendet explizite Stammdaten- und Ausleihrechte in Vorlage %s', rolle => {
+  const rechte = kopiereStandardrollenrechte(rolle);
+  expect(rechte).not.toContain('stammdaten:verwalten');
+  expect(rechte).not.toContain('ausleihen:verwalten');
+  expect(rechte.includes('kategorien:erstellen')).toBe(['admin','materialverantwortlich'].includes(rolle));
+  expect(rechte.includes('ausleihen:erfassen')).toBe(['admin','materialverantwortlich','leiter'].includes(rolle));
+});
+it('erweitert bestehende Stammdaten- und Ausleihsammelrechte nicht', () => {
+  const rechte = ['stammdaten:verwalten','ausleihen:lesen','ausleihen:verwalten'];
+  expect(loeseFreigegebeneSammelrechteAb(rechte)).toEqual(rechte);
+});

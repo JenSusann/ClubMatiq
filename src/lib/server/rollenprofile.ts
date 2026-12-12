@@ -177,7 +177,8 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
 }
 
 export function kopiereStandardrollenrechte(rolle: string): Berechtigung[] {
-  return validiereRollenrechte([...erlaubt].filter(r => !abloesbareSammelrechte.has(r) && rechteEnthalten(rolle, r)));
+  // New templates use explicit master-data and loan grants; legacy profiles are not expanded.
+  return validiereRollenrechte([...erlaubt].filter(r => !abloesbareSammelrechte.has(r) && r !== 'stammdaten:verwalten' && r !== 'ausleihen:verwalten' && rechteEnthalten(rolle, r)));
 }
 
 /** Read-only migration proposal. Never persist or grant prerequisite rights implicitly. */
