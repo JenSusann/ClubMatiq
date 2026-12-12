@@ -65,3 +65,13 @@ it('meldet keine fehlende Inventarbearbeitung wenn bereits vorhanden', () => {
   const v = vorschauRollenmigration(['preiskorrekturen:verwalten','inventar:lesen','inventar:bearbeiten']);
   expect(v.voraussetzungen).not.toContainEqual({recht:'preiskorrekturen:zukunftspreise',fehlt:'inventar:bearbeiten'});
 });
+
+it('löst Preiskorrektur-Sammelrecht ohne zusätzliche Inventarrechte ab', () => {
+  const neu = loeseFreigegebeneSammelrechteAb(['preiskorrekturen:verwalten']);
+  expect(neu.sort()).toEqual(['preiskorrekturen:lesen','preiskorrekturen:vorbereiten','preiskorrekturen:buchen','preiskorrekturen:loeschen'].sort());
+});
+it('erhält Zukunftspreisrecht bei vorhandener Inventarbearbeitung', () => {
+  const neu = loeseFreigegebeneSammelrechteAb(['preiskorrekturen:verwalten','inventar:lesen','inventar:bearbeiten']);
+  expect(neu).toContain('preiskorrekturen:zukunftspreise');
+  expect(neu).not.toContain('preiskorrekturen:verwalten');
+});

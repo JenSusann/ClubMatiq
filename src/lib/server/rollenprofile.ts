@@ -150,7 +150,7 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'buchhaltungsabgleich:verwalten': 'finanzen:lesen'
 };
 
-const abloesbareSammelrechte = new Set<Berechtigung>(['mail:verwalten','mitglieder:verwalten','rabatte:verwalten','kleiderformulare:verwalten','kleiderretouren:verwalten','kleiderbestellungen:verwalten','kleiderlieferantenbestellungen:verwalten']);
+const abloesbareSammelrechte = new Set<Berechtigung>(['mail:verwalten','mitglieder:verwalten','rabatte:verwalten','kleiderformulare:verwalten','kleiderretouren:verwalten','kleiderbestellungen:verwalten','kleiderlieferantenbestellungen:verwalten','preiskorrekturen:verwalten']);
 
 export function freigegebeneAltberechtigungen(): Berechtigung[] { return [...abloesbareSammelrechte]; }
 
@@ -185,7 +185,7 @@ export function vorschauRollenmigration(wert: unknown) {
   const bisher = validiereRollenrechte(wert);
   const sammelrechte = bisher.filter(r => r.endsWith(':verwalten') && r !== 'buchhaltungsabgleich:verwalten');
   const einzeln = [...erlaubt].filter(r => !r.endsWith(':verwalten') && rechteEnthalten('mitglied', r, bisher));
-  const hinzu = einzeln.filter(r => !bisher.includes(r));
+  const hinzu = einzeln.filter(r => !bisher.includes(r) && (r !== 'preiskorrekturen:zukunftspreise' || bisher.includes('inventar:bearbeiten')));
   const zielrechte = new Set([...bisher, ...einzeln]);
   const voraussetzungen = einzeln.flatMap(recht => {
     const benoetigt: Berechtigung[] = [];
@@ -210,7 +210,8 @@ export function loeseFreigegebeneSammelrechteAb(wert: unknown): Berechtigung[] {
   const neu = validiereRollenrechte([...v.bisher.filter(r => !v.abloesbar.includes(r)), ...v.hinzu]);
   for (const recht of erlaubt) {
     if (v.abloesbar.includes(recht)) continue;
-    if (rechteEnthalten('mitglied', recht, v.bisher) !== rechteEnthalten('mitglied', recht, neu)) throw new Error('Berechtigungsumfang verändert.');
+    const wirksam = (rechte: Berechtigung[]) => rechteEnthalten('mitglied', recht, rechte) && (recht !== 'preiskorrekturen:zukunftspreise' || rechte.includes('inventar:bearbeiten'));
+    if (wirksam(v.bisher) !== wirksam(neu)) throw new Error('Berechtigungsumfang verändert.');
   }
   return neu;
 }
