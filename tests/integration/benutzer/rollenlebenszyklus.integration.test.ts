@@ -43,11 +43,21 @@ describe('Issue #99 – Rollenlebenszyklus mit MongoDB', () => {
     expect(await profilSessionRechte(db, { ...person, vereinId: f.toString() })).toBeNull();
     await expect(loescheRolle(client, db, vereinId, akteur, id, 1)).rejects.toThrow('ROLLEN_REFERENZIERT');
     await expect(setzeRollenaktivierung(client, db, vereinId, akteur, false)).rejects.toThrow('ROLLEN_REFERENZIERT');
-    await speichereRolle(client, db, vereinId, akteur, { ...daten, berechtigungen: [] }, { id, revision: 1 });
+    const parallel = await Promise.allSettled([
+      speichereRolle(client, db, vereinId, akteur, { ...daten, berechtigungen: [] }, { id, revision: 1 }),
+      speichereRolle(client, db, vereinId, akteur, { ...daten, berechtigungen: [] }, { id, revision: 1 })
+    ]);
+    expect(parallel.filter(ergebnis => ergebnis.status === 'fulfilled')).toHaveLength(1);
+    const konflikt = parallel.find(ergebnis => ergebnis.status === 'rejected');
+    expect(konflikt?.status === 'rejected' && konflikt.reason.message).toBe('ROLLEN_KONFLIKT');
     expect(await profilSessionRechte(db, person)).toEqual([]);
     await expect(speichereRolle(client, db, vereinId, akteur, daten, { id, revision: 1 })).rejects.toThrow('ROLLEN_KONFLIKT');
     await weiseStandardrolleZu(client, db, vereinId, akteur, ziel, 'leiter');
     expect((await db.collection('benutzer').findOne({ _id: u }))?.rollenprofilId).toBeUndefined();
+    const einladung = new ObjectId();
+    await db.collection('einladungen').insertOne({ _id: einladung, vereinId, rollenprofilId: id, status: 'offen', email: einladung.toHexString() + '@example.invalid' });
+    await expect(loescheRolle(client, db, vereinId, akteur, id, 2)).rejects.toThrow('ROLLEN_REFERENZIERT');
+    await db.collection('einladungen').deleteOne({ _id: einladung, vereinId });
     await loescheRolle(client, db, vereinId, akteur, id, 2);
     expect(await db.collection('rollenprofile').findOne({ _id: profil._id })).toBeNull();
     expect(await db.collection('rollenhistorie').countDocuments({ vereinId })).toBeGreaterThanOrEqual(5);
