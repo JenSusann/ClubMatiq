@@ -14,8 +14,8 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
   try {
     const verein = await db.collection('vereine').findOne({ _id: new ObjectId(admin.vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true });
     if (!verein && 'rollenprofilId' in daten) return json({ fehler: 'Eigene Rollen sind noch nicht freigegeben.' }, { status: 403 });
-    if ('rollenprofilId' in daten) return json(await weiseBenutzerProfilZu(client, db, admin.vereinId, admin.id, params.id, daten.rollenprofilId));
-    if ('rolle' in daten) return json(await weiseStandardrolleZu(client, db, admin.vereinId, admin.id, params.id, daten.rolle));
+    if ('rollenprofilId' in daten) return json(await weiseBenutzerProfilZu(client, db, admin.vereinId, admin.id, params.id, daten.rollenprofilId), { headers: { 'Cache-Control': 'private, no-store' } });
+    if ('rolle' in daten) return json(await weiseStandardrolleZu(client, db, admin.vereinId, admin.id, params.id, daten.rolle), { headers: { 'Cache-Control': 'private, no-store' } });
     return json({ fehler: 'Ungültige Rollenangabe.' }, { status: 400 });
   } catch (error) {
     const code = error instanceof Error ? error.message : '';
