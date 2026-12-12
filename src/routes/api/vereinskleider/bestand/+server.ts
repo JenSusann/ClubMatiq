@@ -14,5 +14,5 @@ export const GET: RequestHandler = async ({ locals }) => {
     db.collection('groessen').find({ vereinId }).project({ bezeichnung: 1, sortierung: 1 }).toArray(),
     db.collection('vereinskleider_preise').find({ vereinId, artikelId: { $in: ids } }).project({ artikelId: 1, groesseId: 1, preistyp: 1, druckkosten: 1, verkaufspreis: 1, preisOffen: 1 }).toArray()
   ]);
-  return json({ artikel: artikel.map(a => ({ ...a, _id: a._id.toString(), varianten: varianten.filter(v => v.artikelId === a._id.toString()).map(v => ({ ...v, _id: v._id.toString() })) })), groessen: groessen.map(g => ({ ...g, _id: g._id.toString() })), preise: preise.map(p => ({ ...p, _id: p._id.toString(), groesseId: p.groesseId ?? null, verkaufspreis: p.verkaufspreis ?? null })) }, { headers: { 'Cache-Control': 'no-store' } });
+  return json({ artikel: artikel.map(a => ({ ...a, ...(!kostenSichtbar ? { einzelwert: undefined } : {}), _id: a._id.toString(), varianten: varianten.filter(v => v.artikelId === a._id.toString()).map(v => ({ ...v, ...(!kostenSichtbar ? { einzelwert: undefined } : {}), _id: v._id.toString() })) })), groessen: groessen.map(g => ({ ...g, _id: g._id.toString() })), preise: preise.map(p => ({ ...p, _id: p._id.toString(), groesseId: p.groesseId ?? null, verkaufspreis: p.verkaufspreis ?? null })) }, { headers: { 'Cache-Control': 'no-store' } });
 };
