@@ -185,3 +185,9 @@ export function vorschauRollenmigration(wert: unknown) {
   const voraussetzungen = einzeln.filter(r => abhaengigkeiten[r] && !einzeln.includes(abhaengigkeiten[r]!)).map(r => ({recht:r, fehlt:abhaengigkeiten[r]!}));
   return { bisher, sammelrechte, hinzu, voraussetzungen, automatischAnwendbar: false };
 }
+
+/** Explicitly materialise already effective rights, retaining legacy keys until their consumers are migrated. */
+export function materialisiereRollenrechte(wert: unknown): Berechtigung[] {
+  const v = vorschauRollenmigration(wert);
+  return validiereRollenrechte([...v.bisher, ...v.hinzu]);
+}

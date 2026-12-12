@@ -5,7 +5,7 @@ import { db, client } from '../../../lib/server/mongodb';
 import { rollenListe } from '../../../lib/server/rollenpersistenz';
 import { eigeneRollenAktiv, validiereRollenprofil } from '../../../lib/server/rollenmodell';
 import { speichereRolle, loescheRolle } from '../../../lib/server/rollenverwaltung';
-import { kopiereStandardrollenrechte, delegierbareRechte, vorschauRollenmigration } from '../../../lib/server/rollenprofile';
+import { kopiereStandardrollenrechte, delegierbareRechte, vorschauRollenmigration, materialisiereRollenrechte } from '../../../lib/server/rollenprofile';
 
 async function zugang(benutzer: App.Locals['benutzer']) {
   if (!benutzer) return json({fehler:'Nicht angemeldet.'},{status:401});
@@ -68,7 +68,14 @@ export const PATCH: RequestHandler = async ({locals,request}) => {
     if (fehler) return fehler;
     const daten = await request.json().catch(()=>null);
     if (!daten || typeof daten.id !== 'string' || !/^[a-f0-9]{24}$/.test(daten.id) || !Number.isSafeInteger(daten.revision) || daten.revision < 1) return json({fehler:'Ungültige Rollenreferenz.'},{status:400});
-    const profil = daten.profil;
+    let profil = daten.profil;
+    if (daten.aktion === 'einzelrechte_materialisieren') {
+      const quelle = (await rollenListe(db,locals.benutzer!.vereinId)).find(r => r._id.toString() === daten.id && r.revision === daten.revision);
+      if (!quelle) return json({fehler:'ROLLEN_KONFLIKT'},{status:409});
+      try {
+        profil = {name:quelle.name,beschreibung:quelle.beschreibung,berechtigungen:materialisiereRollenrechte(quelle.berechtigungen)};
+      } catch { return json({fehler:'Fehlende Berechtigungsvoraussetzungen. Rolle manuell prüfen.'},{status:400}); }
+    }
     try { validiereRollenprofil(profil); } catch { return json({fehler:'Ungültiges Rollenprofil.'},{status:400}); }
     const b = locals.benutzer!;
     return json(await speichereRolle(client,db,b.vereinId,b.id,profil,{id:daten.id,revision:daten.revision}));

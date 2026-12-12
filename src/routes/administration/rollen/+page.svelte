@@ -32,6 +32,18 @@
     } catch (e) { fehler = e instanceof Error ? e.message : 'Migrationsvorschau fehlgeschlagen.'; }
     finally { migrationLaden = false; }
   }
+  async function einzelrechteUebernehmen(m: Migration) {
+    if (speichern || migrationLaden || vorschau.rolle !== 'admin' || !m.hinzu.length || m.voraussetzungen.length) return;
+    if (!await bestaetigen('Bereits wirksame Einzelrechte für «' + m.name + '» ausdrücklich speichern? Sammelrechte bleiben vorerst erhalten.', 'Übernehmen', false)) return;
+    speichern = true; fehler = ''; erfolg = '';
+    try {
+      const res = await fetch('/api/rollen', {method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:m.id,revision:m.revision,aktion:'einzelrechte_materialisieren'})});
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.fehler || 'Übernahme fehlgeschlagen.');
+      await aktualisieren(); erfolg = 'Einzelrechte erfolgreich übernommen.';
+    } catch(e) { fehler = e instanceof Error ? e.message : 'Übernahme fehlgeschlagen.'; }
+    finally { speichern = false; }
+  }
   let laden = $state(true);
   let speichern = $state(false);
   let aktiv = $state(false);
@@ -98,7 +110,7 @@
         {#if migration !== null}
           <section aria-label="Migrationsvorschau">
             <h3>Migrationsvorschau</h3>
-            <p>Diese Prüfung verändert keine Rollen. Aufgeführte Einzelrechte sind bisher implizit wirksam; fehlende Voraussetzungen werden nicht automatisch vergeben.</p>
+            <p>Die Vorschau verändert keine Rollen. Einzelrechte können ausdrücklich übernommen werden; Sammelrechte bleiben bis zur Ablösung erhalten. Fehlende Voraussetzungen werden nicht automatisch vergeben.</p>
             <button class="cm-aktion-neutral" onclick={() => migration = null}>Vorschau schliessen</button>
             {#if migration.length === 0}<p>Keine eigenen Rollen vorhanden.</p>{/if}
             {#each migration as m (m.id)}
@@ -107,6 +119,7 @@
                 {#if m.sammelrechte.length === 0}<p>Keine.</p>{:else}<ul>{#each m.sammelrechte as recht}<li>{recht}</li>{/each}</ul>{/if}
                 <p><strong>Implizite Einzelrechte</strong></p>
                 {#if m.hinzu.length === 0}<p>Keine.</p>{:else}<ul>{#each m.hinzu as recht}<li>{recht}</li>{/each}</ul>{/if}
+                {#if m.hinzu.length && !m.voraussetzungen.length}<button class="cm-aktion-primaer" disabled={speichern || migrationLaden} onclick={() => einzelrechteUebernehmen(m)}>Einzelrechte übernehmen</button>{/if}
                 {#if m.voraussetzungen.length}<p><strong>Fehlende Voraussetzungen – manuell prüfen</strong></p><ul>{#each m.voraussetzungen as v}<li>{v.recht}: {v.fehlt}</li>{/each}</ul>{/if}
               </details>
             {/each}
