@@ -39,3 +39,12 @@ it('ersetzt Rabatt-Sammelrecht durch die drei Fachrechte', () => {
 it('entfernt Stammdaten-Sammelrecht noch nicht', () => {
   expect(vorschauRollenmigration(['stammdaten:verwalten']).abloesbar).toEqual([]);
 });
+
+it.each(['kleiderformulare','kleiderretouren','kleiderbestellungen','kleiderlieferantenbestellungen'])('ersetzt das Sammelrecht %s durch wirksame Einzelrechte', gruppe => {
+  const alt = gruppe + ':verwalten';
+  const neu = loeseFreigegebeneSammelrechteAb([alt]);
+  expect(neu).not.toContain(alt);
+  expect(neu).toContain(gruppe + ':lesen');
+  expect(neu.every(r => r.startsWith(gruppe + ':'))).toBe(true);
+  expect(loeseFreigegebeneSammelrechteAb(neu)).toEqual(neu);
+});
