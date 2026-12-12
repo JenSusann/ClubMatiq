@@ -207,7 +207,10 @@ export function materialisiereRollenrechte(wert: unknown): Berechtigung[] {
 
 export function loeseFreigegebeneSammelrechteAb(wert: unknown): Berechtigung[] {
   const v = vorschauRollenmigration(wert);
-  const neu = validiereRollenrechte([...v.bisher.filter(r => !v.abloesbar.includes(r)), ...v.hinzu]);
+  if (v.abloesbar.length === 0) return v.bisher;
+  const verbleibend = v.bisher.filter(r => !v.abloesbar.includes(r));
+  const verloren = v.hinzu.filter(r => !rechteEnthalten('mitglied', r, verbleibend));
+  const neu = validiereRollenrechte([...verbleibend, ...verloren]);
   for (const recht of erlaubt) {
     if (v.abloesbar.includes(recht)) continue;
     const wirksam = (rechte: Berechtigung[]) => rechteEnthalten('mitglied', recht, rechte) && (recht !== 'preiskorrekturen:zukunftspreise' || rechte.includes('inventar:bearbeiten'));

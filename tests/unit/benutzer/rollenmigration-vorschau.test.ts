@@ -86,3 +86,13 @@ it('materialisiert kein isoliertes Einkaufspreisrecht ohne Bestandszugriff', () 
 it('materialisiert Einkaufspreisrecht bei vorhandenem Bestandszugriff', () => {
   expect(materialisiereRollenrechte(['inventar:lesen','inventar:bearbeiten','kleiderbestand:lesen'])).toContain('kleiderbestand:einkaufspreise_lesen');
 });
+
+it('belässt Profile ohne ablösbare Sammelrechte unverändert', () => {
+  expect(loeseFreigegebeneSammelrechteAb(['finanzen:lesen'])).toEqual(['finanzen:lesen']);
+  const rechte = ['inventar:lesen','inventar:bearbeiten','kleiderbestand:lesen'];
+  expect(loeseFreigegebeneSammelrechteAb(rechte)).toEqual(rechte);
+});
+it('materialisiert bei Ablösung keine unabhängigen impliziten Rechte', () => {
+  const neu = loeseFreigegebeneSammelrechteAb(['mail:verwalten','inventar:lesen','inventar:bearbeiten','kleiderbestand:lesen']);
+  expect(neu.sort()).toEqual(['mail:lesen','mail:testen','inventar:lesen','inventar:bearbeiten','kleiderbestand:lesen'].sort());
+});
