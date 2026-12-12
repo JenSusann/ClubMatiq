@@ -118,3 +118,9 @@ it.each(['admin','materialverantwortlich','leiter','mitglied','kassier'])('verwe
   expect(rechte.includes('finanzen:rechnung_erstellen')).toBe(['admin','materialverantwortlich','kassier'].includes(rolle));
   expect(rechte.includes('finanzen:rabatt_korrigieren')).toBe(['admin','materialverantwortlich'].includes(rolle));
 });
+
+it.each(['stammdaten:verwalten','ausleihen:verwalten','verkauf:verwalten','finanzen:verwalten'])('verhindert neue Zuweisung des Sammelrechts %s', recht => {
+  const rechte = recht === 'ausleihen:verwalten' ? ['ausleihen:lesen',recht] : recht === 'finanzen:verwalten' ? ['finanzen:lesen',recht] : [recht];
+  expect(() => pruefeNeueAltberechtigungen(rechte)).toThrow('ROLLEN_ALTBERECHTIGUNG');
+  expect(() => pruefeNeueAltberechtigungen(rechte,rechte as import('../../../src/lib/server/berechtigungen').Berechtigung[])).not.toThrow();
+});

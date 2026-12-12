@@ -152,7 +152,8 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
 
 const abloesbareSammelrechte = new Set<Berechtigung>(['mail:verwalten','mitglieder:verwalten','rabatte:verwalten','kleiderformulare:verwalten','kleiderretouren:verwalten','kleiderbestellungen:verwalten','kleiderlieferantenbestellungen:verwalten','preiskorrekturen:verwalten']);
 
-export function freigegebeneAltberechtigungen(): Berechtigung[] { return [...abloesbareSammelrechte]; }
+const altberechtigungen = new Set<Berechtigung>([...abloesbareSammelrechte,'stammdaten:verwalten','ausleihen:verwalten','verkauf:verwalten','finanzen:verwalten']);
+export function freigegebeneAltberechtigungen(): Berechtigung[] { return [...altberechtigungen]; }
 
 export function delegierbareRechte(): Berechtigung[] {
   return [...erlaubt];
@@ -178,7 +179,7 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
 
 export function kopiereStandardrollenrechte(rolle: string): Berechtigung[] {
   // New templates use explicit master-data, loan, sales and finance grants; legacy profiles are not expanded.
-  return validiereRollenrechte([...erlaubt].filter(r => !abloesbareSammelrechte.has(r) && r !== 'stammdaten:verwalten' && r !== 'ausleihen:verwalten' && r !== 'verkauf:verwalten' && r !== 'finanzen:verwalten' && rechteEnthalten(rolle, r)));
+  return validiereRollenrechte([...erlaubt].filter(r => !altberechtigungen.has(r) && rechteEnthalten(rolle, r)));
 }
 
 /** Read-only migration proposal. Never persist or grant prerequisite rights implicitly. */
@@ -223,6 +224,6 @@ export function loeseFreigegebeneSammelrechteAb(wert: unknown): Berechtigung[] {
 /** Legacy permissions may be retained, but never newly assigned. */
 export function pruefeNeueAltberechtigungen(neu: unknown, bisher: readonly Berechtigung[] = []): void {
   for (const recht of validiereRollenrechte(neu)) {
-    if (abloesbareSammelrechte.has(recht) && !bisher.includes(recht)) throw new Error('ROLLEN_ALTBERECHTIGUNG');
+    if (altberechtigungen.has(recht) && !bisher.includes(recht)) throw new Error('ROLLEN_ALTBERECHTIGUNG');
   }
 }

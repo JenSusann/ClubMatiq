@@ -148,7 +148,7 @@
             <details class="rechte-gruppe hauptgruppe"><summary><span>{bereich.titel}</span><span class="rechte-anzahl">{bereich.rechte.filter(r => auswahl.includes(r)).length} / {bereich.rechte.length} ausgewählt</span></summary><div class="untergruppen">
             {#each [...new Set(bereich.rechte.map(r => r.split(':')[0]))] as key (key)}
               {#if rechte.some(r => r.startsWith(key + ':'))}
-                <details class="rechte-gruppe"><summary><span>{gruppen[key] ?? key}</span><span class="rechte-anzahl">{auswahl.filter(r => r.startsWith(key + ':')).length} / {sichtbareRechte.filter(r => r.startsWith(key + ':')).length} ausgewählt</span></summary><fieldset aria-label={gruppen[key] ?? key}>{#each sichtbareRechte.filter(r => r.startsWith(key + ':')) as recht (recht)}<label class="check"><input type="checkbox" bind:group={auswahl} value={recht} />{aktionen[recht.split(':')[1]] ?? recht.split(':')[1]}{#if altberechtigungen.includes(recht)} (Altberechtigung – Migration empfohlen){/if}</label>{/each}</fieldset></details>
+                <details class="rechte-gruppe"><summary><span>{gruppen[key] ?? key}</span><span class="rechte-anzahl">{auswahl.filter(r => r.startsWith(key + ':')).length} / {sichtbareRechte.filter(r => r.startsWith(key + ':')).length} ausgewählt</span></summary><fieldset aria-label={gruppen[key] ?? key}>{#each sichtbareRechte.filter(r => r.startsWith(key + ':')) as recht (recht)}<label class="check"><input type="checkbox" bind:group={auswahl} value={recht} />{aktionen[recht.split(':')[1]] ?? recht.split(':')[1]}{#if altberechtigungen.includes(recht)} (Altberechtigung – nur bestehende Zuweisung){/if}</label>{/each}</fieldset></details>
               {/if}
             {/each}
             </div></details>
