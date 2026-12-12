@@ -3,11 +3,11 @@ import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
   withTransaction: vi.fn(), endSession: vi.fn(), collection: vi.fn(), createIndex: vi.fn(), find: vi.fn(), toArray: vi.fn(),
-  findOne: vi.fn(), updateOne: vi.fn(), pruefeBerechtigung: vi.fn()
+  findOne: vi.fn(), updateOne: vi.fn(), pruefeBerechtigung: vi.fn(), hatBerechtigung: vi.fn()
 }));
 
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: mocks.collection }, client: { startSession: () => ({ withTransaction: mocks.withTransaction, endSession: mocks.endSession }) } }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mocks.pruefeBerechtigung }));
+vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mocks.pruefeBerechtigung, hatBerechtigung: mocks.hatBerechtigung }));
 import { GET, PUT, POST } from '../../../src/routes/api/vereinskleider/preise/+server';
 
 const artikelId = new ObjectId().toHexString();
@@ -32,6 +32,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   mocks.pruefeBerechtigung.mockReturnValue(null);
+  mocks.hatBerechtigung.mockReturnValue(false);
   mocks.collection.mockImplementation((name: string) => {
     if (name === 'vereinskleider_preise') return {
       createIndex: mocks.createIndex, find: mocks.find, updateOne: mocks.updateOne
@@ -298,4 +299,17 @@ describe('POST – Issue #128', () => {
     expect(mocks.withTransaction).toHaveBeenCalledOnce();
     expect(mocks.endSession).toHaveBeenCalledOnce();
   });
+});
+
+it('erlaubt Preislesen mit eigenständigem Preisbearbeitungsrecht', async () => {
+  mocks.pruefeBerechtigung.mockReturnValue(new Response(null, { status: 403 }));
+  mocks.hatBerechtigung.mockReturnValue(true);
+  expect((await get()).status).toBe(200);
+  expect(mocks.hatBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderbestand:preise_bearbeiten');
+});
+it('erlaubt Preisänderung mit eigenständigem Preisbearbeitungsrecht', async () => {
+  mocks.pruefeBerechtigung.mockReturnValue(new Response(null, { status: 403 }));
+  mocks.hatBerechtigung.mockReturnValue(true);
+  expect((await put()).status).toBe(200);
+  expect(mocks.hatBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderbestand:preise_bearbeiten');
 });
