@@ -36,10 +36,28 @@ describe('Issue #99 – Rollenlebenszyklus mit MongoDB', () => {
     const id = profil._id.toString();
     await db.collection('sessions').insertOne({ vereinId, benutzerId: ziel, tokenHash: ziel });
     await expect(weiseBenutzerProfilZu(client, db, vereinId, akteur, akteur, id)).rejects.toThrow('ROLLEN_ZIEL_UNGUELTIG');
+    // Unberechtigte Mutationen müssen auch innerhalb der Transaktion scheitern.
+    const revisionVorher = (await db.collection('vereine').findOne({ _id: v }))?.rollenRevision;
+    const auditVorher = await db.collection('rollenhistorie').countDocuments({ vereinId });
+    await expect(speichereRolle(client, db, vereinId, ziel, daten)).rejects.toThrow('ROLLEN_ADMIN_ERFORDERLICH');
+    await expect(speichereRolle(client, db, f.toString(), akteur, daten)).rejects.toThrow('ROLLEN_ADMIN_ERFORDERLICH');
+    await expect(weiseBenutzerProfilZu(client, db, vereinId, akteur, ziel, new ObjectId().toHexString())).rejects.toThrow('ROLLEN_REFERENZ_UNGUELTIG');
+    expect((await db.collection('vereine').findOne({ _id: v }))?.rollenRevision).toBe(revisionVorher);
+    expect(await db.collection('rollenhistorie').countDocuments({ vereinId })).toBe(auditVorher);
+    expect(await db.collection('sessions').countDocuments({ vereinId, benutzerId: ziel })).toBe(1);
     await weiseBenutzerProfilZu(client, db, vereinId, akteur, ziel, id);
     expect(await db.collection('sessions').countDocuments({ vereinId, benutzerId: ziel })).toBe(0);
     const person = { vereinId, rolle: 'mitglied', rollenprofilId: id };
     expect(await profilSessionRechte(db, person)).toEqual(['inventar:lesen']);
+    expect(await profilSessionRechte(db, { ...person, rolle: 'admin' })).toBeNull();
+    expect(await profilSessionRechte(db, { ...person, rollenprofilIds: [id] })).toBeNull();
+    expect(await profilSessionRechte(db, { ...person, rollenprofilId: new ObjectId().toHexString() })).toBeNull();
+    await db.collection('vereine').updateOne({ _id: v }, { $set: { rollenSessionsFreigegeben: false } });
+    try {
+      expect(await profilSessionRechte(db, person)).toBeNull();
+    } finally {
+      await db.collection('vereine').updateOne({ _id: v }, { $set: { rollenSessionsFreigegeben: true } });
+    }
     expect(await profilSessionRechte(db, { ...person, vereinId: f.toString() })).toBeNull();
     await expect(loescheRolle(client, db, vereinId, akteur, id, 1)).rejects.toThrow('ROLLEN_REFERENZIERT');
     await expect(setzeRollenaktivierung(client, db, vereinId, akteur, false)).rejects.toThrow('ROLLEN_REFERENZIERT');
