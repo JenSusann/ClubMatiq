@@ -5,6 +5,7 @@ export type Berechtigung =
   | 'inventar:lesen'
   | 'inventar:bearbeiten'
   | 'inventar:loeschen'
+  | 'inventar:exportieren'
   | 'inventar:erstellen'
   | 'inventar:archivieren'
   | 'qr:erstellen'
@@ -186,6 +187,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung === 'inventar:exportieren') return profilrechte === undefined ? standardrollenRechte(rolle).includes('finanzen:lesen') : profilrechte.includes(berechtigung);
   if (berechtigung === 'kleiderbestand:einkaufspreise_lesen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('inventar:bearbeiten') || profilrechte.includes('finanzen:lesen');
   if (berechtigung === 'kleiderbestand:preise_bearbeiten') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventar:bearbeiten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'kleiderbestellbedarf:exportieren') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('verkauf:verwalten');

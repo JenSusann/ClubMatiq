@@ -227,3 +227,10 @@ it('trennt Einkaufspreise vom Kleiderbestandsleserecht', () => {
   expect(rechteEnthalten('mitglied', 'kleiderbestand:einkaufspreise_lesen', ['kleiderbestand:einkaufspreise_lesen'])).toBe(true);
   expect(validiereRollenrechte(['kleiderbestand:lesen','kleiderbestand:einkaufspreise_lesen'])).toHaveLength(2);
 });
+
+it('trennt Inventarexport und Schadensmeldung von Leserechten', () => {
+  expect(rechteEnthalten('mitglied', 'inventar:exportieren', ['inventar:lesen','finanzen:lesen'])).toBe(false);
+  expect(rechteEnthalten('mitglied', 'inventar:exportieren', ['inventar:exportieren'])).toBe(true);
+  expect(rechteEnthalten('mitglied', 'meldungen:erfassen', ['inventar:lesen'])).toBe(false);
+  expect(validiereRollenrechte(['inventar:lesen','inventar:exportieren'])).toHaveLength(2);
+});

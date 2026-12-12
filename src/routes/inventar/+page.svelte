@@ -213,7 +213,7 @@
     </div>
 
     <section class="bereich">
-      {#if page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []).includes('finanzen:lesen') : darfBearbeiten || angezeigteRolle === 'kassier'}
+      {#if profil !== null ? profil.includes('inventar:exportieren') : darfBearbeiten || angezeigteRolle === 'kassier'}
         <div class="export-zeile">
           <a class="export-button" href={exportUrl}>CSV exportieren (aktuelle Filter)</a>
         </div>

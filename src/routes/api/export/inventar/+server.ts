@@ -22,15 +22,14 @@ const lower = (wert: string) => wert.toLocaleLowerCase('de-CH');
 
 export const GET: RequestHandler = async ({ locals, url }) => {
   if (!locals.benutzer) return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  if (!hatBerechtigung(locals.benutzer, 'finanzen:lesen')) {
-    return json({ fehler: 'Keine Berechtigung für den Export.' }, { status: 403 });
-  }
 
   const modus = url.searchParams.get('modus') ?? 'inventar';
   if (modus !== 'inventar' && modus !== 'bewertung') {
     return json({ fehler: 'Ungültiger Exporttyp.' }, { status: 400 });
   }
   if (modus === 'bewertung' && !hatBerechtigung(locals.benutzer, 'inventarbewertung:exportieren')) return json({fehler:'Keine Berechtigung für den Bewertungsexport.'},{status:403});
+  if (modus === 'inventar' && !hatBerechtigung(locals.benutzer, 'inventar:exportieren')) return json({fehler:'Keine Berechtigung für den Export.'},{status:403});
+  const werteSichtbar = modus === 'bewertung' || hatBerechtigung(locals.benutzer, 'finanzen:lesen') || hatBerechtigung(locals.benutzer, 'inventar:bearbeiten');
   const suche = lower((url.searchParams.get('suche') ?? '').trim());
   const kategorie = url.searchParams.get('kategorie') ?? '';
   const lagerort = url.searchParams.get('lagerort') ?? '';
@@ -84,9 +83,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       for (const p of positionen) {
         if (modus === 'bewertung' && a.hatGroessen && p.menge <= 0) continue;
         if (suche && !artikelPasst && !(modus === 'bewertung' && lower(p.groesse).includes(suche))) continue;
-        const fehlt = p.menge > 0 && !gueltigerPreis(p.preis);
+        const fehlt = werteSichtbar && p.menge > 0 && !gueltigerPreis(p.preis);
         if (modus === 'bewertung' && nurFehlende && !fehlt) continue;
-        const preis = gueltigerPreis(p.preis) ? p.preis : null;
+        const preis = werteSichtbar && gueltigerPreis(p.preis) ? p.preis : null;
         zeilen.push({ artikel: artikelName, kategorie: kategorieName,
           lagerort: lagerortName, groesse: p.groesse, lieferant: lieferantenName,
           menge: p.menge, einzelwert: preis,
