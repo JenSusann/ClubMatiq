@@ -8,9 +8,10 @@ import { verschluesseln } from '../../../lib/server/mail-einstellungen';
 
 export const GET: RequestHandler = async ({ locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');
-  if (fehler) return fehler;
+  if (fehler && pruefeBerechtigung(locals.benutzer, 'mail:lesen')) return fehler;
   const verein = await db.collection('vereine').findOne({ _id: new ObjectId(locals.benutzer!.vereinId) });
   const mail = verein?.mailEinstellungen;
+  if (fehler) return json({methode:mail?.methode === 'smtp' || mail?.methode === 'microsoft365' ? mail.methode : 'resend', konfigurationGeschuetzt:true, microsoft365:null,smtp:null},{headers:{'Cache-Control':'private, no-store'}});
   return json({
     methode: mail?.methode === 'smtp' || mail?.methode === 'microsoft365' ? mail.methode : 'resend',
     microsoft365: mail?.microsoft365 ? {
@@ -22,7 +23,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       benutzername: mail.smtp.benutzername, absender: mail.smtp.absender,
       passwortHinterlegt: Boolean(mail.smtp.geheimnis)
     } : null
-  });
+  }, { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
 export const PUT: RequestHandler = async ({ locals, request }) => {

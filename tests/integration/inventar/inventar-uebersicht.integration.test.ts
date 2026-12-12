@@ -8,7 +8,7 @@ import { GET } from '../../../src/routes/api/inventar-uebersicht/+server';
 const vereinId = 'verein-p10';
 const id = (n: number) => new ObjectId(n.toString(16).padStart(24, '0'));
 const docs: Record<string, any[]> = {};
-const call = (benutzer: any = { vereinId }) => GET({ locals: { benutzer } } as Parameters<typeof GET>[0]);
+const call = (benutzer: any = { vereinId, rolle: 'admin' }) => GET({ locals: { benutzer } } as Parameters<typeof GET>[0]);
 const basis = (extra: Record<string, unknown> = {}) => ({
   _id: id(1), name: 'Trainingsjacke', kategorieId: id(2).toString(), lagerortId: id(3).toString(),
   hatGroessen: false, menge: 3, einzelwert: 20, mindestbestand: 5, ...extra
@@ -28,6 +28,10 @@ beforeEach(() => {
 describe('Inventarübersicht – zusätzliche Branches', () => {
   it('verweigert anonyme Zugriffe ohne Datenbankabfrage', async () => {
     expect((await call(null)).status).toBe(401);
+    expect(mocks.collection).not.toHaveBeenCalled();
+  });
+  it('verweigert unbekannte Rollen ohne Datenbankabfrage', async () => {
+    expect((await call({ vereinId, rolle: 'unbekannt' })).status).toBe(403);
     expect(mocks.collection).not.toHaveBeenCalled();
   });
   it('filtert alle fünf Collections auf den Verein', async () => {

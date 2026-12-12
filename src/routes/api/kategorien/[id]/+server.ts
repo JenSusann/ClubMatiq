@@ -17,7 +17,7 @@ export const PATCH: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'kategorien:bearbeiten'
   );
 
   if (berechtigungsfehler) {
@@ -100,7 +100,7 @@ export const DELETE: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'kategorien:loeschen'
   );
 
   if (berechtigungsfehler) {

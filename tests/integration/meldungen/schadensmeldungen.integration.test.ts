@@ -9,7 +9,7 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
   db: { collection: (name: string) => mocks.collections[name] },
   client: { startSession: mocks.startSession }
 }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mocks.check }));
+vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => ({ ...await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>(), pruefeBerechtigung: mocks.check }));
 const ID = '507f1f77bcf86cd799439011';
 const PID = '507f1f77bcf86cd799439012';
 const AID = '507f1f77bcf86cd799439013';

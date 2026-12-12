@@ -1,13 +1,15 @@
 
 <script lang="ts">
   import Aktionsmeldung from './Aktionsmeldung.svelte';
-  let { nachRueckgabe }: { nachRueckgabe?: () => Promise<void> } = $props();
+  let { nachRueckgabe, darfVerwalten = true }: { nachRueckgabe?: () => Promise<void>; darfVerwalten?: boolean } = $props();
   export async function aktualisieren() { await datenLaden(); }
   import { onMount } from 'svelte';
 
   type Ausleihe = {
     _id: string;
     artikelId: string;
+    artikelName?: string | null;
+    groesseName?: string | null;
     groesseId: string | null;
     person: string;
     menge: number;
@@ -18,20 +20,8 @@
     zurueckgegeben: number;
   };
 
-  type Variante = {
-    groesseId: string;
-    groesse: string;
-  };
-
-  type Artikel = {
-    _id: string;
-    name: string;
-    varianten: Variante[];
-  };
-
   // Daten
   let ausleihen = $state<Ausleihe[]>([]);
-  let artikel = $state<Artikel[]>([]);
 
   // Übersicht
   let filter = $state('offen');
@@ -88,22 +78,13 @@
   );
 
   function artikelName(id: string) {
-    return artikel.find((a) => a._id === id)?.name
-      ?? 'Unbekannter Artikel';
+    return ausleihen.find(a => a.artikelId === id)?.artikelName ?? 'Unbekannter Artikel';
   }
 
   function groessenName(ausleihe: Ausleihe) {
     if (!ausleihe.groesseId) return '';
 
-    const eintrag = artikel.find(
-      (a) => a._id === ausleihe.artikelId
-    );
-
-    return (
-      eintrag?.varianten.find(
-        (v) => v.groesseId === ausleihe.groesseId
-      )?.groesse ?? 'Unbekannt'
-    );
+    return ausleihe.groesseName ?? 'Unbekannt';
   }
 
   function datumFormatieren(datum: string) {
@@ -125,22 +106,9 @@
     fehlermeldung = '';
 
     try {
-      const [ausleihenAntwort, artikelAntwort] = await Promise.all([
-        fetch('/api/ausleihen'),
-        fetch('/api/inventar-uebersicht')
-      ]);
-
-      if (!ausleihenAntwort.ok || !artikelAntwort.ok) {
-        throw new Error('Ausleihen konnten nicht geladen werden.');
-      }
-
-      const [neueAusleihen, neueArtikel] = await Promise.all([
-        ausleihenAntwort.json(),
-        artikelAntwort.json()
-      ]);
-
-      ausleihen = neueAusleihen;
-      artikel = neueArtikel;
+      const antwort = await fetch('/api/ausleihen');
+      if (!antwort.ok) throw new Error('Ausleihen konnten nicht geladen werden.');
+      ausleihen = await antwort.json();
     } catch (error) {
       fehlermeldung =
         error instanceof Error
@@ -156,6 +124,7 @@
   // ========================================
 
   function rueckgabeOeffnen(ausleihe: Ausleihe) {
+    if (!darfVerwalten) return;
     rueckgabeFehler = '';
     rueckgabeId = ausleihe._id;
 
@@ -173,7 +142,7 @@
   }
 
   async function rueckgabeSpeichern() {
-    if (!aktuelleRueckgabe || rueckgabeSpeichert) return;
+    if (!darfVerwalten || !aktuelleRueckgabe || rueckgabeSpeichert) return;
 
     const nochOffen =
       aktuelleRueckgabe.menge -
@@ -323,7 +292,7 @@
             <th>Rückgabe geplant</th>
             <th>Menge</th>
             <th>Status</th>
-            <th>Aktionen</th>
+            {#if darfVerwalten}<th>Aktionen</th>{/if}
           </tr>
         </thead>
 
@@ -384,6 +353,7 @@
                 {/if}
               </td>
 
+              {#if darfVerwalten}
               <td>
                 {#if ausleihe.status !== 'abgeschlossen'}
                   <button
@@ -397,6 +367,7 @@
                   <span class="zusatz">Erledigt</span>
                 {/if}
               </td>
+              {/if}
             </tr>
           {/each}
         </tbody>
@@ -415,7 +386,7 @@
      RÜCKGABEFENSTER
      ======================================== -->
 
-{#if aktuelleRueckgabe}
+{#if darfVerwalten && aktuelleRueckgabe}
   <div class="rueckgabe-hintergrund">
     <div
       class="rueckgabe-dialog"

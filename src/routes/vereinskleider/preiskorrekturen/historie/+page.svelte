@@ -1,4 +1,10 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../../lib/rollenVorschau.svelte';
+  const rollenVorschau = verwendeRollenVorschau();
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darf = (aktion: string) => profil !== null ? profil.some((r: string) => r === 'preiskorrekturen:' + aktion || r === 'preiskorrekturen:verwalten' || r === 'finanzen:verwalten') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? '');
   import { onMount } from 'svelte';
   import Aktionsmeldung from '../../../../lib/Aktionsmeldung.svelte';
   type Artikel = { _id: string; name: string };
@@ -13,7 +19,7 @@
   let loeschAuftrag = $state<string | null>(null);
   async function loeschen() {
     const id = loeschAuftrag;
-    if (!id) return;
+    if (!id || !darf('loeschen')) return;
     await aktion(async () => {
       const r = await fetch('/api/vereinskleider/preiskorrekturen/status?auftragId=' + encodeURIComponent(id), { method: 'DELETE' });
       const d = await r.json();
@@ -47,7 +53,7 @@
   }
 
   onMount(() => { void aktion(async () => {
-    const [a,g] = await Promise.all([request('/api/artikel'),request('/api/groessen')]);
+    const [a,g] = await Promise.all([request('/api/vereinskleider/preiskorrekturen/artikel'),request('/api/vereinskleider/preiskorrekturen/groessen')]);
     artikel = a; groessen = g; await historieLaden();
   }); });
 </script>
@@ -63,10 +69,10 @@
       <td>{chf(h.suche.bisher * 100)} → {chf(h.suche.neu * 100)}<small>{h.suche.grund}</small></td>
       <td>{chf(h.totalRappen)}<small>{h.gutschriftenAnzahl} Gutschrift(en)</small></td>
       <td>{h.status === 'gebucht' ? 'Gebucht' : 'Vorbereitet'}</td>
-      <td><small>{h.auftragId}</small><button class="cm-aktion-neutral" disabled={busy} onclick={() => kopieren(h.auftragId)}>ID kopieren</button> <a class="cm-aktion-neutral" href={`/vereinskleider/preiskorrekturen?auftragId=${encodeURIComponent(h.auftragId)}`}>Auftrag öffnen</a>{#if h.status === 'vorbereitet'} <button class="cm-aktion-neutral" disabled={busy} onclick={() => loeschAuftrag = h.auftragId}>Löschen</button>{/if}</td></tr>
+      <td><small>{h.auftragId}</small><button class="cm-aktion-neutral" disabled={busy} onclick={() => kopieren(h.auftragId)}>ID kopieren</button> <a class="cm-aktion-neutral" href={`/vereinskleider/preiskorrekturen?auftragId=${encodeURIComponent(h.auftragId)}`}>Auftrag öffnen</a>{#if darf('loeschen') && h.status === 'vorbereitet'} <button class="cm-aktion-neutral" disabled={busy} onclick={() => loeschAuftrag = h.auftragId}>Löschen</button>{/if}</td></tr>
     {/each}
   </tbody></table></div>
-  {#if loeschAuftrag}
+  {#if darf('loeschen') && loeschAuftrag}
     <section aria-label="Löschen bestätigen">
       <p>Vorbereiteten Auftrag wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</p>
       <button class="cm-aktion-primaer" disabled={busy} onclick={loeschen}>Löschen bestätigen</button>

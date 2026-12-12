@@ -1,9 +1,15 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   import { onMount } from 'svelte';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import type { PageData } from './$types';
   import type { FormularVorlage, FormularArtikel } from '../../../lib/server/kleiderbestellformular';
   let { data }: { data: PageData } = $props();
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darf = (aktion: string) => profil !== null ? profil.some((r: string) => r === 'kleiderformulare:' + aktion || r === 'kleiderformulare:verwalten' || r === 'verkauf:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich';
   type Gespeichert = FormularVorlage & { _id: string; revision: number; archiviert: boolean };
   const api = '/api/vereinskleider/bestellformulare';
   const leer = (): FormularVorlage => ({ titel: '', aktion: '', hinweise: '', abschnitte: [], felder: { datum: true, unterschrift: true, bemerkungen: true, gesamtbetrag: true, erstbezug: false }, bestellfrist: '', zahlungshinweise: '' });
@@ -29,6 +35,7 @@
     } catch(e) { fehler=e instanceof Error ? e.message : 'Aktion fehlgeschlagen.'; }
   }
   async function standSpeichern(v:Gespeichert) {
+    if (!darf('stand_speichern')) return;
     beschaeftigt=true; fehler=''; meldung='';
     try {
       const r=await fetch(api+'/'+v._id+'/pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:v.revision,riegenId:riegenId || null})});
@@ -48,6 +55,7 @@
   }
   onMount(() => { laden().catch(e => { fehler = e.message; }); });
   function bearbeiten(v: Gespeichert | null) {
+    if (!darf(v ? 'bearbeiten' : 'erstellen')) return;
     auswahl = v;
     const kopie: FormularVorlage = v ? JSON.parse(JSON.stringify(v)) : leer();
     kopie.zahlung ??= {empfaenger:'',iban:'',zweck:'',frist:''};
@@ -78,10 +86,11 @@
     reader.readAsDataURL(datei);
   }
   function speichern() {
-    if (!entwurf) return;
+    if (!entwurf || !darf(auswahl ? 'bearbeiten' : 'erstellen')) return;
     return auswahl ? senden({ id: auswahl._id, revision: auswahl.revision, aktion: 'bearbeiten', vorlage: entwurf }, 'PATCH') : senden(entwurf, 'POST');
   }
   async function loeschen(v: Gespeichert) {
+    if (!darf('loeschen') || (!v.archiviert && !darf('bearbeiten'))) return;
     if (!confirm('Vorlage „'+v.titel+'“ endgültig löschen? Vorlagen mit gespeicherten Formularständen bleiben erhalten.')) return;
     beschaeftigt=true; fehler=''; meldung='';
     try {
@@ -103,6 +112,7 @@
     finally {try{await laden();}catch{fehler=fehler || 'Vorlagen konnten nicht aktualisiert werden.';}beschaeftigt=false;}
   }
   function aktion(v: Gespeichert, name: string) {
+    if (!darf(name === 'duplizieren' ? 'erstellen' : 'bearbeiten')) return;
     if (name === 'archivieren' && !confirm('Vorlage archivieren?')) return;
     return senden({ id: v._id, revision: v.revision, aktion: name }, 'PATCH', name === 'archivieren' ? 'Vorlage archiviert.' : name === 'reaktivieren' ? 'Vorlage reaktiviert.' : 'Vorlage dupliziert.');
   }
@@ -122,7 +132,7 @@
   <h1>Kleiderbestellformulare</h1>
   <Aktionsmeldung {fehler} erfolg={meldung} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => meldung = ''} />
   {#if !entwurf}
-    <button class="cm-aktion-primaer" disabled={beschaeftigt} onclick={() => bearbeiten(null)}>Neue Vorlage</button>
+    {#if darf('erstellen')}<button class="cm-aktion-primaer" disabled={beschaeftigt} onclick={() => bearbeiten(null)}>Neue Vorlage</button>{/if}
     <fieldset><legend>PDF-Ausgabe</legend>
       <label>Formular für<select bind:value={riegenId}><option value="">Allgemeines Formular (alle Riegen)</option>{#each data.riegen as r}<option value={r.id}>{r.name}</option>{/each}</select></label>
       <p>Bei Auswahl einer Riege werden allgemeine und dieser Riege zugeordnete Abschnitte ausgegeben. Der Name wird von Hand eingetragen.</p>
@@ -131,17 +141,17 @@
       <section>
         <h2>{v.titel}</h2>
         <p>{v.aktion} · Revision {v.revision} · {v.archiviert ? 'Archiviert' : 'Aktiv'}</p>
-        {#if !v.archiviert}<a class="cm-aktion-neutral" href={pdfLink(v._id)} target="_blank" rel="noopener">PDF-Vorschau</a> <a class="cm-aktion-neutral" href={pdfLink(v._id,true)}>PDF herunterladen</a><button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button><button class="cm-aktion-primaer" disabled={beschaeftigt} onclick={() => standSpeichern(v)}>Formularstand speichern</button>{/if}
+        {#if !v.archiviert}{#if darf('pdf')}<a class="cm-aktion-neutral" href={pdfLink(v._id)} target="_blank" rel="noopener">PDF-Vorschau</a> <a class="cm-aktion-neutral" href={pdfLink(v._id,true)}>PDF herunterladen</a>{/if}{#if darf('bearbeiten')}<button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => bearbeiten(v)}>Bearbeiten</button>{/if}{#if darf('stand_speichern')}<button class="cm-aktion-primaer" disabled={beschaeftigt} onclick={() => standSpeichern(v)}>Formularstand speichern</button>{/if}{/if}
         <button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => historieId===v._id ? (historieId='') : historie(v)}>Formularstände</button>
         {#if historieId===v._id}
           <h3>Gespeicherte Formularstände</h3>
           {#each staende as s (s._id)}
-            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.riegenId ? (data.riegen.find(r=>r.id===s.riegenId)?.name ?? 'Riegenformular') : s.mitgliedId ? 'Personalisiert (früher)' : 'Allgemein'} · <a class="cm-aktion-neutral" href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a></p>
+            <p>Revision {s.revision} · {new Date(s.erstelltAm).toLocaleString('de-CH')} · {s.riegenId ? (data.riegen.find(r=>r.id===s.riegenId)?.name ?? 'Riegenformular') : s.mitgliedId ? 'Personalisiert (früher)' : 'Allgemein'}{#if darf('pdf')} · <a class="cm-aktion-neutral" href={api+'/'+v._id+'/pdf?stand='+s._id} target="_blank" rel="noopener">Vorschau</a> · <a href={api+'/'+v._id+'/pdf?stand='+s._id+'&download=1'}>Download</a>{/if}</p>
           {:else}<p>Keine Formularstände vorhanden.</p>{/each}
         {/if}
-        <button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>
-        <button class="cm-aktion-warnung" disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>
-        <button class="cm-aktion-gefahr" disabled={beschaeftigt} onclick={() => loeschen(v)}>Endgültig löschen</button>
+        {#if darf('erstellen')}<button class="cm-aktion-neutral" disabled={beschaeftigt} onclick={() => aktion(v, 'duplizieren')}>Duplizieren</button>{/if}
+        {#if darf('bearbeiten')}<button class="cm-aktion-warnung" disabled={beschaeftigt} onclick={() => aktion(v, v.archiviert ? 'reaktivieren' : 'archivieren')}>{v.archiviert ? 'Reaktivieren' : 'Archivieren'}</button>{/if}
+        {#if darf('loeschen') && (v.archiviert || darf('bearbeiten'))}<button class="cm-aktion-gefahr" disabled={beschaeftigt} onclick={() => loeschen(v)}>Endgültig löschen</button>{/if}
       </section>
     {:else}<p>Noch keine Vorlagen vorhanden.</p>{/each}
   {:else}

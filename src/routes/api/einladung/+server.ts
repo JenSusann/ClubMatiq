@@ -1,3 +1,5 @@
+import { ObjectId } from 'mongodb';
+import { pruefeProfilzuweisung, profilZuweisungsfelder } from '../../../lib/server/rollenzuweisung';
 import { json } from '@sveltejs/kit';
 import { createHash } from 'node:crypto';
 import { hash, argon2id } from 'argon2';
@@ -34,7 +36,16 @@ export const POST: RequestHandler = async ({ request }) => {
       const einladung = await einladungen.findOne({
         tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
       }, { session });
-      if (!einladung) throw new Error('EINLADUNG_UNGUELTIG');
+      if (!einladung || ('rollenprofilIds' in einladung && einladung.rollenprofilIds != null)) throw new Error('EINLADUNG_UNGUELTIG');
+      if (!['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(einladung.rolle)) throw new Error('EINLADUNG_UNGUELTIG');
+      let profilfelder = {};
+      if (einladung.rollenprofilId != null) {
+        if (einladung.rolle !== 'mitglied' || !/^[a-f0-9]{24}$/.test(einladung.vereinId)) throw new Error('EINLADUNG_UNGUELTIG');
+        const guard = await db.collection('vereine').updateOne({ _id: new ObjectId(einladung.vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true }, { $inc: { rollenRevision: 1 } }, { session });
+        if (!guard.matchedCount) throw new Error('EINLADUNG_UNGUELTIG');
+        try { profilfelder = profilZuweisungsfelder(await pruefeProfilzuweisung(db, session, einladung.vereinId, einladung.rollenprofilId)); }
+        catch { throw new Error('EINLADUNG_UNGUELTIG'); }
+      }
       const vorhanden = await db.collection('benutzer').findOne({ email: einladung.email }, { session });
       if (vorhanden) throw new Error('EMAIL_BEREITS_REGISTRIERT');
       const aktualisiert = await einladungen.updateOne({
@@ -47,6 +58,7 @@ export const POST: RequestHandler = async ({ request }) => {
         nachname: einladung.nachname,
         email: einladung.email,
         rolle: einladung.rolle,
+        ...profilfelder,
         passwortHash,
         aktiv: true,
         erstelltAm: new Date()
@@ -60,6 +72,7 @@ export const POST: RequestHandler = async ({ request }) => {
     if (error instanceof Error && error.message === 'EINLADUNG_UNGUELTIG') {
       return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 410 });
     }
+    if (error && typeof error === 'object' && 'code' in error && error.code === 11000) return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
     console.error('Einladung annehmen fehlgeschlagen:', error);
     return json({ fehler: 'Das Konto konnte nicht erstellt werden.' }, { status: 500 });
   } finally {

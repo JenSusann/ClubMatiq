@@ -5,7 +5,7 @@ import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { aktualisiereZukunftspreise, validiereZukunftspreis } from '../../../../../lib/server/vereinskleider-preiskorrektur-zukunft';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten') ?? pruefeBerechtigung(locals.benutzer, 'inventar:bearbeiten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:zukunftspreise') ?? pruefeBerechtigung(locals.benutzer, 'inventar:bearbeiten');
   if (fehler) return fehler;
   const benutzer = locals.benutzer!;
   let d: ReturnType<typeof validiereZukunftspreis>;

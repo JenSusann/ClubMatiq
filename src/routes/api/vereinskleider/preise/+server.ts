@@ -2,7 +2,7 @@
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../../lib/server/mongodb';
-import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
+import { hatBerechtigung, pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 type Preistyp = 'fix' | 'variabel';
@@ -57,7 +57,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && !hatBerechtigung(locals.benutzer, 'kleiderbestand:preise_bearbeiten')) {
     return berechtigungsfehler;
   }
 
@@ -107,7 +107,7 @@ export const PUT: RequestHandler = async ({
     'inventar:bearbeiten'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && !hatBerechtigung(locals.benutzer, 'kleiderbestand:preise_bearbeiten')) {
     return berechtigungsfehler;
   }
 
@@ -332,7 +332,7 @@ export const PUT: RequestHandler = async ({
  // Gemeinsame Preiserfassung für alle aktiven Grössen.
 export const POST: RequestHandler = async ({ request, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'inventar:bearbeiten');
-  if (fehler) return fehler;
+  if (fehler && !hatBerechtigung(locals.benutzer, 'kleiderbestand:preise_bearbeiten')) return fehler;
   const vereinId = locals.benutzer!.vereinId;
   const d = await request.json().catch(() => null);
   if (!d || typeof d.artikelId !== 'string' || !ObjectId.isValid(d.artikelId) ||

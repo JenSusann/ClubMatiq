@@ -1,9 +1,16 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const rollenVorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfZahlung = $derived(profil !== null ? profil.includes('finanzen:zahlung_erfassen') || profil.includes('finanzen:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
+  const darfRabatt = $derived(profil !== null ? profil.includes('kleiderverkauf:rabatt') || profil.includes('verkauf:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich');
+
   import { verteileRabatte } from '../../../lib/rabattverteilung';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
 
-  type Kategorie = { _id: string; name: string };
   type Groesse = { _id: string; bezeichnung: string; sortierung: number };
   type Variante = { _id: string; groesseId: string; menge: number; einzelwert: number; aktiv?: boolean };
   type Artikel = {
@@ -144,7 +151,7 @@
   const hatOffenePreise = $derived(positionen.some((p) => p.preisOffen));
   const gesamtmenge = $derived(positionen.reduce((summe, p) => summe + p.menge, 0));
   const bereit = $derived(positionen.length > 0 && kaeufer.trim().length > 0);
-  const rabattZahl = $derived(Number(zusaetzlicherRabatt.replace(',', '.')));
+  const rabattZahl = $derived((darfRabatt ? Number(zusaetzlicherRabatt.replace(',', '.')) : 0));
   const heute = new Date().toISOString().slice(0, 10);
   const passendeRegeln = $derived(rabattregeln.filter((regel) => {
     if (regel.einmaligProMitglied && (!erstbezug || !ausgewaehltesMitglied || ausgewaehltesMitglied.erstbezugsRabattIds?.includes(regel._id))) return false;
@@ -387,33 +394,16 @@
   const bestellTotal = $derived(warenkorbAufteilung.reduce((summe, p) => summe + p.bestellung, 0));
 
   async function datenLaden(): Promise<void> {
-    const [kategorienAntwort, artikelAntwort, groessenAntwort, preiseAntwort, rabatteAntwort, riegenAntwort] = await Promise.all([
-      fetch('/api/kategorien'),
-      fetch('/api/artikel'),
-      fetch('/api/groessen'),
-      fetch('/api/vereinskleider/preise'),
-      fetch('/api/rabatte'),
-      fetch('/api/riegen')
-    ]);
-    if (![kategorienAntwort, artikelAntwort, groessenAntwort, preiseAntwort, rabatteAntwort, riegenAntwort].every((r) => r.ok)) {
-      throw new Error('Die Vereinskleiderdaten konnten nicht geladen werden.');
-    }
-    const kategorien: Kategorie[] = await kategorienAntwort.json();
-    const alleArtikel: Artikel[] = await artikelAntwort.json();
-    groessen = await groessenAntwort.json();
-    preise = await preiseAntwort.json();
-    rabattregeln = await rabatteAntwort.json();
-    const riegenDaten: { name: string; aktiv: boolean }[] = await riegenAntwort.json();
-    riegenOptionen = riegenDaten.filter(r => r.aktiv).map(r => r.name);
+    const antwort = await fetch('/api/vereinskleider/verkauf/daten');
+    if (!antwort.ok) throw new Error('Die Vereinskleiderdaten konnten nicht geladen werden.');
+    const daten = await antwort.json();
+    groessen = daten.groessen;
+    preise = daten.preise;
+    rabattregeln = daten.rabatte;
+    riegenOptionen = daten.riegen.map((r: { name: string }) => r.name);
     riegen = riegen.filter(r => riegenOptionen.includes(r));
-    const kleider = alleArtikel.filter((a) => a.istVereinskleidung === true && a.archiviert !== true);
-    kategorieGefunden = kleider.length > 0;
-    artikel = await Promise.all(kleider.map(async (a) => {
-      if (!a.hatGroessen) return a;
-      const antwort = await fetch(`/api/artikel/${a._id}`);
-      if (!antwort.ok) throw new Error(`Grössen für ${a.name} konnten nicht geladen werden.`);
-      return (await antwort.json()) as Artikel;
-    }));
+    artikel = daten.artikel;
+    kategorieGefunden = artikel.length > 0;
   }
 
   async function vorgangSpeichern(): Promise<void> {
@@ -430,7 +420,7 @@
           mitgliedId: ausgewaehltesMitglied?._id ?? null,
           verkaufsart,
           zahlungsart,
-          zahlungErhalten: zahlungsart !== 'rechnung' && zahlungErhalten,
+          zahlungErhalten: darfZahlung && zahlungsart !== 'rechnung' && zahlungErhalten,
           bemerkung,
           riegen,
           positionen: positionen.map((p) => p.preisOffen ? { artikelId: p.artikelId, groesseId: p.groesseId, menge: p.menge, preisOffen: true } : p),
@@ -562,7 +552,7 @@
                 <option value="bar">Barzahlung</option>
               </select>
             </div>
-            {#if zahlungsart === 'twint' || zahlungsart === 'bar'}
+            {#if darfZahlung && (zahlungsart === 'twint' || zahlungsart === 'bar')}
               <div class="volle-breite">
                 <label class="checkzeile zahlung-bestaetigung">
                   <input type="checkbox" bind:checked={zahlungErhalten} />
@@ -698,9 +688,9 @@
               <p class="warnung" role="alert">Die ausgewählte Rabattregel ist nicht mehr gültig. Bitte neu auswählen.</p>
             {/if}
             <p class="hinweis">Mehrere Regeln sind bei erlaubter Kombination auswählbar. Erstbezüge haben Vorrang; weitere Regeln gelten für verbleibende Stücke. Für Erstbezüge muss ein ClubDesk-Mitglied ausgewählt werden.</p>
-            <label for="zusatzrabatt">Weiterer Rabatt in CHF (optional)</label>
+            {#if darfRabatt}<label for="zusatzrabatt">Weiterer Rabatt in CHF (optional)</label>
             <input id="zusatzrabatt" type="text" inputmode="decimal" bind:value={zusaetzlicherRabatt} />
-            {#if !rabattGueltig}<p class="warnung" role="alert">Bitte einen gültigen Rabatt zwischen CHF 0 und {formatCHF(restNachSonderrabatt)} eingeben.</p>{/if}
+            {#if !rabattGueltig}<p class="warnung" role="alert">Bitte einen gültigen Rabatt zwischen CHF 0 und {formatCHF(restNachSonderrabatt)} eingeben.</p>{/if}{/if}
           </div>
           <div class="zeile"><span>Positionen</span><strong>{positionen.length}</strong></div>
           <div class="zeile"><span>Stückzahl</span><strong>{gesamtmenge}</strong></div>

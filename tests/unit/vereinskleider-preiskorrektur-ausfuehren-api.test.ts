@@ -33,7 +33,7 @@ describe('Definitive Preisbuchungs-API', () => {
     const response = await POST(event({ ...body, vereinId: 'fremd', benutzerId: 'fremd' }));
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ auftragId: 'auftrag-a', status: 'gebucht', wiederholung: false, gutschriftIds: ['gs-a'] });
-    expect(m.permission).toHaveBeenCalledWith(expect.anything(), 'finanzen:verwalten');
+    expect(m.permission).toHaveBeenCalledWith(expect.anything(), 'preiskorrekturen:buchen');
     expect(m.buchen).toHaveBeenCalledWith(expect.anything(), session, 'verein-a', 'auftrag-a', 'admin', true);
     expect(m.transaction).toHaveBeenCalledWith(expect.any(Function), { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
     expect(m.end).toHaveBeenCalledOnce();

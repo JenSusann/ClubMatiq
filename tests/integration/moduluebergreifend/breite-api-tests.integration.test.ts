@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 describe('Paket 34 – Inventarübersicht', () => {
-  it('verweigert Zugriff ohne Anmeldung', async () => { expect((await read(inventarGET, '', false)).status).toBe(401); });
+  it('verweigert Zugriff ohne Anmeldung', async () => { mocks.permission.mockReturnValueOnce(Response.json({ fehler: 'Nicht angemeldet.' }, { status: 401 })); expect((await read(inventarGET, '', false)).status).toBe(401); expect(mocks.collection).not.toHaveBeenCalled(); });
   it('liefert leeres Inventar', async () => { expect((await read(inventarGET)).body).toEqual([]); });
   it('behandelt Datenbankfehler', async () => { errors.artikel = new Error('DB'); expect((await read(inventarGET)).status).toBe(500); });
   it('berechnet Artikel ohne Grössen mit Preis und Bestand', async () => {

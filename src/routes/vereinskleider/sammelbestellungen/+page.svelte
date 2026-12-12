@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const rollenVorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darf = (aktion: string) => profil !== null ? profil.some((r: string) => r === 'kleiderlieferantenbestellungen:' + aktion || r === 'kleiderlieferantenbestellungen:verwalten' || r === 'verkauf:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich';
+
   import { zurEingabemaske } from '../../../lib/zurEingabemaske';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { verwendeBestaetigung } from '../../../lib/bestaetigung';
@@ -173,6 +180,7 @@
     ausgewaehlteBestellungen = [...new Set([...ausgewaehlteBestellungen, ...moeglich.map((s) => s._id)])];
   }
   async function gesamtPdfHerunterladen(): Promise<void> {
+    if (!darf('exportieren')) return;
     if (pdfExportLaeuft || ausgewaehlteBestellungen.length === 0) return;
     if (!auswahlLieferant || ausgewaehlteObjekte.length !== ausgewaehlteBestellungen.length ||
         ausgewaehlteObjekte.some((s) => s.status === 'geliefert' || s.lieferantId !== auswahlLieferant)) {
@@ -214,6 +222,7 @@
   }
 
   async function excelHerunterladen(ids: string[]): Promise<void> {
+    if (!darf('exportieren')) return;
     if (excelExportLaeuft || ids.length === 0) return;
     if (ids.length > 500) { fehler = 'Bitte den Zeitraum oder Lieferanten weiter eingrenzen (maximal 500 Bestellungen).'; return; }
     excelExportLaeuft = true;
@@ -316,6 +325,7 @@
   }
 
   async function entwurfErstellen(): Promise<void> {
+    if (!darf('erstellen')) return;
     if (speichern || aktualisieren) return;
     if (!aktiverLieferant || ausgewaehltePositionen.length === 0) {
       fehler = 'Bitte mindestens eine gültige Bestellmenge eingeben.';
@@ -369,6 +379,7 @@
   }
 
   async function alsBestelltMarkieren(s: Sammelbestellung): Promise<void> {
+    if (!darf('bestellen')) return;
     if (bearbeitungId || speichern || aktualisieren || s.status !== 'entwurf') return;
     if (!(await bestaetigen(`Lieferantenbestellung #${s._id.slice(-8)} als beim Lieferanten bestellt markieren?`, 'Als bestellt markieren'))) return;
     bearbeitungId = s._id;
@@ -392,6 +403,7 @@
   }
 
   async function eingangSpeichern(s: Sammelbestellung): Promise<void> {
+    if (!darf('wareneingang')) return;
     if (bearbeitungId || speichern || aktualisieren || s.status !== 'bestellt') return;
     const positionen = s.positionen.map((p) => ({
       artikelId: p.artikelId, groesseId: p.groesseId, menge: eingangsMengen[schluessel(p)] ?? 0
@@ -461,6 +473,7 @@
       <div class="kennzahl"><span>Lieferantenbestellungen</span><strong>{sammelbestellungen.length}</strong></div>
     </div>
 
+    {#if darf('erstellen')}
     <section class="karte">
       <div class="abschnitt-kopf">
         <div><h2>Neue Lieferantenbestellung</h2><p class="dezent">Kundenbedarf und Lagerreserven können in einem Entwurf kombiniert werden.</p></div>
@@ -543,6 +556,7 @@
         </button>
       </div>
     </section>
+    {/if}
 
     <section class="karte">
       <div class="abschnitt-kopf">
@@ -563,15 +577,15 @@
       {#if filterVon && filterBis && filterVon > filterBis}<p class="warnung" role="status">Das Startdatum darf nicht nach dem Enddatum liegen.</p>{/if}
       <div class="exportbereich">
       <div class="aktionen">
-        <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || sichtbareSammelbestellungen.length === 0} onclick={() => void excelHerunterladen(sichtbareSammelbestellungen.map(s => s._id))}>{excelExportLaeuft ? 'Excel wird erstellt ...' : '↓ Gefilterte Bestellungen als Excel'}</button>
-        <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || ausgewaehlteBestellungen.length === 0} onclick={() => void excelHerunterladen(ausgewaehlteBestellungen)}>↓ Auswahl als Excel</button>
+        {#if darf('exportieren')}<button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || sichtbareSammelbestellungen.length === 0} onclick={() => void excelHerunterladen(sichtbareSammelbestellungen.map(s => s._id))}>{excelExportLaeuft ? 'Excel wird erstellt ...' : '↓ Gefilterte Bestellungen als Excel'}</button>{/if}
+        {#if darf('exportieren')}<button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null || ausgewaehlteBestellungen.length === 0} onclick={() => void excelHerunterladen(ausgewaehlteBestellungen)}>↓ Auswahl als Excel</button>{/if}
       </div>
       <p class="dezent">Der gefilterte Excel-Export enthält auch gelieferte Bestellungen und kann mehrere Lieferanten umfassen. Die PDF-Auswahl bleibt auf offene Bestellungen eines Lieferanten beschränkt.</p>
       </div>
       <div class="auswahlleiste">
         <div><strong>{ausgewaehlteBestellungen.length} Bestellungen ausgewählt</strong><small>{auswahlStueck} Stück · {ausgewaehlteObjekte[0]?.lieferantName ?? 'Noch kein Lieferant ausgewählt'}</small></div>
         <div class="aktionen"><button class="sekundaer" type="button" onclick={() => { ausgewaehlteBestellungen = []; fehler = ''; }} disabled={ausgewaehlteBestellungen.length === 0}>Auswahl aufheben</button>
-        <button class="primaer" type="button" onclick={() => void gesamtPdfHerunterladen()} disabled={pdfExportLaeuft || ausgewaehlteBestellungen.length === 0 || aktualisieren || speichern || bearbeitungId !== null}>{pdfExportLaeuft ? 'PDF wird erstellt ...' : '↓ Gesamt-PDF herunterladen'}</button></div>
+        {#if darf('exportieren')}<button class="primaer" type="button" onclick={() => void gesamtPdfHerunterladen()} disabled={pdfExportLaeuft || ausgewaehlteBestellungen.length === 0 || aktualisieren || speichern || bearbeitungId !== null}>{pdfExportLaeuft ? 'PDF wird erstellt ...' : '↓ Gesamt-PDF herunterladen'}</button>{/if}</div>
       </div>
       {#if sichtbareSammelbestellungen.length === 0}
         <p class="dezent leer">Keine Lieferantenbestellungen für diese Filter gefunden.</p>
@@ -590,11 +604,11 @@
                 <div><strong>#{s._id.slice(-8)}</strong><small>{s.lieferantName || (s.lieferantId ? 'Lieferant nicht mehr verfügbar' : 'Alte Bestellung ohne Lieferant')}</small><small>Erstellt: {formatDatum(s.erstelltAm)}</small><small>{bestellartName(s)}</small></div>
                 <span class:entwurf={s.status === 'entwurf'} class:bestellt={s.status === 'bestellt'} class:geliefert={s.status === 'geliefert'} class="status">{statusName(s.status)}</span>
                 <strong>{s.positionen.reduce((summe, p) => summe + p.menge, 0)} Stück</strong>
-                <a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Lieferantenbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>
-                <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>
-                {#if s.status === 'entwurf'}
+                {#if darf('exportieren')}<a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Lieferantenbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>{/if}
+                {#if darf('exportieren')}<button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>{/if}
+                {#if s.status === 'entwurf' && darf('bestellen')}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void alsBestelltMarkieren(s)}>{bearbeitungId === s._id ? 'Wird gespeichert ...' : 'Als bestellt markieren'}</button>
-                {:else if s.status === 'bestellt'}
+                {:else if s.status === 'bestellt' && darf('wareneingang')}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => eingangUmschalten(s)}>{wareneingangOffen === s._id ? 'Wareneingang schliessen' : 'Wareneingang erfassen'}</button>
                 {/if}
                 <button class="sekundaer" type="button" onclick={() => umschalten(s._id)} aria-expanded={offeneDetails.includes(s._id)}>
@@ -603,10 +617,10 @@
               </div>
               {#if offeneDetails.includes(s._id)}
                 <div class="details" id={`wareneingang-${s._id}`}>
-                  <div class="tabellen-scroll"><table><thead><tr><th>Artikel</th><th>Grösse</th><th class="zahl">Kundenbedarf</th><th class="zahl">Lagerreserve</th><th class="zahl">Bestellt</th><th class="zahl">Geliefert</th><th class="zahl">Offen</th>{#if wareneingangOffen === s._id && s.status === 'bestellt'}<th>Jetzt geliefert</th>{/if}</tr></thead>
-                    <tbody>{#each s.positionen as p, i (`${s._id}:${i}`)}<tr><td>{p.artikelname}</td><td>{groesseName(p.groesseId)}</td><td class="zahl">{p.kundenbedarfMenge ?? "–"}</td><td class="zahl">{p.lagerreserveMenge ?? "–"}</td><td class="zahl">{p.menge}</td><td class="zahl">{p.geliefertMenge ?? 0}</td><td class="zahl">{restmenge(p)}</td>{#if wareneingangOffen === s._id && s.status === 'bestellt'}<td><label class="nur-screenreader" for={`eingang-${s._id}-${i}`}>Jetzt gelieferte Menge: {p.artikelname}, {groesseName(p.groesseId)}</label><input id={`eingang-${s._id}-${i}`} class="mengenfeld" type="number" min="0" max={restmenge(p)} step="1" value={eingangsMengen[schluessel(p)] ?? 0} disabled={restmenge(p) === 0 || bearbeitungId !== null} oninput={(e) => { eingangsMengen[schluessel(p)] = e.currentTarget.value === '' ? 0 : Number(e.currentTarget.value); }} /></td>{/if}</tr>{/each}</tbody>
+                  <div class="tabellen-scroll"><table><thead><tr><th>Artikel</th><th>Grösse</th><th class="zahl">Kundenbedarf</th><th class="zahl">Lagerreserve</th><th class="zahl">Bestellt</th><th class="zahl">Geliefert</th><th class="zahl">Offen</th>{#if darf('wareneingang') && wareneingangOffen === s._id && s.status === 'bestellt'}<th>Jetzt geliefert</th>{/if}</tr></thead>
+                    <tbody>{#each s.positionen as p, i (`${s._id}:${i}`)}<tr><td>{p.artikelname}</td><td>{groesseName(p.groesseId)}</td><td class="zahl">{p.kundenbedarfMenge ?? "–"}</td><td class="zahl">{p.lagerreserveMenge ?? "–"}</td><td class="zahl">{p.menge}</td><td class="zahl">{p.geliefertMenge ?? 0}</td><td class="zahl">{restmenge(p)}</td>{#if darf('wareneingang') && wareneingangOffen === s._id && s.status === 'bestellt'}<td><label class="nur-screenreader" for={`eingang-${s._id}-${i}`}>Jetzt gelieferte Menge: {p.artikelname}, {groesseName(p.groesseId)}</label><input id={`eingang-${s._id}-${i}`} class="mengenfeld" type="number" min="0" max={restmenge(p)} step="1" value={eingangsMengen[schluessel(p)] ?? 0} disabled={restmenge(p) === 0 || bearbeitungId !== null} oninput={(e) => { eingangsMengen[schluessel(p)] = e.currentTarget.value === '' ? 0 : Number(e.currentTarget.value); }} /></td>{/if}</tr>{/each}</tbody>
                   </table></div>
-                  {#if wareneingangOffen === s._id && s.status === 'bestellt'}
+                  {#if darf('wareneingang') && wareneingangOffen === s._id && s.status === 'bestellt'}
                     <div class="eingangsaktionen"><p class="dezent">Nur tatsächlich eingetroffene Mengen eintragen. Jede Buchung erhöht den Lagerbestand.</p><button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void eingangSpeichern(s)}>{bearbeitungId === s._id ? 'Wird gebucht ...' : 'Wareneingang ins Lager buchen'}</button></div>
                   {/if}
                   {#if s.bestelltAm}<p><strong>Bestellt am:</strong> {formatDatum(s.bestelltAm)}</p>{/if}

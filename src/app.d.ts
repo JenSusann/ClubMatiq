@@ -19,8 +19,14 @@ declare global {
         nachname: string;
         email: string;
         rolle: Benutzerrolle;
+        /** Nur vom Session-Hook gesetzte explizite Profilrechte. */
+        profilrechte?: readonly import('./lib/server/berechtigungen').Berechtigung[];
       } | null;
 
+      /** Serverseitig ermittelte Rechte, niemals aus dem Client übernehmen. */
+      effektiveBerechtigungen?: readonly import('./lib/server/berechtigungen').Berechtigung[];
+      /** Unterscheidet Standardrechte von expliziten Profilrechten. */
+      standardrollenSession?: true;
       sessionId: string | null;
       sessionFristen?: { absolut: number; inaktiv: number };
     }

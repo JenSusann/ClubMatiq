@@ -9,14 +9,19 @@
   const rollenVorschau = verwendeRollenVorschau();
   const echteRolle = $derived(page.data.benutzer?.rolle ?? 'mitglied');
   const angezeigteRolle = $derived(echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle);
-  const darfBearbeiten = $derived(angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+  const profil = $derived(echteRolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darfArchivieren = $derived(profil !== null ? profil.includes('inventar:archivieren') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+  const darfLoeschen = $derived(profil !== null ? profil.includes('inventar:loeschen') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+  const darfBearbeiten = $derived(profil !== null ? profil.includes('inventar:bearbeiten') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+
+  const werteSichtbar = $derived(!page.data.eigenesRollenprofil || ((page.data.effektiveBerechtigungen ?? []).includes('finanzen:lesen') || (page.data.effektiveBerechtigungen ?? []).includes('inventar:bearbeiten')));
 
   type Variante = {
     groesseId: string;
     groesse: string;
     sortierung: number;
     menge: number;
-    einzelwert: number;
+    einzelwert?: number;
     mindestbestand?: number;
     unterMindestbestand?: boolean;
   };
@@ -35,8 +40,8 @@
     gesamtmenge: number;
     mindestbestand?: number;
     unterMindestbestand?: boolean;
-    inventarwert: number;
-    einzelwert: number;
+    inventarwert?: number;
+    einzelwert?: number;
     varianten: Variante[];
     lieferantId?: string | null;
   };
@@ -81,9 +86,10 @@
 
   let gesamtArtikel = $derived(gefilterteArtikel.length);
   let gesamtBestand = $derived(gefilterteArtikel.reduce((summe, a) => summe + a.gesamtmenge, 0));
-  let gesamtWert = $derived(gefilterteArtikel.reduce((summe, a) => summe + a.inventarwert, 0));
+  let gesamtWert = $derived(gefilterteArtikel.reduce((summe, a) => summe + (a.inventarwert ?? 0), 0));
 
-  function formatiereCHF(wert: number) {
+  function formatiereCHF(wert: number | undefined) {
+    if (wert === undefined || !Number.isFinite(wert)) return '–';
     return wert.toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
@@ -94,7 +100,7 @@
   }
 
   async function artikelLoeschen(a: Artikel) {
-    if (!darfBearbeiten) return;
+    if (!darfLoeschen) return;
     const bestaetigt = await bestaetigen(
       `Möchtest du den Artikel "${a.name}" wirklich löschen?\n\n` +
       'Der Artikel und seine Grössenbestände werden dauerhaft gelöscht.', 'Löschen', true
@@ -118,7 +124,7 @@
   }
 
   async function archivStatusAendern(a: Artikel) {
-    if (!darfBearbeiten) return;
+    if (!darfArchivieren) return;
     const archivieren = a.archiviert !== true;
     if (!(await bestaetigen(archivieren
       ? `Artikel "${a.name}" archivieren? Der Bestand bleibt gespeichert, der Artikel wird aus der aktiven Ansicht ausgeblendet.`
@@ -203,11 +209,11 @@
     <div class="kennzahlen">
       <div class="kennzahl"><span>Artikel</span><strong>{gesamtArtikel}</strong></div>
       <div class="kennzahl"><span>Gesamtbestand</span><strong>{gesamtBestand} Stück</strong></div>
-      <div class="kennzahl"><span>Inventarwert</span><strong>CHF {formatiereCHF(gesamtWert)}</strong></div>
+      {#if werteSichtbar}<div class="kennzahl"><span>Inventarwert</span><strong>CHF {formatiereCHF(gesamtWert)}</strong></div>{/if}
     </div>
 
     <section class="bereich">
-      {#if darfBearbeiten || angezeigteRolle === 'kassier'}
+      {#if profil !== null ? profil.includes('inventar:exportieren') : darfBearbeiten || angezeigteRolle === 'kassier'}
         <div class="export-zeile">
           <a class="export-button" href={exportUrl}>CSV exportieren (aktuelle Filter)</a>
         </div>
@@ -254,7 +260,7 @@
             <tr>
               <th>Artikel</th><th>Kategorie</th><th>Lagerort</th>
               <th>Standardlieferant</th><th>Bestand</th>
-              <th>Inventarwert</th><th>Aktionen</th>
+              {#if werteSichtbar}<th>Inventarwert</th>{/if}<th>Aktionen</th>
             </tr>
           </thead>
           <tbody>
@@ -265,7 +271,7 @@
                 <td>{a.lagerort}</td>
                 <td>{lieferantenName(a)}</td>
                 <td>{a.gesamtmenge} Stück{#if !a.hatGroessen && (a.mindestbestand ?? 0) > 0}<small>Minimum: {a.mindestbestand}</small>{/if}</td>
-                <td>CHF {formatiereCHF(a.inventarwert)}</td>
+                {#if werteSichtbar}<td>CHF {formatiereCHF(a.inventarwert)}</td>{/if}
                 <td>
                   <div class="artikel-aktionen">
                     <button type="button" class="details-button"
@@ -276,9 +282,13 @@
                     <a href={`/inventar/${a._id}`} class="bearbeiten-button">Details / Verlauf</a>
                     {#if darfBearbeiten}
                       <a href={`/inventar/${a._id}/bearbeiten`} class="bearbeiten-button">Bearbeiten</a>
+                    {/if}
+                    {#if darfArchivieren}
                       <button type="button" class="details-button" disabled={wirdGeloescht !== null} onclick={() => archivStatusAendern(a)}>
                         {wirdGeloescht === a._id ? 'Speichern ...' : a.archiviert ? 'Reaktivieren' : 'Archivieren'}
                       </button>
+                    {/if}
+                    {#if darfLoeschen}
                       <button type="button" class="loeschen-button"
                         disabled={wirdGeloescht !== null}
                         onclick={() => artikelLoeschen(a)}>
@@ -290,7 +300,7 @@
               </tr>
               {#if ausgeklappteArtikel.includes(a._id)}
                 <tr class="detail-zeile">
-                  <td colspan="7">
+                  <td colspan={werteSichtbar ? 7 : 6}>
                     <div class="details">
                       {#if a.beschreibung}
                         <p><strong>Beschreibung:</strong> {a.beschreibung}</p>
@@ -299,15 +309,15 @@
                         <h3>Bestand nach Grösse</h3>
                         <table class="varianten-tabelle">
                           <thead>
-                            <tr><th>Grösse</th><th>Bestand</th><th>Einzelwert</th><th>Gesamtwert</th></tr>
+                            <tr><th>Grösse</th><th>Bestand</th>{#if werteSichtbar}<th>Einzelwert</th><th>Gesamtwert</th>{/if}</tr>
                           </thead>
                           <tbody>
                             {#each a.varianten.filter((variante) => variante.menge > 0 || variante.unterMindestbestand) as variante (variante.groesseId)}
                               <tr>
                                 <td>{variante.groesse}</td>
                                 <td>{variante.menge} Stück{#if (variante.mindestbestand ?? 0) > 0}<small>Minimum: {variante.mindestbestand}</small>{/if}{#if variante.unterMindestbestand}<span class="bestandswarnung">Zu wenig Bestand</span>{/if}</td>
-                                <td>CHF {formatiereCHF(variante.einzelwert)}</td>
-                                <td>CHF {formatiereCHF(variante.menge * variante.einzelwert)}</td>
+                                {#if werteSichtbar}<td>CHF {formatiereCHF(variante.einzelwert)}</td>
+                                <td>CHF {formatiereCHF(variante.einzelwert === undefined ? undefined : variante.menge * variante.einzelwert)}</td>{/if}
                               </tr>
                             {/each}
                           </tbody>
@@ -316,7 +326,7 @@
                           <p class="kein-bestand">Aktuell kein Bestand vorhanden.</p>
                         {/if}
                       {:else}
-                        <p><strong>Einzelwert:</strong> CHF {formatiereCHF(a.einzelwert)}</p>
+                        {#if werteSichtbar}<p><strong>Einzelwert:</strong> CHF {formatiereCHF(a.einzelwert)}</p>{/if}
                       {/if}
                     </div>
                   </td>

@@ -7,7 +7,7 @@ import { ladeDruckdaten } from '../../../../../../lib/server/kleiderbestellformu
 import { erstelleBestellformularPdf } from '../../../../../../lib/server/kleiderbestellformular-pdf';
 
 export const GET: RequestHandler = async ({ locals, params, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, url.searchParams.get('historie') === '1' ? 'kleiderformulare:lesen' : 'kleiderformulare:pdf');
   if (zugriff) return zugriff;
   if (!params.id || !ObjectId.isValid(params.id)) error(400, 'Ungültige Vorlagen-ID.');
   const vereinId = locals.benutzer!.vereinId;
@@ -47,7 +47,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 };
 
 export const POST: RequestHandler = async ({locals,params,request}) => {
-  const zugriff=pruefeBerechtigung(locals.benutzer,'verkauf:verwalten');
+  const zugriff=pruefeBerechtigung(locals.benutzer,'kleiderformulare:stand_speichern');
   if(zugriff) return zugriff;
   if(!params.id || !ObjectId.isValid(params.id)) error(400,'Ungültige Vorlagen-ID.');
   const benutzer=locals.benutzer!;

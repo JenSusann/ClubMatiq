@@ -25,14 +25,14 @@ function eingabe(daten: unknown) {
 }
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'riegen:lesen');
   if (zugriff) return zugriff;
   const riegen = await db.collection<Riege>('riegen').find({ vereinId: locals.benutzer!.vereinId }).sort({ name: 1 }).toArray();
   return json(riegen.map(r => ({ ...r, _id: r._id.toString() })));
 };
 
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'riegen:erstellen');
   if (zugriff) return zugriff;
   const daten = eingabe(await request.json().catch(() => null));
   if (!daten) return json({ fehler: 'Ungültige Riegendaten.' }, { status: 400 });
@@ -50,7 +50,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 };
 
 export const PATCH: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'riegen:bearbeiten');
   if (zugriff) return zugriff;
   const roh = await request.json().catch(() => null);
   if (!roh || typeof roh.id !== 'string' || !ObjectId.isValid(roh.id) || typeof roh.aktiv !== 'boolean') {

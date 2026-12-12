@@ -1,4 +1,12 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfExport = $derived(profil !== null ? profil.includes('kleiderhistorie:exportieren') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? ''));
+  const darfPdf = $derived(profil !== null ? profil.includes('kleiderhistorie:pdf') || profil.includes('finanzen:lesen') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? ''));
+
   import { onMount } from 'svelte';
 
   type Position = {
@@ -177,6 +185,7 @@
   }
 
   async function excelExportieren() {
+    if (!darfExport) return;
     if (exportLaden || laden) return;
     if (von && bis && von > bis) { fehler = 'Das Startdatum darf nicht nach dem Enddatum liegen.'; return; }
     exportLaden = true;
@@ -213,6 +222,7 @@
   }
 
   async function einzelExcel(v: Verkauf) {
+    if (!darfExport) return;
     if (exportLaden || laden || !v.positionen?.length) return;
     exportLaden = true;
     fehler = '';
@@ -295,9 +305,9 @@
     </div>
     <div class="kopfaktionen">
       <button class="sekundaer cm-aktion-neutral" onclick={aktualisieren} disabled={laden || exportLaden}>Aktualisieren</button>
-      <button class="sekundaer cm-aktion-excel" onclick={excelExportieren} disabled={laden || exportLaden}>
+      {#if darfExport}<button class="sekundaer cm-aktion-excel" onclick={excelExportieren} disabled={laden || exportLaden}>
         {exportLaden ? 'Excel wird erstellt …' : 'Gefilterte Verkäufe als Excel'}
-      </button>
+      </button>{/if}
     </div>
   </header>
 
@@ -382,14 +392,14 @@
                   <div class="details">
                     <div class="detailkopf">
                       <h2>Verkaufsdetails</h2>
-                      <button class="sekundaer cm-aktion-excel" type="button" disabled={exportLaden || laden || !v.positionen?.length} onclick={() => void einzelExcel(v)}>Verkauf als Excel</button>
+                      {#if darfExport}<button class="sekundaer cm-aktion-excel" type="button" disabled={exportLaden || laden || !v.positionen?.length} onclick={() => void einzelExcel(v)}>Verkauf als Excel</button>{/if}
                     </div>
                     <div class="belege">
                       <h3>Rechnungen und Gutschriften</h3>
                       {#each belege(v) as rechnung (rechnung._id)}
-                        <p><a href={`/api/vereinskleider/verrechnung/${rechnung._id}/pdf`} target="_blank" rel="noopener noreferrer">Rechnung / Quittung {rechnung.rechnungsnummer ?? ''} als PDF</a></p>
+                        <p>{#if darfPdf}<a href={`/api/vereinskleider/verrechnung/${rechnung._id}/pdf`} target="_blank" rel="noopener noreferrer">Rechnung / Quittung {rechnung.rechnungsnummer ?? ''} als PDF</a>{/if}</p>
                         {#each gutschriftenZu(rechnung._id) as g (g._id)}
-                          <p><a href={`/api/vereinskleider/verrechnung/${rechnung._id}/pdf?gutschriftId=${g._id}`} target="_blank" rel="noopener noreferrer">Gutschrift {g.gutschriftnummer} als PDF</a> · {chf(g.betrag)}</p>
+                          <p>{#if darfPdf}<a href={`/api/vereinskleider/verrechnung/${rechnung._id}/pdf?gutschriftId=${g._id}`} target="_blank" rel="noopener noreferrer">Gutschrift {g.gutschriftnummer} als PDF</a>{/if} · {chf(g.betrag)}</p>
                         {/each}
                       {:else}
                         <p>Noch kein Rechnungs- oder Zahlungsbeleg erstellt.</p>

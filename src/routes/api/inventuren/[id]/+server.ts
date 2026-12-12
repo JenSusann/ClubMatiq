@@ -353,7 +353,7 @@ export const PATCH: RequestHandler = async ({
 
 // DELETE: Ausschliesslich offene, noch nicht gezählte Inventuren löschen.
 export const DELETE: RequestHandler = async ({ params, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:erstellen');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:loeschen');
   if (berechtigungsfehler) return berechtigungsfehler;
   const vereinId = locals.benutzer!.vereinId;
   const inventurId = params.id;

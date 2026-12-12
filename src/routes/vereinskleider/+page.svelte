@@ -1,8 +1,11 @@
 
 <script lang="ts">
+  import { profilSeiteSichtbar } from '../../lib/rollenSichtbarkeit';
+  import type { Berechtigung } from '../../lib/server/berechtigungen';
   import { page } from '$app/state';
   import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
+  const profilRechte = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen as Berechtigung[] : page.data.eigenesRollenprofil ? (page.data.effektiveBerechtigungen ?? []) as Berechtigung[] : null);
   const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
   const darfPreiskorrektur = $derived(['admin','kassier','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   const darfBestellformulare = $derived(['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
@@ -76,7 +79,7 @@
   </header>
 
   <section class="menue-grid" aria-label="Vereinskleider-Menü">
-    {#each menues.filter(m => m.pfad === '/vereinskleider/bestellformulare' ? darfBestellformulare : m.pfad === '/vereinskleider/preiskorrekturen' ? darfPreiskorrektur : !istKassier || ['/vereinskleider/bestellungen', '/vereinskleider/verrechnung', '/vereinskleider/historie'].includes(m.pfad)) as menue}
+    {#each menues.filter(m => profilRechte !== null ? profilSeiteSichtbar(m.pfad, profilRechte) : m.pfad === '/vereinskleider/bestellformulare' ? darfBestellformulare : m.pfad === '/vereinskleider/preiskorrekturen' ? darfPreiskorrektur : !istKassier || ['/vereinskleider/bestellungen', '/vereinskleider/verrechnung', '/vereinskleider/historie'].includes(m.pfad)) as menue}
       <a class="menue-karte" href={menue.pfad}>
         <div class="symbol">{menue.icon}</div>
 

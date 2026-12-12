@@ -67,9 +67,10 @@ describe('PATCH Vereinskleider-Sammelbestellung – Eingaben und Berechtigung', 
     expect((await call({ aktion: 'bestellen' })).status).toBe(403);
     expect(mocks.startSession).not.toHaveBeenCalled();
   });
-  it('prüft die Berechtigung verkauf:verwalten', async () => {
+  it('prüft die Berechtigung kleiderlieferantenbestellungen:lesen', async () => {
     await call({ aktion: 'bestellen' });
-    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'verkauf:verwalten');
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:lesen');
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:bestellen');
   });
   it.each(['abc', '', '123', 'z'.repeat(24)])('lehnt ungültige ID %s ab', async (badId) => {
     await assertError(await call({ aktion: 'bestellen' }, badId), 400, 'Sammelbestellungs-ID');
@@ -300,4 +301,11 @@ describe('Wareneingang – weitere Reservierungsgrenzen', () => {
   expect((await res.json()).vollstaendig).toBe(true);
   expect(mocks.journalInsertOne).toHaveBeenCalledTimes(2);
  });
+});
+
+it.each(['bestellen', 'wareneingang'])('verweigert %s trotz Leserecht vor Transaktionsbeginn', async aktion => {
+  mocks.pruefeBerechtigung.mockImplementation((_benutzer, recht) => recht === 'kleiderlieferantenbestellungen:lesen' ? null : new Response('Verboten', { status: 403 }));
+  expect((await call({ aktion })).status).toBe(403);
+  expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:' + aktion);
+  expect(mocks.startSession).not.toHaveBeenCalled();
 });

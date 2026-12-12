@@ -2,6 +2,7 @@
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db } from '../../../../lib/server/mongodb';
+import { rechteEnthalten } from '../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 // ========================================
@@ -46,8 +47,7 @@ export const PATCH: RequestHandler = async ({
   // ========================================
 
   const darfBearbeiten =
-    benutzer.rolle === 'admin' ||
-    benutzer.rolle === 'materialverantwortlich';
+    rechteEnthalten(benutzer.rolle, 'meldungen:bearbeiten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen));
 
   if (!darfBearbeiten) {
     return json(

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-const m = vi.hoisted(() => ({ permission: vi.fn(), members: vi.fn(), rules: vi.fn(), groups: vi.fn() }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
+const m = vi.hoisted(() => ({ permission: vi.fn(), rechte: vi.fn(), members: vi.fn(), rules: vi.fn(), groups: vi.fn() }));
+vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission, rechteEnthalten: m.rechte }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: (name: string) => ({
   find: name === 'clubdesk_mitglieder' ? m.members : name === 'clubdesk_gruppenzuordnungen' ? m.rules : m.groups
 }) } }));
@@ -11,6 +11,7 @@ const member = { _id: 'm1', clubdeskId: '42', vorname: 'Anna', nachname: 'Muster
 beforeEach(() => {
   vi.resetAllMocks();
   m.permission.mockReturnValue(null);
+  m.rechte.mockReturnValue(false);
   m.members.mockReturnValue({ sort: () => ({ toArray: async () => [member] }) });
   m.rules.mockReturnValue({ toArray: async () => [{ gruppe: 'K3/4 Ti', funktion: 'TurnerIn', riegeId: 'r1' }] });
   m.groups.mockReturnValue({ toArray: async () => [{ _id: 'r1', name: 'GETU Meitli', aktiv: true }] });
@@ -21,6 +22,12 @@ describe('Issue #71 – Mitgliedersuche im Verkauf', () => {
     expect(r.status).toBe(200);
     expect(m.permission).toHaveBeenCalledWith(benutzer, 'finanzen:lesen');
     expect(await r.json()).toEqual([expect.objectContaining({ anzeigename: 'Anna Muster', riegen: ['GETU Meitli'], erstbezugsRabattIds: ['gruppe:juko-tshirt'] })]);
+  });
+  it('erlaubt isoliertes Verkaufsprofil ohne Finanzleserecht', async () => {
+    m.rechte.mockImplementation((_rolle, recht) => recht === 'kleiderverkauf:erfassen');
+    const r = await GET({ locals: { benutzer: { ...benutzer, rolle: 'mitglied' }, effektiveBerechtigungen: ['kleiderverkauf:erfassen'] }, url: new URL('http://localhost/?suche=Anna') } as never);
+    expect(r.status).toBe(200);
+    expect((await r.json())[0]).toMatchObject({ riegen: ['GETU Meitli'], erstbezugsRabattIds: ['gruppe:juko-tshirt'] });
   });
   it('gibt keine Adressen oder Rohgruppen aus', async () => {
     const [result] = await (await get()).json();

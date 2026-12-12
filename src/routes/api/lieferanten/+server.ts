@@ -1,7 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db } from '../../../lib/server/mongodb';
-import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
+import { pruefeBerechtigung, rechteEnthalten } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 type Lieferant = {
@@ -48,15 +48,19 @@ function leseDaten(eingabe: unknown): { daten: Pick<Lieferant, 'name' | 'kontakt
 }
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const istKassier = locals.benutzer?.rolle === 'kassier';
-  const zugriff = pruefeBerechtigung(locals.benutzer, istKassier ? 'inventar:lesen' : 'stammdaten:verwalten');
+  const profil = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen);
+  const eingeschraenkt = profil === undefined ? locals.benutzer?.rolle === 'kassier' : !profil.includes('lieferanten:lesen');
+  const recht = eingeschraenkt ? 'inventar:lesen' : 'lieferanten:lesen';
+  const zugriff = profil === undefined || !locals.benutzer
+    ? pruefeBerechtigung(locals.benutzer, recht)
+    : rechteEnthalten(locals.benutzer.rolle, recht, profil) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   if (zugriff) return zugriff;
   try {
     const lieferanten = await db.collection<Lieferant>('lieferanten')
       .find({ vereinId: locals.benutzer!.vereinId })
       .sort({ name: 1 })
       .toArray();
-    return json(lieferanten.map((l) => istKassier ? { _id: l._id.toString(), name: l.name } : { ...l, _id: l._id.toString() }));
+    return json(lieferanten.map((l) => eingeschraenkt ? { _id: l._id.toString(), name: l.name } : { ...l, _id: l._id.toString() }));
   } catch (fehler) {
     console.error('Lieferanten laden:', fehler);
     return json({ fehler: 'Lieferanten konnten nicht geladen werden.' }, { status: 500 });
@@ -64,7 +68,9 @@ export const GET: RequestHandler = async ({ locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen) === undefined || !locals.benutzer
+    ? pruefeBerechtigung(locals.benutzer, 'lieferanten:erstellen')
+    : rechteEnthalten(locals.benutzer.rolle, 'lieferanten:erstellen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   const validiert = leseDaten(eingabe);
@@ -87,7 +93,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 };
 
 export const PATCH: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen) === undefined || !locals.benutzer
+    ? pruefeBerechtigung(locals.benutzer, 'lieferanten:bearbeiten')
+    : rechteEnthalten(locals.benutzer.rolle, 'lieferanten:bearbeiten', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe)) {
@@ -111,7 +119,9 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
 };
 
 export const DELETE: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen) === undefined || !locals.benutzer
+    ? pruefeBerechtigung(locals.benutzer, 'lieferanten:loeschen')
+    : rechteEnthalten(locals.benutzer.rolle, 'lieferanten:loeschen', (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen)) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe)) {

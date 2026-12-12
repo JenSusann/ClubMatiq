@@ -71,7 +71,7 @@ const gueltigeRappen = (wert: unknown): wert is number =>
 // Bereits bezahlte Beträge bleiben erhalten; Rückerstattungen werden vorgemerkt.
 // Ein PDF für die Gutschrift und die Auszahlung sind separate Folgeschritte.
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:stornieren');
   if (zugriff) return zugriff;
   const roh: unknown = await request.json().catch(() => null);
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) {
@@ -95,6 +95,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const sammlung = db.collection<Verkauf>('vereinskleider_verkaeufe');
       const verkauf = await sammlung.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Stornierungsfehler('Verkauf nicht gefunden.', 404);
+      if (verkauf.positionen?.[index] && verkauf.positionen[index].verkaufsart !== 'bestellung') {
+        throw new Stornierungsfehler('Nur Bestellartikel können hier storniert werden.', 409);
+      }
       if (verkauf.status === 'storniert') throw new Stornierungsfehler('Der Verkauf ist bereits storniert.', 409);
       if (verkauf.hatNachtraeglicheRabattkorrektur === true && (!verkauf.rechnungId || (verkauf.trancheRechnungIds ?? []).length > 0 || verkauf.rabattTotal !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0 || (verkauf.rabatte ?? []).length > 0 || (verkauf.erstbezugsIds ?? []).length > 0 || (verkauf.retouren ?? []).length > 0)) {
         throw new Stornierungsfehler('Stornierung nach nachträglicher Rabattkorrektur benötigt eine eindeutige Rabattzuordnung.', 409);
@@ -981,7 +984,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 // Gutschriften für die Verrechnungsübersicht laden.
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:lesen');
   if (zugriff) return zugriff;
   try {
     const vereinId = locals.benutzer!.vereinId;

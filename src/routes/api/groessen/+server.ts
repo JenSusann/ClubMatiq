@@ -1,7 +1,7 @@
 
 import { json } from '@sveltejs/kit';
 import { db } from '../../../lib/server/mongodb';
-import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
+import { hatBerechtigung, pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 // ========================================
@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && pruefeBerechtigung(locals.benutzer, 'groessen:lesen') && !hatBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:lesen') && !hatBerechtigung(locals.benutzer, 'kleiderhistorie:lesen') && !hatBerechtigung(locals.benutzer, 'inventur:lesen')) {
     return berechtigungsfehler;
   }
 
@@ -59,7 +59,7 @@ export const POST: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'groessen:erstellen'
   );
 
   if (berechtigungsfehler) {

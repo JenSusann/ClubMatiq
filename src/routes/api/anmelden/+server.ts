@@ -4,6 +4,7 @@ import type { RequestHandler } from './$types';
 import { verify } from 'argon2';
 import { randomBytes, createHash } from 'node:crypto';
 import { client, db } from '../../../lib/server/mongodb';
+import { profilSessionRechte } from '../../../lib/server/rollenaufloesung';
 
 export const POST: RequestHandler = async ({ request, cookies }) => {
   try {
@@ -63,6 +64,13 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
       }, { status: 403 });
     }
 
+    if (!['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(benutzer.rolle)) return json({ fehler: 'Deine Benutzerrolle ist nicht verfügbar.' }, { status: 403 });
+
+    if (benutzer.rollenprofilId != null || benutzer.rollenprofilIds != null) {
+      const rechte = await profilSessionRechte(db, { vereinId: benutzer.vereinId, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId, rollenprofilIds: benutzer.rollenprofilIds });
+      if (rechte === null) return json({ fehler: 'Dein Rollenprofil ist nicht verfügbar. Bitte wende dich an die Vereinsadministration.' }, { status: 403 });
+    }
+
     // Zufälligen Session-Token erstellen
     const sessionToken = randomBytes(32).toString('hex');
 
@@ -80,7 +88,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
     const erstellt = await client.withSession(async (session) => session.withTransaction(async () => {
       // Serialize session issuance with password changes on the same account.
       const guard = await db.collection('benutzer').updateOne(
-        { _id: benutzer._id, vereinId: benutzer.vereinId, aktiv: { $ne: false }, passwortHash: benutzer.passwortHash },
+        { _id: benutzer._id, vereinId: benutzer.vereinId, aktiv: { $ne: false }, passwortHash: benutzer.passwortHash, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId ?? null, rollenprofilIds: benutzer.rollenprofilIds ?? null },
         { $inc: { sessionVersion: 1 } }, { session }
       );
       if (guard.matchedCount !== 1) return false;

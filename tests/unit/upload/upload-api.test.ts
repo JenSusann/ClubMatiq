@@ -9,7 +9,7 @@ import { POST } from '../../../src/routes/api/upload/+server';
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0x01]);
 const PNG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1]);
 const WEBP = Buffer.from('RIFF1234WEBPpayload');
-const benutzer = { id: 'user-1', vereinId: 'verein-1' };
+const benutzer = { id: 'user-1', vereinId: 'verein-1', rolle: 'mitglied' };
 const file = (bytes: Uint8Array, type = 'image/jpeg') => new NodeFile([Uint8Array.from(bytes)], 'foto.jpg', { type });
 const context = (foto?: unknown, user: unknown = benutzer, formError = false) => ({
   locals: { benutzer: user },
@@ -62,4 +62,14 @@ describe('POST /api/upload', () => {
   it('entfernt hochgeladenes Bild nach Datenbankfehler', async () => { m.insertOne.mockRejectedValue(new Error('MongoDB offline')); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).toHaveBeenCalledWith('clubmatiq/bild', { resource_type: 'image' }); });
   it('fängt auch Fehler bei der Bildbereinigung ab', async () => { m.insertOne.mockRejectedValue(new Error('DB')); m.destroy.mockRejectedValue(new Error('delete')); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).toHaveBeenCalledOnce(); });
   it('behandelt synchronen Upload-Stream-Fehler', async () => { m.upload_stream.mockImplementation(() => { throw new Error('stream'); }); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); });
+});
+
+it('verweigert Foto-Upload mit reinem Inventarleserecht', async () => {
+ const e = context(file(JPEG), {...benutzer, profilrechte:['inventar:lesen']});
+ expect((await POST(e)).status).toBe(403);
+ expect(e.request.formData).not.toHaveBeenCalled();
+ expect(m.upload_stream).not.toHaveBeenCalled();
+});
+it('erlaubt Foto-Upload mit explizitem Melderecht', async () => {
+ expect((await POST(context(file(JPEG), {...benutzer, profilrechte:['inventar:lesen','meldungen:lesen','meldungen:erfassen']}))).status).toBe(201);
 });

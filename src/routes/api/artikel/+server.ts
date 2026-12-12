@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { db, client } from '../../../lib/server/mongodb';
 import { protokolliereLagerbewegung } from '../../../lib/server/lagerbewegungen';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
+import { inventarWerteSichtbar } from '../../../lib/server/inventarwert-sichtbarkeit';
 import type { RequestHandler } from './$types';
 
 type Variante = {
@@ -19,6 +20,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventar:lesen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
+  const werteSichtbar = inventarWerteSichtbar(locals.benutzer);
   const vereinId = locals.benutzer!.vereinId;
   try {
     const artikel = await db.collection('artikel')
@@ -28,6 +30,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 
     return json(artikel.map((eintrag) => ({
       ...eintrag,
+      ...(!werteSichtbar ? { einzelwert: undefined } : {}),
       _id: eintrag._id.toString(),
       // Alte Artikel ohne Lieferanten bleiben kompatibel.
       lieferantId: typeof eintrag.lieferantId === 'string' ? eintrag.lieferantId : null
@@ -42,7 +45,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 // POST: Neuen Inventarartikel speichern
 // ========================================
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventar:bearbeiten');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventar:erstellen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const vereinId = locals.benutzer!.vereinId;

@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && pruefeBerechtigung(locals.benutzer, 'lagerorte:lesen') && pruefeBerechtigung(locals.benutzer, 'inventur:lesen')) {
     return berechtigungsfehler;
   }
 
@@ -61,7 +61,7 @@ export const POST: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'lagerorte:erstellen'
   );
 
   if (berechtigungsfehler) {

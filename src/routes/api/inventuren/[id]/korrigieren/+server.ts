@@ -13,7 +13,7 @@ type Eingabe = {
 };
 
 export const POST: RequestHandler = async ({ params, request, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:abschliessen');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:korrigieren');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const inventurId = params.id;

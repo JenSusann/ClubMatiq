@@ -11,7 +11,13 @@
   const angezeigteRolle = $derived(
     echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle
   );
-  const darfAusleihenVerwalten = $derived(angezeigteRolle !== 'mitglied');
+  const profil = $derived(echteRolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const standard = $derived(angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich' || angezeigteRolle === 'leiter');
+  const darfAusleihenVerwalten = $derived(profil !== null ? profil.includes('ausleihen:rueckgabe') : standard);
+
+  const darfAusleihenLesen = $derived(profil !== null ? profil.includes('ausleihen:lesen') : standard);
+  const darfInventarLesen = $derived(profil === null || profil.includes('inventar:lesen'));
+  const darfErfassen = $derived((profil !== null ? profil.includes('ausleihen:erfassen') : standard) && darfInventarLesen);
 
   type Variante = {
     groesseId: string;
@@ -114,11 +120,11 @@
     ausleihdatum = datumAlsText(heute);
     rueckgabedatum = datumAlsText(rueckgabe);
 
-    if (darfAusleihenVerwalten) artikelLaden();
+    if (darfErfassen) artikelLaden();
   });
 
   async function ausleiheSpeichern() {
-    if (wirdGespeichert || !darfAusleihenVerwalten) return;
+    if (wirdGespeichert || !darfErfassen) return;
     fehlermeldung = '';
     erfolgsmeldung = '';
 
@@ -217,20 +223,17 @@
   <div class="kopf">
     <div>
       <h1>Materialausleihe</h1>
-      <p>Erfasse, wer welches Vereinsmaterial ausgeliehen hat.</p>
+      <p>{darfErfassen ? 'Erfasse, wer welches Vereinsmaterial ausgeliehen hat.' : 'Übersicht der Materialausleihen.'}</p>
     </div>
 
   </div>
 
-  {#if !darfAusleihenVerwalten}
+  {#if !darfAusleihenLesen}
     <p class="meldung hinweis" role="status">
-      Die Materialausleihe ist für die Rolle Mitglied nicht verfügbar.
+      Die Materialausleihe ist für diese Rolle nicht verfügbar.
     </p>
   {:else}
-  
-
-  
-
+  {#if darfErfassen}
   {#if wirdGeladen}
     <p>Inventar wird geladen ...</p>
   {:else}
@@ -389,7 +392,10 @@
     </form>
   {/if}
 
-    <AusleihenUebersicht bind:this={uebersicht} nachRueckgabe={artikelLaden} />
+  {:else if darfAusleihenVerwalten}
+    <p>Zum Erfassen neuer Ausleihen wird zusätzlich das Inventar-Leserecht benötigt.</p>
+  {/if}
+    <AusleihenUebersicht bind:this={uebersicht} darfVerwalten={darfAusleihenVerwalten} nachRueckgabe={darfErfassen ? artikelLaden : undefined} />
   {/if}
 
 </main>

@@ -23,7 +23,7 @@ type VerlaufEintrag = {
 };
 
 export const GET: RequestHandler = async ({ params, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:abschliessen');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:korrigieren');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const inventurId = params.id;
