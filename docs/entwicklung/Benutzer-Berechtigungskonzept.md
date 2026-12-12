@@ -44,15 +44,15 @@ Die folgende Matrix wurde direkt aus `rollenBerechtigungen` in [berechtigungen.t
 | `finanzen:verwalten` | ✓ | ✓ | ✓ | – | – |
 | `buchhaltungsabgleich:verwalten` | ✓ | ✓ | ✓ | – | – |
 
-Legende: ✓ explizit zugewiesen; – nicht explizit zugewiesen. Die tatsächliche Prüfung erfolgt über `rechteEnthalten`, `hatBerechtigung` und `pruefeBerechtigung`. Beispielsweise werden bei Standardrollen feinere Inventarrechte aus Inventarbearbeitung, Stammdatenrechte aus Stammdatenverwaltung und Kleiderrechte aus Verkaufs- bzw. Finanzrechten abgeleitet. Einzelne fachliche Endpunkte besitzen zusätzliche Regeln. Die Matrix ist kein vollständiger Endpunkt-Sicherheitsnachweis.
+Legende: ✓ explizit zugewiesen; – nicht explizit zugewiesen. Die tatsächliche Prüfung erfolgt über `rechteEnthalten`, `hatBerechtigung` und `pruefeBerechtigung`. Beispielsweise werden bei Standardrollen feinere Inventarrechte aus Inventarbearbeitung, Stammdatenrechte aus Stammdatenverwaltung und Kleiderrechte aus Verkaufs- bzw. Finanzrechten abgeleitet. Einzelne fachliche Endpunkte besitzen zusätzliche Regeln. Inventarbewertung (Lesen, Speichern, Exportieren) ist bei Standardrollen ausschliesslich Admin und Kassier vorbehalten; Materialverantwortliche erhalten diese Rechte nicht über ihre Finanzrechte. Die Matrix ist kein vollständiger Endpunkt-Sicherheitsnachweis.
 
 ### Feingranularer Rechtekatalog (#99)
 
-Der Typ `Berechtigung` enthält am geprüften Commit 76 Schlüssel. Nachstehend sind diese nach Namensraum gruppiert; die Einträge sind keine Aussage, dass jede UI und API bereits vollständig geprüft ist.
+Der Typ `Berechtigung` enthält am Stand 3af36469 114 Schlüssel. Nachstehend sind diese nach Namensraum gruppiert; die Einträge sind keine Aussage, dass jede UI und API bereits vollständig geprüft ist.
 
 | Namensraum | Aktionen |
 |---|---|
-| `inventar` | `lesen`, `bearbeiten`, `loeschen`, `erstellen`, `archivieren` |
+| `inventar` | `lesen`, `bearbeiten`, `loeschen`, `exportieren`, `erstellen`, `archivieren` |
 | `qr` | `erstellen` |
 | `ausleihen` | `lesen`, `verwalten`, `erfassen`, `rueckgabe` |
 | `stammdaten` | `verwalten` |
@@ -65,24 +65,24 @@ Der Typ `Berechtigung` enthält am geprüften Commit 76 Schlüssel. Nachstehend 
 | `kategorien` | `lesen`, `erstellen`, `bearbeiten`, `loeschen` |
 | `benutzer` | `verwalten`, `lesen`, `bearbeiten`, `einladen` |
 | `verein` | `verwalten`, `bearbeiten` |
-| `mail` | `verwalten` |
+| `mail` | `verwalten`, `lesen`, `testen` |
 | `inventur` | `lesen`, `erstellen`, `loeschen`, `korrigieren`, `stornieren`, `zaehlen`, `abschliessen` |
 | `meldungen` | `lesen`, `erfassen`, `alle_lesen`, `bearbeiten` |
-| `inventarbewertung` | `speichern`, `exportieren` |
+| `inventarbewertung` | `lesen`, `speichern`, `exportieren` |
 | `verkauf` | `verwalten` |
-| `kleiderformulare` | `verwalten` |
-| `preiskorrekturen` | `verwalten` |
-| `kleiderverkauf` | `erfassen` |
-| `kleiderbestellungen` | `verwalten` |
-| `kleiderretouren` | `verwalten` |
-| `kleiderbestand` | `lesen` |
-| `kleiderbestellbedarf` | `lesen` |
-| `kleiderlieferantenbestellungen` | `verwalten` |
-| `kleiderhistorie` | `lesen` |
-| `finanzen` | `lesen`, `verwalten` |
+| `kleiderformulare` | `verwalten`, `lesen`, `erstellen`, `bearbeiten`, `loeschen`, `pdf`, `stand_speichern` |
+| `preiskorrekturen` | `verwalten`, `lesen`, `vorbereiten`, `buchen`, `loeschen`, `zukunftspreise` |
+| `kleiderverkauf` | `erfassen`, `rabatt` |
+| `kleiderbestellungen` | `verwalten`, `lesen`, `uebergabe`, `preisfestlegung`, `stornieren`, `exportieren` |
+| `kleiderretouren` | `verwalten`, `lesen`, `erfassen` |
+| `kleiderbestand` | `lesen`, `einkaufspreise_lesen`, `preise_bearbeiten` |
+| `kleiderbestellbedarf` | `exportieren`, `lesen` |
+| `kleiderhistorie` | `exportieren`, `pdf`, `lesen` |
+| `kleiderlieferantenbestellungen` | `verwalten`, `lesen`, `erstellen`, `bestellen`, `wareneingang`, `exportieren` |
+| `finanzen` | `lesen`, `rechnung_erstellen`, `zahlung_erfassen`, `zahlung_korrigieren`, `gutschrift_bearbeiten`, `rabatt_korrigieren`, `verwalten` |
 | `buchhaltungsabgleich` | `verwalten` |
 
-Die delegierbare Liste und Voraussetzungen stehen in [rollenprofile.ts](../../src/lib/server/rollenprofile.ts). Geschützte Rechte `benutzer:verwalten` und `verein:verwalten` sind nicht delegierbar. Eingeschränkte Benutzer-, Vereins- und Mailrechte sind davon zu unterscheiden. Schreibrechte verlangen je nach Funktion passende Leserechte; Ausleiherfassung und Meldungserfassung benötigen zusätzlich Inventarlesen. Breite Verkaufs-, Finanz-, Mitglieder- und Rabattrechte können definierte feinere Rechte einschliessen. Für Profile gelten nicht automatisch alle Standardrollen-Ableitungen.
+Die delegierbare Liste und Voraussetzungen stehen in [rollenprofile.ts](../../src/lib/server/rollenprofile.ts). Geschützte Rechte `benutzer:verwalten` und `verein:verwalten` sind nicht delegierbar. Eingeschränkte Benutzer-, Vereins- und Mailrechte sind davon zu unterscheiden. Schreibrechte verlangen je nach Funktion passende Leserechte; Ausleiherfassung und Meldungserfassung benötigen zusätzlich Inventarlesen. Bestehende breite Altberechtigungen können definierte feinere Rechte einschliessen. Neue Zuweisungen gesperrter Altberechtigungen werden serverseitig abgewiesen; neue Standardrollenkopien verwenden die expliziten Einzelrechte. Massgebend sind die Validierung und Vorlagen in rollenprofile.ts. Für Profile gelten nicht automatisch alle Standardrollen-Ableitungen.
 
 ## 4. Benutzerverwaltung und Lebenszyklus
 
