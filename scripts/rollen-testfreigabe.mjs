@@ -14,6 +14,10 @@ const client = new MongoClient(config.MONGODB_URI);
 try {
   await client.connect();
   const db = client.db('clubmatiq_dev');
+  const { authInfo: auth } = await db.command({ connectionStatus: 1 });
+  if (auth?.authenticatedUsers?.length !== 1 || auth.authenticatedUsers[0].user !== 'clubmatiq_dev_user' ||
+      auth.authenticatedUserRoles?.length !== 1 || auth.authenticatedUserRoles[0].role !== 'readWrite' ||
+      auth.authenticatedUserRoles[0].db !== 'clubmatiq_dev') throw new Error('DEV-Rollenprüfung fehlgeschlagen.');
   const filter = { _id: id, name: 'Turnverein Musterhausen' };
   if (!await db.collection('vereine').findOne(filter)) throw new Error('DEV-Musterverein fehlt.');
   console.log('DEV Musterhausen: technische Rollenfreigabe ' + (aktiv ? 'aktivieren' : 'widerrufen'));
