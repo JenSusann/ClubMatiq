@@ -109,3 +109,12 @@ it('erweitert bestehende Stammdaten- und Ausleihsammelrechte nicht', () => {
   const rechte = ['stammdaten:verwalten','ausleihen:lesen','ausleihen:verwalten'];
   expect(loeseFreigegebeneSammelrechteAb(rechte)).toEqual(rechte);
 });
+
+it.each(['admin','materialverantwortlich','leiter','mitglied','kassier'])('verwendet einzelne Verkaufs- und Finanzrechte in Vorlage %s', rolle => {
+  const rechte = kopiereStandardrollenrechte(rolle);
+  expect(rechte).not.toContain('verkauf:verwalten');
+  expect(rechte).not.toContain('finanzen:verwalten');
+  expect(rechte.includes('kleiderverkauf:erfassen')).toBe(['admin','materialverantwortlich'].includes(rolle));
+  expect(rechte.includes('finanzen:rechnung_erstellen')).toBe(['admin','materialverantwortlich','kassier'].includes(rolle));
+  expect(rechte.includes('finanzen:rabatt_korrigieren')).toBe(['admin','materialverantwortlich'].includes(rolle));
+});
