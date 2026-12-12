@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 describe('Granulare Vereinskleider-Leseendpunkte', () => {
   for (const [handler, collection, projection] of [
-    [artikel, 'artikel', { name: 1, hatGroessen: 1 }],
+    [artikel, 'artikel', { name: 1, hatGroessen: 1, istVereinskleidung: 1 }],
     [groessen, 'groessen', { bezeichnung: 1 }],
     [preise, 'vereinskleider_preise', { artikelId: 1, groesseId: 1, preistyp: 1, verkaufspreis: 1, preisOffen: 1 }]
   ] as const) {

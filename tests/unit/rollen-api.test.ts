@@ -94,3 +94,10 @@ it('markiert nicht migrierbare Profilvorlagen',async()=>{
   m.liste.mockResolvedValue([{_id:id,berechtigungen:['unbekannt']}]);
   expect((await (await GET(event())).json()).profilvorlagen[id]).toBeNull();
 });
+
+it('blockiert nicht migrierbare Altprofile vor dem Duplizieren',async()=>{
+ m.liste.mockResolvedValue([{_id:id,berechtigungen:['stammdaten:verwalten']}]);
+ expect((await (await GET(event())).json()).profilvorlagen[id]).toBeNull();
+ expect((await POST(event({quellrolleId:id,name:'Kopie',beschreibung:''}))).status).toBe(400);
+ expect(m.speichern).not.toHaveBeenCalled();
+});

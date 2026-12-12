@@ -63,3 +63,13 @@ describe('POST /api/upload', () => {
   it('fängt auch Fehler bei der Bildbereinigung ab', async () => { m.insertOne.mockRejectedValue(new Error('DB')); m.destroy.mockRejectedValue(new Error('delete')); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).toHaveBeenCalledOnce(); });
   it('behandelt synchronen Upload-Stream-Fehler', async () => { m.upload_stream.mockImplementation(() => { throw new Error('stream'); }); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); });
 });
+
+it('verweigert Foto-Upload mit reinem Inventarleserecht', async () => {
+ const e = context(file(JPEG), {...benutzer, profilrechte:['inventar:lesen']});
+ expect((await POST(e)).status).toBe(403);
+ expect(e.request.formData).not.toHaveBeenCalled();
+ expect(m.upload_stream).not.toHaveBeenCalled();
+});
+it('erlaubt Foto-Upload mit explizitem Melderecht', async () => {
+ expect((await POST(context(file(JPEG), {...benutzer, profilrechte:['inventar:lesen','meldungen:lesen','meldungen:erfassen']}))).status).toBe(201);
+});

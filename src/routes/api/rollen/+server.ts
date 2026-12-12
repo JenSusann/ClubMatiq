@@ -5,7 +5,7 @@ import { db, client } from '../../../lib/server/mongodb';
 import { rollenListe } from '../../../lib/server/rollenpersistenz';
 import { eigeneRollenAktiv, validiereRollenprofil } from '../../../lib/server/rollenmodell';
 import { speichereRolle, loescheRolle } from '../../../lib/server/rollenverwaltung';
-import { kopiereStandardrollenrechte, delegierbareRechte, freigegebeneAltberechtigungen, vorschauRollenmigration, materialisiereRollenrechte, loeseFreigegebeneSammelrechteAb } from '../../../lib/server/rollenprofile';
+import { kopiereStandardrollenrechte, delegierbareRechte, freigegebeneAltberechtigungen, pruefeNeueAltberechtigungen, vorschauRollenmigration, materialisiereRollenrechte, loeseFreigegebeneSammelrechteAb } from '../../../lib/server/rollenprofile';
 
 async function zugang(benutzer: App.Locals['benutzer']) {
   if (!benutzer) return json({fehler:'Nicht angemeldet.'},{status:401});
@@ -36,7 +36,7 @@ export const GET: RequestHandler = async ({locals, url}) => {
     }
     const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true});
     const rollen = await rollenListe(db,vereinId);
-    const profilvorlagen = Object.fromEntries(rollen.map(r => { try { return [r._id.toString(),loeseFreigegebeneSammelrechteAb(r.berechtigungen)]; } catch { return [r._id.toString(),null]; } }));
+    const profilvorlagen = Object.fromEntries(rollen.map(r => { try { const rechte = loeseFreigegebeneSammelrechteAb(r.berechtigungen); pruefeNeueAltberechtigungen(rechte); return [r._id.toString(),rechte]; } catch { return [r._id.toString(),null]; } }));
     return json({rollen,profilvorlagen,berechtigungen:delegierbareRechte(),altberechtigungen:freigegebeneAltberechtigungen(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
   } catch (error) { return fehlerAntwort(error); }
 };
@@ -58,7 +58,7 @@ export const POST: RequestHandler = async ({locals,request}) => {
         if (!quelle) throw new Error('Unbekannte Quellrolle.');
         profil = {name:daten.name,beschreibung:daten.beschreibung,berechtigungen:loeseFreigegebeneSammelrechteAb(quelle.berechtigungen)};
       } else profil = daten;
-      validiereRollenprofil(profil);
+      pruefeNeueAltberechtigungen(validiereRollenprofil(profil).berechtigungen);
     } catch { return json({fehler:'Ungültiges Rollenprofil.'},{status:400}); }
     const b = locals.benutzer!;
     return json(await speichereRolle(client,db,b.vereinId,b.id,profil),{status:201});
