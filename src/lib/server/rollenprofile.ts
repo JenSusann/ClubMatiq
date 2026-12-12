@@ -175,3 +175,13 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
 export function kopiereStandardrollenrechte(rolle: string): Berechtigung[] {
   return validiereRollenrechte([...erlaubt].filter(r => rechteEnthalten(rolle, r)));
 }
+
+/** Read-only migration proposal. Never persist or grant prerequisite rights implicitly. */
+export function vorschauRollenmigration(wert: unknown) {
+  const bisher = validiereRollenrechte(wert);
+  const sammelrechte = bisher.filter(r => r.endsWith(':verwalten') && r !== 'buchhaltungsabgleich:verwalten');
+  const einzeln = [...erlaubt].filter(r => !r.endsWith(':verwalten') && rechteEnthalten('mitglied', r, bisher));
+  const hinzu = einzeln.filter(r => !bisher.includes(r));
+  const voraussetzungen = einzeln.filter(r => abhaengigkeiten[r] && !einzeln.includes(abhaengigkeiten[r]!)).map(r => ({recht:r, fehlt:abhaengigkeiten[r]!}));
+  return { bisher, sammelrechte, hinzu, voraussetzungen, automatischAnwendbar: false };
+}

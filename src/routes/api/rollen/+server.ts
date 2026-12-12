@@ -5,7 +5,7 @@ import { db, client } from '../../../lib/server/mongodb';
 import { rollenListe } from '../../../lib/server/rollenpersistenz';
 import { eigeneRollenAktiv, validiereRollenprofil } from '../../../lib/server/rollenmodell';
 import { speichereRolle, loescheRolle } from '../../../lib/server/rollenverwaltung';
-import { kopiereStandardrollenrechte, delegierbareRechte } from '../../../lib/server/rollenprofile';
+import { kopiereStandardrollenrechte, delegierbareRechte, vorschauRollenmigration } from '../../../lib/server/rollenprofile';
 
 async function zugang(benutzer: App.Locals['benutzer']) {
   if (!benutzer) return json({fehler:'Nicht angemeldet.'},{status:401});
@@ -24,11 +24,15 @@ function fehlerAntwort(error: unknown) {
   return json({fehler:'Rollenverwaltung fehlgeschlagen.'},{status:500});
 }
 
-export const GET: RequestHandler = async ({locals}) => {
+export const GET: RequestHandler = async ({locals, url}) => {
   try {
     const fehler = await zugang(locals.benutzer);
     if (fehler) return fehler;
     const vereinId = locals.benutzer!.vereinId;
+    if (url?.searchParams.get('migration') === 'vorschau') {
+      const rollen = await rollenListe(db,vereinId);
+      return json({rollen:rollen.map(r => ({id:r._id.toString(), name:r.name, revision:r.revision, ...vorschauRollenmigration(r.berechtigungen)}))},{headers:{'Cache-Control':'private, no-store'}});
+    }
     const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true});
     return json({rollen:await rollenListe(db,vereinId),berechtigungen:delegierbareRechte(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true});
   } catch (error) { return fehlerAntwort(error); }
