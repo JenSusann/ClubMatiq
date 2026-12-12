@@ -5,14 +5,14 @@ const m = vi.hoisted(() => ({ transaktion: vi.fn(), audit: vi.fn(), index: vi.fn
 vi.mock('../../src/lib/server/rollentransaktion', () => ({mitRollenTransaktion:m.transaktion,protokolliereRollenAenderung:m.audit}));
 vi.mock('../../src/lib/server/rollenpersistenz', () => ({erstelleRollenindizes:m.index,rolleErstellen:m.erstellen,rolleBearbeiten:m.bearbeiten,rollenFilter:m.filter,ROLLEN_COLLECTION:'rollenprofile'}));
 const id='123456789012345678901234';
-const profil={_id:id,revision:1};
+const profil={_id:id,revision:1,berechtigungen:['inventar:lesen']};
 const session={};
 const client={} as MongoClient;
 const rollen={findOne:vi.fn(),deleteOne:vi.fn()};
 const benutzer={findOne:vi.fn()};
 const einladungen={findOne:vi.fn()};
 const db={collection:vi.fn((name:string)=>name==='rollenprofile'?rollen:name==='benutzer'?benutzer:einladungen)} as unknown as Db;
-const eingabe={name:'Team'};
+const eingabe={name:'Team',beschreibung:'',berechtigungen:['inventar:lesen']};
 beforeEach(()=>{
   vi.resetAllMocks();
   (db.collection as ReturnType<typeof vi.fn>).mockImplementation((name:string)=>name==='rollenprofile'?rollen:name==='benutzer'?benutzer:einladungen);
@@ -71,4 +71,15 @@ describe('Rollenverwaltung',()=>{
     await expect(loescheRolle(client,db,'v','a',id,1)).rejects.toThrow('ROLLEN_KONFLIKT');
     expect(m.audit).not.toHaveBeenCalled();
   });
+});
+
+it('blockiert neue Altberechtigungen vor Persistenz und Audit',async()=>{
+  await expect(speichereRolle(client,db,'v','a',{...eingabe,berechtigungen:['mail:verwalten']})).rejects.toThrow('ROLLEN_ALTBERECHTIGUNG');
+  expect(m.erstellen).not.toHaveBeenCalled();
+  expect(m.audit).not.toHaveBeenCalled();
+});
+it('erlaubt bestehende Altberechtigung beim Bearbeiten',async()=>{
+  rollen.findOne.mockResolvedValue({...profil,berechtigungen:['mail:verwalten']});
+  await speichereRolle(client,db,'v','a',{...eingabe,berechtigungen:['mail:verwalten']},{id,revision:1});
+  expect(m.bearbeiten).toHaveBeenCalled();
 });
