@@ -1475,7 +1475,6 @@ Status: offen. Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beisp
 | ST-99-16 | Zwei parallele Änderungen | Veraltete Revision abgewiesen | Offen |
 | ST-99-17 | Alle fünf Standardrollen | Funktionen gemäss aktuellem Berechtigungskonzept; beabsichtigte Einschränkungen berücksichtigen | Offen |
 | ST-99-18 | Audit-Historie | Akteur, Verein, Zeitpunkt, vorher/nachher korrekt | Offen |
-
 | ST-99-19 | Standardrolle Materialverantwortlich: Navigation, direkte URL und API der Inventarbewertung prüfen | Kein Zugriff auf Inventarbewertung; Admin und Kassier behalten Zugriff | Offen |
 | ST-99-20 | Profil mit ausschliesslich Leserechten für Vereinskleiderbestand | Einkaufspreise fehlen ohne entsprechendes Recht auch in API-Antworten | Offen |
 | ST-99-21 | Verkauf erfassen ohne Zahlungsrecht; sofortige Zahlung versuchen | Zahlung verweigert, keine unberechtigte Zahlungsbuchung | Offen |
@@ -1495,11 +1494,25 @@ Status: offen. Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beisp
 | [#1910](https://github.com/JenSusann/ClubMatiq/actions/runs/49000837168) | 3af36469 | Transaktionsrollback, Adminschutz und ungültige Profil-Sessions |
 | [#1911](https://github.com/JenSusann/ClubMatiq/actions/runs/49001485494) | 383a6082 | Aktualisiertes Berechtigungskonzept |
 
+| [#1914](https://github.com/JenSusann/ClubMatiq/actions/runs/49003240157) | aa80e871 | Cache-Schutz Rollen-API |
+| [#1915](https://github.com/JenSusann/ClubMatiq/actions/runs/49003764934) | f0978b99 | Cache-Schutz Zuweisungen |
+| [#1916](https://github.com/JenSusann/ClubMatiq/actions/runs/49004288729) | c59adb26 | Aktivierungs-API und Schutz der technischen Freigabe |
+| [#1918](https://github.com/JenSusann/ClubMatiq/actions/runs/49005245909) | 74bd61aa | 14 negative Freigabeskript-Tests |
+| [#1919](https://github.com/JenSusann/ClubMatiq/actions/runs/49005773760) | a787410c | Authentifizierte DEV-Freigabe, Isolation und Historie |
+
 Alle aufgeführten Workflows melden Erfolg. Einzelne Job- und Coverage-Werte wurden hier nicht separat ausgewertet. Die automatisierten Nachweise ersetzen weder die manuelle DEV-Abnahme noch den vollständigen Sicherheits-Audit vor V2.0.0.
 
 **Abnahmestand:** DEV 0/26 bestätigt; DEMO 0/26 bestätigt. Keine produktive Freigabe. Die 26 Prüfungen sind getrennt von historischen Abnahmequoten zu führen.
 
 Vor ST-99-05 bis ST-99-12 technische Freigabe ausschliesslich in isolierter Testumgebung nach Sicherheitsprüfung. Keine echten Mitgliederdaten verwenden. Ergebnisse und Abweichungen dokumentieren.
+
+### Reihenfolge der manuellen Abnahme
+
+1. ST-99-01 bis 04: Standardadmin und Profilverwaltung, vor technischer Freigabe.
+2. Technische DEV-Freigabe gemäss DEV-Seed; kein Reset erforderlich.
+3. ST-99-05 bis 18: Zuweisung, Einladungen, Rechte, Isolation und Lebenszyklus.
+4. ST-99-19 bis 26: Fachrechte, Datenschutz, Altberechtigungen und Negativfälle.
+5. Testkonten auf Standardrollen zurückstellen, offene Profileinladungen bereinigen, technische Freigabe widerrufen.
 
 DEV-Vorbereitung und Rücknahme: siehe [DEV-Seed – Eigene Rollen](DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung).
 
