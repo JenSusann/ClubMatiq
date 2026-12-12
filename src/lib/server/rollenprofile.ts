@@ -150,6 +150,8 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'buchhaltungsabgleich:verwalten': 'finanzen:lesen'
 };
 
+const abloesbareSammelrechte = new Set<Berechtigung>(['mail:verwalten','mitglieder:verwalten','rabatte:verwalten']);
+
 export function delegierbareRechte(): Berechtigung[] {
   return [...erlaubt];
 }
@@ -173,7 +175,7 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
 }
 
 export function kopiereStandardrollenrechte(rolle: string): Berechtigung[] {
-  return validiereRollenrechte([...erlaubt].filter(r => r !== 'mail:verwalten' && rechteEnthalten(rolle, r)));
+  return validiereRollenrechte([...erlaubt].filter(r => !abloesbareSammelrechte.has(r) && rechteEnthalten(rolle, r)));
 }
 
 /** Read-only migration proposal. Never persist or grant prerequisite rights implicitly. */
@@ -183,7 +185,7 @@ export function vorschauRollenmigration(wert: unknown) {
   const einzeln = [...erlaubt].filter(r => !r.endsWith(':verwalten') && rechteEnthalten('mitglied', r, bisher));
   const hinzu = einzeln.filter(r => !bisher.includes(r));
   const voraussetzungen = einzeln.filter(r => abhaengigkeiten[r] && !einzeln.includes(abhaengigkeiten[r]!)).map(r => ({recht:r, fehlt:abhaengigkeiten[r]!}));
-  const abloesbar: Berechtigung[] = sammelrechte.filter(r => r === 'mail:verwalten');
+  const abloesbar: Berechtigung[] = sammelrechte.filter(r => abloesbareSammelrechte.has(r));
   return { bisher, sammelrechte, hinzu, voraussetzungen, abloesbar, automatischAnwendbar: false };
 }
 

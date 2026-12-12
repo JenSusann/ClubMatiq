@@ -29,3 +29,13 @@ it('materialisiert keine zusätzlichen Rechte für reine Inventarleser', () => {
 it('ersetzt Mail-Sammelrecht ohne weitere Rechte zu vergeben', () => {
   expect(loeseFreigegebeneSammelrechteAb(['mail:verwalten']).sort()).toEqual(['mail:lesen','mail:testen']);
 });
+
+it('ersetzt Mitglieder-Sammelrecht durch die sechs Fachrechte', () => {
+  expect(loeseFreigegebeneSammelrechteAb(['mitglieder:verwalten']).sort()).toEqual(['mitglieder:lesen','mitglieder:erstellen','mitglieder:bearbeiten','mitglieder:status','mitglieder:importieren','mitglieder:erstbezug'].sort());
+});
+it('ersetzt Rabatt-Sammelrecht durch die drei Fachrechte', () => {
+  expect(loeseFreigegebeneSammelrechteAb(['rabatte:verwalten']).sort()).toEqual(['rabatte:lesen','rabatte:erstellen','rabatte:bearbeiten'].sort());
+});
+it('entfernt Stammdaten-Sammelrecht noch nicht', () => {
+  expect(vorschauRollenmigration(['stammdaten:verwalten']).abloesbar).toEqual([]);
+});
