@@ -186,7 +186,15 @@ export function vorschauRollenmigration(wert: unknown) {
   const sammelrechte = bisher.filter(r => r.endsWith(':verwalten') && r !== 'buchhaltungsabgleich:verwalten');
   const einzeln = [...erlaubt].filter(r => !r.endsWith(':verwalten') && rechteEnthalten('mitglied', r, bisher));
   const hinzu = einzeln.filter(r => !bisher.includes(r));
-  const voraussetzungen = einzeln.filter(r => abhaengigkeiten[r] && !einzeln.includes(abhaengigkeiten[r]!)).map(r => ({recht:r, fehlt:abhaengigkeiten[r]!}));
+  const zielrechte = new Set([...bisher, ...einzeln]);
+  const voraussetzungen = einzeln.flatMap(recht => {
+    const benoetigt: Berechtigung[] = [];
+    const basis = abhaengigkeiten[recht];
+    if (basis) benoetigt.push(basis);
+    if (recht === 'preiskorrekturen:zukunftspreise') benoetigt.push('inventar:bearbeiten');
+    if (recht === 'ausleihen:erfassen' || recht === 'meldungen:erfassen') benoetigt.push('inventar:lesen');
+    return benoetigt.filter(fehlt => !zielrechte.has(fehlt)).map(fehlt => ({recht, fehlt}));
+  });
   const abloesbar: Berechtigung[] = sammelrechte.filter(r => abloesbareSammelrechte.has(r));
   return { bisher, sammelrechte, hinzu, voraussetzungen, abloesbar, automatischAnwendbar: false };
 }

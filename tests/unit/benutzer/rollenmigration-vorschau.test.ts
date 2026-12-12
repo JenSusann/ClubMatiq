@@ -55,3 +55,13 @@ it('blockiert neue Altberechtigungen und erlaubt bestehende unverändert', () =>
   expect(() => pruefeNeueAltberechtigungen(['mail:verwalten'], ['mail:verwalten'])).not.toThrow();
   expect(() => pruefeNeueAltberechtigungen(['mail:lesen','mail:testen'], ['mail:verwalten'])).not.toThrow();
 });
+
+it('zeigt fehlende Inventarbearbeitung bei Preiskorrekturen explizit an', () => {
+  const v = vorschauRollenmigration(['preiskorrekturen:verwalten']);
+  expect(v.voraussetzungen).toContainEqual({recht:'preiskorrekturen:zukunftspreise',fehlt:'inventar:bearbeiten'});
+  expect(v.hinzu).not.toContain('inventar:bearbeiten');
+});
+it('meldet keine fehlende Inventarbearbeitung wenn bereits vorhanden', () => {
+  const v = vorschauRollenmigration(['preiskorrekturen:verwalten','inventar:lesen','inventar:bearbeiten']);
+  expect(v.voraussetzungen).not.toContainEqual({recht:'preiskorrekturen:zukunftspreise',fehlt:'inventar:bearbeiten'});
+});
