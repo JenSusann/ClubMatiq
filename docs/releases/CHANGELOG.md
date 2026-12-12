@@ -4,6 +4,13 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
+### V2.0.0 – Issue #99 (Feature-Branch, noch nicht freigegeben)
+
+- Optionale vereinsbezogene Rollenprofile mit stabilen IDs, Einzelberechtigungen, geschützten Standardrollen und Audit-Historie.
+- Serverseitige Rollenauflösung, Schutz referenzierter Profile, Sessionwiderruf und Revisionskonflikte.
+- Inventarbewertung bei Standardrollen nur für Admin und Kassier; getrennte Zahlungsrechte, Schutz der Einkaufspreise und vereinsbezogenes Mailtest-Limit.
+- Berechtigungskonzept mit 114 Schlüsseln und 26 manuellen Abnahmefällen aktualisiert. [CI #1912](https://github.com/JenSusann/ClubMatiq/actions/runs/49002229025) erfolgreich; DEV-/DEMO-Abnahme, Merge und vollständiger Sicherheits-Audit offen. Keine Veröffentlichung.
+
 ## [1.0.0] – Erste stabile Version (02.12.2026)
 
 - Inventar, Ausleihen, Inventur, Vereinskleider, Verrechnung und Stammdaten bilden den funktionalen Umfang der Erstversion.
