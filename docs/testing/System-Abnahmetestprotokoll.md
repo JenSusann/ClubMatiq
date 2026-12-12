@@ -1473,8 +1473,31 @@ Status: offen. Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beisp
 | ST-99-14 | Rückwechsel Standardrolle | Profilreferenz entfernt, Sessions widerrufen | Offen |
 | ST-99-15 | Selbstzuweisung und letzter Admin | Geschützt | Offen |
 | ST-99-16 | Zwei parallele Änderungen | Veraltete Revision abgewiesen | Offen |
-| ST-99-17 | Alle fünf Standardrollen | Bestehende Funktionen unverändert | Offen |
+| ST-99-17 | Alle fünf Standardrollen | Funktionen gemäss aktuellem Berechtigungskonzept; beabsichtigte Einschränkungen berücksichtigen | Offen |
 | ST-99-18 | Audit-Historie | Akteur, Verein, Zeitpunkt, vorher/nachher korrekt | Offen |
+
+| ST-99-19 | Standardrolle Materialverantwortlich: Navigation, direkte URL und API der Inventarbewertung prüfen | Kein Zugriff auf Inventarbewertung; Admin und Kassier behalten Zugriff | Offen |
+| ST-99-20 | Profil mit ausschliesslich Leserechten für Vereinskleiderbestand | Einkaufspreise fehlen ohne entsprechendes Recht auch in API-Antworten | Offen |
+| ST-99-21 | Verkauf erfassen ohne Zahlungsrecht; sofortige Zahlung versuchen | Zahlung verweigert, keine unberechtigte Zahlungsbuchung | Offen |
+| ST-99-22 | Mail-Leserecht, Testrecht und Verwaltungsrecht getrennt prüfen | Nur freigegebene Aktionen; keine Geheimnisse in Antworten | Offen |
+| ST-99-23 | Mailtest mehrfach auslösen, zweiten Testverein verwenden | HTTP 429 innerhalb einer Minute; zweiter Verein unabhängig | Offen |
+| ST-99-24 | Offene Einladung mit Profilreferenz; Profil löschen | Löschung blockiert, nach Entfernung der Referenz möglich | Offen |
+| ST-99-25 | Unbekannte Profil-ID, Mehrfachreferenz und fehlende technische Freigabe | Keine Profil-Session und kein Rückfall auf Standardrechte | Offen |
+| ST-99-26 | Neue Rolle aus Standardvorlage erstellen; gesperrte Altberechtigung neu hinzufügen | Explizite Einzelrechte; neue gesperrte Altberechtigung abgewiesen | Offen |
+
+### Automatisierte Nachweise (12.12.2026)
+
+| CI | Commit | Nachweis |
+|---|---|---|
+| [#1907](https://github.com/JenSusann/ClubMatiq/actions/runs/48984316312) | 06122873 | Mailtest-Limit und blockierte Versuche |
+| [#1908](https://github.com/JenSusann/ClubMatiq/actions/runs/49000177905) | 78fed275 | MongoDB: parallele Mailtests, Vereinsisolation und Ablauf |
+| [#1909](https://github.com/JenSusann/ClubMatiq/actions/runs/49000479366) | 44255502 | MongoDB: parallele Rollenrevisionen und offene Einladungen |
+| [#1910](https://github.com/JenSusann/ClubMatiq/actions/runs/49000837168) | 3af36469 | Transaktionsrollback, Adminschutz und ungültige Profil-Sessions |
+| [#1911](https://github.com/JenSusann/ClubMatiq/actions/runs/49001485494) | 383a6082 | Aktualisiertes Berechtigungskonzept |
+
+Alle aufgeführten Workflows melden Erfolg. Einzelne Job- und Coverage-Werte wurden hier nicht separat ausgewertet. Die automatisierten Nachweise ersetzen weder die manuelle DEV-Abnahme noch den vollständigen Sicherheits-Audit vor V2.0.0.
+
+**Abnahmestand:** DEV 0/26 bestätigt; DEMO 0/26 bestätigt. Keine produktive Freigabe. Die 26 Prüfungen sind getrennt von historischen Abnahmequoten zu führen.
 
 Vor ST-99-05 bis ST-99-12 technische Freigabe ausschliesslich in isolierter Testumgebung nach Sicherheitsprüfung. Keine echten Mitgliederdaten verwenden. Ergebnisse und Abweichungen dokumentieren.
 
