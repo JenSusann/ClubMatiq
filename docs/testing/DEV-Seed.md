@@ -76,7 +76,7 @@ Alle zehn Prüfungen wurden am 06.12.2026 durch die Projektleitung als bestanden
 
 ## Eigene Rollen – DEV-Abnahme und Bedienung
 
-Standardrollen bleiben unverändert. Eigene Rollen ersetzen die Standardrechte vollständig, sie erweitern diese nicht. Benutzer- und Vereinsverwaltung bleiben Standardadministratoren vorbehalten.
+Standardrollen bleiben geschützt; die Inventarbewertung ist bei Standardrollen Admin und Kassier vorbehalten. Eigene Rollen ersetzen die Standardrechte vollständig, sie erweitern diese nicht. Benutzer- und Vereinsverwaltung bleiben Standardadministratoren vorbehalten.
 
 ### DEV vorbereiten
 
@@ -89,7 +89,7 @@ node scripts/rollen-testfreigabe.mjs --enable --dry-run
 node scripts/rollen-testfreigabe.mjs --enable --apply
 ```
 
-Das Freigabeskript akzeptiert ausschliesslich clubmatiq_dev mit DEV-Datenbankbenutzer und dem deterministischen Musterverein. Es aktiviert keine Rollenverwaltung und ändert keine Standardkonten. Im zweiten DEV-Verein bleibt die technische Freigabe unverändert.
+Das Freigabeskript akzeptiert ausschliesslich clubmatiq_dev mit DEV-Datenbankbenutzer und dem deterministischen Musterverein. Zusätzlich prüft es über MongoDB connectionStatus die tatsächlich authentifizierte Identität und genau eine readWrite-Rolle auf clubmatiq_dev, auch im Dry-Run. Bei zusätzlichen Rechten bricht es vor Änderungen ab. Es aktiviert keine Rollenverwaltung und ändert keine Standardkonten. Im zweiten DEV-Verein bleibt die technische Freigabe unverändert.
 
 ### Bedienung
 
