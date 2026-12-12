@@ -1,5 +1,5 @@
 import { ObjectId } from 'mongodb';
-import { pruefeProfilzuweisung, profilZuweisungsfelder } from '../../../lib/server/rollenzuweisung';
+import { pruefeProfilzuweisung, profilZuweisungsfelder, protokolliereZuweisung } from '../../../lib/server/rollenzuweisung';
 import { json } from '@sveltejs/kit';
 import { createHash } from 'node:crypto';
 import { hash, argon2id } from 'argon2';
@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ url }) => {
     tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
   });
   if (!einladung) return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 404 });
-  return json({ vorname: einladung.vorname, nachname: einladung.nachname, email: einladung.email });
+  return json({ vorname: einladung.vorname, nachname: einladung.nachname, email: einladung.email }, { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
 export const POST: RequestHandler = async ({ request }) => {
@@ -52,7 +52,7 @@ export const POST: RequestHandler = async ({ request }) => {
         _id: einladung._id, status: 'offen', ablaufdatum: { $gt: new Date() }
       }, { $set: { status: 'angenommen', angenommenAm: new Date() } }, { session });
       if (aktualisiert.modifiedCount !== 1) throw new Error('EINLADUNG_UNGUELTIG');
-      await db.collection('benutzer').insertOne({
+      const konto = await db.collection('benutzer').insertOne({
         vereinId: einladung.vereinId,
         vorname: einladung.vorname,
         nachname: einladung.nachname,
@@ -63,8 +63,11 @@ export const POST: RequestHandler = async ({ request }) => {
         aktiv: true,
         erstelltAm: new Date()
       }, { session });
+      if (einladung.rollenprofilId != null) {
+        await protokolliereZuweisung(db, session, einladung.vereinId, konto.insertedId.toString(), konto.insertedId.toString(), null, profilfelder);
+      }
     });
-    return json({ erfolg: true, nachricht: 'Dein Konto wurde erstellt. Du kannst dich jetzt anmelden.' });
+    return json({ erfolg: true, nachricht: 'Dein Konto wurde erstellt. Du kannst dich jetzt anmelden.' }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     if (error instanceof Error && error.message === 'EMAIL_BEREITS_REGISTRIERT') {
       return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
