@@ -24,6 +24,7 @@ erlaubt.add('preiskorrekturen:buchen');
 erlaubt.add('preiskorrekturen:loeschen');
 erlaubt.add('preiskorrekturen:zukunftspreise');
 erlaubt.add('kleiderbestand:lesen');
+erlaubt.add('kleiderbestand:einkaufspreise_lesen');
 erlaubt.add('kleiderretouren:verwalten');
 erlaubt.add('kleiderretouren:lesen');
 erlaubt.add('kleiderretouren:erfassen');
@@ -69,6 +70,7 @@ erlaubt.add('kleiderbestellbedarf:exportieren');
 erlaubt.add('kleiderhistorie:exportieren');
 erlaubt.add('kleiderhistorie:pdf');
 const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
+  'kleiderbestand:einkaufspreise_lesen': 'kleiderbestand:lesen',
   'kleiderbestand:preise_bearbeiten': 'kleiderbestand:lesen',
   'kleiderbestellbedarf:exportieren': 'kleiderbestellbedarf:lesen',
   'kleiderhistorie:exportieren': 'kleiderhistorie:lesen',

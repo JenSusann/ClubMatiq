@@ -91,6 +91,7 @@ export type Berechtigung =
   | 'kleiderretouren:lesen'
   | 'kleiderretouren:erfassen'
   | 'kleiderbestand:lesen'
+  | 'kleiderbestand:einkaufspreise_lesen'
   | 'kleiderbestand:preise_bearbeiten'
   | 'kleiderbestellbedarf:exportieren'
   | 'kleiderhistorie:exportieren'
@@ -185,6 +186,7 @@ export function standardrollenRechte(rolle: string): readonly Berechtigung[] {
 
 /** Server-intern: explizite Profilrechte ersetzen Standardrechte vollständig. */
 export function rechteEnthalten(rolle: string, berechtigung: Berechtigung, profilrechte?: readonly Berechtigung[]): boolean {
+  if (berechtigung === 'kleiderbestand:einkaufspreise_lesen') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('inventar:bearbeiten') || profilrechte.includes('finanzen:lesen');
   if (berechtigung === 'kleiderbestand:preise_bearbeiten') return profilrechte === undefined ? standardrollenRechte(rolle).includes('inventar:bearbeiten') : profilrechte.includes(berechtigung);
   if (berechtigung === 'kleiderbestellbedarf:exportieren') return profilrechte === undefined ? standardrollenRechte(rolle).includes('verkauf:verwalten') : profilrechte.includes(berechtigung) || profilrechte.includes('verkauf:verwalten');
   if (berechtigung === 'kleiderhistorie:exportieren' || berechtigung === 'kleiderhistorie:pdf') return profilrechte === undefined ? standardrollenRechte(rolle).includes('finanzen:lesen') : profilrechte.includes(berechtigung);

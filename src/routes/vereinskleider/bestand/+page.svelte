@@ -11,6 +11,7 @@
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const vorschau = verwendeRollenVorschau();
   const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darfKostenLesen = $derived(profil !== null ? profil.includes('kleiderbestand:einkaufspreise_lesen') || profil.includes('inventar:bearbeiten') || profil.includes('finanzen:lesen') : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   const darfBearbeiten = $derived(profil !== null ? profil.includes('kleiderbestand:preise_bearbeiten') || profil.includes('inventar:bearbeiten') : ['admin','materialverantwortlich'].includes(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle ?? ''));
   import { onMount } from 'svelte';
 
@@ -606,7 +607,7 @@
                           </td>
 
                           <td>
-                            {formatCHF(variante.einzelwert)}
+                            {darfKostenLesen ? formatCHF(variante.einzelwert) : '–'}
                           </td>
 
                           <td>
@@ -616,7 +617,7 @@
                           </td>
 
                           <td>
-                            {preis
+                            {darfKostenLesen && preis
                               ? formatCHF(
                                   gesamtkosten(
                                     variante.einzelwert,
@@ -651,7 +652,7 @@
                           </td>
 
                           <td>
-                            {#if preis && preis.verkaufspreis !== null}
+                            {#if darfKostenLesen && preis && preis.verkaufspreis !== null}
                               {@const differenz = gewinnVerlust(
                                 variante.einzelwert,
                                 preis.druckkosten,
@@ -670,7 +671,7 @@
                           </td>
 
                           <td>
-                            {#if preis && preis.verkaufspreis !== null}
+                            {#if darfKostenLesen && preis && preis.verkaufspreis !== null}
                               {@const marge = margeProzent(
                                 variante.einzelwert,
                                 preis.druckkosten,
@@ -720,7 +721,7 @@
 
                                 <p class="hinweis">
                                   Einkaufspreis:
-                                  {formatCHF(variante.einzelwert)}
+                                  {darfKostenLesen ? formatCHF(variante.einzelwert) : '–'}
                                 </p>
 
                                 <div class="formularfelder">
@@ -829,7 +830,7 @@
                   <span>
                     EP:
                     <strong>
-                      {formatCHF(eintrag.einzelwert)}
+                      {darfKostenLesen ? formatCHF(eintrag.einzelwert) : '–'}
                     </strong>
                   </span>
 
@@ -854,16 +855,16 @@
                     <span>
                       Gesamtkosten:
                       <strong>
-                        {formatCHF(
+                        {darfKostenLesen ? formatCHF(
                           gesamtkosten(
                             eintrag.einzelwert,
                             preis.druckkosten
                           )
-                        )}
+                        ) : '–'}
                       </strong>
                     </span>
 
-                    {#if preis.verkaufspreis !== null}
+                    {#if darfKostenLesen && preis.verkaufspreis !== null}
                       {@const differenz = gewinnVerlust(
                         eintrag.einzelwert,
                         preis.druckkosten,

@@ -221,3 +221,9 @@ describe('Delegierte Administration', () => {
     expect(rechte).not.toContain('verein:verwalten');
   });
 });
+
+it('trennt Einkaufspreise vom Kleiderbestandsleserecht', () => {
+  expect(rechteEnthalten('mitglied', 'kleiderbestand:einkaufspreise_lesen', ['kleiderbestand:lesen'])).toBe(false);
+  expect(rechteEnthalten('mitglied', 'kleiderbestand:einkaufspreise_lesen', ['kleiderbestand:einkaufspreise_lesen'])).toBe(true);
+  expect(validiereRollenrechte(['kleiderbestand:lesen','kleiderbestand:einkaufspreise_lesen'])).toHaveLength(2);
+});
