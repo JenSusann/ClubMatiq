@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
-const m = vi.hoisted(() => ({ findOne: vi.fn(), updateOne: vi.fn(), insertOne: vi.fn(), send: vi.fn(), validate: vi.fn(), transaction: vi.fn(), endSession: vi.fn() }));
+const m = vi.hoisted(() => ({ findOne: vi.fn(), updateOne: vi.fn(), insertOne: vi.fn(), send: vi.fn(), validate: vi.fn(), transaction: vi.fn(), endSession: vi.fn(), audit: vi.fn() }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: () => ({ findOne: m.findOne, updateOne: m.updateOne, insertOne: m.insertOne }) }, client: { startSession: () => ({ withTransaction: (fn: () => unknown) => fn(), endSession: m.endSession }) } }));
 vi.mock('../../../src/lib/server/rollentransaktion', () => ({ mitRollenTransaktion: m.transaction }));
-vi.mock('../../../src/lib/server/rollenzuweisung', () => ({ pruefeProfilzuweisung: m.validate, profilZuweisungsfelder: (id: string) => ({ rolle: 'mitglied', rollenprofilId: id }) }));
+vi.mock('../../../src/lib/server/rollenzuweisung', () => ({ protokolliereZuweisung: m.audit, pruefeProfilzuweisung: m.validate, profilZuweisungsfelder: (id: string) => ({ rolle: 'mitglied', rollenprofilId: id }) }));
 vi.mock('../../../src/lib/server/email', () => ({ versendeEinladung: m.send }));
 vi.mock('argon2', () => ({ hash: async () => 'hash', argon2id: 2 }));
 import { POST as invite } from '../../../src/routes/api/benutzer/einladen/+server';
-import { POST as accept } from '../../../src/routes/api/einladung/+server';
+import { GET as inspect, POST as accept } from '../../../src/routes/api/einladung/+server';
 const id = '507f1f77bcf86cd799439012';
 const admin = { id, vereinId: id, rolle: 'admin' };
 const body = { vorname: 'Ada', nachname: 'Test', email: 'ada@example.ch', rolle: 'mitglied', rollenprofilId: id };
@@ -51,13 +51,29 @@ describe('Profil-Einladungen', () => {
   const stored = { ...body, vereinId: id, _id: new ObjectId(id) };
   it('übernimmt Profil bei Annahme', async () => {
     m.findOne.mockResolvedValueOnce(stored);
-    expect((await redeem()).status).toBe(200);
+    const response = await redeem();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(m.audit).toHaveBeenCalledWith(expect.any(Object), expect.any(Object), id, id, id, null, { rolle: 'mitglied', rollenprofilId: id });
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ rollenprofilId: id, rolle: 'mitglied' }), expect.any(Object));
+  });
+  it('verhindert Caching personenbezogener Einladungsdaten', async () => {
+    m.findOne.mockResolvedValueOnce(stored);
+    const response = await inspect({ url: new URL('https://clubmatiq.test/api/einladung?token=' + 'a'.repeat(64)) } as never);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+  it('meldet fehlgeschlagene Audit-Speicherung nicht als erfolgreiche Annahme', async () => {
+    m.findOne.mockResolvedValueOnce(stored);
+    m.audit.mockRejectedValueOnce(new Error('Audit fehlgeschlagen'));
+    expect((await redeem()).status).toBe(500);
+    expect(m.endSession).toHaveBeenCalledOnce();
   });
   it.each([{ rolle: 'admin' }, { rolle: 'unbekannt' }, { vereinId: 'bad' }, { rollenprofilIds: [] }])('verweigert inkonsistente Einladung %j', async patch => {
     m.findOne.mockResolvedValueOnce({ ...stored, ...patch });
     expect((await redeem()).status).toBe(410);
     expect(m.insertOne).not.toHaveBeenCalled();
+    expect(m.audit).not.toHaveBeenCalled();
   });
   it('meldet konkurrierende Kontoanlage als Konflikt', async () => {
     m.findOne.mockResolvedValueOnce(stored);
