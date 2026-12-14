@@ -17,7 +17,9 @@ describe('Hook-Entscheidung für Profilseiten', () => {
     expect(profilSeiteGesperrt('/inventar', null, undefined, [])).toBe(false);
     expect(profilSeiteGesperrt('/api/artikel', user, undefined, [])).toBe(false);
     expect(profilSeiteGesperrt('/inventar', user, true, [])).toBe(false);
-    expect(profilSeiteGesperrt('/inventar', user, undefined, undefined)).toBe(false);
+    expect(profilSeiteGesperrt('/inventar', user, undefined, undefined)).toBe(true);
+    expect(profilSeiteGesperrt('/administration/rollen', user, undefined, undefined)).toBe(true);
+    expect(profilSeiteGesperrt('/dashboard', user, undefined, undefined)).toBe(false);
     expect(profilSeiteGesperrt('/inventar', user, undefined, [])).toBe(true);
     expect(profilSeiteGesperrt('/inventar', user, undefined, ['inventar:lesen'])).toBe(false);
     expect(profilSeitenzugriff('', [])).toBe(true);
