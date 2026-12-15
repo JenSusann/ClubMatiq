@@ -28,8 +28,8 @@ const email = `test-${id.toString()}@example.invalid`;
 let token: string | undefined;
 const cookie = { set: (_name: string, value: string) => { token = value; }, get: () => token, delete: () => { token = undefined; } };
 function loginEvent(passwort: unknown, adresse: unknown = email) { return { getClientAddress: () => '192.0.2.31', request: new Request('http://localhost/api/anmelden', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: adresse, passwort }) }), cookies: cookie }; }
-beforeAll(async () => { if (db.databaseName !== 'clubmatiq_test') throw new Error('Unsichere Testdatenbank'); await client.connect(); await db.collection('benutzer').insertOne({ _id: id, vereinId, email, vorname: 'Test', nachname: 'Login', rolle: 'admin', aktiv: true, passwortHash: await hash('Testpasswort!123') }); });
-afterAll(async () => { await db.collection('sessions').deleteMany({ vereinId }); await db.collection('benutzer').deleteOne({ _id: id }); await client.close(); });
+beforeAll(async () => { if (db.databaseName !== 'clubmatiq_test') throw new Error('Unsichere Testdatenbank'); await client.connect(); await db.collection('vereine').insertOne({ _id: new ObjectId(vereinId), name: 'Testverein Auth-Sessions', rollenRevision: 0 }); await db.collection('benutzer').insertOne({ _id: id, vereinId, email, vorname: 'Test', nachname: 'Login', rolle: 'admin', aktiv: true, passwortHash: await hash('Testpasswort!123') }); });
+afterAll(async () => { await db.collection('sessions').deleteMany({ vereinId }); await db.collection('benutzer').deleteOne({ _id: id }); await db.collection('vereine').deleteOne({ _id: new ObjectId(vereinId) }); await client.close(); });
 describe('Anmeldung und Session', () => {
   it('verweigert leere Anmeldedaten', async () => { expect((await login(loginEvent('') as never)).status).toBe(400); });
   it('verweigert unbekannte E-Mail', async () => { expect((await login(loginEvent('Testpasswort!123', 'unbekannt@example.invalid') as never)).status).toBe(401); });
