@@ -43,6 +43,12 @@ describe('Issue #68 – Teilzahlungen für gemischte Bestellungen', () => {
     });
     expect(m.updateOne.mock.calls[0][1].$set.zahlungen).toHaveLength(1);
   });
+  it('verwirft unsichere Rappenbeträge vor dem Datenbankzugriff', async () => {
+    const response = await POST(event({ verkaufId: id, betrag: Number.MAX_SAFE_INTEGER, zahlungsart: 'bar' }) as never);
+    expect(response.status).toBe(400);
+    expect(m.findOne).not.toHaveBeenCalled();
+    expect(m.startSession).not.toHaveBeenCalled();
+  });
   it('verhindert Überzahlungen', async () => {
     const response = await POST(event({ verkaufId: id, betrag: 56, zahlungsart: 'bar' }) as never);
     expect(response.status).toBe(400);
