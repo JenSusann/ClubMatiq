@@ -59,6 +59,12 @@ describe('Preisauftragsstatus API', () => {
     expect(m.find).toHaveBeenCalledWith({ vereinId: 'verein-a', preiskorrekturAuftragId: 'a', _id: { $in: [id] } });
     expect(await response.json()).toMatchObject({ status: 'gebucht', gebuchtAm: auftrag.erstelltAm.toISOString(), gutschriftIds: [id.toString()], gutschriften: [{ id: id.toString(), rechnungId: 'r', rechnungsnummer: 'R-1', gutschriftnummer: 'GS-1', betrag: 9 }] });
   });
+  it.each([['ungueltig'], [123], Array.from({ length: 5001 }, () => '507f1f77bcf86cd799439011')])('verwirft beschädigte oder übergrosse Gutschriftenreferenzen', async ids => {
+    m.findOne.mockResolvedValue({ ...auftrag, gutschriftIds: ids });
+    const response = await GET(event('a'));
+    expect(response.status).toBe(409);
+    expect(m.find).not.toHaveBeenCalled();
+  });
   it('meldet fehlenden oder fremden Auftrag', async () => {
     m.findOne.mockResolvedValue(null);
     expect((await GET(event('a'))).status).toBe(404);
