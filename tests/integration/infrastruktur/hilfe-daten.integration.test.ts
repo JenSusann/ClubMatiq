@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hilfeArtikel, hilfeGruppen } from '../../../src/lib/hilfe';
 
@@ -42,6 +42,19 @@ describe('Hilfebereich: Konsistenz der Inhalte', () => {
       expect(bild.alt.trim()).not.toBe('');
       expect(existsSync(resolve('static', bild.src.slice(1))), bild.src).toBe(true);
     }
+  });
+  it('bindet alle bereitgestellten lokalen Hilfebilder in Hilfeartikel ein', () => {
+    const root = resolve('static', 'hilfe');
+    const bildDateien = (ordner: string): string[] =>
+      readdirSync(ordner, { withFileTypes: true }).flatMap((eintrag) => {
+        const pfad = join(ordner, eintrag.name);
+        return eintrag.isDirectory() ? bildDateien(pfad) : /\.(?:png|webp|jpg)$/.test(eintrag.name) ? [pfad] : [];
+      });
+    const vorhandene = bildDateien(root).map((pfad) => '/hilfe/' + relative(root, pfad).split(sep).join('/'));
+    const referenzen = new Set(hilfeArtikel.flatMap((artikel) =>
+      artikel.abschnitte.flatMap((abschnitt) => (abschnitt.bilder ?? []).map((bild) => bild.src))));
+    expect(vorhandene.length).toBeGreaterThan(0);
+    expect([...referenzen].sort()).toEqual(vorhandene.sort());
   });
   it('enthält die zentralen Hilfeartikel', () => {
     const slugs = hilfeArtikel.map((a) => a.slug);

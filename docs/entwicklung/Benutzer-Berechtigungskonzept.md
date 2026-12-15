@@ -89,7 +89,7 @@ Die delegierbare Liste und Voraussetzungen stehen in [rollenprofile.ts](../../sr
 - Registrierung: Vereinsname, persönliche Angaben, E-Mail und Passwort validieren; mindestens zwölf Zeichen bei Registrierung, Argon2id-Hash, global eindeutiger E-Mail-Index. Verein, erster Admin und Session werden transaktional erstellt.
 - Benutzerübersicht: vereinsbezogene Stammdaten, Rolle und Aktivstatus; keine Passwort-Hashes ausgeben. Geschützte Verwaltung bleibt Standardadmins vorbehalten; delegierte Teilfunktionen nach #99 separat prüfen.
 - Einladungen: vereinsbezogene, zeitlich begrenzte gehashte Tokens, Status und vorgesehene Rolle. Versand über konfigurierte Vereins-Mailprovider (SMTP, Resend, Microsoft 365); Konflikte und Berechtigungen bei Anlage und Annahme prüfen.
-- Manuelle Anlage, Startpasswortwechsel, Deaktivierung, Rollenwechsel und Passwortzurücksetzung sind getrennte Lebenszyklusvorgänge. [Betrieb und Passwort-Reset](Installation-V1.md#v2--passwort-zurücksetzen-issue-88); produktiver Worker-Test ST-88-18 bleibt offen.
+- Manuelle Anlage, Startpasswortwechsel, Deaktivierung, Rollenwechsel und Passwortzurücksetzung sind getrennte Lebenszyklusvorgänge. [Betrieb und Passwort-Reset](Installation.md#v2--passwort-zurücksetzen-issue-88); produktiver Worker-Test ST-88-18 bleibt offen.
 - V3 #219 plant die Verknüpfung von Mitgliedern und Benutzerkonten, E-Mail-Pflicht und gruppenweise Einladungen. Vereinsmitgliedschaft allein soll keinen Login erteilen. Noch keine umgesetzte Anforderung.
 
 ## 5. Authentifizierung und Session-Verwaltung
@@ -130,7 +130,7 @@ Jede fachliche Datenoperation muss den Sitzungsverein und gegebenenfalls Eigent�
 
 Die ursprünglichen Word-Testfälle (anonyme Seite/API, unberechtigte Artikel- und Verkaufsänderung, Adminzugriff, fremder Verein, abgelaufene Session, deaktiviertes Konto und Vorschau) bleiben fachliche Anforderungen. Nachweise werden nicht dupliziert:
 
-- [V1-Qualitätsnachweise und Rollenmatrix](../testing/Qualitaetsnachweise-V1.md#rollenmatrix).
+- [V1-Qualitätsnachweise und Rollenmatrix](../testing/Qualitaetsnachweise.md#rollenmatrix).
 - [System- und Abnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md), insbesondere ST-14, ST-16, ST-79, ST-88, ST-99 und ST-212.
 - [Architekturentscheidungen und Rollen-Audit](Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis).
 - [DEV-Testdaten und kontrollierte Rollenfreigabe](../testing/DEV-Seed.md).
