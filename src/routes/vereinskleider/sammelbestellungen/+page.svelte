@@ -624,6 +624,8 @@
                 <a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Lieferantenbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>
                 <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>
                 {#if s.status === 'entwurf'}
+                  <button class="sekundaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => entwurfBearbeiten(s)}>Bearbeiten</button>
+                  <button class="sekundaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void entwurfAendern(s, true)}>Löschen</button>
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void alsBestelltMarkieren(s)}>{bearbeitungId === s._id ? 'Wird gespeichert ...' : 'Als bestellt markieren'}</button>
                 {:else if s.status === 'bestellt'}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => eingangUmschalten(s)}>{wareneingangOffen === s._id ? 'Wareneingang schliessen' : 'Wareneingang erfassen'}</button>
