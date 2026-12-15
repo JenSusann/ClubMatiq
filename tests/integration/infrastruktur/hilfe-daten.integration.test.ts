@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hilfeArtikel, hilfeGruppen } from '../../../src/lib/hilfe';
 
@@ -32,6 +34,13 @@ describe('Hilfebereich: Konsistenz der Inhalte', () => {
       const schritteVorhanden = Array.isArray(abschnitt.schritte) && abschnitt.schritte.length > 0;
       expect(textVorhanden || schritteVorhanden, `${artikel.slug}: ${abschnitt.titel}`).toBe(true);
       if (abschnitt.schritte) for (const schritt of abschnitt.schritte) expect(schritt.trim()).not.toBe('');
+    }
+  });
+  it('verwendet nur vorhandene lokale Hilfebilder mit Alternativtext', () => {
+    for (const artikel of hilfeArtikel) for (const abschnitt of artikel.abschnitte) for (const bild of abschnitt.bilder ?? []) {
+      expect(bild.src).toMatch(/^\/hilfe\/(?:[a-z0-9-]+\/)*[a-z0-9-]+\.(?:png|webp|jpg)$/);
+      expect(bild.alt.trim()).not.toBe('');
+      expect(existsSync(resolve('static', bild.src.slice(1))), bild.src).toBe(true);
     }
   });
   it('enthält die zentralen Hilfeartikel', () => {
