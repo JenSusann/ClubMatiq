@@ -25,3 +25,18 @@ describe('Hook-Entscheidung für Profilseiten', () => {
     expect(profilSeitenzugriff('', [])).toBe(true);
   });
 });
+
+
+describe('Lieferantenbestellungen – granulare Seitenrechte', () => {
+  it.each(['kleiderlieferantenbestellungen:lesen', 'kleiderlieferantenbestellungen:verwalten', 'verkauf:verwalten'] as const)('erlaubt die Bestellübersicht mit %s', recht => {
+    expect(profilSeitenzugriff('/vereinskleider/sammelbestellungen', [recht])).toBe(true);
+    expect(profilSeitenzugriff('/vereinskleider', [recht])).toBe(true);
+  });
+  it.each(['kleiderlieferantenbestellungen:bearbeiten', 'kleiderlieferantenbestellungen:loeschen', 'kleiderbestand:lesen'] as const)('verweigert die Bestellübersicht ohne Leserecht bei %s', recht => {
+    expect(profilSeitenzugriff('/vereinskleider/sammelbestellungen', [recht])).toBe(false);
+  });
+  it('verweigert unbekannte Unterseiten und geschützte Rollenverwaltung', () => {
+    expect(profilSeitenzugriff('/vereinskleider/sammelbestellungen/unbekannt', ['kleiderlieferantenbestellungen:lesen'])).toBe(false);
+    expect(profilSeitenzugriff('/administration/rollen', ['benutzer:lesen'])).toBe(false);
+  });
+});
