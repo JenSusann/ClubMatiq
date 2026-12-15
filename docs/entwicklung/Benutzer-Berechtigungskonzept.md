@@ -78,7 +78,7 @@ Der Typ `Berechtigung` enthält am Stand 3af36469 114 Schlüssel. Nachstehend si
 | `kleiderbestand` | `lesen`, `einkaufspreise_lesen`, `preise_bearbeiten` |
 | `kleiderbestellbedarf` | `exportieren`, `lesen` |
 | `kleiderhistorie` | `exportieren`, `pdf`, `lesen` |
-| `kleiderlieferantenbestellungen` | `verwalten`, `lesen`, `erstellen`, `bestellen`, `wareneingang`, `exportieren` |
+| `kleiderlieferantenbestellungen` | `verwalten`, `lesen`, `erstellen`, `bearbeiten`, `loeschen`, `bestellen`, `wareneingang`, `exportieren` |
 | `finanzen` | `lesen`, `rechnung_erstellen`, `zahlung_erfassen`, `zahlung_korrigieren`, `gutschrift_bearbeiten`, `rabatt_korrigieren`, `verwalten` |
 | `buchhaltungsabgleich` | `verwalten` |
 
