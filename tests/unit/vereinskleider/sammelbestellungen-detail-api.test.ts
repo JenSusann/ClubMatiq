@@ -393,3 +393,19 @@ describe('PUT Lieferantenbestellungsentwurf', () => {
   });
 });
 
+
+
+describe('Granulare Entwurfsrechte', () => {
+  it('DELETE verlangt das Löschrecht vor Datenbankzugriff', async () => {
+    mocks.pruefeBerechtigung.mockReturnValue(new Response('{}', { status: 403 }));
+    expect((await DELETE({ params: { id }, locals: { benutzer } } as any)).status).toBe(403);
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:loeschen');
+    expect(mocks.startSession).not.toHaveBeenCalled();
+  });
+  it('PUT verlangt das Bearbeitungsrecht vor Datenbankzugriff', async () => {
+    mocks.pruefeBerechtigung.mockReturnValue(new Response('{}', { status: 403 }));
+    expect((await PUT({ params: { id }, request: request({}), locals: { benutzer } } as any)).status).toBe(403);
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:bearbeiten');
+    expect(mocks.startSession).not.toHaveBeenCalled();
+  });
+});
