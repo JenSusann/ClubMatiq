@@ -50,3 +50,4 @@ Stand: 15.12.2026. Geplante Aufnahmen, keine vorhandenen Bilddateien behauptet.
 | vereinseinstellungen | `static/hilfe/einstellungen/vereinseinstellungen-01.webp` | Offen |
 | e-mail-einstellungen | `static/hilfe/einstellungen/e-mail-einstellungen-01.webp` | Offen |
 | m365-mehrere-vereine-netlify | `static/hilfe/einstellungen/m365-mehrere-vereine-netlify-01.webp` | Offen |
+| schadensmeldungen | `static/hilfe/inventar/schadensmeldungen-01.webp` | Offen |
