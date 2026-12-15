@@ -1,6 +1,6 @@
 # ClubMatiq – Produkt-Roadmap
 
-Stand: 06.12.2026 (v1.0.0 veröffentlicht; v2.0.0 in Entwicklung). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
+Stand: 15.12.2026 (v1.0.1 veröffentlicht; v2.0.0 in Release-Vorbereitung). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
 
 ## Evaluation und Abgabe
 
@@ -20,11 +20,11 @@ Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Rei
 
 ## Priorisierte Zielversionen
 
-Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der angegebenen Reihenfolge geplant. Stand 06.12.2026: 5 umgesetzt und abgenommen, 22 offen; kein neuer Release freigegeben. Die bisherigen Zielversionen v1.1.0 und v1.2.0 werden nicht als zusätzliche Pflichtreleases vorausgesetzt. Die übrigen Erweiterungen bleiben im Backlog; ihre neue Zielversion ist offen.
+Historische Priorisierung vom 06.12.2026; die folgenden späteren Zielversionen sind noch mit GitHub abzugleichen. Für V2.0.0 sind am 15.12.2026 alle 11 Issues des Meilensteins geschlossen; der Release bleibt offen. Die bisherigen Zielversionen v1.1.0 und v1.2.0 werden nicht als zusätzliche Pflichtreleases vorausgesetzt. Die übrigen Erweiterungen bleiben im Backlog; ihre neue Zielversion ist offen.
 
 | Zielversion | Schwerpunkt | Issues |
 | --- | --- | ---: |
-| v2.0.0 | Vereins- und Benutzerverwaltung | 9 |
+| v2.0.0 | Vereins- und Benutzerverwaltung | 11 |
 | v2.1.0 | Inventarverwaltung | 4 |
 | v2.2.0 | Ausleihen und QR-Codes | 5 |
 | v2.3.0 | Vereinskleider und Finanzen | 5 |
@@ -32,19 +32,21 @@ Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der 
 
 ## v2.0.0 – Vereins- und Benutzerverwaltung
 
-| Issue | Funktion | Status am bisherigen Planungsstichtag |
+| Issue | Funktion | GitHub-Status 15.12.2026 |
 | --- | --- | --- |
-| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Vereinsbezogene Einstellungen und Vereinslogo verwalten | Ready for Release |
-| [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | Reproduzierbare DEV-Testdaten | Ready for Release |
-| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Benutzerrolle Kassier/in und finanzbezogene Berechtigungen | Ready for Release |
-| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Abgenommen und gemergt |
-| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | ClubDesk-Gruppenzuordnung verbessern | Ready for Release |
-| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | In Development |
-| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | In Development; CI #1912 grün, DEV-Abnahme offen |
-| [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Artikelbezogene Massenpreiskorrektur mit Gutschriften | Offen |
-| [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Konfigurierbare Kleiderbestellformulare mit PDF-Export | Offen |
+| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Geschlossen; Ready for Release |
+| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Optionale Funktionserweiterung: Vereinsbezogene Einstellungen und Vereinslogo verwalten | Geschlossen; Ready for Release |
+| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Funktionserweiterung: Benutzerrolle Kassier/in und finanzbezogene Berechtigungen | Geschlossen; Ready for Release |
+| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Optionale Funktionserweiterung: Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | Geschlossen; Ready for Release |
+| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Optionale Funktionserweiterung: Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | Geschlossen; Ready for Release |
+| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | Usability: Bereits zugeordnete ClubDesk-Gruppen aus Auswahl ausblenden | Geschlossen; Ready for Release |
+| [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | Technische Erweiterung: Reproduzierbare DEV-Testdaten und sicheres Seed-Script | Geschlossen; Ready for Release |
+| [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Vereinskleider: Nachträgliche artikelbezogene Massenpreiskorrektur mit Gutschriften | Geschlossen; Ready for Release |
+| [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Vereinskleider: Konfigurierbare Kleiderbestellformulare erstellen und als PDF exportieren | Geschlossen; Ready for Release |
+| [#212](https://github.com/JenSusann/ClubMatiq/issues/212) | Dashboard: Rollenbasierte Kennzahlen, Aufgaben und Schnellzugriffe | Geschlossen; Ready for Release |
+| [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Vereinskleider: Erfasste Bestellbeschreibungen und Bemerkungen in Übersicht und Historie anzeigen | Geschlossen |
 
-Aktualisierung 12.12.2026: #99 bleibt bis zur manuellen Abnahme und Integration offen. #101 ist gemäss neuer Planung V3.0.0 zugeordnet. Vor V2-Veröffentlichung vollständigen Sicherheits-Audit und Release-Regression durchführen. Die übrigen historischen Planungsstatus sind noch nicht vollständig mit GitHub abgeglichen.
+Alle 11 Issues geschlossen, keine offenen Entwicklungsissues im Meilenstein. #99: DEV-Abnahme 28/28 bestätigt, PR #218 gemergt, [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich. Hilfe-Center, Dokumentation, vollständiger Sicherheits-Audit, Release-Regression sowie DEMO- und Produktivabnahme bleiben vor Veröffentlichung offen. #101 ist V3.0.0 zugeordnet.
 
 ## v2.1.0 – Inventarverwaltung
 
