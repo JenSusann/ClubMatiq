@@ -62,6 +62,8 @@ export const GET: RequestHandler = async ({ locals }) => {
   }
 
   const vereinId = locals.benutzer!.vereinId;
+  const kostenSichtbar = hatBerechtigung(locals.benutzer, 'kleiderbestand:einkaufspreise_lesen') ||
+    hatBerechtigung(locals.benutzer, 'kleiderbestand:preise_bearbeiten');
 
   try {
     const collection = await preisCollectionVorbereiten();
@@ -76,7 +78,7 @@ export const GET: RequestHandler = async ({ locals }) => {
         artikelId: preis.artikelId,
         groesseId: preis.groesseId ?? null,
         preistyp: preis.preistyp,
-        druckkosten: preis.druckkosten,
+        ...(kostenSichtbar ? { druckkosten: preis.druckkosten } : {}),
         verkaufspreis: preis.verkaufspreis ?? null,
         preisOffen: preis.preisOffen === true || (preis.preistyp === 'variabel' && preis.verkaufspreis == null)
       }))
