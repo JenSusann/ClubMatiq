@@ -1453,38 +1453,38 @@ Ergebnis: Demo 13/13, Produktion 15/15. Separate Release-Prüfungen, nicht zur h
 
 ## V2 – Issue #99 Benutzerdefinierte Rollen
 
-Status: offen. Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beispielprofile; bestehende Standardkonten bleiben unverändert.
+Status: DEV-Abnahme bestanden (15.12.2026, Anwenderbestätigung). Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beispielprofile; bestehende Standardkonten bleiben unverändert.
 
 | ID | Prüfung | Erwartung | Ergebnis |
 |---|---|---|---|
-| ST-99-01 | Neuer Verein | Eigene Rollen standardmässig deaktiviert | Offen |
-| ST-99-02 | Standardadmin aktiviert Rollenverwaltung | Profile verwaltbar, technische Session-Freigabe separat | Offen |
-| ST-99-03 | Profil erstellen, bearbeiten, duplizieren | Name eindeutig, Revision und Rechte korrekt | Offen |
-| ST-99-04 | Reservierte Namen und Adminrechte | Server verweigert | Offen |
-| ST-99-05 | Profilkonto manuell erstellen | Nur zugewiesene Rechte nach technischer Freigabe | Offen |
-| ST-99-06 | Profil per Einladung zuweisen | Annahme prüft Referenz und Freigabe erneut | Offen |
-| ST-99-07 | Bestehendes Konto umstellen | Alte Sessions ungültig | Offen |
-| ST-99-08 | Inventar Leseteam | Nur erlaubte Ansichten, keine Schreibaktionen oder Preise | Offen |
-| ST-99-09 | Ausleih Leseteam | Übersicht ohne Erfassung und Rückgabe | Offen |
-| ST-99-10 | Ohne Fachrechte | Keine fachlichen Daten oder Aktionen | Offen |
-| ST-99-11 | Rechte während Session entziehen | Nächster Request verweigert | Offen |
-| ST-99-12 | Fremde Rollen-ID und direkte API-Aufrufe | Kein mandantenfremder Zugriff | Offen |
-| ST-99-13 | Zugewiesenes Profil löschen oder Funktion deaktivieren | Konflikt, keine verwaiste Referenz | Offen |
-| ST-99-14 | Rückwechsel Standardrolle | Profilreferenz entfernt, Sessions widerrufen | Offen |
-| ST-99-15 | Selbstzuweisung und letzter Admin | Geschützt | Offen |
-| ST-99-16 | Zwei parallele Änderungen | Veraltete Revision abgewiesen | Offen |
-| ST-99-17 | Alle fünf Standardrollen | Funktionen gemäss aktuellem Berechtigungskonzept; beabsichtigte Einschränkungen berücksichtigen | Offen |
-| ST-99-18 | Audit-Historie | Akteur, Verein, Zeitpunkt, vorher/nachher korrekt | Offen |
-| ST-99-19 | Standardrolle Materialverantwortlich: Navigation, direkte URL und API der Inventarbewertung prüfen | Kein Zugriff auf Inventarbewertung; Admin und Kassier behalten Zugriff | Offen |
-| ST-99-20 | Profil mit ausschliesslich Leserechten für Vereinskleiderbestand bzw. Inventar; Bestands- und Preis-API direkt abrufen; danach mit Kostenlese- bzw. Preisbearbeitungsrecht vergleichen | Einkaufspreise und Druckkosten fehlen ohne entsprechendes Recht in den jeweiligen API-Antworten; Preisbearbeitung behält Druckkosten; Verkaufspreise bleiben bei zulässigem Preiszugriff verfügbar | Offen |
-| ST-99-21 | Verkauf erfassen ohne Zahlungsrecht; sofortige Zahlung versuchen | Zahlung verweigert, keine unberechtigte Zahlungsbuchung | Offen |
-| ST-99-22 | Mail-Leserecht, Testrecht und Verwaltungsrecht getrennt prüfen | Nur freigegebene Aktionen; keine Geheimnisse in Antworten | Offen |
-| ST-99-23 | Mailtest mehrfach auslösen, zweiten Testverein verwenden | HTTP 429 innerhalb einer Minute; zweiter Verein unabhängig | Offen |
-| ST-99-24 | Offene Einladung mit Profilreferenz; Profil löschen | Löschung blockiert, nach Entfernung der Referenz möglich | Offen |
-| ST-99-25 | Unbekannte Profil-ID, Mehrfachreferenz und fehlende technische Freigabe | Keine Profil-Session und kein Rückfall auf Standardrechte | Offen |
-| ST-99-26 | Neue Rolle aus Standardvorlage erstellen; gesperrte Altberechtigung neu hinzufügen | Explizite Einzelrechte; neue gesperrte Altberechtigung abgewiesen | Offen |
-| ST-99-27 | Lieferantenbestellungsentwurf mit getrennten Lese-, Bearbeitungs- und Löschrechten prüfen; direkte PUT-/DELETE-Aufrufe ohne Recht versuchen | Nur erlaubte Aktionen; HTTP 403 ohne Recht; bestellte und gelieferte Vorgänge nicht änderbar | Offen |
-| ST-99-28 | Zwei Profile mit Inventurlesen und jeweils ausschliesslich Erstellungs- bzw. Löschrecht prüfen; offene ungezählte Inventur anzeigen und DELETE ohne Löschrecht versuchen | Löschaktion nur mit Löschrecht verfügbar; DELETE ohne Löschrecht HTTP 403; begonnene Inventuren bleiben geschützt | Offen |
+| ST-99-01 | Neuer Verein | Eigene Rollen standardmässig deaktiviert | DEV bestanden |
+| ST-99-02 | Standardadmin aktiviert Rollenverwaltung | Profile verwaltbar, technische Session-Freigabe separat | DEV bestanden |
+| ST-99-03 | Profil erstellen, bearbeiten, duplizieren | Name eindeutig, Revision und Rechte korrekt | DEV bestanden |
+| ST-99-04 | Reservierte Namen und Adminrechte | Server verweigert | DEV bestanden |
+| ST-99-05 | Profilkonto manuell erstellen | Nur zugewiesene Rechte nach technischer Freigabe | DEV bestanden |
+| ST-99-06 | Profil per Einladung zuweisen | Annahme prüft Referenz und Freigabe erneut | DEV bestanden |
+| ST-99-07 | Bestehendes Konto umstellen | Alte Sessions ungültig | DEV bestanden |
+| ST-99-08 | Inventar Leseteam | Nur erlaubte Ansichten, keine Schreibaktionen oder Preise | DEV bestanden |
+| ST-99-09 | Ausleih Leseteam | Übersicht ohne Erfassung und Rückgabe | DEV bestanden |
+| ST-99-10 | Ohne Fachrechte | Keine fachlichen Daten oder Aktionen | DEV bestanden |
+| ST-99-11 | Rechte während Session entziehen | Nächster Request verweigert | DEV bestanden |
+| ST-99-12 | Fremde Rollen-ID und direkte API-Aufrufe | Kein mandantenfremder Zugriff | DEV bestanden |
+| ST-99-13 | Zugewiesenes Profil löschen oder Funktion deaktivieren | Konflikt, keine verwaiste Referenz | DEV bestanden |
+| ST-99-14 | Rückwechsel Standardrolle | Profilreferenz entfernt, Sessions widerrufen | DEV bestanden |
+| ST-99-15 | Selbstzuweisung und letzter Admin | Geschützt | DEV bestanden |
+| ST-99-16 | Zwei parallele Änderungen | Veraltete Revision abgewiesen | DEV bestanden |
+| ST-99-17 | Alle fünf Standardrollen | Funktionen gemäss aktuellem Berechtigungskonzept; beabsichtigte Einschränkungen berücksichtigen | DEV bestanden |
+| ST-99-18 | Audit-Historie | Akteur, Verein, Zeitpunkt, vorher/nachher korrekt | DEV bestanden |
+| ST-99-19 | Standardrolle Materialverantwortlich: Navigation, direkte URL und API der Inventarbewertung prüfen | Kein Zugriff auf Inventarbewertung; Admin und Kassier behalten Zugriff | DEV bestanden |
+| ST-99-20 | Profil mit ausschliesslich Leserechten für Vereinskleiderbestand bzw. Inventar; Bestands- und Preis-API direkt abrufen; danach mit Kostenlese- bzw. Preisbearbeitungsrecht vergleichen | Einkaufspreise und Druckkosten fehlen ohne entsprechendes Recht in den jeweiligen API-Antworten; Preisbearbeitung behält Druckkosten; Verkaufspreise bleiben bei zulässigem Preiszugriff verfügbar | DEV bestanden |
+| ST-99-21 | Verkauf erfassen ohne Zahlungsrecht; sofortige Zahlung versuchen | Zahlung verweigert, keine unberechtigte Zahlungsbuchung | DEV bestanden |
+| ST-99-22 | Mail-Leserecht, Testrecht und Verwaltungsrecht getrennt prüfen | Nur freigegebene Aktionen; keine Geheimnisse in Antworten | DEV bestanden |
+| ST-99-23 | Mailtest mehrfach auslösen, zweiten Testverein verwenden | HTTP 429 innerhalb einer Minute; zweiter Verein unabhängig | DEV bestanden |
+| ST-99-24 | Offene Einladung mit Profilreferenz; Profil löschen | Löschung blockiert, nach Entfernung der Referenz möglich | DEV bestanden |
+| ST-99-25 | Unbekannte Profil-ID, Mehrfachreferenz und fehlende technische Freigabe | Keine Profil-Session und kein Rückfall auf Standardrechte | DEV bestanden |
+| ST-99-26 | Neue Rolle aus Standardvorlage erstellen; gesperrte Altberechtigung neu hinzufügen | Explizite Einzelrechte; neue gesperrte Altberechtigung abgewiesen | DEV bestanden |
+| ST-99-27 | Lieferantenbestellungsentwurf mit getrennten Lese-, Bearbeitungs- und Löschrechten prüfen; direkte PUT-/DELETE-Aufrufe ohne Recht versuchen | Nur erlaubte Aktionen; HTTP 403 ohne Recht; bestellte und gelieferte Vorgänge nicht änderbar | DEV bestanden |
+| ST-99-28 | Zwei Profile mit Inventurlesen und jeweils ausschliesslich Erstellungs- bzw. Löschrecht prüfen; offene ungezählte Inventur anzeigen und DELETE ohne Löschrecht versuchen | Löschaktion nur mit Löschrecht verfügbar; DELETE ohne Löschrecht HTTP 403; begonnene Inventuren bleiben geschützt | DEV bestanden |
 
 ### Automatisierte Nachweise (12.12.2026)
 
@@ -1504,7 +1504,7 @@ Status: offen. Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beisp
 
 Alle aufgeführten Workflows melden Erfolg. Einzelne Job- und Coverage-Werte wurden hier nicht separat ausgewertet. Die automatisierten Nachweise ersetzen weder die manuelle DEV-Abnahme noch den vollständigen Sicherheits-Audit vor V2.0.0.
 
-**Abnahmestand:** DEV 0/26 bestätigt; DEMO 0/26 bestätigt. Keine produktive Freigabe. Die 26 Prüfungen sind getrennt von historischen Abnahmequoten zu führen.
+**Abnahmestand:** DEV 28/28 bestanden gemäss Anwenderbestätigung vom 15.12.2026; DEMO 0/28 bestätigt. Rücknahme der technischen DEV-Freigabe noch nicht separat bestätigt. Keine produktive Freigabe. Die 28 Prüfungen sind getrennt von historischen Abnahmequoten zu führen.
 
 Vor ST-99-05 bis ST-99-12 technische Freigabe ausschliesslich in isolierter Testumgebung nach Sicherheitsprüfung. Keine echten Mitgliederdaten verwenden. Ergebnisse und Abweichungen dokumentieren.
 
