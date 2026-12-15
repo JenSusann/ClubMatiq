@@ -1,4 +1,6 @@
-# Technischer Abnahmeplan V1.0.0
+# Technischer Abnahmeplan
+
+Historischer Ausgangsstand: V1.0.0 (02.12.2026). Versionsbezogene Nachweise bleiben erhalten; spätere Stände werden in diesem Dokument ergänzt.
 
 Stand 02.12.2026. Vorbereitung, keine Testausführung. Grundlage: Issues #30, #40, #41, #54 und README 3.5. Arbeitsanleitung system-abnahme gelesen (Blob 9e8996dfdb62788e388450577ebc8e48742162ce); Anwendung hier auf Testplanung beschränkt.
 
@@ -33,4 +35,4 @@ Separate Demo mit fiktiven Daten verwenden; vor Beginn tatsächlich bereitgestel
 | Status (bestanden / fehlgeschlagen / blockiert) | nicht ausgeführt |
 | Screenshot oder Log / Folgeissue / Nachprüfung | offen |
 
-Alle 13 Fälle sind geplant, nicht ausgeführt. SEC-01 und weitere Sicherheitskorrekturen werden separat bearbeitet; siehe [Sicherheitsreview](Qualitaetsnachweise-V1.md). Historische Demo-Abnahme vom 27.11.2026 ist kein neuer V1-Nachweis.
+Alle 13 Fälle sind geplant, nicht ausgeführt. SEC-01 und weitere Sicherheitskorrekturen werden separat bearbeitet; siehe [Sicherheitsreview](Qualitaetsnachweise.md). Historische Demo-Abnahme vom 27.11.2026 ist kein neuer V1-Nachweis.
