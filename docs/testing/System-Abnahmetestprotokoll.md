@@ -1771,3 +1771,25 @@ Alle elf Issues im GitHub-Meilenstein geschlossen. Historische Einzelprotokolle 
 | [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Bestellbemerkungen | ST-215-01–09 | 9/9 DEV |
 
 Details stehen in den bestehenden Issue-Abschnitten und im [DEV-Seed](DEV-Seed.md). Keine neue Testausführung. Die Nachprüfung ST-212-05 und ST-88-18 bleiben explizit offen.
+
+## V2.0.0 – Hilfe-Center: Bilddarstellung und Bereichsnavigation (15.12.2026)
+
+PR [#279](https://github.com/JenSusann/ClubMatiq/pull/279), Branch `feature/v2-hilfe-center`. Manuelle DEV-Abnahme der Bild- und Hilfeartikel-Erweiterung auf dem Stand `20787f5`; die Projektleitung bestätigte alle acht zuvor vereinbarten Fälle. Automatischer [CI-Lauf 49657951235](https://github.com/JenSusann/ClubMatiq/actions/runs/49657951235) erfolgreich. Bildnachweise: [Screenshot-Katalog](Hilfe-Screenshot-Katalog.md).
+
+| Testfall | Prüfschritt | Ergebnis |
+|---|---|---|
+| HC-01 | Hilfe über die Navigation öffnen | Bestanden |
+| HC-02 | Eingebettete Bilder in Artikeln prüfen | Bestanden |
+| HC-03 | Bilder in Originalgrösse öffnen | Bestanden |
+| HC-04 | Rollenspezifische Dashboard-Abbildungen prüfen | Bestanden |
+| HC-05 | Bestellbedarf, Lieferantenbestellungen und Verkaufshistorie prüfen | Bestanden |
+| HC-06 | Bestellformulare, Preiskorrekturen und Verrechnung prüfen | Bestanden |
+| HC-07 | Darstellung bei schmalem Viewport prüfen | Bestanden |
+| HC-08 | Textbasierte Artikel ohne Abbildungen prüfen | Bestanden |
+| HC-09 | Unter der Suche alle fünf Bereiche aufrufen; Administration direkt erreichen, ohne manuell bis zum Seitenende zu scrollen | Bestanden |
+| HC-10 | Suchbegriff eingeben: nur Bereiche mit Treffern anzeigen; Suche ohne Treffer und anschliessendes Leeren prüfen | Bestanden |
+| HC-11 | Beim Scrollen sichtbare Bereichsnavigation, unverdeckte Zielüberschriften, Tastaturbedienung und schmale Ansicht prüfen; bei sehr geringer Fensterhöhe bleibt die Navigation statisch | Bestanden |
+
+Ergebnis: 11/11 manuelle Abnahmetests bestanden. Die Projektleitung bestätigte am 15.12.2026 zusätzlich die Navigationstests HC-09–11 auf Stand `8d0a6d5`. Der [CI-Lauf 49660261438](https://github.com/JenSusann/ClubMatiq/actions/runs/49660261438) für diesen Stand wurde am 15.12.2026 als erfolgreich verifiziert. Damit ist die DEV-Funktionsabnahme des Hilfe-Centers abgeschlossen. Keine produktive Veröffentlichung.
+
+Arbeitsnachweis: projektinterne Anleitung `docs/agent-skills/dokumentation-pflegen/SKILL.md` angewendet (bestehende Quellen geprüft, bestätigte Nachweise und CI-Referenzen übernommen, DEV-Abnahme von der Release-Freigabe abgegrenzt).
