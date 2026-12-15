@@ -1,4 +1,6 @@
-# Usability-Evaluation V1.0.0 – Testplan und Auswertung
+# Usability-Evaluation – Testplan und Auswertung
+
+Historischer Ausgangsstand: V1.0.0 (02.12.2026). Versionsbezogene Nachweise bleiben erhalten; spätere Stände werden in diesem Dokument ergänzt.
 
 Stand 02.12.2026. Geplante Evaluation, keine erhobenen Resultate. Grundlage README 3.5, Issues #23–26 und [Persona-Journeys](../konzeption/Nutzerzentrierung-Journeys.md).
 
