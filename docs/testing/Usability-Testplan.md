@@ -4,6 +4,143 @@ Historischer Ausgangsstand: V1.0.0 (02.12.2026). Versionsbezogene Nachweise blei
 
 Stand 02.12.2026. Geplante Evaluation, keine erhobenen Resultate. Grundlage README 3.5, Issues #23–26 und [Persona-Journeys](../konzeption/Nutzerzentrierung-Journeys.md).
 
+## Durchführung am 16.12.2026 – ZHAW Usability-Evaluation (V2-Teststand)
+
+**Status 15.12.2026:** Vorbereitung abgeschlossen, Durchführung und empirische Ergebnisse ausstehend. Grundlage: ZHAW-Unterlagen «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (insbesondere Übung S. 4–7, 9–12, 16–20). Bezug: [#24](https://github.com/JenSusann/ClubMatiq/issues/24), [#25](https://github.com/JenSusann/ClubMatiq/issues/25), [#26](https://github.com/JenSusann/ClubMatiq/issues/26). Die drei folgenden Szenarien konkretisieren U01–U03 aus dem bestehenden Katalog; sie stellen keine zusätzlichen unabhängigen Testresultate dar.
+
+### Ziel, Methode und Stichprobe
+
+- F1/F2: Finden Personen, die ClubMatiq noch nicht kennen, Material und führen sie typische Aufgaben korrekt und selbstständig aus?
+- F3/F4: Wo entstehen Umwege, Rückfragen oder Missverständnisse, insbesondere bei Bestand, Ausleihe und Erstbezugsrabatt?
+- F6/F7: Wie verständlich erscheinen Navigation, Rückmeldungen und die Abläufe, und welche Änderungen ergeben sich aus dem Feedback?
+- F5 (Rollenvergleich) wird in diesem Kurztest nicht untersucht; kein Nachweis einer umfassenden Rollen-, Sicherheits- oder Mobilprüfung.
+- Moderierter Szenario-Test vor Ort, Think-Aloud, Beobachtung und Kurzinterview. Ein identisches Rollen- und Gerätesetting, drei fachlich vergleichbare Aufträge pro Person. Kein vorheriger Produkt-Walkthrough.
+- Mindestens zwei Mitstudierende, die den Prototyp noch nicht kennen (P01 und P02). Dritte Person optional, sofern Zeit und vergleichbare Testdaten vorhanden sind; der historische Zielwert von drei bis fünf Personen bleibt ein weiterführendes Ziel. Vereins- bzw. IT-Erfahrung erfragen; keine repräsentative Stichprobe behaupten.
+- Projektinterner Zielwert aus dem bestehenden Plan: mindestens 80 % der begonnenen, technisch testbaren Kernaufgaben selbstständig gelöst. Bei sechs solchen Aufgaben wären mindestens fünf erforderlich; kleine Fallzahl und Blockaden ausdrücklich ausweisen. Ziel ist kein vorweggenommenes Ergebnis.
+
+### Vorbereitung und Zeitplan
+
+**20 Minuten Vorbereitung:**
+
+- [ ] DEMO unter https://clubmatiq-demo.netlify.app öffnen; Demo-Banner und Turnverein Musterhausen prüfen. Netlify-Publish-Commit und gegebenenfalls Deployment-ID notieren, automatische Builds gestoppt lassen. Kein PROD-Zugriff, kein Deployment während der Evaluation.
+- [ ] Ausgewiesener DEMO-Publish-Stand gemäss Projektleitung am 15.12.: [`8613c28`](https://github.com/JenSusann/ClubMatiq/commit/8613c285d92fe591b12dbb6a9f6951c103939216), technischer Reset und 15/15 Abnahmen gemäss Projektleitung. Spätere [Seed-Namenskorrektur `3805663`](https://github.com/JenSusann/ClubMatiq/commit/38056630267c166fb2292904a7c4d845451d0994) ist gemergt, aber kein Nachweis eines neuen Publish oder der Änderung im laufenden Datenbestand. Aktuellen tatsächlichen Stand erneut prüfen.
+- [ ] Für beide Personen dasselbe berechtigte DEMO-Konto vorbereiten (vorgesehen: Demo Admin, da kombinierter Material- und Kleiderprozess); auf der Startseite eingeloggt. Keine Zugangsdaten im Protokoll. Prüfen, ob alle drei Aufgaben mit diesem Konto möglich sind. Kein Rückschluss auf eingeschränkte Rollen.
+- [ ] Ausgangsdaten im Moderatorenteil prüfen: Springseil, zwei unbenutzte Erstbezugsansprüche, genügend T-Shirts M für zwei einzelne Ausgaben unter Berücksichtigung der Reserve. Falls nötig vor beiden Durchläufen eine andere gleichermassen verfügbare Grösse bzw. gleichberechtigte Mitglieder einsetzen und auf den Aufgabenblättern anpassen. Kein Probeverkauf an die vorgesehenen Personen.
+- [ ] Schriftliche Aufgabenblätter (nur Teilnehmerteil) und Protokoll vorbereiten; Zeitmesser bereitstellen. Beobachtungsnotizen anonymisieren. Screenshots freiwillig, ohne Zugangsdaten, Namen der Testpersonen oder echte Vereinsdaten; Aufnahmen nur nach gesonderter Zustimmung.
+- [ ] Termine und Reihenfolge absprechen; keine gleichzeitigen Schreibvorgänge im gemeinsamen Demo-Datenbestand. Zwischen den Durchläufen nur die Testausleihe regulär zurückgeben und Bestand prüfen; keinen vollständigen Demo-Reset durchführen, der Nachweise vernichten könnte.
+
+**45 Minuten Übungsdurchführung inklusive Wechsel/Einrichtung:** zwei Runden à ca. 20 Minuten, in jeder Runde testet eine Person ClubMatiq während zehn Minuten und die Projektleitung den anderen Prototyp während zehn Minuten; insgesamt vier gegenseitige Tests, rund fünf Minuten für Wechsel/Setup. ClubMatiq erhält so zwei eigene Durchläufe.
+
+| Zeit je ClubMatiq-Durchlauf | Inhalt |
+|---|---|
+| 0–1 Min. | Begrüssung, Einwilligung, Rollenrahmen, Think-Aloud |
+| 1–3 Min. | Z14-01 und kurze Rückfrage |
+| 3–6 Min. | Z14-02 und kurze Rückfrage |
+| 6–9 Min. | Z14-03 und kurze Rückfrage |
+| 9–10 Min. | Gesamtfeedback und Abschluss |
+
+Zeitfenster sind Richtwerte; bei Abbruch, Zeitende oder Blockade den tatsächlichen Stand dokumentieren, nicht hektisch zur Lösung führen. Nicht begonnene Aufgaben separat kennzeichnen.
+
+### Aufgabenblatt für Testpersonen (separat aushändigen)
+
+**Einführung:** Du hilfst bei der Material- und Kleiderverwaltung eines Turnvereins. Alle Daten sind fiktiv. Bitte erledige die folgenden Aufgaben so, wie du es im Alltag tun würdest. Sage laut, was du suchst, erwartest oder unklar findest. Wir testen die Anwendung und nicht dich. Es gibt keine Bewertung deiner Person.
+
+**Aufgabe 1 – Material fürs Training (Z14-01):** Für dein nächstes Training brauchst du drei Springseile. Finde heraus, wo sie aufbewahrt werden, wie viele aktuell zur Verfügung stehen und ob genügend vorhanden sind.
+
+**Aufgabe 2 – Material mitnehmen (Z14-02):** Du hast die drei Springseile nun abgeholt. Halte fest, dass die drei Springseile von dir ausgeliehen werden und du sie in einer Woche zurückbringst. Verwende den von der Testleitung angegebenen fiktiven Namen.
+
+**Aufgabe 3 – Vereinskleidung (Z14-03):** Ein neues Vereinsmitglied aus der TI möchte sein erstes Vereins-T-Shirt in Grösse M beziehen und nimmt es heute gleich mit. Finde heraus, welchen Betrag das Mitglied bezahlen muss, und halte die Abgabe fest. Die Testleitung nennt dir den fiktiven Mitgliedsnamen.
+
+Nach jeder Aufgabe: Was war verständlich oder schwierig? Was hat dir gezeigt, dass du fertig bist?
+
+**Hinweis für Moderation:** Nur diesen Abschnitt aushändigen. Keine Menübezeichnungen, Klickwege, erwarteten Zahlen, Sollpreise oder Kriterien vorlesen. Namen und Grösse nur als Szenariodaten nennen.
+
+### Moderationsblatt (nicht aushändigen)
+
+Standardisierte Einführung: «Danke fürs Mitmachen. Wir untersuchen, wie gut ClubMatiq verständlich ist, nicht wie gut du bist. Du darfst jederzeit aufhören. Ist es für dich in Ordnung, wenn ich anonymisierte Notizen mache? Bitte denke laut. Ich erkläre keine Bedienwege; wenn etwas blockiert, halten wir das fest.»
+
+Neutrale Impulse: «Was erwartest du hier?», «Was würdest du als Nächstes tun?», «Was suchst du gerade?». Erst bei anhaltender Blockade eine Hilfestellung nach einheitlichem Vorgehen geben und Wortlaut, Zeitpunkt und Wirkung notieren. Bei technischem Fehler unverändert dokumentieren; nicht als Bedienfehler auslegen.
+
+| Aufgabe / Bezug | Ausgangsdaten für P01 / P02 | Erfolgskriterium (nur Moderation) |
+|---|---|---|
+| Z14-01 / U01 | Springseil, Materialschrank; erwarteter Seedbestand 24 nach 30 initial und 6 ausgeliehen; effektiven Bestand vor jedem Durchlauf prüfen | Richtigen Artikel, effektiven verfügbaren Bestand, Lagerort und ausreichende Menge korrekt nennen |
+| Z14-02 / U02 (Teilschritt Ausleihe) | Fiktive Ausleihnamen «Demo Training A» / «Demo Training B», je 3 Springseile, Rückgabedatum 23.12.2026 bei Test am 16.12. | Neue offene Ausleihe mit richtigem Artikel, Menge, Name und Rückgabedatum gespeichert; Bestand um 3 reduziert. Rückgabe der jeweiligen Testausleihe durch Moderation nach Beweissicherung, nicht als Nutzererfolg zählen |
+| Z14-03 / U03 | P01 Leon Fischer (TI, Erstbezug verfügbar; Namensänderung live prüfen); P02 Nina Muster (TI, laut Seed unbenutzt); beide aktiv, Grösse M, je ein Exemplar. Ersatz bei Bedarf: Lina Beispiel (TI), Anspruch vorab prüfen | Mitglied und Variante korrekt gewählt, Erstbezug/Fixpreis CHF 0.00 korrekt erkannt, ein T-Shirt direkt abgegeben und Vorgang gespeichert; Anspruch anschliessend verbraucht. Keine echte Zahlung oder Mail. |
+
+Die Sollwerte stammen aus dem [Seed-Quellstand](https://github.com/JenSusann/ClubMatiq/blob/38056630267c166fb2292904a7c4d845451d0994/scripts/seed-demo.mjs), nicht aus einer unabhängigen Online-Prüfung. Aktuellen Ausgangszustand vor Beginn festhalten. Beide Testpersonen erhalten getrennte Mitglieder mit gleichem verfügbaren Erstbezugsanspruch; eine bereits verbrauchte Berechtigung nicht wiederverwenden. Falls kein vergleichbarer Fall möglich ist, Z14-03 als technisch nicht testbar erfassen (oder vor beiden Tests auf ein gleichwertiges, dokumentiertes Szenario umstellen). Keine Rückbuchung allein zur künstlichen Herstellung eines positiven Ergebnisses.
+
+| Vorabprüfung | P01 | P02 |
+|---|---|---|
+| Demo-URL / Publish-Commit / Deployment-ID | offen | offen |
+| Konto/Rolle, Browser, Gerät, Datum | offen | offen |
+| Springseil: Lagerort und effektiver Bestand vor Z14-01 | offen | offen |
+| Ausleihname / Rückgabetermin | offen | offen |
+| Gewähltes Mitglied / aktiver verfügbarer Erstbezug | offen | offen |
+| T-Shirt: Grösse, Bestand, verfügbare Menge inkl. Reserve | offen | offen |
+
+### Anonymisiertes Testprotokoll
+
+Nur tatsächlich erhobene Angaben eintragen. P01/P02 sind Kürzel, keine Namen der Mitstudierenden.
+
+| Person | Noch nie ClubMatiq genutzt? | Vereins-/IT-Erfahrung (grob) | Einwilligung Notizen / Screenshot | Durchlauf tatsächlich erfolgt? |
+|---|---|---|---|---|
+| P01 | offen | offen | offen | offen |
+| P02 | offen | offen | offen | offen |
+
+Bewertung: **S** = vollständig selbstständig gelöst, **H** = vollständig mit Hilfe gelöst, **N** = begonnen, aber nicht vollständig gelöst (Teilfortschritt separat), **T** = technisch nicht testbar, **X** = nicht begonnen. S/H/N zählen zu den begonnenen technisch testbaren Aufgaben, T/X werden separat ausgewiesen. Zeit ab Aufgabenfreigabe bis Zielerreichung oder Abbruch; beobachtete Fehlklicks, Rückfragen und Hilfestellungen getrennt erfassen. Nicht beobachtete Kennzahlen nicht schätzen.
+
+| Person | Aufgabe | Status S/H/N/T/X | Dauer (s) | Fehlklicks / Rückfragen / Hilfen | Beobachtung, Aussage, Ergebnis und Beleg-ID |
+|---|---|---|---:|---|---|
+| P01 | Z14-01 | offen | – | offen | offen |
+| P01 | Z14-02 | offen | – | offen | offen |
+| P01 | Z14-03 | offen | – | offen | offen |
+| P02 | Z14-01 | offen | – | offen | offen |
+| P02 | Z14-02 | offen | – | offen | offen |
+| P02 | Z14-03 | offen | – | offen | offen |
+ 
+Gesamtfeedback je Person (nach den Aufgaben): Welche Aufgabe war am einfachsten/schwierigsten und weshalb? Was würdest du ändern? Ist der Nutzen für einen Verein nachvollziehbar? Optional: Verständlichkeit auf einer Skala von 1 (sehr unklar) bis 5 (sehr verständlich) einschätzen. Kein SUS-Score aus diesen Fragen ableiten.
+
+| Person | Einfach / schwierig und warum | Änderungswunsch / wahrgenommener Nutzen | Verständlichkeit 1–5 (optional) |
+|---|---|---|---|
+| P01 | offen | offen | offen |
+| P02 | offen | offen | offen |
+
+### Auswertung nach dem Testtag
+
+**Kennzahlen:** Die Erfolgsquote ist S / (S + H + N); daneben H, N, T und X als absolute Zahlen berichten. Bei 0 testbaren Aufgaben keine Quote berechnen. Median der beobachteten Bearbeitungszeiten je Aufgabe ausweisen, mit Kategorie der berücksichtigten Ergebnisse und Zahl der Zeitmessungen; bei nur zwei Personen keine statistischen Verallgemeinerungen.
+
+| Aufgabe | Begonnen testbar | S | H | N | T | X | Median Dauer (s) / n | Fehler / Rückfragen / Hilfe |
+|---|---|---|---|---|---|---|---|---|
+| Z14-01 | offen | – | – | – | – | – | – | offen |
+| Z14-02 | offen | – | – | – | – | – | – | offen |
+| Z14-03 | offen | – | – | – | – | – | – | offen |
+| Gesamt | offen | – | – | – | – | – | – | offen |
+
+**Feedback Grid** (Beobachtungen und Aussagen mit Kürzel/Aufgaben-ID):
+
+| Positiv | Negativ / fehlt | Neue Ideen | Unklar / Fragen |
+|---|---|---|---|
+| offen | offen | offen | offen |
+
+**Issue Map:** Aufgabenphasen Einstieg / Suche / Ergebnis, Ausleihe / Erfassung / Bestätigung, Kleidung / Mitglied / Artikel und Grösse / Preis / Abgabe. Pro Befund den tatsächlich beobachteten Schritt sowie einen optionalen anonymisierten Screenshot zuordnen, gleichartige Befunde bündeln und Anzahl betroffener Personen bezogen auf die jeweilige Aufgabe ausweisen.
+
+| Befund-ID | Workflow / Schritt | Beobachtung und Auswirkung | Person(en) / Häufigkeit | Beleg-ID / Screenshot | Schwere 0–4 | Empfehlung / Prioritätsbegründung | Issue / Nachprüfung |
+|---|---|---|---|---|---|---|---|
+| offen | offen | offen | offen | offen | offen | offen | offen |
+
+Schweregrad gemäss Übung: 0 = kein Problem, 1 = kosmetisches Problem, 2 = geringes Problem (niedrige Priorität), 3 = erhebliches Usability-Problem (hohe Priorität), 4 = blockierendes Problem (vor Freigabe beheben). Die Skala gilt für diesen Testtag; die S1–S4-Skala früherer Planungsstände bleibt historisch erhalten. Schweregrad und Häufigkeit getrennt bewerten. Sicherheits- und technische Defekte separat zuordnen. Zuerst 4/3 bearbeiten; Abweichungen begründen.
+
+**Nachweisregister:** Nach Durchführung tatsächliche anonymisierte Protokolle in diesem Abschnitt ergänzen und bei Bedarf ein bereinigtes Bild unter `docs/images/` verlinken. Keine leeren Bildlinks und keine nicht erstellten Screenshots behaupten.
+
+| Beleg-ID | Person / Aufgabe | Beschreibung | Tatsächliche Datei/Link oder Notiz |
+|---|---|---|---|
+| offen | offen | offen | offen |
+
+**Fazit (2–4 Sätze, erst nach Auswertung):** tatsächliche Aufgabenerfolge, wichtigste positive und negative Beobachtung, vorsichtige Einschätzung, ob das Konzept auf dem richtigen Weg ist, und Einschränkung der Stichprobe. Priorisierte Empfehlungen aus der Issue Map in #25 und README 3.5 aufnehmen. Umgesetzte Optimierungen separat in #26 und README Kapitel 4 mit Commit und Nachprüfung dokumentieren. Den evaluierten Deployment-Commit erhalten; Änderungen nicht rückwirkend als getesteten Stand ausgeben.
+
+
+---
+
 ## Methode
 
 Moderierter aufgabenbasierter Test mit Think-Aloud und anschliessendem Feedbackgespräch. Externe Testpersonen mit passenden Rollenprofilen rekrutieren; Anzahl und tatsächliche Stichprobe erst nach Durchführung dokumentieren. Freiwillige Teilnahme, anonymisierte Kürzel, keine produktiven personenbezogenen Daten. Demo-Version und Ausgangsdaten vorab festhalten. Keine Klickanleitungen; Hilfestellungen protokollieren.
