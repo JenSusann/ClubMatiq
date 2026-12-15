@@ -1476,7 +1476,7 @@ Status: offen. Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beisp
 | ST-99-17 | Alle fünf Standardrollen | Funktionen gemäss aktuellem Berechtigungskonzept; beabsichtigte Einschränkungen berücksichtigen | Offen |
 | ST-99-18 | Audit-Historie | Akteur, Verein, Zeitpunkt, vorher/nachher korrekt | Offen |
 | ST-99-19 | Standardrolle Materialverantwortlich: Navigation, direkte URL und API der Inventarbewertung prüfen | Kein Zugriff auf Inventarbewertung; Admin und Kassier behalten Zugriff | Offen |
-| ST-99-20 | Profil mit ausschliesslich Leserechten für Vereinskleiderbestand | Einkaufspreise fehlen ohne entsprechendes Recht auch in API-Antworten | Offen |
+| ST-99-20 | Profil mit ausschliesslich Leserechten für Vereinskleiderbestand bzw. Inventar; Bestands- und Preis-API direkt abrufen; danach mit Kostenlese- bzw. Preisbearbeitungsrecht vergleichen | Einkaufspreise und Druckkosten fehlen ohne entsprechendes Recht in den jeweiligen API-Antworten; Preisbearbeitung behält Druckkosten; Verkaufspreise bleiben bei zulässigem Preiszugriff verfügbar | Offen |
 | ST-99-21 | Verkauf erfassen ohne Zahlungsrecht; sofortige Zahlung versuchen | Zahlung verweigert, keine unberechtigte Zahlungsbuchung | Offen |
 | ST-99-22 | Mail-Leserecht, Testrecht und Verwaltungsrecht getrennt prüfen | Nur freigegebene Aktionen; keine Geheimnisse in Antworten | Offen |
 | ST-99-23 | Mailtest mehrfach auslösen, zweiten Testverein verwenden | HTTP 429 innerhalb einer Minute; zweiter Verein unabhängig | Offen |
