@@ -3,6 +3,7 @@ import { ObjectId, type ClientSession } from 'mongodb';
 import { client, db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { protokolliereLagerbewegung } from '../../../../../lib/server/lagerbewegungen';
+import { ladeUebersicht } from '../../../../../lib/server/bestellbedarf-uebersicht';
 import type { RequestHandler } from './$types';
 
 type Position = {
@@ -11,12 +12,15 @@ type Position = {
   artikelname: string;
   menge: number;
   geliefertMenge?: number;
+  kundenbedarfMenge?: number;
+  lagerreserveMenge?: number;
 };
 type Sammelbestellung = {
   vereinId: string;
   lieferantId?: string | null;
   status: 'entwurf' | 'bestellt' | 'geliefert';
   positionen: Position[];
+  bemerkung?: string;
   bestelltAm?: Date;
   geliefertAm?: Date;
   aktualisiertAm: Date;
@@ -244,5 +248,57 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
     if (fehler instanceof Fachfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
     console.error('Lieferantenbestellung löschen:', fehler);
     return json({ fehler: 'Entwurf konnte nicht gelöscht werden.' }, { status: 500 });
+  } finally { await session.endSession(); }
+};
+
+export const PUT: RequestHandler = async ({ params, request, locals }) => {
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  if (zugriff) return zugriff;
+  if (!gueltigeId(params.id)) return json({ fehler: 'Ungültige Sammelbestellungs-ID.' }, { status: 400 });
+  const daten = await request.json().catch(() => null);
+  if (!daten || !Array.isArray(daten.positionen) || daten.positionen.length < 1 || daten.positionen.length > 100 ||
+      typeof daten.bemerkung !== 'string' || daten.bemerkung.length > 2000)
+    return json({ fehler: 'Ungültige Entwurfsdaten.' }, { status: 400 });
+  const mengen = new Map<string, number>();
+  for (const p of daten.positionen) {
+    if (!p || !gueltigeId(p.artikelId) || !(p.groesseId === null || gueltigeId(p.groesseId)) ||
+        !Number.isSafeInteger(p.menge) || p.menge < 1 || p.menge > 10000)
+      return json({ fehler: 'Ungültige Bestellposition.' }, { status: 400 });
+    const key = schluessel(p.artikelId, p.groesseId);
+    if (mengen.has(key)) return json({ fehler: 'Doppelte Bestellposition.' }, { status: 400 });
+    mengen.set(key, p.menge);
+  }
+  const vereinId = locals.benutzer!.vereinId;
+  const session = client.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      const sperre = await db.collection('vereine').updateOne(
+        { _id: new ObjectId(vereinId) }, { $inc: { bestellbedarfRevision: 1 } }, { session });
+      if (sperre.matchedCount !== 1) throw new Fachfehler('Verein nicht gefunden.');
+      const sammlung = db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen');
+      const filter = { _id: new ObjectId(params.id), vereinId };
+      const alt = await sammlung.findOne(filter, { session });
+      if (!alt) throw new Fachfehler('Lieferantenbestellung nicht gefunden.', 404);
+      if (alt.status !== 'entwurf') throw new Fachfehler('Nur Entwürfe können bearbeitet werden.');
+      const { bedarf } = await ladeUebersicht(vereinId, session);
+      const positionen: Position[] = [];
+      for (const [key, menge] of mengen) {
+        const vorher = alt.positionen.find(p => schluessel(p.artikelId, p.groesseId) === key);
+        const b = bedarf.find(p => schluessel(p.artikelId, p.groesseId) === key);
+        if (!vorher || !b || b.bestand === null || !b.lieferantId)
+          throw new Fachfehler('Position ist nicht mehr bestellbar oder gehört nicht zum Entwurf.');
+        const kundenbedarfMenge = Math.min(menge, Math.max(0, b.fehlmenge - b.ausstehend - Math.max(0, b.entwurf - vorher.menge)));
+        positionen.push({ artikelId: b.artikelId, groesseId: b.groesseId, artikelname: b.artikelname, menge,
+          kundenbedarfMenge, lagerreserveMenge: menge - kundenbedarfMenge });
+      }
+      const ergebnis = await sammlung.updateOne({ ...filter, status: 'entwurf' },
+        { $set: { positionen, bemerkung: daten.bemerkung.trim(), aktualisiertAm: new Date() } }, { session });
+      if (ergebnis.matchedCount !== 1) throw new Fachfehler('Entwurf konnte nicht aktualisiert werden.');
+      return json({ erfolg: true, status: 'entwurf' });
+    });
+  } catch (fehler) {
+    if (fehler instanceof Fachfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
+    console.error('Entwurf bearbeiten:', fehler);
+    return json({ fehler: 'Entwurf konnte nicht gespeichert werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };
