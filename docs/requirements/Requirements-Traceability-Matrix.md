@@ -161,3 +161,23 @@ Stand 01.12.2026. Quellen: [Pilotbetrieb #115](https://github.com/JenSusann/Club
 ### Nachweis und offene Punkte
 
 #146: Produktiver Inventurabschluss mit 172 Positionen und Nachprüfungen laut Pilotprotokoll am 30.11. erfolgreich. #159: Testfälle im Systemabnahmeprotokoll dokumentiert. Für alle anderen Folgeissues sind individuelle Abnahme und produktive Freigabe separat zu prüfen. Das Pilotprotokoll enthält noch keinen vollständigen Bericht zum eigentlichen Kleiderbörsenverkauf; Verkäufe, Zahlungsarten, Übergaben, Kassenabgleich und Nutzerfeedback sind nicht als vollständig erhoben anzunehmen.
+
+## V2.0.0 – Rückverfolgung der Release-Anforderungen (15.12.2026)
+
+Alle elf Issues im GitHub-Meilenstein geschlossen. Historische Einzelprotokolle bleiben führend; keine Addition unterschiedlicher Testumgebungen oder Nachprüfungen. Finale DEMO-/Release-Regression offen.
+
+| Issue | Funktion | Bestehende Testfälle | Nachweisstand |
+|---|---|---|---|
+| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Vereinseinstellungen | ST-76-01–22 | 22/22 historische Feature-Abnahme |
+| [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | DEV-Seed | ST-145-01–12 inkl. Unterfälle | Teilnachweise im DEV-Seed und Protokoll; keine neue Gesamtquote |
+| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Kassierrolle | ST-79-01–10 | 10/10 DEV |
+| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung | ST-72-01–21 | 21/21 DEV inkl. Nachprüfung |
+| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | Gruppenzuordnung | ST-126-01–09 | 9/9 DEV |
+| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort-Reset | ST-88-01–20 | 19/20 DEV; ST-88-18 PROD offen |
+| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Eigene Rollen | ST-99-01–28 | 28/28 DEV |
+| [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Massenpreiskorrektur | ST-206-01–20 | 20/20 DEV; Einzelvarianten nicht separat belegt |
+| [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Bestellformulare | ST-208-01–13 | 13/13 DEV |
+| [#212](https://github.com/JenSusann/ClubMatiq/issues/212) | Dashboard | ST-212-01–07 | 7/7 DEV; Nachprüfung ST-212-05 offen |
+| [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Bestellbemerkungen | ST-215-01–09 | 9/9 DEV |
+
+Details im [System-Abnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md) und [DEV-Seed](../testing/DEV-Seed.md). Keine neue Testausführung. Die Nachprüfung ST-212-05 und ST-88-18 bleiben explizit offen.
