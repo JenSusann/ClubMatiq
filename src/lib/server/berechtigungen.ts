@@ -101,6 +101,8 @@ export type Berechtigung =
   | 'kleiderlieferantenbestellungen:verwalten'
   | 'kleiderlieferantenbestellungen:lesen'
   | 'kleiderlieferantenbestellungen:erstellen'
+  | 'kleiderlieferantenbestellungen:bearbeiten'
+  | 'kleiderlieferantenbestellungen:loeschen'
   | 'kleiderlieferantenbestellungen:bestellen'
   | 'kleiderlieferantenbestellungen:wareneingang'
   | 'kleiderlieferantenbestellungen:exportieren'
