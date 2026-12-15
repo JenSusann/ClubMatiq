@@ -13,41 +13,50 @@ Stand: 15.12.2026. Geplante Aufnahmen, keine vorhandenen Bilddateien behauptet.
 
 ## Geplante Erstaufnahmen
 
-| Artikel-Slug | Dateipfad | Status |
-|---|---|---|
-| erste-schritte | `static/hilfe/grundlagen/erste-schritte-01.webp` | Offen |
-| dashboard-rollen | `static/hilfe/grundlagen/dashboard-rollen-01.webp` | Offen |
-| rollen-berechtigungen | `static/hilfe/grundlagen/rollen-berechtigungen-01.webp` | Offen |
-| passwort-zuruecksetzen | `static/hilfe/grundlagen/passwort-zuruecksetzen-01.webp` | Offen |
-| session-passwort | `static/hilfe/grundlagen/session-passwort-01.webp` | Offen |
-| inventar | `static/hilfe/inventar/inventar-01.webp` | Offen |
-| artikel-archiv | `static/hilfe/inventar/artikel-archiv-01.webp` | Offen |
-| qr-code | `static/hilfe/inventar/qr-code-01.webp` | Offen |
-| lagerjournal | `static/hilfe/inventar/lagerjournal-01.webp` | Offen |
-| inventarbewertung | `static/hilfe/inventar/inventarbewertung-01.webp` | Offen |
-| ausleihen | `static/hilfe/ausleihen/ausleihen-01.webp` | Offen |
-| inventur | `static/hilfe/inventur/inventur-01.webp` | Offen |
-| vereinskleider | `static/hilfe/vereinskleider/vereinskleider-01.webp` | Offen |
-| bestellbedarf | `static/hilfe/vereinskleider/bestellbedarf-01.webp` | Offen |
-| kleiderpreise | `static/hilfe/vereinskleider/kleiderpreise-01.webp` | Offen |
-| kleiderverkauf | `static/hilfe/vereinskleider/kleiderverkauf-01.webp` | Offen |
-| rabatte-erstbezug | `static/hilfe/vereinskleider/rabatte-erstbezug-01.webp` | Offen |
-| bestellungen | `static/hilfe/vereinskleider/bestellungen-01.webp` | Offen |
-| bestellungen-stornieren | `static/hilfe/vereinskleider/bestellungen-stornieren-01.webp` | Offen |
-| vereinskleider-excel | `static/hilfe/vereinskleider/vereinskleider-excel-01.webp` | Offen |
-| sammelbestellungen | `static/hilfe/vereinskleider/sammelbestellungen-01.webp` | Offen |
-| kleiderbestellformulare | `static/hilfe/vereinskleider/kleiderbestellformulare-01.webp` | Offen |
-| preiskorrekturen | `static/hilfe/vereinskleider/preiskorrekturen-01.webp` | Offen |
-| retouren | `static/hilfe/vereinskleider/retouren-01.webp` | Offen |
-| stammdaten | `static/hilfe/stammdaten/stammdaten-01.webp` | Offen |
-| mitglieder-import | `static/hilfe/stammdaten/mitglieder-import-01.webp` | Offen |
-| mitglieder-verwalten | `static/hilfe/stammdaten/mitglieder-verwalten-01.webp` | Offen |
-| riegen | `static/hilfe/stammdaten/riegen-01.webp` | Offen |
-| benutzerverwaltung | `static/hilfe/benutzerverwaltung/benutzerverwaltung-01.webp` | Offen |
-| verrechnung | `static/hilfe/finanzen/verrechnung-01.webp` | Offen |
-| gutschriften | `static/hilfe/finanzen/gutschriften-01.webp` | Offen |
-| clubdesk-abgleich | `static/hilfe/finanzen/clubdesk-abgleich-01.webp` | Offen |
-| vereinseinstellungen | `static/hilfe/einstellungen/vereinseinstellungen-01.webp` | Offen |
-| e-mail-einstellungen | `static/hilfe/einstellungen/e-mail-einstellungen-01.webp` | Offen |
-| m365-mehrere-vereine-netlify | `static/hilfe/einstellungen/m365-mehrere-vereine-netlify-01.webp` | Offen |
-| schadensmeldungen | `static/hilfe/inventar/schadensmeldungen-01.webp` | Offen |
+| Artikel-Slug | DEV-Seite | Dateipfad | Status |
+|---|---|---|---|
+| erste-schritte | `/registrieren` | `static/hilfe/grundlagen/erste-schritte-01.webp` | Offen |
+| dashboard-rollen | `/dashboard` | `static/hilfe/grundlagen/dashboard-rollen-01.webp` | Offen |
+| rollen-berechtigungen | `/administration/rollen` | `static/hilfe/grundlagen/rollen-berechtigungen-01.webp` | Offen |
+| passwort-zuruecksetzen | `/passwort-vergessen` | `static/hilfe/grundlagen/passwort-zuruecksetzen-01.webp` | Offen |
+| session-passwort | `/passwort-aendern` | `static/hilfe/grundlagen/session-passwort-01.webp` | Offen |
+| inventar | `/inventar` | `static/hilfe/inventar/inventar-01.webp` | Offen |
+| artikel-archiv | `/inventar` | `static/hilfe/inventar/artikel-archiv-01.webp` | Offen |
+| qr-code | `/qr-code` | `static/hilfe/inventar/qr-code-01.webp` | Offen |
+| lagerjournal | `/inventar/lagerbewegungen` | `static/hilfe/inventar/lagerjournal-01.webp` | Offen |
+| inventarbewertung | `/inventarbewertung` | `static/hilfe/inventar/inventarbewertung-01.webp` | Offen |
+| ausleihen | `/ausleihen` | `static/hilfe/ausleihen/ausleihen-01.webp` | Offen |
+| inventur | `/inventur` | `static/hilfe/inventur/inventur-01.webp` | Offen |
+| vereinskleider | `/vereinskleider` | `static/hilfe/vereinskleider/vereinskleider-01.webp` | Offen |
+| bestellbedarf | `/vereinskleider/bestellbedarf` | `static/hilfe/vereinskleider/bestellbedarf-01.webp` | Offen |
+| kleiderpreise | `/vereinskleider/bestand` | `static/hilfe/vereinskleider/kleiderpreise-01.webp` | Offen |
+| kleiderverkauf | `/vereinskleider/verkauf` | `static/hilfe/vereinskleider/kleiderverkauf-01.webp` | Offen |
+| rabatte-erstbezug | `/stammdaten/rabatte` | `static/hilfe/vereinskleider/rabatte-erstbezug-01.webp` | Offen |
+| bestellungen | `/vereinskleider/bestellungen` | `static/hilfe/vereinskleider/bestellungen-01.webp` | Offen |
+| bestellungen-stornieren | `/vereinskleider/bestellungen` | `static/hilfe/vereinskleider/bestellungen-stornieren-01.webp` | Offen |
+| vereinskleider-excel | `/vereinskleider/historie` | `static/hilfe/vereinskleider/vereinskleider-excel-01.webp` | Offen |
+| sammelbestellungen | `/vereinskleider/sammelbestellungen` | `static/hilfe/vereinskleider/sammelbestellungen-01.webp` | Offen |
+| kleiderbestellformulare | `/vereinskleider/bestellformulare` | `static/hilfe/vereinskleider/kleiderbestellformulare-01.webp` | Offen |
+| preiskorrekturen | `/vereinskleider/preiskorrekturen` | `static/hilfe/vereinskleider/preiskorrekturen-01.webp` | Offen |
+| retouren | `/vereinskleider/retouren` | `static/hilfe/vereinskleider/retouren-01.webp` | Offen |
+| stammdaten | `/stammdaten` | `static/hilfe/stammdaten/stammdaten-01.webp` | Offen |
+| mitglieder-import | `/stammdaten/mitglieder` | `static/hilfe/stammdaten/mitglieder-import-01.webp` | Offen |
+| mitglieder-verwalten | `/stammdaten/mitglieder` | `static/hilfe/stammdaten/mitglieder-verwalten-01.webp` | Offen |
+| riegen | `/stammdaten/riegen` | `static/hilfe/stammdaten/riegen-01.webp` | Offen |
+| benutzerverwaltung | `/benutzer` | `static/hilfe/benutzerverwaltung/benutzerverwaltung-01.webp` | Offen |
+| verrechnung | `/vereinskleider/verrechnung` | `static/hilfe/finanzen/verrechnung-01.webp` | Offen |
+| gutschriften | `/vereinskleider/verrechnung` | `static/hilfe/finanzen/gutschriften-01.webp` | Offen |
+| clubdesk-abgleich | `/vereinskleider/verrechnung` | `static/hilfe/finanzen/clubdesk-abgleich-01.webp` | Offen |
+| vereinseinstellungen | `/vereinseinstellungen` | `static/hilfe/einstellungen/vereinseinstellungen-01.webp` | Offen |
+| e-mail-einstellungen | `/mail-einstellungen` | `static/hilfe/einstellungen/e-mail-einstellungen-01.webp` | Offen |
+| m365-mehrere-vereine-netlify | `/mail-einstellungen` | `static/hilfe/einstellungen/m365-mehrere-vereine-netlify-01.webp` | Offen |
+| schadensmeldungen | `/meldungen` | `static/hilfe/inventar/schadensmeldungen-01.webp` | Offen |
+
+## Aufnahme-Reihenfolge
+
+1. Standardadmin: Dashboard, Inventar, Stammdaten, Benutzer und Rollen.
+2. Materialverantwortlich: Ausleihen, Inventur, Kleiderbestand, Verkauf, Bestellungen, Wareneingang und Retouren.
+3. Kassier: Inventarbewertung, Verrechnung, Gutschriften und ClubDesk-Abgleich.
+4. Öffentliche Seiten und Passwortfunktionen ohne eingegebene persönliche Daten.
+
+Bei Rollenprofilen genügt für die Dokumentation die Standardadmin-Verwaltungsansicht; keine technische Profilfreigabe nur für Screenshots erforderlich.
