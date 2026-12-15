@@ -14,7 +14,8 @@ beforeEach(()=>{
  m.withSession.mockImplementation(fn=>fn({withTransaction:m.withTransaction}));
  m.withTransaction.mockImplementation(fn=>fn());
  m.findOneAndUpdate.mockResolvedValue({});
- m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValue(null);
+ m.updateOne.mockResolvedValue({matchedCount:1});
+ m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({eigeneRollenAktiv:true}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValue(null);
  m.insertOne.mockResolvedValue({insertedId:'einladung'});
  m.mail.mockResolvedValue({id:'mail'});
 });
@@ -31,13 +32,14 @@ describe('Delegierte Einladungen',()=>{
   expect(m.collection).not.toHaveBeenCalled();
  });
  it('prüft die Vereinsfreigabe erneut',async()=>{
-  m.findOneAndUpdate.mockResolvedValue(null);
+  m.findOne.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce(null);
   expect((await POST(event())).status).toBe(403);
   expect(m.insertOne).not.toHaveBeenCalled();
+  expect(m.updateOne).not.toHaveBeenCalled();
   expect(m.mail).not.toHaveBeenCalled();
  });
  it.each([null,{}, {rollenprofilId:'invalid'}])('blockiert ungültigen Akteur %j',async akteur=>{
-  m.findOne.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce(akteur);
+  m.findOne.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({eigeneRollenAktiv:true}).mockResolvedValueOnce(akteur);
   expect((await POST(event())).status).toBe(403);
   expect(m.insertOne).not.toHaveBeenCalled();
  });
@@ -51,10 +53,21 @@ describe('Delegierte Einladungen',()=>{
   expect((await POST(event())).status).toBe(409);
   expect(m.insertOne).not.toHaveBeenCalled();
  });
+ it('verändert die Rollenrevision nicht bei entzogenen Rechten',async()=>{
+  m.findOne.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({eigeneRollenAktiv:true}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:['benutzer:lesen']});
+  expect((await POST(event())).status).toBe(403);
+  expect(m.updateOne).not.toHaveBeenCalled();
+ });
+ it('verweigert fehlgeschlagene Vereinsrevision vor Audit und Mailversand',async()=>{
+  m.updateOne.mockResolvedValueOnce({matchedCount:0});
+  expect((await POST(event())).status).toBe(409);
+  expect(m.mail).not.toHaveBeenCalled();
+ });
  it('erstellt ausschliesslich Mitgliedseinladung und Audit',async()=>{
   expect((await POST(event())).status).toBe(201);
   expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId,rolle:'mitglied',email:daten.email}),expect.anything());
   expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId,akteur:id,aktion:'mitglied_eingeladen'}),expect.anything());
+  expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({eigeneRollenAktiv:true,rollenSessionsFreigegeben:true}),{$inc:{rollenRevision:1}},expect.anything());
   expect(m.mail).toHaveBeenCalledWith(expect.objectContaining({vereinId,email:daten.email}));
  });
 });
