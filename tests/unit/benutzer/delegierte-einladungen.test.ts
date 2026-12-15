@@ -44,7 +44,7 @@ describe('Delegierte Einladungen',()=>{
   expect(m.insertOne).not.toHaveBeenCalled();
  });
  it('blockiert entzogene Rechte',async()=>{
-  m.findOne.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:['benutzer:lesen']});
+  m.findOne.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({eigeneRollenAktiv:true}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:['benutzer:lesen']});
   expect((await POST(event())).status).toBe(403);
   expect(m.insertOne).not.toHaveBeenCalled();
  });
