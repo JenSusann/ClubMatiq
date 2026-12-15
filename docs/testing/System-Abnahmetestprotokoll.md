@@ -1786,10 +1786,10 @@ PR [#279](https://github.com/JenSusann/ClubMatiq/pull/279), Branch `feature/v2-h
 | HC-06 | Bestellformulare, Preiskorrekturen und Verrechnung prüfen | Bestanden |
 | HC-07 | Darstellung bei schmalem Viewport prüfen | Bestanden |
 | HC-08 | Textbasierte Artikel ohne Abbildungen prüfen | Bestanden |
-| HC-09 | Unter der Suche alle fünf Bereiche aufrufen; Administration direkt erreichen, ohne manuell bis zum Seitenende zu scrollen | Offen |
-| HC-10 | Suchbegriff eingeben: nur Bereiche mit Treffern anzeigen; Suche ohne Treffer und anschliessendes Leeren prüfen | Offen |
-| HC-11 | Beim Scrollen sichtbare Bereichsnavigation, unverdeckte Zielüberschriften, Tastaturbedienung und schmale Ansicht prüfen; bei sehr geringer Fensterhöhe bleibt die Navigation statisch | Offen |
+| HC-09 | Unter der Suche alle fünf Bereiche aufrufen; Administration direkt erreichen, ohne manuell bis zum Seitenende zu scrollen | Bestanden |
+| HC-10 | Suchbegriff eingeben: nur Bereiche mit Treffern anzeigen; Suche ohne Treffer und anschliessendes Leeren prüfen | Bestanden |
+| HC-11 | Beim Scrollen sichtbare Bereichsnavigation, unverdeckte Zielüberschriften, Tastaturbedienung und schmale Ansicht prüfen; bei sehr geringer Fensterhöhe bleibt die Navigation statisch | Bestanden |
 
-Ergebnis: 8/8 bisherige manuelle Abnahmetests bestanden. Auf Wunsch der Projektleitung zusätzlich direkte Bereichsnavigation; die drei Ergänzungstests und CI für die Erweiterung bleiben offen. Keine produktive Veröffentlichung.
+Ergebnis: 11/11 manuelle Abnahmetests bestanden. Die Projektleitung bestätigte am 15.12.2026 zusätzlich die Navigationstests HC-09–11 auf Stand `8d0a6d5`. Der [CI-Lauf 49660261438](https://github.com/JenSusann/ClubMatiq/actions/runs/49660261438) für diesen Stand wurde am 15.12.2026 als erfolgreich verifiziert. Damit ist die DEV-Funktionsabnahme des Hilfe-Centers abgeschlossen. Keine produktive Veröffentlichung.
 
-Arbeitsnachweis: projektinterne Anleitung `docs/agent-skills/dokumentation-pflegen/SKILL.md` angewendet (bestehende Quellen geprüft, bestätigte Nachweise übernommen, neue Prüfschritte abgegrenzt).
+Arbeitsnachweis: projektinterne Anleitung `docs/agent-skills/dokumentation-pflegen/SKILL.md` angewendet (bestehende Quellen geprüft, bestätigte Nachweise und CI-Referenzen übernommen, DEV-Abnahme von der Release-Freigabe abgegrenzt).
