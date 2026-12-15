@@ -219,7 +219,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 **Auswertungsvorbereitung:** [Feedback-Raster, Issue Map und SUS-Auswertung](docs/testing/Usability-Testplan.md) · [Heuristischer Prüfplan](docs/testing/Usability-Testplan.md) · [Lessons Learned – Zwischenreflexion](docs/entwicklung/Definition-of-Done.md). Vorlagen und Reflexionsentwurf, keine neuen empirischen Ergebnisse.
 
-**Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan.md) mit acht historischen V1-Aufgaben und sieben ergänzenden V2-Aufgaben, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
+**Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan.md) mit 129 geplanten UT-Testfällen in 23 Bereichen, 15 ergänzenden Auswahlszenarien, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
 
 > Die Evaluation muss mit tatsächlich durchgeführten Tests und anonymisierten Nachweisen ergänzt werden. Die Existenz von Quellcode oder lokalen Fehlermeldungsprüfungen ersetzt keine Nutzerevaluation.
 
