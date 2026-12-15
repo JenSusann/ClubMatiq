@@ -23,7 +23,7 @@ const plan = [];
 function add(collection, key, data) {
   plan.push({ collection, document: { _id: id(collection + ':' + key), vereinId, ...data } });
 }
-plan.push({ collection: 'vereine', document: { _id: clubId, name: 'Turnverein Musterhausen', kuerzel: 'TVM', erstelltAm: now, integrationen: { clubdesk: { aktiviert: false, status: 'nicht_verbunden' } } } });
+plan.push({ collection: 'vereine', document: { _id: clubId, name: 'Turnverein Musterhausen', kuerzel: 'TVM', adresse:{strasse:'Musterweg 1',plz:'8000',ort:'Musterhausen'},kontakt:{email:'kontakt@musterhausen.example',telefon:'',website:'https://musterhausen.example'}, erstelltAm: now, integrationen: { clubdesk: { aktiviert: false, status: 'nicht_verbunden' } } } });
 for (const rolle of roles) add('benutzer', rolle, { vorname: 'Demo', nachname: rolle, email: rolle + '@clubmatiq.example', rolle, aktiv: true, erstelltAm: now });
 for (const name of ['Turngeräte','Kleingeräte','Bälle','Wettkampfmaterial','Trainingshilfen','Vereinskleider','Veranstaltungsmaterial','Sonstiges']) add('kategorien', name, { name });
 for (const name of ['Geräteraum','Materialschrank','Vereinslager','Kleiderlager','Wettkampflager']) add('lagerorte', name, { name });
@@ -59,14 +59,14 @@ for (const [name,category,menge,einzelwert] of material) {
 }
 for (const [name,einzelwert] of clothing) {
   const sizes=['128','140','152','164','XS','S','M','L','XL','XXL'];
-  const quantities=sizes.map((_,i)=>i===0?0:i===1?1:5);
+  const quantities=sizes.map((_,i)=>name==='Shorts'&&sizes[i]==='140'?2:i===0?0:i===1?1:5);
   add('artikel',name,{name,kategorieId:ref('kategorien','Vereinskleider'),lagerortId:ref('lagerorte','Kleiderlager'),lieferantId:ref('lieferanten','Demo Textilwerk'),menge:quantities.reduce((a,b)=>a+b,0),einzelwert:0,mindestbestand:0,beschreibung:'Fiktive Vereinskleidung',hatGroessen:true,istVereinskleidung:true,erstelltAm:now});
   for (const [i,size] of sizes.entries()) {
     add('artikelvarianten',name+':'+size,{artikelId:ref('artikel',name),groesseId:ref('groessen',size),menge:quantities[i],einzelwert,mindestbestand:2});
     movement(name,size,quantities[i]);
   }
 }
-add('vereinskleider_bestellformulare','vereinskleider_bestellformular_staende','beispiel',{titel:'Kleiderbestellung – Beispiel',aktion:'2027',hinweise:'Fiktive Testvorlage. Preise vor Ausgabe prüfen.',abschnitte:[{titel:'Jugend',riegenIds:[ref('riegen','JUKO')],artikel:[{artikelId:ref('artikel','T-Shirt'),variantenIds:['128','140','152','164'].map(s=>ref('artikelvarianten','T-Shirt:'+s)),preisart:'aktuell',hinweis:'Erstbezug gemäss Anspruch prüfen',obligatorisch:true}]},{titel:'Aktive',riegenIds:[ref('riegen','TI'),ref('riegen','TU'),ref('riegen','TV')],artikel:[{artikelId:ref('artikel','Hoodie'),variantenIds:[],preisart:'richtpreis',preis:55,hinweis:'Definitiver Preis folgt',obligatorisch:false},{artikelId:ref('artikel','Trainerjacke'),variantenIds:[],preisart:'offen',hinweis:'Preis auf Anfrage',obligatorisch:false}]}],felder:{datum:true,unterschrift:true,bemerkungen:true,gesamtbetrag:true,erstbezug:true},bestellfrist:'',zahlungshinweise:'Zahlungsinformationen folgen.',archiviert:false,revision:1,erstelltAm:now,aktualisiertAm:now,erstelltVon:ref('benutzer','admin')});
+add('vereinskleider_bestellformulare','beispiel',{titel:'Kleiderbestellung – Beispiel',aktion:'2027',hinweise:'Fiktive Testvorlage. Preise vor Ausgabe prüfen.',abschnitte:[{titel:'Jugend',riegenIds:[ref('riegen','JUKO')],artikel:[{artikelId:ref('artikel','T-Shirt'),variantenIds:['128','140','152','164'].map(s=>ref('artikelvarianten','T-Shirt:'+s)),preisart:'aktuell',hinweis:'Erstbezug gemäss Anspruch prüfen',obligatorisch:true}]},{titel:'Aktive',riegenIds:[ref('riegen','TI'),ref('riegen','TU'),ref('riegen','TV')],artikel:[{artikelId:ref('artikel','Hoodie'),variantenIds:[],preisart:'richtpreis',preis:55,hinweis:'Definitiver Preis folgt',obligatorisch:false},{artikelId:ref('artikel','Trainerjacke'),variantenIds:[],preisart:'offen',hinweis:'Preis auf Anfrage',obligatorisch:false}]}],felder:{datum:true,unterschrift:true,bemerkungen:true,gesamtbetrag:true,erstbezug:true},bestellfrist:'',zahlungshinweise:'Zahlungsinformationen folgen.',archiviert:false,revision:1,erstelltAm:now,aktualisiertAm:now,erstelltVon:ref('benutzer','admin')});
 const first=['Alex','Robin','Kim','Noah','Mia','Lina','Lea','Jan','Sam','Nina'];
 const last=['Muster','Beispiel','Testperson','Demoperson'];
 const groups=['ELKI','KITU','JUKO','TI','TU','TV'];
@@ -113,15 +113,21 @@ const day = offset => new Date(now.getTime()+offset*86400000);
 const date = offset => day(offset).toISOString().slice(0,10);
 
 const sales = [
- {key:'preis206-1',name:'Hoodie',size:'M',menge:2,direct:0,price:55,paid:true,payment:'twint',buyer:'ST-206 Test 1'},
- {key:'preis206-2',name:'Hoodie',size:'M',menge:1,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 2'},
- {key:'preis206-3',name:'Hoodie',size:'M',menge:3,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 3',ohneBeleg:true},
- {key:'preis206-4',name:'Hoodie',size:'M',menge:1,direct:0,price:55,paid:false,payment:'rechnung',buyer:'ST-206 Test 4',ohneBeleg:true},
+ {key:'preis206-1',name:'Hoodie',size:'M',menge:2,direct:0,price:55,paid:true,payment:'twint',buyer:'Luca Beispiel'},
+ {key:'preis206-2',name:'Hoodie',size:'M',menge:1,direct:0,price:55,paid:false,payment:'rechnung',buyer:'Nina Beispiel'},
+ {key:'preis206-3',name:'Hoodie',size:'M',menge:3,direct:0,price:55,paid:false,payment:'rechnung',buyer:'Sam Beispiel',ohneBeleg:true},
+ {key:'preis206-4',name:'Hoodie',size:'M',menge:1,direct:0,price:55,paid:false,payment:'rechnung',buyer:'Lea Beispiel',ohneBeleg:true},
+ {key:'erstbezug',name:'T-Shirt',size:'S',menge:1,direct:1,price:28,paid:true,payment:'bar',buyer:'Noah Muster',member:4,discount:'erstbezug'},
+ {key:'riegenrabatt',name:'T-Shirt',size:'XL',menge:1,direct:1,price:28,paid:true,payment:'twint',buyer:'Mia Muster',member:5,discount:'riegenrabatt'},
+ {key:'regulaer',name:'T-Shirt',size:'XXL',menge:1,direct:1,price:28,paid:true,payment:'bar',buyer:'Lina Muster',member:6},
  {key:'twint',name:'T-Shirt',size:'M',menge:2,direct:2,price:28,paid:true,payment:'twint',buyer:'Alex Muster'},
  {key:'bar',name:'Hoodie',size:'L',menge:1,direct:1,price:55,paid:true,payment:'bar',buyer:'Robin Muster'},
- {key:'bestellung',name:'Trainerjacke',size:'128',menge:2,direct:0,price:65,paid:false,payment:'rechnung',buyer:'Kim Muster'},
+ {key:'bestellung',name:'Trainerjacke',size:'128',menge:2,direct:0,price:65,paid:false,partial:30,payment:'rechnung',buyer:'Kim Muster'},
  {key:'gemischt',name:'Shorts',size:'140',menge:3,direct:1,price:35,paid:false,payment:'rechnung',buyer:'Noah Muster'},
- {key:'preis-offen',name:'Regenjacke',size:'S',menge:1,direct:0,price:null,paid:false,payment:'rechnung',buyer:'Mia Muster'}
+ {key:'preis-offen',name:'Regenjacke',size:'S',menge:1,direct:0,price:null,paid:false,payment:'rechnung',buyer:'Mia Muster'},
+ {key:'storno-ohne-beleg',name:'Polo',size:'128',menge:2,direct:0,price:40,paid:false,payment:'rechnung',buyer:'Lea Muster',ohneBeleg:true,storno:2},
+ {key:'storno-mit-beleg',name:'Trainerhose',size:'128',menge:2,direct:0,price:50,paid:false,partial:30,payment:'rechnung',buyer:'Jan Muster',storno:2},
+ {key:'teil-storno',name:'Wettkampfshirt',size:'128',menge:3,direct:0,price:45,paid:false,payment:'rechnung',buyer:'Sam Muster',storno:1}
 ];
 add('vereinskleider_sammelbestellungen','demo-reserve',{lieferantId:ref('lieferanten','Demo Textilwerk'),lieferantName:'Demo Textilwerk',status:'entwurf',positionen:[{artikelId:ref('artikel','Polo'),groesseId:ref('groessen','M'),artikelname:'Polo',menge:4,geliefertMenge:0,kundenbedarfMenge:0,lagerreserveMenge:4}],bemerkung:'Demo: Lagerreserve',erstelltAm:now,aktualisiertAm:now});
 add('vereinskleider_sammelbestellungen','demo-kundenbedarf',{lieferantId:ref('lieferanten','Demo Textilwerk'),lieferantName:'Demo Textilwerk',status:'bestellt',positionen:[{artikelId:ref('artikel','Trainerjacke'),groesseId:ref('groessen','128'),artikelname:'Trainerjacke',menge:3,geliefertMenge:0,kundenbedarfMenge:2,lagerreserveMenge:1},{artikelId:ref('artikel','Shorts'),groesseId:ref('groessen','140'),artikelname:'Shorts',menge:3,geliefertMenge:0,kundenbedarfMenge:2,lagerreserveMenge:1}],bemerkung:'Demo: Kundenbedarf und Lagerreserve',bestelltAm:now,erstelltAm:now,aktualisiertAm:now});
@@ -150,14 +156,15 @@ try {
   }
   console.log('ausleihen: ' + loans.length + ' vorgesehene Geschäftsvorfälle');
   console.log('vereinskleider_verkaeufe: '+sales.length+' vorgesehene Geschäftsvorfälle');
-  console.log('vereinskleider_rechnungen: 3 vorgesehene Rechnungen');
-  console.log('inventuren: 1 vorgesehene Inventur mit aktuellen Soll-Beständen');
-  const resetCollections = ['rollenprofile','rollenhistorie','vereinskleider_bestellformulare','passwort_reset_limits','passwort_reset_anfragen','clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
+  console.log('vereinskleider_rechnungen: '+sales.filter(s=>s.price!==null&&!s.ohneBeleg).length+' vorgesehene Rechnungen');
+  console.log('inventuren: 4 vorgesehene Inventuren (offen, abgeschlossen, storniert)');
+  const resetCollections = ['rollenprofile','rollenhistorie','vereinskleider_bestellformulare','vereinskleider_bestellformular_staende','passwort_reset_limits','passwort_reset_anfragen','clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
   if(reset) {
     const actual=(await db.listCollections({}, {nameOnly:true}).toArray()).map(c=>c.name);
     if(actual.some(c=>!resetCollections.includes(c))) throw new Error('Unbekannte Collection: Reset abgebrochen.');
     for(const c of actual) console.log('Reset '+c+': '+await db.collection(c).countDocuments({})+' Dokumente');
   }
+  if (apply && !reset) throw new Error('Erweiterter Usability-Seed erfordert einen bestätigten Demo-Reset; bestehende Daten werden nicht migriert.');
   if (!apply) {
     console.log('Vorschau: keine Änderungen.');
   } else {
@@ -212,6 +219,7 @@ try {
           const preis=await db.collection('vereinskleider_preise').findOne({artikelId,groesseId,vereinId},{session});
           if (!artikel || !variante || !preis || preis.verkaufspreis!==sale.price || (preis.preisOffen===true)!==(sale.price===null)) throw new Error('Demo-Verkauf: Artikel oder Preis abweichend.');
           if(sale.direct) {
+            if(variante.menge-sale.direct<1) throw new Error('Demo-Verkauf: Anprobierreserve unterschritten.');
             for(const [collection,filter] of [['artikel',{_id:new ObjectId(artikelId),vereinId}],['artikelvarianten',{_id:variante._id,vereinId}]]) {
               const result=await db.collection(collection).updateOne({...filter,menge:{$gte:sale.direct}},{$inc:{menge:-sale.direct}},{session});
               if(result.modifiedCount!==1) throw new Error('Demo-Verkauf: Bestand fehlt.');
@@ -222,11 +230,25 @@ try {
           for(const [verkaufsart,menge] of [['direkt',sale.direct],['bestellung',bestellMenge]]) {
             if(menge) positionen.push({artikelId,groesseId,artikelname:sale.name,menge,einzelpreis:sale.price,...(sale.price===null?{preisOffen:true}:{}),positionsbetrag:menge*(sale.price??0),verkaufsart});
           }
-          const endbetrag=sale.menge*(sale.price??0);
-          await db.collection('vereinskleider_verkaeufe').insertOne({_id,vereinId,verkaufsart:bestellMenge?(sale.direct?'gemischt':'bestellung'):'direkt',status:bestellMenge?'offen':'abgeschlossen',preisOffen:sale.price===null,offenePreispositionen:sale.price===null?1:0,direktMenge:sale.direct,bestellMenge,kaeufer:sale.buyer,riegen:['TI'],zahlungsart:sale.payment,zahlungsstatus:sale.price===null?'preis_offen':sale.paid?'bezahlt':'offen',bezahltBetrag:sale.paid?endbetrag:0,zahlungen:sale.paid?[{betrag:endbetrag,datum:now,zahlungsart:sale.payment}]:[],bemerkung:'Fiktiver Demo-Verkauf',positionen,rabatte:[],zusaetzlicherRabatt:0,zwischentotal:endbetrag,rabattTotal:0,endbetrag,restbetragBekannt:sale.paid?0:endbetrag,erstelltAm:now,aktualisiertAm:now},{session});
+          const zwischentotal=sale.menge*(sale.price??0);
+          const rabattTotal=sale.discount==='erstbezug'?28:sale.discount==='riegenrabatt'?5.6:0;
+          const endbetrag=(Math.round(zwischentotal*100)-Math.round(rabattTotal*100))/100;
+          const mitglied=sale.member?plan.find(p=>p.collection==='clubdesk_mitglieder'&&p.document.clubdeskId?.endsWith('-'+String(sale.member).padStart(3,'0')))?.document:null;
+          if(sale.member&&!mitglied) throw new Error('Demo-Mitglied fehlt.');
+          const regel=sale.discount?plan.find(p=>p.collection==='rabattregeln'&&String(p.document._id)===ref('rabattregeln',sale.discount))?.document:null;
+          if(sale.discount&&!regel) throw new Error('Demo-Rabatt fehlt.');
+          if(regel&&!mitglied.riegen.some(r=>regel.riegen.includes(r))) throw new Error('Demo-Rabatt: Mitglied nicht anspruchsberechtigt.');
+          const rabatte=regel?[{rabattId:String(regel._id),name:regel.name,betrag:rabattTotal,...(regel.einmaligProMitglied?{einmaligProMitglied:true}:{})}]:[];
+          const anspruch=regel?.einmaligProMitglied?'gruppe:'+regel.anspruchsgruppe:null;
+          if(anspruch) {
+            const result=await db.collection('clubdesk_mitglieder').updateOne({_id:mitglied._id,vereinId,erstbezugsRabattIds:{$ne:anspruch}},{$addToSet:{erstbezugsRabattIds:anspruch}},{session});
+            if(result.modifiedCount!==1) throw new Error('Demo-Erstbezug bereits beansprucht.');
+          }
+          const bezahltBetrag=sale.paid?endbetrag:(sale.partial??0);
+          await db.collection('vereinskleider_verkaeufe').insertOne({_id,vereinId,verkaufsart:bestellMenge?(sale.direct?'gemischt':'bestellung'):'direkt',status:bestellMenge?'offen':'abgeschlossen',preisOffen:sale.price===null,offenePreispositionen:sale.price===null?1:0,direktMenge:sale.direct,bestellMenge,kaeufer:mitglied?mitglied.vorname+' '+mitglied.nachname:sale.buyer,...(mitglied?{mitgliedId:String(mitglied._id),clubdeskId:mitglied.clubdeskId}:{}),riegen:mitglied?mitglied.riegen:['TI'],zahlungsart:sale.payment,zahlungsstatus:sale.price===null?'preis_offen':sale.paid?'bezahlt':bezahltBetrag>0?'teilweise_bezahlt':'offen',bezahltBetrag,zahlungen:bezahltBetrag>0?[{betrag:bezahltBetrag,datum:now,zahlungsart:sale.paid?sale.payment:'bar'}]:[],bemerkung:'Fiktiver Demo-Verkauf',positionen,rabatte,...(anspruch?{erstbezugsIds:[anspruch],erstbezugsPositionen:[{anspruch,rabattId:String(regel._id),positionsIndex:0,rabattBetrag:rabattTotal}]}:{}),zusaetzlicherRabatt:0,zwischentotal,rabattTotal,endbetrag,restbetragBekannt:endbetrag-bezahltBetrag,erstelltAm:now,aktualisiertAm:now},{session});
           if(sale.direct) await db.collection('lagerbewegungen').insertOne({_id:id('sale-movement:'+sale.key),vereinId,artikelId,groesseId,art:'verkauf',mengeDelta:-sale.direct,zeitpunkt:now,artikelName:sale.name,groesseName:sale.size,benutzerName:'Demo admin',benutzerId:ref('benutzer','admin'),referenzId:_id.toHexString(),referenzTyp:'verkauf'},{session});
         }
-        for (const key of ['twint','bar','bestellung','preis206-1','preis206-2']) {
+        for (const {key} of sales.filter(s=>s.price!==null&&!s.ohneBeleg)) {
           const _id=id('demo-invoice:'+key);
           const invoices=db.collection('vereinskleider_rechnungen');
           const existing=await invoices.findOne({_id},{session});
@@ -244,9 +266,126 @@ try {
           const counter=await db.collection('vereinskleider_rechnungsnummern').findOneAndUpdate({_id:vereinId+':'+jahr},{$inc:{nummer:1},$setOnInsert:{vereinId,jahr}},{upsert:true,returnDocument:'after',session});
           if(!counter||!Number.isSafeInteger(counter.nummer)) throw new Error('Rechnungsnummer fehlt.');
           const status=v.bezahltBetrag===v.endbetrag?'bezahlt':v.bezahltBetrag>0?'teilweise_bezahlt':'offen';
-          await invoices.insertOne({_id,vereinId,verkaufId,rechnungsnummer:jahr+'-'+String(counter.nummer).padStart(5,'0'),empfaenger:v.kaeufer,riegen:v.riegen,zahlungsart:v.zahlungsart,bemerkung:v.bemerkung,positionen:v.positionen,rabatte:v.rabatte,zusaetzlicherRabatt:v.zusaetzlicherRabatt,zwischentotal:v.zwischentotal,rabattTotal:v.rabattTotal,gesamtbetrag:v.endbetrag,bezahltBetrag:v.bezahltBetrag,zahlungen:v.zahlungen,status,erstelltAm:now,aktualisiertAm:now,clubdeskExportStatus:'nicht_exportiert'},{session});
+          const verein=await db.collection('vereine').findOne({_id:clubId},{session});
+          const aussteller={name:verein.name,kuerzel:verein.kuerzel,adresse:verein.adresse??{strasse:'',plz:'',ort:''},kontakt:verein.kontakt??{email:'',telefon:'',website:''},logo:null};
+          await invoices.insertOne({_id,vereinId,verkaufId,aussteller,rechnungsnummer:jahr+'-'+String(counter.nummer).padStart(5,'0'),empfaenger:v.kaeufer,riegen:v.riegen,zahlungsart:v.zahlungsart,bemerkung:v.bemerkung,positionen:v.positionen,rabatte:v.rabatte,zusaetzlicherRabatt:v.zusaetzlicherRabatt,zwischentotal:v.zwischentotal,rabattTotal:v.rabattTotal,gesamtbetrag:v.endbetrag,bezahltBetrag:v.bezahltBetrag,zahlungen:v.zahlungen,status,erstelltAm:now,aktualisiertAm:now,clubdeskExportStatus:'nicht_exportiert'},{session});
           const result=await verkaeufe.updateOne({_id:v._id,vereinId,rechnungId:{$exists:false},trancheRechnungIds:{$exists:false}},{$set:{rechnungId:_id.toHexString(),aktualisiertAm:now}},{session});
           if(result.modifiedCount!==1) throw new Error('Demo-Rechnung: Verkaufsreferenz konnte nicht gespeichert werden.');
+        }
+        // Fiktive Retouren gemäss Retouren-API: Originalverkauf und Zahlung
+        // bleiben erhalten; Gutschrift und Rückerstattung werden separat geführt.
+        for (const scenario of (reset ? [
+          {key:'bar',menge:1,erstattet:false},
+          {key:'twint',menge:1,erstattet:true}
+        ] : [])) {
+          const verkaufId=id('demo-sale:'+scenario.key);
+          const rechnungId=id('demo-invoice:'+scenario.key);
+          const retourId=id('demo-retoure:'+scenario.key);
+          const gutschriftId=id('demo-gutschrift:'+scenario.key);
+          const verkaeufe=db.collection('vereinskleider_verkaeufe');
+          const rechnungen=db.collection('vereinskleider_rechnungen');
+          const gutschriften=db.collection('vereinskleider_gutschriften');
+          const v=await verkaeufe.findOne({_id:verkaufId,vereinId},{session});
+          const r=await rechnungen.findOne({_id:rechnungId,vereinId,verkaufId:String(verkaufId)},{session});
+          const p=v?.positionen?.[0];
+          if(!p || !r || v.rechnungId!==String(rechnungId) || p.verkaufsart!=='direkt' ||
+             p.menge<scenario.menge || v.rabattTotal!==0 || v.rabatte?.length ||
+             v.retouren?.length || r.gutgeschriebenBetrag || r.bezahltBetrag!==r.gesamtbetrag ||
+             r.positionen?.length!==1 || r.positionen[0].artikelId!==p.artikelId ||
+             r.positionen[0].groesseId!==p.groesseId || r.positionen[0].einzelpreis!==p.einzelpreis ||
+             r.positionen[0].menge!==p.menge || !Number.isSafeInteger(Math.round(p.einzelpreis*100)) ||
+             !(p.einzelpreis>0)) throw new Error('Demo-Retoure: inkonsistenter Ausgangsbeleg.');
+          const betrag=Math.round(p.einzelpreis*100)*scenario.menge/100;
+          const netto=(Math.round(r.gesamtbetrag*100)-Math.round(betrag*100))/100;
+          if(netto<0) throw new Error('Demo-Retoure: Betrag zu hoch.');
+          const benutzerId=ref('benutzer','admin');
+          const retoure={_id:String(retourId),positionsIndex:0,artikelId:p.artikelId,groesseId:p.groesseId,menge:scenario.menge,betrag,grund:'falsche_groesse',wiederverkaufbar:true,bemerkung:'Fiktive Demo-Retoure',datum:now,erfasstAm:now,erfasstVon:benutzerId,rechnungId:String(rechnungId)};
+          for(const [collection,filter] of [
+            ['artikel',{_id:new ObjectId(p.artikelId),vereinId}],
+            ['artikelvarianten',{artikelId:p.artikelId,groesseId:p.groesseId,vereinId,aktiv:{$ne:false}}]
+          ]) {
+            const result=await db.collection(collection).updateOne(filter,{$inc:{menge:scenario.menge}},{session});
+            if(result.modifiedCount!==1) throw new Error('Demo-Retoure: Bestandskorrektur fehlgeschlagen.');
+          }
+          const vUpdate=await verkaeufe.updateOne({_id:verkaufId,vereinId,retouren:{$exists:false}},{$set:{retouren:[retoure],aktualisiertAm:now}},{session});
+          const rUpdate=await rechnungen.updateOne({_id:rechnungId,vereinId,gutgeschriebenBetrag:{$exists:false}},{$set:{gutgeschriebenBetrag:betrag,rueckerstattungOffen:scenario.erstattet?0:betrag,status:netto===0?'storniert':'bezahlt',aktualisiertAm:now}},{session});
+          if(vUpdate.modifiedCount!==1 || rUpdate.modifiedCount!==1) throw new Error('Demo-Retoure: Belegkorrektur fehlgeschlagen.');
+          await gutschriften.insertOne({_id:gutschriftId,vereinId,verkaufId:String(verkaufId),rechnungId:String(rechnungId),rechnungsnummer:r.rechnungsnummer,gutschriftnummer:'GS-'+String(gutschriftId).slice(-12).toUpperCase(),aussteller:r.aussteller,positionsIndex:0,artikelId:p.artikelId,groesseId:p.groesseId,artikelname:p.artikelname,menge:scenario.menge,einzelpreis:p.einzelpreis,betrag,grund:'Retoure: falsche_groesse',retourId:String(retourId),erstelltAm:now,status:'erstellt',pdfStatus:'ausstehend',clubdeskExportStatus:'nicht_exportiert',...(scenario.erstattet?{bearbeitungsstatus:'rueckerstattet',rueckerstattetBetrag:betrag,rueckerstattungen:[{betrag,datum:now,zahlungsart:'twint',bemerkung:'Fiktive Demo-Rückerstattung (keine Zahlung)',erfasstAm:now,erfasstVon:benutzerId}],abgeschlossenAm:now,abgeschlossenVon:benutzerId}:{})},{session});
+          const groesse=await db.collection('groessen').findOne({_id:new ObjectId(p.groesseId),vereinId},{session});
+          await db.collection('lagerbewegungen').insertOne({_id:id('demo-retourenbewegung:'+scenario.key),vereinId,artikelId:p.artikelId,groesseId:p.groesseId,art:'rueckgabe',mengeDelta:scenario.menge,zeitpunkt:now,artikelName:p.artikelname,groesseName:groesse?.bezeichnung,benutzerName:'Demo admin',benutzerId,referenzId:String(retourId),referenzTyp:'vereinskleider-retoure'},{session});
+        }
+        // Stornierungen nicht übergebener Bestellungen gemäss Stornierungs-API.
+        // Keine physische Bestandsbewegung; Originalrechnungen bleiben erhalten.
+        for (const sale of sales.filter(s=>reset&&s.storno)) {
+          const verkaufId=id('demo-sale:'+sale.key);
+          const verkaeufe=db.collection('vereinskleider_verkaeufe');
+          const rechnungen=db.collection('vereinskleider_rechnungen');
+          const v=await verkaeufe.findOne({_id:verkaufId,vereinId},{session});
+          const p=v?.positionen?.[0];
+          if(!p || v.positionen.length!==1 || p.verkaufsart!=='bestellung' ||
+             p.menge!==sale.menge || p.einzelpreis!==sale.price || p.preisOffen ||
+             (p.uebergebenMenge??0)!==0 || (p.reserviertMenge??0)!==0 ||
+             v.rabattTotal!==0 || v.stornierungen?.length ||
+             !Number.isSafeInteger(sale.storno) || sale.storno<1 || sale.storno>p.menge ||
+             p.positionsbetrag!==p.menge*p.einzelpreis || v.endbetrag!==p.positionsbetrag ||
+             v.zwischentotal!==p.positionsbetrag) throw new Error('Demo-Storno: Ausgangsposition inkonsistent.');
+          const menge=sale.storno, betrag=Math.round(p.einzelpreis*100)*menge/100;
+          const restMenge=p.menge-menge, netto=v.endbetrag-betrag;
+          const grund='Fiktive Demo-Bestellstornierung';
+          if(sale.ohneBeleg) {
+            if(v.rechnungId || v.bezahltBetrag!==0 || v.zahlungen?.length) throw new Error('Demo-Storno: unerwarteter Beleg oder Zahlung.');
+          } else {
+            const rechnungId=id('demo-invoice:'+sale.key);
+            const r=await rechnungen.findOne({_id:rechnungId,vereinId,verkaufId:String(verkaufId)},{session});
+            const bp=r?.positionen?.[0];
+            if(!r || v.rechnungId!==String(rechnungId) || r.status==='storniert' ||
+               r.gutgeschriebenBetrag || r.gesamtbetrag!==v.endbetrag ||
+               r.bezahltBetrag!==v.bezahltBetrag || r.bezahltBetrag<0 || r.bezahltBetrag>r.gesamtbetrag ||
+               r.positionen.length!==1 || !bp || bp.artikelId!==p.artikelId ||
+               bp.groesseId!==p.groesseId || bp.menge!==p.menge || bp.einzelpreis!==p.einzelpreis ||
+               bp.verkaufsart!=='bestellung') throw new Error('Demo-Storno: Rechnung inkonsistent.');
+            const status=netto===0?'storniert':r.bezahltBetrag>=netto?'bezahlt':r.bezahltBetrag>0?'teilweise_bezahlt':'offen';
+            const result=await rechnungen.updateOne({_id:rechnungId,vereinId,gutgeschriebenBetrag:{$exists:false}},{$set:{gutgeschriebenBetrag:betrag,rueckerstattungOffen:Math.max(0,r.bezahltBetrag-netto),status,aktualisiertAm:now}},{session});
+            if(result.modifiedCount!==1) throw new Error('Demo-Storno: Rechnungskorrektur fehlgeschlagen.');
+            const gs=id('demo-storno-gutschrift:'+sale.key);
+            await db.collection('vereinskleider_gutschriften').insertOne({_id:gs,vereinId,verkaufId:String(verkaufId),rechnungId:String(rechnungId),rechnungsnummer:r.rechnungsnummer,gutschriftnummer:'GS-'+String(gs).slice(-12).toUpperCase(),aussteller:r.aussteller,positionsIndex:0,artikelId:p.artikelId,groesseId:p.groesseId,artikelname:p.artikelname,menge,einzelpreis:p.einzelpreis,betrag,grund,erstelltAm:now,status:'erstellt',pdfStatus:'ausstehend',clubdeskExportStatus:'nicht_exportiert'},{session});
+          }
+          const result=await verkaeufe.updateOne({_id:verkaufId,vereinId,stornierungen:{$exists:false}},{$set:{
+            positionen:[{...p,menge:restMenge,positionsbetrag:netto,reserviertMenge:0,storniertMenge:menge}],
+            zwischentotal:netto,endbetrag:netto,bestellMenge:restMenge,status:restMenge?'offen':'storniert',aktualisiertAm:now,
+            stornierungen:[{positionsIndex:0,menge,grund,storniertAm:now,storniertVon:ref('benutzer','admin'),storniertVonName:'Demo admin'}]
+          }},{session});
+          if(result.modifiedCount!==1) throw new Error('Demo-Storno: Verkaufskorrektur fehlgeschlagen.');
+        }
+        // Teil- und Komplettlieferung mit Kundenreservierung und Anprobierreserve.
+        for (const lieferung of (reset ? [
+          {key:'teilgeliefert',name:'Wettkampfshirt',size:'128',bestellt:3,geliefert:2,kundenbedarf:2,sale:'teil-storno'},
+          {key:'vollgeliefert',name:'Regenjacke',size:'S',bestellt:2,geliefert:2,kundenbedarf:1,sale:'preis-offen'}
+        ] : [])) {
+          const bestellId=id('vereinskleider_sammelbestellungen:demo-'+lieferung.key);
+          const artikelId=ref('artikel',lieferung.name),groesseId=ref('groessen',lieferung.size);
+          const verkaeufe=db.collection('vereinskleider_verkaeufe');
+          const v=await verkaeufe.findOne({_id:id('demo-sale:'+lieferung.sale),vereinId},{session});
+          const p=v?.positionen?.[0];
+          if(!p || v.status!=='offen' || p.verkaufsart!=='bestellung' ||
+             p.artikelId!==artikelId || p.groesseId!==groesseId ||
+             p.menge!==lieferung.kundenbedarf || (p.uebergebenMenge??0)!==0 ||
+             (p.reserviertMenge??0)!==0) throw new Error('Demo-Wareneingang: Kundenbedarf inkonsistent.');
+          const variante=await db.collection('artikelvarianten').findOne({vereinId,artikelId,groesseId,aktiv:{$ne:false}},{session});
+          if(!variante || !Number.isSafeInteger(variante.menge) || variante.menge<0 ||
+             lieferung.geliefert>lieferung.bestellt) throw new Error('Demo-Wareneingang: ungültiger Bestand.');
+          const reserviert=Math.min(lieferung.geliefert,Math.max(0,variante.menge+lieferung.geliefert-1),p.menge);
+          const a=await db.collection('artikel').updateOne({_id:new ObjectId(artikelId),vereinId,hatGroessen:true},{$inc:{menge:lieferung.geliefert}},{session});
+          const b=await db.collection('artikelvarianten').updateOne({_id:variante._id,vereinId,menge:variante.menge},{$inc:{menge:lieferung.geliefert}},{session});
+          if(a.modifiedCount!==1 || b.modifiedCount!==1) throw new Error('Demo-Wareneingang: Bestandsbuchung fehlgeschlagen.');
+          if(reserviert) {
+            const result=await verkaeufe.updateOne({_id:v._id,vereinId},{$set:{'positionen.0.reserviertMenge':reserviert}},{session});
+            if(result.modifiedCount!==1) throw new Error('Demo-Wareneingang: Reservierung fehlgeschlagen.');
+          }
+          const voll=lieferung.bestellt===lieferung.geliefert;
+          const bestelltAm=new Date(now.getTime()-86400000);
+          await db.collection('vereinskleider_sammelbestellungen').insertOne({_id:bestellId,vereinId,lieferantId:ref('lieferanten','Demo Textilwerk'),lieferantName:'Demo Textilwerk',status:voll?'geliefert':'bestellt',positionen:[{artikelId,groesseId,artikelname:lieferung.name,menge:lieferung.bestellt,geliefertMenge:lieferung.geliefert,kundenbedarfMenge:lieferung.kundenbedarf,lagerreserveMenge:lieferung.bestellt-lieferung.kundenbedarf}],bemerkung:'Fiktiver Demo-Wareneingang',erstelltAm:bestelltAm,bestelltAm,aktualisiertAm:now,...(voll?{geliefertAm:now}:{})},{session});
+          await db.collection('lagerbewegungen').insertOne({_id:id('demo-wareneingang:'+lieferung.key),vereinId,artikelId,groesseId,art:'wareneingang',mengeDelta:lieferung.geliefert,zeitpunkt:now,artikelName:lieferung.name,groesseName:lieferung.size,benutzerId:ref('benutzer','admin'),benutzerName:'Demo admin',referenzId:String(bestellId),referenzTyp:'sammelbestellung'},{session});
         }
         const inventurId=id('demo-inventur:geraeteraum');
         const inventuren=db.collection('inventuren');
@@ -262,6 +401,95 @@ try {
           await inventuren.insertOne({_id:inventurId,vereinId,name:'Demo-Inventur Geräteraum',typ:'lagerort',lagerortId,lagerortName:lagerort.name,status:'offen',anzahlArtikel:artikel.length,anzahlPositionen:positionen.length,erstelltAm:now,erstelltVon:ref('benutzer','admin')},{session});
           await db.collection('inventurpositionen').insertMany(positionen,{session});
         }
+        // Historische Inventuren auf getrennten Lagerorten; offene Inventur bleibt unverändert.
+        const vereinInventur=await db.collection('vereine').findOne({_id:new ObjectId(vereinId)},{session});
+        if(!vereinInventur) throw new Error('Demo-Inventur: Verein fehlt.');
+        const ausstellerInventur={name:vereinInventur.name,kuerzel:vereinInventur.kuerzel,adresse:vereinInventur.adresse??{strasse:'',plz:'',ort:''},kontakt:vereinInventur.kontakt??{email:'',telefon:'',website:''},logo:null};
+        for(const fall of [
+          {key:'ohne-differenz',lager:'Wettkampflager',status:'abgeschlossen'},
+          {key:'mit-differenz',lager:'Materialschrank',status:'abgeschlossen'},
+          {key:'storniert',lager:'Vereinslager',status:'storniert'}
+        ]) {
+          const invId=id('demo-inventur:'+fall.key), lagerortId=ref('lagerorte',fall.lager);
+          const artikel=await db.collection('artikel').find({vereinId,lagerortId},{session}).sort({name:1}).toArray();
+          if(artikel.length<2 || artikel.some(a=>a.hatGroessen || !Number.isSafeInteger(a.menge) || a.menge<0)) throw new Error('Demo-Inventur: ungültige Artikel.');
+          const admin=ref('benutzer','admin'), erstelltAm=new Date(now.getTime()-3600000);
+          const minusIndex=artikel.findIndex((a,i)=>i>0&&a.menge>0);
+          if(fall.key==='mit-differenz'&&minusIndex<0) throw new Error('Demo-Inventur: negative Korrektur nicht möglich.');
+          const positionen=artikel.map((a,i)=>{
+            const delta=fall.key==='mit-differenz'?(i===0?2:i===minusIndex?-1:0):0;
+            const istBestand=fall.status==='storniert'?(i===0?a.menge+1:null):a.menge+delta;
+            return {_id:id('demo-inventur-position:'+fall.key+':'+String(a._id)),vereinId,inventurId:String(invId),artikelId:String(a._id),artikelName:a.name,lagerortId,groesseId:null,sollBestand:a.menge,istBestand,einzelwert:a.einzelwert??0,bemerkung:'',kontrolliertAm:istBestand===null?null:now};
+          });
+          const abgeschlossen=fall.status==='abgeschlossen';
+          const korrekturen=abgeschlossen?positionen.filter(p=>p.istBestand!==p.sollBestand):[];
+          const grund='Fiktive Demo-Inventur abgebrochen';
+          for(const p of korrekturen) {
+            const result=await db.collection('artikel').updateOne({_id:new ObjectId(p.artikelId),vereinId,hatGroessen:false,menge:p.sollBestand},{$set:{menge:p.istBestand}},{session});
+            if(result.modifiedCount!==1) throw new Error('Demo-Inventur: Bestandskorrektur fehlgeschlagen.');
+            await db.collection('lagerbewegungen').insertOne({_id:id('demo-inventur-bewegung:'+fall.key+':'+p.artikelId),vereinId,artikelId:p.artikelId,groesseId:null,art:'inventur',mengeDelta:p.istBestand-p.sollBestand,zeitpunkt:now,artikelName:p.artikelName,benutzerId:admin,benutzerName:'Demo admin',referenzId:String(invId),referenzTyp:'inventur'},{session});
+          }
+          await inventuren.insertOne({_id:invId,vereinId,name:'Demo-Inventur '+fall.lager+' – '+fall.key,typ:'lagerort',lagerortId,lagerortName:fall.lager,status:fall.status,anzahlArtikel:artikel.length,anzahlPositionen:positionen.length,erstelltAm,erstelltVon:admin,zuletztBearbeitetAm:now,version:1,...(abgeschlossen?{aussteller:ausstellerInventur,abgeschlossenAm:now,abgeschlossenVon:admin,anzahlKorrekturen:korrekturen.length}:{storniertAm:now,storniertVon:admin,stornierungsgrund:grund})},{session});
+          await db.collection('inventurpositionen').insertMany(positionen,{session});
+          await db.collection('inventurprotokoll').insertOne({_id:id('demo-inventurprotokoll:'+fall.key),vereinId,inventurId:String(invId),aktion:fall.status,ausgefuehrtAm:now,ausgefuehrtVon:admin,versionVorher:0,versionNachher:1,...(abgeschlossen?{aussteller:ausstellerInventur,anzahlPositionen:positionen.length,anzahlKorrekturen:korrekturen.length,positionen:positionen.map(p=>({positionId:String(p._id),artikelId:p.artikelId,artikelName:p.artikelName,groesseId:null,sollBestand:p.sollBestand,istBestand:p.istBestand,differenz:p.istBestand-p.sollBestand}))}:{statusVorher:'offen',begruendung:grund,anzahlRueckbuchungen:0})},{session});
+        }
+        // Konsistenzprüfung vor Commit: Fehler rollen den gesamten Seed zurück.
+        const daten={};
+        for(const collection of ['artikel','artikelvarianten','lagerbewegungen','benutzer','groessen','kategorien','lagerorte','lieferanten','ausleihen','vereinskleider_verkaeufe','vereinskleider_rechnungen','vereinskleider_gutschriften','vereinskleider_sammelbestellungen','inventuren','inventurpositionen','inventurprotokoll','clubdesk_mitglieder','rabattregeln']) {
+          daten[collection]=await db.collection(collection).find({vereinId},{session}).toArray();
+        }
+        const mapsDev=Object.fromEntries(Object.entries(daten).map(([k,rows])=>[k,new Map(rows.map(d=>[String(d._id),d]))]));
+        const pruefe=(ok,msg)=>{if(!ok) throw new Error('Demo-Konsistenz: '+msg);};
+        const verweist=(collection,key)=>pruefe(mapsDev[collection].has(String(key)),'fehlende Mandantenreferenz '+collection);
+        const cent=n=>Math.round(n*100);
+        const bestand=new Map(), reservierungen=new Map();
+        const schluessel=(a,g)=>JSON.stringify([String(a),g==null?null:String(g)]);
+        for(const m of daten.lagerbewegungen) {
+          verweist('artikel',m.artikelId); verweist('benutzer',m.benutzerId);
+          if(m.groesseId) verweist('groessen',m.groesseId);
+          pruefe(Number.isSafeInteger(m.mengeDelta),'ungültige Lagerbewegung');
+          const key=schluessel(m.artikelId,m.groesseId);
+          bestand.set(key,(bestand.get(key)??0)+m.mengeDelta);
+        }
+        for(const a of daten.artikel) {
+          verweist('kategorien',a.kategorieId); verweist('lagerorte',a.lagerortId); verweist('lieferanten',a.lieferantId);
+          const varianten=daten.artikelvarianten.filter(v=>v.artikelId===String(a._id));
+          pruefe(Number.isSafeInteger(a.menge)&&a.menge>=0,'Artikelbestand');
+          pruefe(a.hatGroessen?varianten.reduce((s,v)=>s+v.menge,0)===a.menge:(bestand.get(schluessel(a._id,null))??0)===a.menge,'Artikel-/Journalbestand');
+        }
+        for(const v of daten.artikelvarianten) {
+          verweist('artikel',v.artikelId); verweist('groessen',v.groesseId);
+          pruefe(Number.isSafeInteger(v.menge)&&v.menge>=0&&(bestand.get(schluessel(v.artikelId,v.groesseId))??0)===v.menge,'Varianten-/Journalbestand');
+        }
+        for(const v of daten.vereinskleider_verkaeufe) {
+          if(v.mitgliedId) verweist('clubdesk_mitglieder',v.mitgliedId);
+          if(v.rechnungId) verweist('vereinskleider_rechnungen',v.rechnungId);
+          for(const p of v.positionen) {
+            verweist('artikel',p.artikelId); verweist('groessen',p.groesseId);
+            const reserviert=p.reserviertMenge??0;
+            pruefe(Number.isSafeInteger(reserviert)&&reserviert>=0&&reserviert<=p.menge-(p.uebergebenMenge??0),'Positionsreservierung');
+            const key=schluessel(p.artikelId,p.groesseId);
+            reservierungen.set(key,(reservierungen.get(key)??0)+reserviert);
+          }
+        }
+        for(const v of daten.artikelvarianten) pruefe((reservierungen.get(schluessel(v.artikelId,v.groesseId))??0)<=Math.max(0,v.menge-1),'Anprobierreserve');
+        for(const r of daten.vereinskleider_rechnungen) {
+          verweist('vereinskleider_verkaeufe',r.verkaufId);
+          const gs=daten.vereinskleider_gutschriften.filter(g=>g.rechnungId===String(r._id));
+          pruefe(gs.reduce((s,g)=>s+cent(g.betrag),0)===cent(r.gutgeschriebenBetrag??0),'Gutschriftensumme');
+          pruefe((r.zahlungen??[]).reduce((s,z)=>s+cent(z.betrag),0)===cent(r.bezahltBetrag),'Zahlungssumme');
+        }
+        for(const g of daten.vereinskleider_gutschriften) {
+          verweist('vereinskleider_rechnungen',g.rechnungId); verweist('vereinskleider_verkaeufe',g.verkaufId);
+          pruefe(mapsDev.vereinskleider_rechnungen.get(g.rechnungId).verkaufId===g.verkaufId,'Gutschriftenzuordnung');
+        }
+        for(const p of daten.inventurpositionen) {verweist('inventuren',p.inventurId); verweist('artikel',p.artikelId);}
+        for(const i of daten.inventuren) {
+          const ps=daten.inventurpositionen.filter(p=>p.inventurId===String(i._id));
+          pruefe(ps.length===i.anzahlPositionen,'Inventurpositionen');
+          if(i.status!=='offen') pruefe(daten.inventurprotokoll.some(p=>p.inventurId===String(i._id)&&p.aktion===i.status),'Inventurprotokoll');
+        }
+        console.log('Demo-Konsistenzprüfung erfolgreich: '+vereinId);
         const aufnahmen=db.collection('inventarbewertung_aufnahmen');
         const bewertungId=id('demo-bewertung:historisch');
         const vorhandeneBewertung=await aufnahmen.findOne({_id:bewertungId},{session});

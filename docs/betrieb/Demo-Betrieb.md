@@ -21,10 +21,10 @@ Die CI nutzt gemäss [Pilotbetrieb](../testing/Pilotbetrieb.md) eine temporäre 
 npm run db:init:demo
 npm run db:init:demo -- --apply
 npm run db:seed:demo
-npm run db:seed:demo -- --apply
+ # V2: Schreibvorgang nur über bestätigten Reset (siehe unten)
 ```
 
-Vor Reset Demo-Zugriffe und parallele Schreibvorgänge unterbinden. Reset löscht Demo-Daten und erstellt den Seed innerhalb einer Transaktion neu; bestehende Indizes bleiben erhalten. Manuell erzeugte Testfälle gehen verloren; insbesondere werden manuelle Teilzahlungen und Retouren nicht automatisch wiederhergestellt.
+Vor Reset Demo-Zugriffe und parallele Schreibvorgänge unterbinden. Reset löscht Demo-Daten und erstellt den Seed innerhalb einer Transaktion neu; bestehende Indizes bleiben erhalten. Manuell erzeugte Testfälle gehen verloren; manuell erfasste Vorgänge werden nicht wiederhergestellt. Der V2-Seed enthält eigene fiktive Teilzahlungen, Retouren und Gutschriften.
 
 ```powershell
 npm run db:reset:demo
@@ -49,3 +49,7 @@ Historische lokale Abnahme 10/10, Online-Abnahme 15/15 gemäss Anwenderbestätig
 - [x] Vorgesehene Prüfungen externer Schnittstellen und Datenbanktrennung bestanden (Anwenderbestätigung 27.11.2026; finale Nachprüfung 7/7).
 - [x] Finaler Demo-Reset durchgeführt und erwarteter Datenbestand gemäss Anwenderbestätigung am 27.11.2026 geprüft.
 - [ ] Demo-Link, Repository-Link und Zugangsdaten über Moodle bereitstellen.
+
+## Usability-Testtag 16.12.2026 – V2-Teststand
+
+Vor dem bestätigten Reset Demo-Backup erstellen und Schreibzugriffe unterbinden. Nur DEMO auf den geprüften V2-Commit umstellen, niemals das Produktionsprojekt. Fünf Testkonten, 44 Mitglieder, zwölf Gruppenzuordnungen, drei eigene Rollenprofile, 15 Verkäufe, vier Inventuren sowie Lieferungen, Retouren und Gutschriften sind vorgesehen. Keine echten Zahlungen oder Mailversand. Nach Reset Anmeldung aller Rollen, Bestellformular, offene Inventur, Teilzahlung, Retouren und Preiskorrektur-Vorschau prüfen. Testpersonen zeitlich oder nach Aufgaben trennen, damit gemeinsame Testdaten nicht gleichzeitig verändert werden. Seed-Ausführung und Online-Abnahme noch nicht bestätigt.
