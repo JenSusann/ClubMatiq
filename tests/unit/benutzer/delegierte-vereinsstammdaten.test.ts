@@ -11,8 +11,8 @@ beforeEach(()=>{
  m.collection.mockReturnValue({findOne:m.findOne,findOneAndUpdate:m.findOneAndUpdate,updateOne:m.updateOne,insertOne:m.insertOne});
  m.withSession.mockImplementation(fn=>fn({withTransaction:m.withTransaction}));
  m.withTransaction.mockImplementation(fn=>fn());
- m.findOneAndUpdate.mockResolvedValue({name:'Alter Verein',kuerzel:'ALT',adresse:{},kontakt:{}});
- m.findOne.mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte});
+ m.findOne.mockResolvedValueOnce({name:'Alter Verein',kuerzel:'ALT',adresse:{},kontakt:{}}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte});
+ m.updateOne.mockResolvedValue({matchedCount:1});
 });
 describe('Delegierte Vereinsstammdaten',()=>{
  it('verweigert fehlende Anmeldung und fremde Rechte',async()=>{
@@ -21,24 +21,34 @@ describe('Delegierte Vereinsstammdaten',()=>{
   expect(m.collection).not.toHaveBeenCalled();
  });
  it('verweigert deaktivierte Rollenfunktion',async()=>{
-  m.findOneAndUpdate.mockResolvedValue(null);
+  m.findOne.mockReset().mockResolvedValueOnce(null);
   expect((await PATCH(event())).status).toBe(403);
   expect(m.updateOne).not.toHaveBeenCalled();
  });
  it.each([null,{}, {rollenprofilId:'invalid'}])('verweigert ungültigen Akteur %j',async akteur=>{
-  m.findOne.mockReset().mockResolvedValueOnce(akteur);
+  m.findOne.mockReset().mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce(akteur);
   expect((await PATCH(event())).status).toBe(403);
   expect(m.updateOne).not.toHaveBeenCalled();
  });
  it.each([null,{berechtigungen:['verein:verwalten']},{berechtigungen:['benutzer:lesen']}])('verweigert ungültige oder entzogene Rechte %j',async p=>{
-  m.findOne.mockReset().mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce(p);
+  m.findOne.mockReset().mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce(p);
   expect((await PATCH(event())).status).toBe(403);
   expect(m.updateOne).not.toHaveBeenCalled();
  });
  it('speichert erlaubte Stammdaten und protokolliert die Änderung',async()=>{
   expect((await PATCH(event())).status).toBe(200);
-  expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({_id:expect.anything()}),expect.objectContaining({$set:expect.objectContaining({name:daten.name,profilAktualisiertVon:id,ausstellerVorErsterAenderung:expect.anything()}),$inc:{profilRevision:1}}),expect.anything());
+  expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({_id:expect.anything()}),expect.objectContaining({$set:expect.objectContaining({name:daten.name,profilAktualisiertVon:id,ausstellerVorErsterAenderung:expect.anything()}),$inc:{profilRevision:1,rollenRevision:1}}),expect.anything());
   expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId,akteur:id,aktion:'vereinsstammdaten_bearbeitet'}),expect.anything());
+ });
+ it('erhöht die Rollenrevision nicht bei entzogenen Rechten',async()=>{
+  m.findOne.mockReset().mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:[]});
+  expect((await PATCH(event())).status).toBe(403);
+  expect(m.updateOne).not.toHaveBeenCalled();
+ });
+ it('verweigert konkurrierende Vereinsänderungen ohne Audit-Eintrag',async()=>{
+  m.updateOne.mockResolvedValueOnce({matchedCount:0});
+  expect((await PATCH(event())).status).toBe(409);
+  expect(m.insertOne).not.toHaveBeenCalled();
  });
  it('behandelt Transaktionsfehler kontrolliert',async()=>{
   m.withSession.mockRejectedValue(new Error('DB'));
