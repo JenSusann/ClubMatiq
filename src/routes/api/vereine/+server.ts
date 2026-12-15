@@ -118,14 +118,15 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
       const b=locals.benutzer!;
       const _id=new ObjectId(vereinId);
       const vereine=db.collection('vereine');
-      const verein=await vereine.findOneAndUpdate({_id,eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session,returnDocument:'after'});
+      const verein=await vereine.findOne({_id,eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{session});
       if (!verein) return json({fehler:'Keine Berechtigung.'},{status:403});
       const akteur=await db.collection('benutzer').findOne({_id:new ObjectId(b.id),vereinId,aktiv:true,rolle:'mitglied',rollenprofilIds:null},{session});
       if (!akteur || typeof akteur.rollenprofilId!=='string' || !/^[a-f0-9]{24}$/.test(akteur.rollenprofilId)) return json({fehler:'Keine Berechtigung.'},{status:403});
       const profil=await db.collection(ROLLEN_COLLECTION).findOne({_id:new ObjectId(akteur.rollenprofilId),vereinId},{session});
       let rechte; try { rechte=validiereRollenrechte(profil?.berechtigungen); } catch { return json({fehler:'Keine Berechtigung.'},{status:403}); }
       if (!rechte.includes('verein:bearbeiten')) return json({fehler:'Keine Berechtigung.'},{status:403});
-      await vereine.updateOne({_id},{$set:{...ergebnis.daten,ausstellerVorErsterAenderung:verein.ausstellerVorErsterAenderung??erstelleAusstellerdaten(verein),profilAktualisiertAm:new Date(),profilAktualisiertVon:b.id},$inc:{profilRevision:1}},{session});
+      const aktualisiert=await vereine.updateOne({_id,eigeneRollenAktiv:true,rollenSessionsFreigegeben:true,profilRevision:verein.profilRevision===undefined?{$exists:false}:verein.profilRevision},{$set:{...ergebnis.daten,ausstellerVorErsterAenderung:verein.ausstellerVorErsterAenderung??erstelleAusstellerdaten(verein),profilAktualisiertAm:new Date(),profilAktualisiertVon:b.id},$inc:{profilRevision:1,rollenRevision:1}},{session});
+      if(aktualisiert.matchedCount!==1) return json({fehler:'Verein wurde zwischenzeitlich geändert. Bitte neu laden.'},{status:409});
       await db.collection('rollenhistorie').insertOne({vereinId,akteur:b.id,aktion:'vereinsstammdaten_bearbeitet',zeitpunkt:new Date()},{session});
       return json({erfolg:true});
     }));
