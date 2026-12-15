@@ -1,4 +1,5 @@
-export type HilfeAbschnitt = { titel: string; schritte?: string[]; text?: string };
+export type HilfeBild = { src: string; alt: string; beschreibung?: string };
+export type HilfeAbschnitt = { titel: string; schritte?: string[]; text?: string; bilder?: HilfeBild[] };
 export type HilfeArtikel = { slug: string; titel: string; gruppe: string; beschreibung: string; rollen: string; abschnitte: HilfeAbschnitt[] };
 
 export const hilfeArtikel: HilfeArtikel[] = [
