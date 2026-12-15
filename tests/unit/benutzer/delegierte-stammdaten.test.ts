@@ -62,6 +62,13 @@ describe('Delegierte Namensänderung',()=>{
   expect(m.updateOne).toHaveBeenCalledTimes(1);
   expect(m.insertOne).not.toHaveBeenCalled();
  });
+ it('rollt bei fehlender Vereinsrevision zurück und schreibt keinen Audit-Eintrag',async()=>{
+  m.updateOne.mockResolvedValueOnce({matchedCount:1}).mockResolvedValueOnce({matchedCount:0});
+  const antwort = await PATCH(event());
+  expect(antwort.status).toBe(409);
+  expect(m.updateOne).toHaveBeenCalledTimes(2);
+  expect(m.insertOne).not.toHaveBeenCalled();
+ });
  it('liefert kontrollierten Fehler bei Transaktionsfehler',async()=>{
   m.withSession.mockRejectedValue(new Error('DB'));
   expect((await PATCH(event())).status).toBe(500);
