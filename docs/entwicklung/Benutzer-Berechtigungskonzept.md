@@ -135,7 +135,7 @@ Die ursprünglichen Word-Testfälle (anonyme Seite/API, unberechtigte Artikel- u
 - [Architekturentscheidungen und Rollen-Audit](Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis).
 - [DEV-Testdaten und kontrollierte Rollenfreigabe](../testing/DEV-Seed.md).
 
-Die CI [#1946](https://github.com/JenSusann/ClubMatiq/actions/runs/49557755521) bestätigt die automatisierten Prüfungen nach Integration von V1.0.1, einschliesslich Entwurfsrechten, Seitenschutz und Rollenvorlagen. Die 28 manuellen ST-99-Fälle bleiben offen; die technische Profilfreigabe bleibt auf isolierte DEV-Tests beschränkt und setzt die Sicherheitsprüfung voraus.
+Die CI [#1946](https://github.com/JenSusann/ClubMatiq/actions/runs/49557755521) bestätigt die automatisierten Prüfungen nach Integration von V1.0.1, einschliesslich Entwurfsrechten, Seitenschutz und Rollenvorlagen. Die 28 manuellen ST-99-Fälle sind in DEV gemäss Anwenderbestätigung vom 15.12.2026 bestanden; DEMO bleibt offen; die technische Profilfreigabe bleibt auf isolierte DEV-Tests beschränkt und setzt die Sicherheitsprüfung voraus.
 
 Die Dokumentation ist eine Quellcode-basierte Fortschreibung, keine neue Testausführung. Keine vollständige Sicherheitsvalidierung oder produktive Freigabe aus diesem Dokument ableiten. #100 (2FA), #101 (Mehrfachrollen) und #219 (Mitglieder-/Benutzerverknüpfung) sind gesonderte Weiterentwicklungen.
 
@@ -150,7 +150,7 @@ Die Dokumentation ist eine Quellcode-basierte Fortschreibung, keine neue Testaus
 | Fach-APIs | Stichprobenartige Prüfung von Rechteprüfungen und Vereinsfiltern in Inventar, Stammdaten, Vereinskleidern, Verrechnung und Preiskorrekturen. Kein vollständiger Nachweis aller Datenflüsse. |
 | Passwort-Reset | Token-Hash, Ablauf- und Zweckprüfung, atomare Einlösung mit Passwortänderung und Sessionlöschung; Rate-Limits und asynchrone Kontosuche. Token-Erzeugung (32 Zufallsbytes, 30 Minuten Gültigkeit) und Login-Session-Erstellung zusätzlich im Quellcode geprüft; Login-Rate-Limitierung bleibt Prüfpunkt des V2-Audits. |
 
-[CI #1949](https://github.com/JenSusann/ClubMatiq/actions/runs/49560463918) war für Commit `ed3f98b` erfolgreich. DEV und DEMO jeweils 0/28 manuelle Abnahmen. CI [#1953](https://github.com/JenSusann/ClubMatiq/actions/runs) bestätigt den erweiterten Abnahmekatalog. Technische Freigabe ausschliesslich für isolierte DEV-Seed-Konten nach Prüfung der Umgebung; keine produktive Freigabe. Das vollständige V2-Sicherheitsaudit bleibt ein eigener Release-Schritt.
+[CI #1949](https://github.com/JenSusann/ClubMatiq/actions/runs/49560463918) war für Commit `ed3f98b` erfolgreich. DEV 28/28 bestanden gemäss Anwenderbestätigung vom 15.12.2026; DEMO 0/28. Rücknahme der technischen DEV-Freigabe noch nicht separat bestätigt. CI [#1953](https://github.com/JenSusann/ClubMatiq/actions/runs) bestätigt den erweiterten Abnahmekatalog. Technische Freigabe ausschliesslich für isolierte DEV-Seed-Konten nach Prüfung der Umgebung; keine produktive Freigabe. Das vollständige V2-Sicherheitsaudit bleibt ein eigener Release-Schritt.
 
 ## 11. Fazit und methodische Einordnung
 
