@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
   pruefeBerechtigung: vi.fn(), startSession: vi.fn(), withTransaction: vi.fn(), endSession: vi.fn(),
-  sammelFindOne: vi.fn(), sammelUpdateOne: vi.fn(), artikelUpdateOne: vi.fn(), artikelFindOne: vi.fn(),
+  vereinUpdate: vi.fn(), sammelDelete: vi.fn(), sammelFindOne: vi.fn(), sammelUpdateOne: vi.fn(), artikelUpdateOne: vi.fn(), artikelFindOne: vi.fn(),
   variantenUpdateOne: vi.fn(), variantenFindOne: vi.fn(), verkaufFind: vi.fn(), verkaufUpdateOne: vi.fn(),
   sort: vi.fn(), toArray: vi.fn(), journalInsertOne: vi.fn(), groessenFindOne: vi.fn()
 }));
@@ -11,7 +11,8 @@ vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m
 vi.mock('../../../src/lib/server/mongodb', () => ({
   client: { startSession: mocks.startSession },
   db: { collection: vi.fn((name: string) => {
-    if (name === 'vereinskleider_sammelbestellungen') return { findOne: mocks.sammelFindOne, updateOne: mocks.sammelUpdateOne };
+    if (name === 'vereine') return { updateOne: mocks.vereinUpdate };
+    if (name === 'vereinskleider_sammelbestellungen') return { deleteOne: mocks.sammelDelete, findOne: mocks.sammelFindOne, updateOne: mocks.sammelUpdateOne };
     if (name === 'artikel') return { updateOne: mocks.artikelUpdateOne, findOne: mocks.artikelFindOne };
     if (name === 'artikelvarianten') return { updateOne: mocks.variantenUpdateOne, findOne: mocks.variantenFindOne };
     if (name === 'vereinskleider_verkaeufe') return { find: mocks.verkaufFind, updateOne: mocks.verkaufUpdateOne };
@@ -20,7 +21,7 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
     throw new Error(`Unbekannte Collection ${name}`);
   }) }
 }));
-import { PATCH } from '../../../src/routes/api/vereinskleider/sammelbestellungen/[id]/+server';
+import { PATCH, DELETE } from '../../../src/routes/api/vereinskleider/sammelbestellungen/[id]/+server';
 
 const id = new ObjectId().toHexString();
 const artikelId = new ObjectId().toHexString();
@@ -261,5 +262,50 @@ describe('PATCH Sammelbestellung – Kundenreservierungen', () => {
     mocks.toArray.mockResolvedValue([first, second]);
     const body = await (await call(eingang)).json();
     expect(body.zuordnungen.map((z: { menge: number }) => z.menge)).toEqual([2, 1]);
+  });
+});
+
+describe('DELETE Lieferantenbestellungsentwurf', () => {
+  const vid = new ObjectId().toHexString();
+  const remove = (orderId = id) => DELETE({ params: { id: orderId }, locals: { benutzer: { ...benutzer, vereinId: vid } } } as any);
+  beforeEach(() => {
+    mocks.vereinUpdate.mockResolvedValue({ matchedCount: 1 });
+    mocks.sammelDelete.mockResolvedValue({ deletedCount: 1 });
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ status: 'entwurf' }));
+  });
+  it('löscht nur den Entwurf des eigenen Vereins', async () => {
+    expect((await remove()).status).toBe(200);
+    expect(mocks.sammelDelete).toHaveBeenCalledWith({ _id: new ObjectId(id), vereinId: vid, status: 'entwurf' }, expect.objectContaining({ session: expect.anything() }));
+    expect(mocks.endSession).toHaveBeenCalledOnce();
+  });
+  it('verweigert Zugriff', async () => {
+    mocks.pruefeBerechtigung.mockReturnValue(new Response('', { status: 403 }));
+    expect((await remove()).status).toBe(403);
+    expect(mocks.sammelDelete).not.toHaveBeenCalled();
+  });
+  it('verweigert ungültige ID', async () => { await assertError(await remove('bad'), 400); });
+  it('verweigert fehlenden Verein', async () => {
+    mocks.vereinUpdate.mockResolvedValue({ matchedCount: 0 });
+    await assertError(await remove(), 409);
+  });
+  it('verweigert fremde oder fehlende Bestellung', async () => {
+    mocks.sammelFindOne.mockResolvedValue(null);
+    await assertError(await remove(), 404);
+    expect(mocks.sammelDelete).not.toHaveBeenCalled();
+  });
+  it.each(['bestellt', 'geliefert'])('schützt Status %s', async status => {
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ status }));
+    await assertError(await remove(), 409);
+    expect(mocks.sammelDelete).not.toHaveBeenCalled();
+  });
+  it('erkennt konkurrierende Änderung', async () => {
+    mocks.sammelDelete.mockResolvedValue({ deletedCount: 0 });
+    await assertError(await remove(), 409);
+  });
+  it('behandelt Datenbankfehler', async () => {
+    mocks.sammelDelete.mockRejectedValue(new Error('offline'));
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try { await assertError(await remove(), 500); expect(mocks.endSession).toHaveBeenCalledOnce(); }
+    finally { spy.mockRestore(); }
   });
 });
