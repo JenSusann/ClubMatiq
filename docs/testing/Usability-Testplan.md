@@ -426,7 +426,7 @@ Diese Werte sind projektinterne Zielsetzungen und keine bereits erreichten
 Ergebnisse.
 
 Vollständiger Testfallkatalog
-Der Katalog enthält 60 Testfälle in zwölf Bereichen.
+Der Katalog enthält 129 Testfälle in 23 Bereichen.
 
 Prioritäten: P1 = Kernablauf, P2 = ergänzend, P3 = Vertiefung.
 
@@ -1118,6 +1118,113 @@ Vereinsbuchhaltung exportieren.
 Erwartung: Die Funktion «Rechnungsabgleich (CSV)» wird gefunden und die Datei
 erfolgreich heruntergeladen.
 
+## Erweiterter UT-Katalog – V1.0.1 und V2.0.0 (15.12.2026)
+
+Alle folgenden Fälle sind geplant. Rollen, Testdaten und tatsächliche Verfügbarkeit vor Durchführung prüfen. Keine produktiven Buchungen, echten Mitgliederdaten oder Zugangsdaten verwenden. Hilfe-Center-Fälle erst nach Fertigstellung; technische Rechteprüfung separat auswerten. DEV-Seed #145 ist Vorbereitung, kein eigener Nutzertest. Beobachtungen: Dauer, Hilfestufe, Fehlklicks, Verständnis und Ergebnis gemäss bestehender Methodik.
+
+### Bereich P – QR-Code und Inventar
+
+| ID | Priorität | Testfall | Neutraler Auftrag | Erwartung |
+|---|---|---|---|---|
+| UT-76 | P1 | QR-Code nutzen | Finde über einen vorhandenen Artikel-QR-Code die Materialinformationen. | Richtiger Artikel und relevante Angaben gefunden. |
+| UT-77 | P2 | QR-Code erstellen | Bereite eine Kennzeichnung für einen Inventarartikel vor. | Passender QR-Code gefunden und zur Verwendung vorbereitet. |
+| UT-78 | P1 | Bestand korrigieren | Erfasse eine begründete Bestandsänderung für einen Testartikel. | Menge und Grund korrekt; Änderung nachvollziehbar. |
+| UT-79 | P2 | Grössen verwalten | Lege eine benötigte Grösse an und ordne sie einem Artikel zu. | Grösse auswählbar und korrekt zugeordnet. |
+| UT-80 | P2 | Inventurkorrektur | Kläre eine fehlerhafte Zählung anhand einer vorbereiteten Inventur. | Zulässige Korrektur bzw. Einschränkung verstanden. |
+
+### Bereich Q – Mitglieder und ClubDesk
+
+| ID | Priorität | Testfall | Neutraler Auftrag | Erwartung |
+|---|---|---|---|---|
+| UT-81 | P1 | Mitglied erfassen | Erfasse ein fiktives Mitglied ohne ClubDesk. | Pflichtfelder verstanden und Mitglied gespeichert. |
+| UT-82 | P1 | Riegen zuordnen | Ordne ein Mitglied zwei passenden Riegen zu. | Beide Zuordnungen korrekt. |
+| UT-83 | P2 | Mitglieder filtern | Finde manuell erfasste Mitglieder einer vorgegebenen Riege. | Passende Herkunft und Riege gefiltert. |
+| UT-84 | P2 | ClubDesk-Import | Importiere eine vorbereitete fiktive Mitgliederdatei. | Importablauf und Ergebnis verstanden. |
+| UT-85 | P1 | Gruppenzuordnung | Ordne eine importierte ClubDesk-Gruppe der richtigen Riege zu. | Zuordnung korrekt gespeichert. |
+| UT-86 | P2 | Erstbezugsstatus | Ermittle und korrigiere den Erstbezugsstatus eines Testmitglieds. | Status und Auswirkungen nachvollziehbar. |
+
+### Bereich R – Rabatte und Verkauf
+
+| ID | Priorität | Testfall | Neutraler Auftrag | Erwartung |
+|---|---|---|---|---|
+| UT-87 | P1 | Gratis-Erstbezug | Erfasse den berechtigten Erstbezug eines T-Shirts. | Gratisanspruch und Preis korrekt erkannt. |
+| UT-88 | P1 | Riegenrabatt | Verkaufe einen Artikel an ein rabattberechtigtes Mitglied. | Angewandter Rabatt und Endpreis verstanden. |
+| UT-89 | P2 | Mehrfachmitgliedschaft | Prüfe den Preis für ein Mitglied mit mehreren Riegen. | Rabattentscheidung nachvollziehbar. |
+| UT-90 | P2 | Manueller Rabatt | Erfasse einen vereinbarten zulässigen Rabatt. | Rabatt und Endbetrag korrekt. |
+| UT-91 | P2 | Rabattregel verwalten | Erstelle eine fiktive Rabattregel für eine Anspruchsgruppe. | Bedingungen und Gültigkeit korrekt gespeichert. |
+| UT-92 | P1 | Zahlungsart | Erfasse einen Verkauf mit vorgegebener Zahlungsart. | Zahlungsart und Betrag korrekt. |
+
+### Bereich S – Bestellungen, Retouren und Lieferanten
+
+| ID | Priorität | Testfall | Neutraler Auftrag | Erwartung |
+|---|---|---|---|---|
+| UT-93 | P1 | Bestellung übergeben | Übergib verfügbare Kleidung aus einer offenen Bestellung. | Übergabe und verbleibende Positionen korrekt. |
+| UT-94 | P1 | Bestellung stornieren | Storniere eine zulässige offene Testbestellung. | Auswirkungen auf Bestand und Forderung verstanden. |
+| UT-95 | P1 | Retoure erfassen | Erfasse die Rückgabe eines verkauften Artikels. | Retoure und finanzielle Folgen nachvollziehbar. |
+| UT-96 | P2 | Bestellbemerkung | Erfasse eine Bemerkung und finde sie später wieder. | Bemerkung in Übersicht oder Historie gefunden. |
+| UT-97 | P1 | Bestellbedarf | Ermittle, welche Kleidungsartikel nachbestellt werden müssen. | Bedarf korrekt interpretiert. |
+| UT-98 | P1 | Lieferantenbestellung erstellen | Bereite eine Bestellung beim vorgegebenen Lieferanten vor. | Lieferant, Positionen und Mengen korrekt. |
+| UT-99 | P2 | Entwurf bearbeiten | Ändere Menge und Bemerkung eines Bestellentwurfs. | Änderungen gespeichert ohne unbeabsichtigte Buchung. |
+| UT-100 | P2 | Entwurf löschen | Entferne einen nicht benötigten Testentwurf. | Löschbestätigung verstanden; Entwurf entfernt. |
+| UT-101 | P1 | Wareneingang | Erfasse die Lieferung einer vorbereiteten Bestellung. | Gelieferte Mengen und Bestand korrekt. |
+| UT-102 | P2 | Lieferantenexport | Exportiere eine vorbereitete Lieferantenbestellung. | Passende Datei gefunden und Inhalt verstanden. |
+
+### Bereich T – Verrechnung und Preiskorrekturen
+
+| ID | Priorität | Testfall | Neutraler Auftrag | Erwartung |
+|---|---|---|---|---|
+| UT-103 | P1 | Rabatt nachträglich korrigieren | Korrigiere einen falschen Rabatt bei einem vorbereiteten Verkauf. | Korrekturbetrag und Beleg nachvollziehbar. |
+| UT-104 | P1 | Zahlung korrigieren | Korrigiere einen falsch erfassten Zahlungseingang. | Zahlungsstand und Historie korrekt. |
+| UT-105 | P2 | Rückerstattung | Ermittle den Rückerstattungsbedarf eines vorbereiteten Vorgangs. | Betrag und zulässige nächste Aktion verstanden. |
+| UT-106 | P1 | Massenpreiskorrektur vorbereiten | Wähle betroffene Verkäufe eines Artikels und einen neuen Preis. | Filter, Auswahl und Vorschau korrekt. |
+| UT-107 | P1 | Massenpreiskorrektur ausführen | Bestätige eine geprüfte Korrektur ausschliesslich mit Testdaten. | Ergebnis und Gutschriften nachvollziehbar. |
+| UT-108 | P2 | Preiskorrekturhistorie | Finde einen früheren Korrekturauftrag. | Status und Auswirkungen richtig interpretiert. |
+| UT-109 | P2 | Grössenpreise ändern | Passe den Preis aller aktiven Grössen eines Testartikels an. | Betroffene Grössen und neuer Preis korrekt. |
+| UT-110 | P2 | Verkäufe exportieren | Exportiere die benötigten Verkaufsdaten und prüfe den Umfang. | Datei und tatsächlicher Filterumfang verstanden. |
+
+### Bereich U – Bestellformulare
+
+| ID | Priorität | Testfall | Neutraler Auftrag | Erwartung |
+|---|---|---|---|---|
+| UT-111 | P1 | Formular erstellen | Erstelle ein Kleiderbestellformular für eine Riege. | Riege und Formular korrekt gewählt. |
+| UT-112 | P1 | Artikel und Grössen auswählen | Beschränke das Formular auf vorgegebene Kleidung. | PDF enthält passende Artikel und Grössen. |
+| UT-113 | P2 | Formular gestalten | Ergänze organisatorische Angaben und Zahlungsinformationen. | Angaben korrekt im Formular dargestellt. |
+| UT-114 | P2 | Vorlage verwalten | Speichere eine Vorlage und verwende sie erneut. | Vorlage wiedergefunden und korrekt angewendet. |
+| UT-115 | P2 | PDF prüfen | Erzeuge das Formular und prüfe seine Lesbarkeit. | PDF geöffnet; Angaben vollständig und verständlich. |
+
+### Bereich V – Administration, Rollen und Anmeldung
+
+| ID | Priorität | Testfall | Neutraler Auftrag | Erwartung |
+|---|---|---|---|---|
+| UT-116 | P2 | Verein konfigurieren | Ändere Kontaktdaten und Logo eines Testvereins. | Änderungen korrekt gespeichert. |
+| UT-117 | P1 | Kassier-Dashboard | Finde mit einem Kassierkonto finanzrelevante Aufgaben. | Relevante Kennzahlen und Aktionen gefunden. |
+| UT-118 | P1 | Eigene Rolle erstellen | Erstelle eine Rolle, die Bestellungen lesen, aber keine Zahlungen erfassen darf. | Passende Einzelrechte ausgewählt. |
+| UT-119 | P1 | Rolle zuweisen | Weise einem Testbenutzer das erstellte Profil zu. | Zuordnung und resultierende Ansicht verstanden. |
+| UT-120 | P2 | Rollenänderung nachvollziehen | Finde die Historie einer vorbereiteten Rollenänderung. | Änderung und Zeitpunkt nachvollziehbar. |
+| UT-121 | P2 | Standardrolle verstehen | Prüfe, welche Rechte eine Standardrolle besitzt und welche Änderungen zulässig sind. | Schutz und verfügbare Aktionen verstanden. |
+| UT-122 | P1 | Passwort vergessen | Starte die Wiederherstellung eines kontrollierten Testkontos. | Reset-Einstieg und Rückmeldung verstanden. |
+| UT-123 | P1 | Neues Passwort setzen | Verwende einen autorisierten Test-Reset-Link. | Passwort erfolgreich geändert oder verständliche Rückmeldung; nur freigegebene Umgebung. |
+| UT-124 | P2 | Mail-Einstellungen | Finde die Einstellungen für den Mailversand und erkläre die verfügbaren Optionen. | Konfiguration verständlich; keine echten Geheimnisse oder Versandänderungen. |
+| UT-125 | P1 | Rollenbasiertes Dashboard | Finde als Mitglied oder leitende Person die relevanten Aufgaben. | Passende Navigation und Schnellzugriffe gefunden. |
+
+### Bereich W – Hilfe und Bedienkonsistenz
+
+| ID | Priorität | Testfall | Neutraler Auftrag | Erwartung |
+|---|---|---|---|---|
+| UT-126 | P1 | Anleitung finden | Finde eine Anleitung zur Übergabe einer Kleiderbestellung. | Relevanter Hilfeartikel gefunden. |
+| UT-127 | P2 | Anleitung anwenden | Löse einen vorbereiteten Vorgang mithilfe der Anleitung. | Aufgabe mit dokumentierter Hilfe korrekt abgeschlossen. |
+| UT-128 | P2 | Dialoge und Rückmeldungen | Bearbeite einen Testdatensatz und erkenne Erfolg, Abbruch und Fehler. | Rückmeldungen und Dialogaktionen verstanden. |
+| UT-129 | P2 | Tabellen auf kleinen Bildschirmen | Finde eine vorgegebene Aktion in einer breiten Tabelle auf einem kleinen Bildschirm. | Inhalte und Aktion erreichbar. |
+
+## Ergänzende Testpakete für den Testtag
+
+- D – Vereinskleider: UT-87–92 sowie ausgewählte Bestell- und Retourenfälle.
+- E – Finanzen: ausgewählte Fälle aus Bereich T und Kassier-Dashboard.
+- F – Administration: ausgewählte Fälle aus Q und V.
+- G – Hilfe und mobile Nutzung: ausgewählte Fälle aus W.
+
+Je Person 4–6 passende Aufgaben für 15–20 Minuten auswählen; nicht den gesamten Katalog am Testtag durchführen. U01–U15 sind Szenarien zur Auswahl, keine zusätzlichen unabhängigen UT-Resultate.
+
 Testdurchführung in Woche 14
 ZIEL DES TESTTAGS
 
@@ -1506,7 +1613,7 @@ BEGRENZTE TESTDAUER
 Während des gemeinsamen Testtags steht nur eine begrenzte Zeit für die
 Durchführung zur Verfügung.
 
-Deshalb können nicht alle 60 definierten Testfälle überprüft werden.
+Deshalb können nicht alle 129 definierten Testfälle überprüft werden.
 
 Für den Testtag wird eine priorisierte Auswahl der wichtigsten Kernabläufe
 verwendet. Die übrigen Testfälle bleiben als Bestandteil des vollständigen
@@ -1703,7 +1810,7 @@ fälschlicherweise als erfolgreich bewertet werden.
 
 14.3 Testabdeckungsmatrix
 
-Nach dem Testtag wird eine Übersicht erstellt, die sämtliche 60 Testfälle umfasst.
+Nach dem Testtag wird eine Übersicht erstellt, die sämtliche 129 Testfälle umfasst.
 
  Testfall         Priorität         Durchführung      Ergebnis          Bemerkung
 
@@ -1759,7 +1866,7 @@ Durch die Kombination aus moderierten Benutzertests, Beobachtungen,
 Bearbeitungszeiten, Fragebögen und qualitativen Rückmeldungen werden
 unterschiedliche Aspekte der Benutzerfreundlichkeit berücksichtigt.
 
-Der vollständige Testfallkatalog umfasst 60 Testfälle aus zwölf Bereichen. Er deckt
+Der vollständige Testfallkatalog umfasst 129 Testfälle aus 23 Bereichen. Er deckt
 sowohl zentrale Kernprozesse als auch ergänzende Funktionen und Sonderfälle ab.
 
 Während des gemeinsamen Testtags in Woche 14 wird eine priorisierte Auswahl
