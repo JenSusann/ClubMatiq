@@ -47,6 +47,11 @@ describe('Einladungen widerrufen und Benutzer sicher löschen', () => {
     expect(mock.updateOne.mock.calls[0][1].$set.status).toBe('widerrufen');
   });
 
+  it.each(['ungueltig', 'a'.repeat(25), '507f1f77bcf86cd79943901g'])('verwirft ungültige Einladungs-IDs %s', async ziel => {
+    expect((await widerrufen(kontext(admin, ziel))).status).toBe(400);
+    expect(mock.findOne).not.toHaveBeenCalled();
+  });
+
   it('blockiert angenommene Einladungen', async () => {
     mock.findOne.mockResolvedValue({ status: 'angenommen' });
     expect((await widerrufen(kontext())).status).toBe(409);
