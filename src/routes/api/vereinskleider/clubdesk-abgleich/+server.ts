@@ -20,7 +20,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
   const d = eingabe as Record<string, unknown>;
   if (!['rechnung', 'gutschrift'].includes(String(d.typ)) || !gueltigeId(d.id) ||
       !gueltigesDatum(d.datum) || typeof d.referenz !== 'string' ||
-      d.referenz.trim().length > 120) {
+      d.referenz.trim().length === 0 || d.referenz.trim().length > 120) {
     return json({ fehler: 'Bitte gültigen Beleg, Datum und eine Buchungsreferenz eingeben.' }, { status: 400 });
   }
   const vereinId = locals.benutzer!.vereinId;
