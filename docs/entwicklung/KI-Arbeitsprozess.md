@@ -37,8 +37,8 @@ Am 02.12.2026 wurde die Arbeitsanleitung explizit aus dem Repository gelesen (Bl
 
 | Anleitung | Anwendung | Nachweis | Grenze |
 |---|---|---|---|
-| security-review | Release-Quellcode und CI-Logs stichprobenartig geprüft, SEC-01 dokumentiert | [Sicherheitsreview](../testing/Qualitaetsnachweise-V1.md), Commits e51fe29 und 492b8bb | Kein Penetrationstest oder vollständiger Secret-Scan |
-| system-abnahme | Technische Testfälle und Erfassungsfelder vorbereitet | [Abnahmeplan](../testing/Technischer-Abnahmeplan-V1.md), Commit c4d9ad9 | Planung, keine Ausführung |
+| security-review | Release-Quellcode und CI-Logs stichprobenartig geprüft, SEC-01 dokumentiert | [Sicherheitsreview](../testing/Qualitaetsnachweise.md), Commits e51fe29 und 492b8bb | Kein Penetrationstest oder vollständiger Secret-Scan |
+| system-abnahme | Technische Testfälle und Erfassungsfelder vorbereitet | [Abnahmeplan](../testing/Technischer-Abnahmeplan.md), Commit c4d9ad9 | Planung, keine Ausführung |
 
 Damit sind drei der fünf Arbeitsanleitungen explizit angewendet; issue-bearbeiten und release-vorbereiten bleiben ohne separaten Anwendungsnachweis. Keine automatische Skill-Erkennung behauptet.
 
@@ -66,7 +66,7 @@ Keine erfundenen Prompts, Zeitersparnisse oder KI-Erfolgsquoten. Für die finale
 
 ### Weitere konkrete Fälle aus der Abgabephase
 
-- Erfolg: Release-CI anhand der Job-Logs ausgewertet und 6'071 bestandene Tests samt Coverage dem Release-Commit zugeordnet ([Nachweise](../testing/Qualitaetsnachweise-V1.md)). Keine erneute Testausführung.
+- Erfolg: Release-CI anhand der Job-Logs ausgewertet und 6'071 bestandene Tests samt Coverage dem Release-Commit zugeordnet ([Nachweise](../testing/Qualitaetsnachweise.md)). Keine erneute Testausführung.
 - Erfolg: Statischer Sicherheitsreview identifizierte die potenzielle Weitergabe unerwarteter Exception-Nachrichten (SEC-01). Die Projektleitung entschied, Korrekturen zugunsten der Dokumentationsarbeit zurückzustellen. Keine tatsächliche Offenlegung oder behobene Schwachstelle behauptet.
 - Grenze: Der Abruf von svelte.config.js am angenommenen Pfad ergab 404. Daraus folgt nicht, dass keine Svelte-Konfiguration existiert. Die Installationsanleitung bleibt unabhängig abzunehmen.
 - Lernpunkt: KI kann Testpläne und Auswertungsvorlagen erzeugen, aber keine fehlenden Nutzerbeobachtungen ersetzen. Geplante und ausgeführte Prüfungen bleiben getrennt.
