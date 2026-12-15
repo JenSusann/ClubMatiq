@@ -13,6 +13,7 @@ export type Einladung = {
   vorname: string;
   nachname: string;
   rolle: App.Benutzerrolle;
+  rollenprofilId?: string;
   tokenHash: string;
   erstelltAm: Date;
   ablaufdatum: Date;

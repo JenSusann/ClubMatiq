@@ -5,7 +5,7 @@ import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import { bucheVorbereitetenPreisAuftrag } from '../../../../../lib/server/vereinskleider-preiskorrektur-auftrag';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:buchen');
   if (fehler) return fehler;
   const benutzer = locals.benutzer!;
   let auftragId: string;

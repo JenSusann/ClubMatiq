@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ObjectId } from 'mongodb';
 const { state } = vi.hoisted(() => ({ state: { docs: [] as any[], filters: [] as any[], projection: [] as any[] } }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: () => null }));
-vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: (name: string) => ({
+vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => ({ ...await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>(), pruefeBerechtigung: () => null }));
+vi.mock('../../../src/lib/server/mongodb', () => ({ client: {}, db: { collection: (name: string) => ({
   findOne: async (filter: any) => { state.filters.push({ name, filter }); return state.docs.find((x: any) => x.__collection === name && (filter._id ? String(x._id) === String(filter._id) : true)) ?? null; },
   find: (filter: any) => { state.filters.push({ name, filter }); const q: any = { sort: () => q, limit: () => q, project: (x: any) => { state.projection.push({ name, x }); return q; }, toArray: async () => state.docs.filter((x: any) => x.__collection === name).map((x: any) => { const { __collection, ...doc } = x; return doc; }) }; return q; },
   createIndex: async () => 'test-index'

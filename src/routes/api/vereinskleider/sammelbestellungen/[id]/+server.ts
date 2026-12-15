@@ -134,7 +134,7 @@ async function reservierungenZuteilen(
 }
 
 export const PATCH: RequestHandler = async ({ params, request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:lesen');
   if (zugriff) return zugriff;
   if (!gueltigeId(params.id)) return json({ fehler: 'Ungültige Sammelbestellungs-ID.' }, { status: 400 });
   const eingabe: unknown = await request.json().catch(() => null);
@@ -144,6 +144,8 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
   if (daten.aktion !== 'bestellen' && daten.aktion !== 'wareneingang')
     return json({ fehler: 'Aktion muss "bestellen" oder "wareneingang" sein.' }, { status: 400 });
 
+  const aktionszugriff = pruefeBerechtigung(locals.benutzer, daten.aktion === 'bestellen' ? 'kleiderlieferantenbestellungen:bestellen' : 'kleiderlieferantenbestellungen:wareneingang');
+  if (aktionszugriff) return aktionszugriff;
   const lieferung: WareneingangsPosition[] = [];
   if (daten.aktion === 'wareneingang') {
     if (!Array.isArray(daten.positionen) || daten.positionen.length < 1 || daten.positionen.length > 100)
@@ -225,7 +227,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 };
 
 export const DELETE: RequestHandler = async ({ params, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:loeschen');
   if (zugriff) return zugriff;
   if (!gueltigeId(params.id)) return json({ fehler: 'Ungültige Sammelbestellungs-ID.' }, { status: 400 });
   const vereinId = locals.benutzer!.vereinId;
@@ -252,7 +254,7 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 };
 
 export const PUT: RequestHandler = async ({ params, request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:bearbeiten');
   if (zugriff) return zugriff;
   if (!gueltigeId(params.id)) return json({ fehler: 'Ungültige Sammelbestellungs-ID.' }, { status: 400 });
   const daten = await request.json().catch(() => null);

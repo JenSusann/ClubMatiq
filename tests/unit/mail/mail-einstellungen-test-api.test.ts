@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
+  reservieren: vi.fn(),
   berechtigung: vi.fn(),
   laden: vi.fn(),
   entschluesseln: vi.fn(),
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   versendeMicrosoft365Mail: vi.fn()
 }));
 
+vi.mock('../../../src/lib/server/mailtest-limit', () => ({ reserviereMailtest: mocks.reservieren }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mocks.berechtigung }));
 vi.mock('../../../src/lib/server/mail-einstellungen', () => ({
   ladeMailKonfiguration: mocks.laden,
@@ -29,6 +31,7 @@ const kontext = (benutzer: unknown = admin) => ({ locals: { benutzer }, request:
 describe('SMTP-Testversand: Berechtigungen, Isolation und Versand', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.reservieren.mockResolvedValue(true);
     mocks.berechtigung.mockReturnValue(null);
     mocks.laden.mockResolvedValue({
       methode: 'smtp', smtp: {
@@ -49,8 +52,24 @@ describe('SMTP-Testversand: Berechtigungen, Isolation und Versand', () => {
     const antwort = await POST(kontext({ ...admin, rolle: 'mitglied' }));
     expect(antwort.status).toBe(403);
     expect(mocks.laden).not.toHaveBeenCalled();
+    expect(mocks.reservieren).not.toHaveBeenCalled();
   });
 
+  it('blockiert wiederholte Testversuche vor dem Laden der Konfiguration', async () => {
+    mocks.reservieren.mockResolvedValue(false);
+    const r = await POST(kontext());
+    expect(r.status).toBe(429);
+    expect(r.headers.get('Retry-After')).toBe('60');
+    expect(mocks.reservieren).toHaveBeenCalledWith(admin.vereinId);
+    expect(mocks.laden).not.toHaveBeenCalled();
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+    expect(mocks.versendeMicrosoft365Mail).not.toHaveBeenCalled();
+  });
+  it('verweigert Versand wenn die Reservierung fehlschlägt', async () => {
+    mocks.reservieren.mockRejectedValue(new Error('database unavailable'));
+    expect((await POST(kontext())).status).toBe(502);
+    expect(mocks.laden).not.toHaveBeenCalled();
+  });
   it('verwendet nur die Konfiguration des angemeldeten Vereins und die Admin-Adresse', async () => {
     const antwort = await POST(kontext());
     expect(antwort.status).toBe(200);

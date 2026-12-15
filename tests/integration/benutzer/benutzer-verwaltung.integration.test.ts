@@ -68,7 +68,7 @@ import { PATCH } from '../../../src/routes/api/benutzer/[id]/+server';
 
 describe('verwaltung-mongodb', () => {
 const prefix = `issue15-${new ObjectId().toString()}`;
-const vereinId = `${prefix}-verein`;
+const vereinId = new ObjectId().toString();
 const fremdvereinId = `${prefix}-fremdverein`;
 const adminId = new ObjectId();
 const mitgliedId = new ObjectId();
@@ -92,6 +92,7 @@ function patchEvent(id: string, body: unknown, localsBenutzer: unknown = admin) 
 beforeAll(async () => {
   if (db.databaseName !== 'clubmatiq_test') throw new Error('Sicherheitsabbruch: falsche Datenbank');
   await client.connect();
+  await db.collection('vereine').insertOne({_id:new ObjectId(vereinId),name:prefix});
   await db.collection('benutzer').createIndex({ email: 1 }, { unique: true });
   await db.collection('benutzer').insertMany([
     { _id: adminId, vereinId, vorname: 'Admin', nachname: 'Test', email: email('admin'), rolle: 'admin', aktiv: true, passwortHash: 'test-hash' },
@@ -109,6 +110,7 @@ afterAll(async () => {
     await db.collection('sessions').deleteMany({ tokenHash: `${prefix}-session` });
     await db.collection('sessions').deleteMany({ vereinId, benutzerId: { $in: [adminId.toString(), mitgliedId.toString()] } });
     await db.collection('benutzer').deleteMany({ _id: { $in: [adminId, mitgliedId, fremdId] } });
+    await db.collection('vereine').deleteOne({_id:new ObjectId(vereinId)});
   }
   
 });
@@ -347,8 +349,11 @@ describe('Issue #64 – Löschung und Widerruf mit MongoDB', () => {
   beforeAll(async () => {
     if (db.databaseName !== 'clubmatiq_test') throw new Error('Unsichere Testdatenbank');
     await client.connect();
+    await db.collection('vereine').insertOne({_id:new ObjectId(vereinId),name:vereinId});
+    await db.collection('benutzer').insertOne({_id:new ObjectId(admin.id),vereinId,rolle:'admin',aktiv:true,email:admin.id+'@example.invalid'});
   });
   afterAll(async () => {
+    await db.collection('vereine').deleteOne({_id:new ObjectId(vereinId)});
     for (const name of ['benutzer', 'sessions', 'einladungen', 'artikel']) {
       await db.collection(name).deleteMany({ vereinId: { $in: [vereinId, fremdVereinId] } });
     }

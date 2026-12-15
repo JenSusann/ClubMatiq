@@ -38,6 +38,12 @@ for (const name of ['ELKI','KITU','JUKO','TI','TU','TV']) add('riegen', name, { 
 
 
 const ref = (collection, key) => id(collection + ':' + key).toHexString();
+// #99: unassigned sample profiles; technical session gate stays disabled.
+for (const [key, name, berechtigungen] of [
+  ['inventar-leser', 'Inventar Leseteam', ['inventar:lesen']],
+  ['ausleihen-leser', 'Ausleih Leseteam', ['ausleihen:lesen']],
+  ['ohne-rechte', 'Ohne Fachrechte', []]
+]) add('rollenprofile', key, { name, namensschluessel: name.toLocaleLowerCase('de-CH'), beschreibung: 'Fiktives Rollenprofil für Abnahmetests', berechtigungen, revision: 1, erstelltAm: now, geaendertAm: now, erstelltVon: ref('benutzer','admin'), geaendertVon: ref('benutzer','admin') });
 for (const name of ['DEV Sportbedarf','DEV Textilwerk','DEV Eventmaterial','DEV Turntechnik','DEV Zubehör']) add('lieferanten', name, {name, kontaktperson:'DEV Kontakt', email:'kontakt@lieferant.example', telefon:'', bemerkung:'Fiktiver Lieferant', erstelltAm:now, aktualisiertAm:now});
 const material = [
  ['Gymnastikmatte','Turngeräte',24,45],['Sprungbrett','Turngeräte',2,350],['Turnbank','Turngeräte',4,280],['Kasten','Turngeräte',3,650],
@@ -164,7 +170,7 @@ try {
   console.log('vereinskleider_gutschriften: '+clubs.reduce((n,c)=>n+2+c.sales.filter(s=>s.storno&&!s.ohneBeleg).length,0)+' vorgesehene Retouren- und Stornierungsgutschriften');
   console.log('sammelbestellungen zusätzlich: '+clubs.length*2+' mit Wareneingang');
   console.log('inventuren: '+clubs.length*4+' vorgesehene Inventuren (offen, abgeschlossen, storniert)');
-  const resetCollections = ['vereinskleider_bestellformulare','passwort_reset_limits','passwort_reset_anfragen','clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
+  const resetCollections = ['rollenprofile','rollenhistorie','vereinskleider_bestellformulare','passwort_reset_limits','passwort_reset_anfragen','clubdesk_mitglieder','lieferanten','riegen','ausleihen','vereine','schadensmeldungen','lagerbewegungen','kategorien','inventarbewertung_aufnahmen','artikelvarianten','rabattregeln','vereinskleider_preise','vereinskleider_rechnungen','benutzer','vereinskleider_gutschriften','vereinskleider_verkaeufe','artikel','clubdesk_gruppenzuordnungen','inventuren','einladungen','vereinskleider_sammelbestellungen','sessions','lagerorte','inventurpositionen','bildUploads','inventurprotokoll','vereinskleider_rechnungsnummern','vereinskleider_preiskorrekturauftraege','groessen'];
   if(reset) {
     const actual=(await db.listCollections({}, {nameOnly:true}).toArray()).map(c=>c.name);
     const unbekannt = actual.filter(c=>!resetCollections.includes(c));

@@ -2,6 +2,15 @@
 <script lang="ts">
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { verwendeBestaetigung } from '../../../lib/bestaetigung';
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle : page.data.benutzer?.rolle);
+  const standard = $derived(rolle === 'admin' || rolle === 'materialverantwortlich');
+  const darfErstellen = $derived(profil !== null ? profil.includes('groessen:erstellen') : standard);
+  const darfBearbeiten = $derived(profil !== null ? profil.includes('groessen:bearbeiten') : standard);
+  const darfLoeschen = $derived(profil !== null ? profil.includes('groessen:loeschen') : standard);
   const bestaetigen = verwendeBestaetigung();
   type Groesse = {
     _id: string;
@@ -37,6 +46,7 @@
 
   // Neue Grösse erstellen
   async function groesseHinzufuegen() {
+    if (!darfErstellen) return;
     if (!bezeichnung.trim()) {
       fehlermeldung = 'Bitte eine Grössenbezeichnung eingeben.';
       return;
@@ -79,6 +89,7 @@
 
   // Bearbeitungsmodus aktivieren
   function bearbeitenStarten(groesse: Groesse) {
+    if (!darfBearbeiten) return;
     bearbeitenId = groesse._id;
     bearbeitenBezeichnung = groesse.bezeichnung;
     bearbeitenSortierung = groesse.sortierung;
@@ -89,6 +100,7 @@
 
   // Änderungen speichern
   async function groesseSpeichern(id: string) {
+    if (!darfBearbeiten) return;
     if (!bearbeitenBezeichnung.trim()) {
       fehlermeldung = 'Die Grössenbezeichnung darf nicht leer sein.';
       return;
@@ -130,6 +142,7 @@
 
   // Grösse löschen
   async function groesseLoeschen(groesse: Groesse) {
+    if (!darfLoeschen) return;
     const bestaetigt = await bestaetigen(
       `Möchtest du die Grösse "${groesse.bezeichnung}" wirklich löschen?`, 'Löschen', true
     );
@@ -231,7 +244,7 @@
       <div class="liste">
         {#each groessen as groesse (groesse._id)}
           <div class="groesse">
-            {#if bearbeitenId === groesse._id}
+            {#if darfBearbeiten && bearbeitenId === groesse._id}
               <div class="bearbeiten-feld">
                 <label for="name-{groesse._id}">Grösse</label>
                 <input
@@ -273,21 +286,21 @@
                 Sortierung: {groesse.sortierung}
               </span>
 
-              <button
+              {#if darfBearbeiten}<button
                 class="sekundaer cm-aktion-primaer"
                 onclick={() => bearbeitenStarten(groesse)}
                 disabled={wirdGespeichert}
               >
                 Bearbeiten
-              </button>
+              </button>{/if}
 
-              <button
+              {#if darfLoeschen}<button
                 class="loeschen"
                 onclick={() => groesseLoeschen(groesse)}
                 disabled={wirdGespeichert}
               >
                 Löschen
-              </button>
+              </button>{/if}
             {/if}
           </div>
         {/each}

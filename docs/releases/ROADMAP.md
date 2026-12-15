@@ -24,11 +24,11 @@ Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der 
 
 | Zielversion | Schwerpunkt | Issues |
 | --- | --- | ---: |
-| v2.0.0 | Vereins- und Benutzerverwaltung | 10 |
+| v2.0.0 | Vereins- und Benutzerverwaltung | 9 |
 | v2.1.0 | Inventarverwaltung | 4 |
 | v2.2.0 | Ausleihen und QR-Codes | 5 |
 | v2.3.0 | Vereinskleider und Finanzen | 5 |
-| v3.0.0 | Plattform und Kundenbeteiligung | 3 |
+| v3.0.0 | Plattform und Kundenbeteiligung | 4 |
 
 ## v2.0.0 – Vereins- und Benutzerverwaltung
 
@@ -40,10 +40,11 @@ Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der 
 | [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Abgenommen und gemergt |
 | [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | ClubDesk-Gruppenzuordnung verbessern | Ready for Release |
 | [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | In Development |
-| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | Offen |
-| [#101](https://github.com/JenSusann/ClubMatiq/issues/101) | Mehrere Rollen pro Benutzer und kombinierte Berechtigungen | Offen |
+| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | In Development; CI #1912 grün, DEV-Abnahme offen |
 | [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Artikelbezogene Massenpreiskorrektur mit Gutschriften | Offen |
 | [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Konfigurierbare Kleiderbestellformulare mit PDF-Export | Offen |
+
+Aktualisierung 12.12.2026: #99 bleibt bis zur manuellen Abnahme und Integration offen. #101 ist gemäss neuer Planung V3.0.0 zugeordnet. Vor V2-Veröffentlichung vollständigen Sicherheits-Audit und Release-Regression durchführen. Die übrigen historischen Planungsstatus sind noch nicht vollständig mit GitHub abgeglichen.
 
 ## v2.1.0 – Inventarverwaltung
 
@@ -78,6 +79,7 @@ Die 27 priorisierten Issues (einschliesslich #145, #206 und #208) werden in der 
 
 | Issue | Funktion | Status am bisherigen Planungsstichtag |
 | --- | --- | --- |
+| [#101](https://github.com/JenSusann/ClubMatiq/issues/101) | Mehrere Rollen pro Benutzer und kombinierte Berechtigungen | Offen |
 | [#104](https://github.com/JenSusann/ClubMatiq/issues/104) | Plattformadministration, Vereinsübersicht und Lizenzverrechnung | Offen |
 | [#139](https://github.com/JenSusann/ClubMatiq/issues/139) | Release-Roadmap und Changelog | Offen |
 | [#114](https://github.com/JenSusann/ClubMatiq/issues/114) | Vereinsübergreifendes Feedback- und Ideenforum mit Feature-Wünschen | Offen |

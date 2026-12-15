@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({
   permission: vi.fn(), collection: vi.fn(), send: vi.fn(), token: vi.fn(), expiry: vi.fn()
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: m.collection } }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
+vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => ({ ...await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>(), pruefeBerechtigung: m.permission }));
 vi.mock('../../../src/lib/server/email', () => ({ versendeEinladung: m.send }));
 vi.mock('../../../src/lib/server/einladungen', () => ({ erstelleEinladungstoken: m.token, berechneAblaufdatum: m.expiry }));
 import { GET, POST } from '../../../src/routes/api/benutzer/einladen/+server';
@@ -43,6 +43,11 @@ describe('Benutzereinladungen POST – Validierung', () => {
     { ...valid, vorname: 'x'.repeat(101) }, { ...valid, nachname: 'x'.repeat(101) }, { ...valid, email: 'a'.repeat(250) + '@b.ch' },
     { ...valid, email: 'kein-at-zeichen' }, { ...valid, email: 'x@y' }
   ])('weist ungültige Namen/E-Mails zurück %#', async (input) => { expect((await post(input)).status).toBe(400); });
+  it.each([{ rollenprofilId: '507f1f77bcf86cd799439012', rolle: 'admin' }, { rollenprofilIds: [] }, { rollenprofilId: null }])('verhindert vorzeitige Profilzuweisung %j', async patch => {
+    expect((await post({ ...valid, ...patch })).status).toBe(400);
+    expect(m.collection).not.toHaveBeenCalled();
+    expect(m.send).not.toHaveBeenCalled();
+  });
   it('weist unbekannte Rollen zurück', async () => { expect((await post({ ...valid, rolle: 'superuser' })).status).toBe(400); });
   it.each(['admin', 'materialverantwortlich', 'leiter', 'mitglied'])('akzeptiert Rolle %s', async (rolle) => { expect((await post({ ...valid, rolle })).status).toBe(201); });
 });

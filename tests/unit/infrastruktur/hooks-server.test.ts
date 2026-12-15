@@ -11,10 +11,10 @@ import { POST } from '../../../src/routes/api/session/aktivitaet/+server';
 const uid = '507f1f77bcf86cd799439011';
 const sid = '507f1f77bcf86cd799439012';
 const user = { _id: new ObjectId(uid), vereinId: 'verein-a', vorname: 'Ada', nachname: 'Test', email: 'ada@example.test', rolle: 'admin' };
-const session = { _id: new ObjectId(sid), benutzerId: uid, erstelltAm: new Date(), ablaufdatum: new Date(Date.now() + 7200000), letzteAktivitaet: new Date() };
+const session = { _id: new ObjectId(sid), benutzerId: uid, vereinId: 'verein-a', erstelltAm: new Date(), ablaufdatum: new Date(Date.now() + 7200000), letzteAktivitaet: new Date() };
 function run(path: string, token?: string) {
   const cookies = { get: vi.fn(() => token), delete: vi.fn() };
-  const event = { url: new URL('http://localhost' + path), cookies, locals: { benutzer: { alt: true }, sessionId: 'alt' } };
+  const event = { url: new URL('http://localhost' + path), cookies, locals: { benutzer: { alt: true }, sessionId: 'alt', effektiveBerechtigungen: ['verein:verwalten'] as readonly string[] | undefined } };
   const resolve = vi.fn(async () => new Response('OK', { status: 200 }));
   return { event, cookies, resolve, response: handle({ event, resolve } as never) };
 }
@@ -38,6 +38,37 @@ describe('Server-Hook – Authentifizierung und Routing', () => {
   it.each(["/dashboard","/inventar","/inventar/507f1f77bcf86cd799439011","/inventar/lagerbewegungen","/inventarbewertung","/inventur","/vereinskleider","/vereinskleider/bestellungen","/vereinskleider/historie","/vereinskleider/verrechnung","/passwort-aendern","/api/vereinskleider/verrechnung"])('Kassier: erlaubt Route %s', async path => {
     findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({...user, rolle:'kassier'});
     expect((await run(path, 'token').response).status).toBe(200);
+  });
+  it.each([
+    { rollenprofilId: uid }, { rollenprofilId: 'ungueltig' },
+    { rollenprofilIds: [uid] }, { rollenprofilIds: [] }
+  ])('blockiert nicht integrierte Rollenzuweisung %j', async patch => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({ ...user, ...patch });
+    const x = run('/api/artikel', 'token');
+    expect((await x.response).status).toBe(401);
+    expect(x.event.locals.benutzer).toBeNull();
+    expect(x.event.locals.sessionId).toBeNull();
+    expect(x.cookies.delete).toHaveBeenCalledWith('clubmatiq_session', { path: '/' });
+    expect(updateOne).not.toHaveBeenCalled();
+    expect(x.resolve).not.toHaveBeenCalled();
+  });
+  it('setzt alte Rechte bei fehlender Session zurück', async () => {
+    const x = run('/api/artikel');
+    expect((await x.response).status).toBe(401);
+    expect(x.event.locals.effektiveBerechtigungen).toBeUndefined();
+  });
+  it('ermittelt Rechte aus der aktuellen Standardrolle statt aus alten Locals', async () => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({ ...user, rolle: 'mitglied' });
+    const x = run('/api/artikel', 'token');
+    expect((await x.response).status).toBe(200);
+    expect(x.event.locals.effektiveBerechtigungen).toEqual(['inventar:lesen']);
+  });
+  it('hinterlegt keine Rechte bei widerrufener Session', async () => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
+    updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+    const x = run('/api/artikel', 'token');
+    expect((await x.response).status).toBe(401);
+    expect(x.event.locals.effektiveBerechtigungen).toBeUndefined();
   });
   it('Admin behält Zugriff auf Verwaltungsseiten', async () => {
     findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
@@ -107,6 +138,23 @@ describe('Server-Hook – Authentifizierung und Routing', () => {
     findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
     updateOne.mockResolvedValueOnce({ matchedCount: 0 });
     expect((await run('/api/artikel', 'token').response).status).toBe(401);
+  });
+  it.each([undefined, null, '', 123])('verwirft Session ohne gültigen Vereinsbezug %j', async vereinId => {
+    findOne.mockResolvedValueOnce({ ...session, vereinId });
+    const x = run('/api/artikel', 'token');
+    expect((await x.response).status).toBe(401);
+    expect(x.cookies.delete).toHaveBeenCalledOnce();
+    expect(collection).not.toHaveBeenCalledWith('benutzer');
+    expect(updateOne).not.toHaveBeenCalled();
+  });
+  it('verwirft Session mit abweichendem Benutzerverein', async () => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce({ ...user, vereinId: 'verein-b' });
+    const x = run('/api/artikel', 'token');
+    expect((await x.response).status).toBe(401);
+    expect(findOne).toHaveBeenCalledWith({ _id: new ObjectId(uid), vereinId: 'verein-a', aktiv: true });
+    expect(x.cookies.delete).toHaveBeenCalledOnce();
+    expect(updateOne).not.toHaveBeenCalled();
+    expect(x.resolve).not.toHaveBeenCalled();
   });
   it('verwirft Session ohne aktiven Benutzer', async () => {
     findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(null);

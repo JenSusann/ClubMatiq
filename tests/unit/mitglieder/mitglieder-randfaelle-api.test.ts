@@ -5,7 +5,7 @@ const m = vi.hoisted(() => ({
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: () => m.collection } }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
-import { GET, POST } from '../../../src/routes/api/mitglieder/+server';
+import { GET, POST, PATCH } from '../../../src/routes/api/mitglieder/+server';
 const locals = { benutzer: { vereinId: 'verein-1' } } as any;
 const url = (suche = '') => new URL('http://localhost/api/mitglieder?suche=' + encodeURIComponent(suche));
 const member = (id: number, vorname = 'Anna', nachname = 'Muster') => ({ _id: { toString: () => String(id) }, clubdeskId: String(id), vorname, nachname, anrede: '', adresse: '', ort: '', plz: '', status: '', aktiv: true });
@@ -26,7 +26,7 @@ beforeEach(() => {
   m.collection.bulkWrite.mockResolvedValue({ upsertedCount: 1, modifiedCount: 0, matchedCount: 0 });
 });
 describe('Mitglieder lesen', () => {
-  it('prüft die Berechtigung', async () => { const r = await GET({ locals, url: url() } as any) as Response; expect(r.status).toBe(200); expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:verwalten'); });
+  it('prüft die Berechtigung', async () => { const r = await GET({ locals, url: url() } as any) as Response; expect(r.status).toBe(200); expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:lesen'); });
   it('bricht bei fehlender Berechtigung ab', async () => { m.permission.mockReturnValue(new Response(null, { status: 403 })); const r = await GET({ locals, url: url() } as any) as Response; expect(r.status).toBe(403); expect(m.collection.find).not.toHaveBeenCalled(); });
   it('filtert nach Vorname, Nachname und ClubDesk-ID', async () => { for (const s of ['Anna', 'Muster', '1']) { const r = await GET({ locals, url: url(s) } as any) as Response; const data = await r.json(); expect(data).toHaveLength(1); expect(data[0].anzeigename).toBe('Anna Muster'); } });
   it('liefert leere Liste ohne Treffer', async () => { const r = await GET({ locals, url: url('unbekannt') } as any) as Response; expect(await r.json()).toEqual([]); });
@@ -201,4 +201,44 @@ describe('Mitglieder – Riegenfilter und Importdetails (#38)',()=>{
  it('verweigert fehlenden Content-Type',async()=>{
   await messageZusatz(POST({locals,request:{headers:new Headers()}} as never),400,'CSV-Datei');
  });
+});
+
+describe('Einzelrechte Mitglieder', () => {
+  it.each([
+    [{ aktiv: false }, 'mitglieder:status'],
+    [{ daten: {} }, 'mitglieder:bearbeiten'],
+    [{ erstbezug: { id: 'a', beansprucht: true } }, 'mitglieder:erstbezug'],
+    [{ aktiv: false, daten: {} }, 'mitglieder:bearbeiten']
+  ] as const)('verweigert nicht erlaubte Änderung %j', async (daten, recht) => {
+    m.permission.mockImplementation((_b, r) => r === recht ? new Response(null, { status: 403 }) : null);
+    const request = new Request('http://localhost/api/mitglieder', { method: 'PATCH', body: JSON.stringify({ id: '507f1f77bcf86cd799439011', ...daten }) });
+    const res = await PATCH({ locals, request } as never);
+    expect(res.status).toBe(403);
+    expect(m.permission).toHaveBeenCalledWith(locals.benutzer, recht);
+    expect(m.collection.find).not.toHaveBeenCalled();
+  });
+  it('trennt manuelle Anlage vom CSV-Import', async () => {
+    m.permission.mockImplementation((_b, r) => r === 'mitglieder:erstellen' ? new Response(null, { status: 403 }) : null);
+    const request = new Request('http://localhost/api/mitglieder', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+    expect((await post(request)).status).toBe(403);
+    expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:erstellen');
+    expect((await post(upload(csv))).status).toBe(200);
+    expect(m.permission).toHaveBeenCalledWith(locals.benutzer, 'mitglieder:importieren');
+  });
+});
+
+describe('Mitglieder PATCH Zugriffsgrenzen', () => {
+  it.each([401, 403])('verweigert PATCH ohne Leserecht (%s) vor dem Parsen', async status => {
+    m.permission.mockReturnValue(new Response(null, { status }));
+    const json = vi.fn();
+    const res = await PATCH({ locals, request: { json } } as never);
+    expect(res.status).toBe(status);
+    expect(json).not.toHaveBeenCalled();
+  });
+  it('verweigert Import bei ausschliesslichem Erstellungsrecht', async () => {
+    m.permission.mockImplementation((_b, r) => r === 'mitglieder:importieren' ? new Response(null, { status: 403 }) : null);
+    expect((await post(upload(csv))).status).toBe(403);
+    expect(m.collection.bulkWrite).not.toHaveBeenCalled();
+    expect(m.collection.createIndex).not.toHaveBeenCalled();
+  });
 });

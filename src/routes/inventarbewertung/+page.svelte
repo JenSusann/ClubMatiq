@@ -2,6 +2,13 @@
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
   let aufnahmeErfolg = $state('');
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle : page.data.benutzer?.rolle);
+  const darfExportieren = $derived(profil !== null ? profil.includes('inventarbewertung:exportieren') : rolle === 'admin' || rolle === 'kassier');
+  const darfSpeichern = $derived(profil !== null ? profil.includes('inventarbewertung:speichern') : rolle === 'admin' || rolle === 'kassier');
 
   type Variante = {
     groesseId: string;
@@ -163,7 +170,7 @@
     wirdGeladen = true;
     fehler = '';
     try {
-      const antwort = await fetch('/api/inventar-uebersicht');
+      const antwort = await fetch('/api/inventar-uebersicht?ansicht=bewertung');
       if (!antwort.ok) {
         const daten = await antwort.json().catch(() => ({}));
         throw new Error(daten.fehler || 'Inventarbewertung konnte nicht geladen werden.');
@@ -265,7 +272,7 @@
     <section class="bereich">
       <div class="export-zeile">
         <h2>Gespeicherte Bewertungsaufnahmen</h2>
-        <button class="aktualisieren" disabled={aufnahmeBusy} onclick={() => aufnahmeAktion(true)}>Aktuellen Stand speichern</button>
+        {#if darfSpeichern}<button class="aktualisieren" disabled={aufnahmeBusy} onclick={() => aufnahmeAktion(true)}>Aktuellen Stand speichern</button>{/if}
       </div>
       <p class="hinweis">Aufnahmen enthalten den tatsächlichen Bestand und Einzelwert zum Aufnahmezeitpunkt. Nicht gespeicherte vergangene Stichtage können nicht rückwirkend rekonstruiert werden.</p>
       <div class="feld">
@@ -286,7 +293,7 @@
       </div>
       {#if historisch}
         <p><strong>Inventarwert: CHF {chf(historischerWert)}</strong> – {historisch.zeilen.filter(z => z.menge > 0 && z.einzelwert === null).length} Positionen ohne Preis</p>
-        <a class="export-button historischer-export" href={'/api/inventarbewertung/stichtage/' + historisch._id + '?format=csv'}>Historischen CSV exportieren</a>
+        {#if darfExportieren}<a class="export-button historischer-export" href={'/api/inventarbewertung/stichtage/' + historisch._id + '?format=csv'}>Historischen CSV exportieren</a>{/if}
         <div class="tabelle-scroll">
           <table>
             <thead><tr><th>Artikel</th><th>Grösse</th><th>Kategorie</th><th>Lagerort</th><th>Bestand</th><th>Einzelwert</th><th>Gesamtwert</th></tr></thead>
@@ -339,7 +346,7 @@
     <section class="bereich">
       <div class="export-zeile">
         <h2>Bewertungspositionen</h2>
-        <a class="export-button" href={exportUrl}>CSV exportieren (aktuelle Filter)</a>
+        {#if darfExportieren}<a class="export-button" href={exportUrl}>CSV exportieren (aktuelle Filter)</a>{/if}
       </div>
       <div class="filter">
         <div class="feld">

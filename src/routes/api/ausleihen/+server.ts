@@ -30,12 +30,24 @@ export const GET: RequestHandler = async ({ locals }) => {
       .sort({ erstelltAm: -1 })
       .toArray();
 
-    return json(
-      ausleihen.map((ausleihe) => ({
-        ...ausleihe,
-        _id: ausleihe._id.toString()
-      }))
-    );
+    const ids = (feld: 'artikelId' | 'groesseId') => [...new Set(ausleihen.map(a => a[feld]).filter((id): id is string => typeof id === 'string' && ObjectId.isValid(id)))].map(id => new ObjectId(id));
+    const artikelIds = ids('artikelId');
+    const groessenIds = ids('groesseId');
+    const [artikel, groessen] = await Promise.all([
+      artikelIds.length ? db.collection('artikel').find({ vereinId, _id: { $in: artikelIds } }).project({ name: 1 }).toArray() : [],
+      groessenIds.length ? db.collection('groessen').find({ vereinId, _id: { $in: groessenIds } }).project({ bezeichnung: 1 }).toArray() : []
+    ]);
+    const artikelNamen = new Map(artikel.map(a => [a._id.toString(), a.name]));
+    const groessenNamen = new Map(groessen.map(g => [g._id.toString(), g.bezeichnung]));
+    return json(ausleihen.map(a => ({
+      _id: a._id.toString(), vereinId: a.vereinId, artikelId: a.artikelId,
+      groesseId: a.groesseId, person: a.person, menge: a.menge,
+      ausleihdatum: a.ausleihdatum, rueckgabedatum: a.rueckgabedatum,
+      bemerkung: a.bemerkung, status: a.status, zurueckgegeben: a.zurueckgegeben,
+      erstelltAm: a.erstelltAm,
+      artikelName: artikelNamen.get(a.artikelId) ?? null,
+      groesseName: groessenNamen.get(a.groesseId) ?? null
+    })));
   } catch (error) {
     console.error('Ausleihen laden:', error);
 
@@ -59,7 +71,7 @@ export const POST: RequestHandler = async ({
   // Berechtigung zur Verwaltung der Ausleihen prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'ausleihen:verwalten'
+    'ausleihen:erfassen'
   );
 
   if (berechtigungsfehler) {

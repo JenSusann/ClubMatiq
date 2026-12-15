@@ -5,7 +5,7 @@ import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 
 export const GET: RequestHandler = async ({ url, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:lesen');
   if (fehler) return fehler;
   const vereinId = locals.benutzer!.vereinId;
   const auftragId = url.searchParams.get('auftragId');
@@ -36,7 +36,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 };
 
 export const DELETE: RequestHandler = async ({ url, locals }) => {
-  const fehler = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+  const fehler = pruefeBerechtigung(locals.benutzer, 'preiskorrekturen:loeschen');
   if (fehler) return fehler;
   const vereinId = locals.benutzer!.vereinId;
   const auftragId = url.searchParams.get('auftragId');

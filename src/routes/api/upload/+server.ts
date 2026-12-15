@@ -3,6 +3,7 @@ import { json } from '@sveltejs/kit';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from 'node:process';
 import { db } from '../../../lib/server/mongodb';
+import { rechteEnthalten } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 // ========================================
@@ -48,6 +49,10 @@ export const POST: RequestHandler = async ({
   // ========================================
   // 2. Formulardaten lesen
   // ========================================
+
+  if (!rechteEnthalten(benutzer.rolle, 'meldungen:erfassen', benutzer.profilrechte)) {
+    return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
+  }
 
   if (env.MONGODB_DB_NAME === 'clubmatiq_demo') return json({ fehler: 'Foto-Uploads sind in der Demo deaktiviert.' }, { status: 403 });
   let formular: FormData;

@@ -21,6 +21,8 @@ export const load: LayoutServerLoad = async ({ locals, depends }) => {
   return {
     demo: process.env.MONGODB_DB_NAME === 'clubmatiq_demo',
     benutzer: locals.benutzer,
+    effektiveBerechtigungen: locals.effektiveBerechtigungen ?? [],
+    eigenesRollenprofil: !!locals.benutzer && !locals.standardrollenSession && locals.effektiveBerechtigungen !== undefined,
     sessionFristen: locals.sessionFristen,
     verein
   };

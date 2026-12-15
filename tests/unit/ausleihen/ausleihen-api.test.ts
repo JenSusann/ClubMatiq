@@ -103,6 +103,21 @@ describe('ClubMatiq Ausleihverwaltung', () => {
     );
   });
 
+  it('löst nur vereinseigene Ausleihreferenzen auf und entfernt interne Felder', async () => {
+    const ausleihe = { _id: new ObjectId(ausleiheId), vereinId, artikelId, groesseId, person: 'Max', menge: 1, intern: 'geheim' };
+    mocks.find.mockImplementation((name: string) => name === 'ausleihen'
+      ? { sort: () => ({ toArray: async () => [ausleihe] }) }
+      : { project: () => ({ toArray: async () => name === 'artikel' ? [{ _id: new ObjectId(artikelId), name: 'Ball', einzelwert: 99 }] : [{ _id: new ObjectId(groesseId), bezeichnung: 'M' }] }) });
+    const response = await GET(kontext());
+    expect(response.status).toBe(200);
+    const daten = await response.json();
+    expect(daten[0]).toMatchObject({ artikelName: 'Ball', groesseName: 'M' });
+    expect(daten[0]).not.toHaveProperty('intern');
+    expect(daten[0]).not.toHaveProperty('einzelwert');
+    expect(mocks.find).toHaveBeenCalledWith('artikel', { vereinId, _id: { $in: [new ObjectId(artikelId)] } });
+    expect(mocks.find).toHaveBeenCalledWith('groessen', { vereinId, _id: { $in: [new ObjectId(groesseId)] } });
+  });
+
   it('verweigert GET ohne Anmeldung', async () => {
     const response = await GET(kontext(null));
     expect(response.status).toBe(401);

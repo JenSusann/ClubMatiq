@@ -2,7 +2,11 @@
   import { page } from '$app/state';
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
-  const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfBestellaktion = (aktion: string) => profil !== null ? profil.some((r: string) => r === 'kleiderbestellungen:' + aktion || r === 'kleiderbestellungen:verwalten' || r === 'verkauf:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich';
+  const darfExport = $derived(darfBestellaktion('exportieren') || (profil !== null ? profil.includes('finanzen:lesen') || profil.includes('kleiderhistorie:exportieren') : rolle === 'kassier'));
+  const darfZahlung = $derived(profil !== null ? (profil.includes('finanzen:verwalten') || profil.includes('finanzen:zahlung_erfassen')) : rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'kassier');
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
   import { bestellungenFiltern, standardBestellfilter } from '../../../lib/vereinskleider-bestellfilter';
@@ -45,7 +49,7 @@
   let laden = $state(true);
   let excelLaeuft = $state(false);
   async function excelExportieren(auswahl: Bestellung[]): Promise<void> {
-    if (excelLaeuft || aktualisieren || !auswahl.length) return;
+    if (!darfExport || excelLaeuft || aktualisieren || !auswahl.length) return;
     if (auswahl.length > 5000) { fehler = 'Bitte die Filter auf maximal 5000 Positionen eingrenzen.'; return; }
     excelLaeuft = true;
     fehler = '';
@@ -221,8 +225,8 @@
     try {
       const [bestellAntwort, groessenAntwort, artikelAntwort] = await Promise.all([
         fetch('/api/vereinskleider/bestellungen?status=alle'),
-        fetch('/api/groessen'),
-        fetch('/api/artikel')
+        fetch('/api/vereinskleider/bestellungen/daten?typ=groessen'),
+        fetch('/api/vereinskleider/bestellungen/daten?typ=artikel')
       ]);
       if (!bestellAntwort.ok) {
         const meldung = await bestellAntwort.json().catch(() => ({})) as { fehler?: string };
@@ -236,14 +240,7 @@
       } else {
         groessen = await groessenAntwort.json() as Groesse[];
         const alleArtikel = await artikelAntwort.json() as Artikel[];
-        const relevanteIds = new Set(bestellungen.filter((b) => b.offen > 0 && b.groesseId !== null).map((b) => b.artikelId));
-        const mitDetails = await Promise.all(alleArtikel.map(async (a) => {
-          if (!a.hatGroessen || !relevanteIds.has(a._id)) return a;
-          const antwort = await fetch(`/api/artikel/${encodeURIComponent(a._id)}`);
-          if (!antwort.ok) throw new Error('Grössenbestände konnten nicht geladen werden.');
-          return await antwort.json() as Artikel;
-        }));
-        artikel = mitDetails;
+        artikel = alleArtikel;
       }
       await Promise.all([historieAbrufen(), stornierungenHistorieAbrufen()]);
       letzteAktualisierung = new Date();
@@ -284,6 +281,7 @@
   }
 
   function preisOeffnen(b: Bestellung): void {
+    if (!darfBestellaktion('preisfestlegung')) return;
     preisAuswahl = b;
     neuerPreis = '';
     preisZahlung = '';
@@ -293,9 +291,9 @@
 
   async function preisSpeichern(): Promise<void> {
     const b = preisAuswahl;
-    if (!b || preisSpeichernLaeuft) return;
+    if (!darfBestellaktion('preisfestlegung') || !b || preisSpeichernLaeuft) return;
     const einzelpreis = Number(neuerPreis.replace(',', '.'));
-    const zahlung = preisZahlung.trim() === '' ? null : Number(preisZahlung.replace(',', '.'));
+    const zahlung = !darfZahlung || preisZahlung.trim() === '' ? null : Number(preisZahlung.replace(',', '.'));
     const gueltig = (wert: number) => Number.isFinite(wert) && wert >= 0 &&
       Math.abs(wert * 100 - Math.round(wert * 100)) < 0.000001;
     if (!neuerPreis.trim() || !gueltig(einzelpreis) || (zahlung !== null && (!gueltig(zahlung) || zahlung <= 0))) {
@@ -328,6 +326,7 @@
   }
 
   function uebergabeOeffnen(b: Bestellung): void {
+    if (!darfBestellaktion('uebergabe')) return;
     ausgewaehlt = b;
     uebergabeMenge = Math.min(b.offen, verfuegbarFuer(b) ?? 0);
     uebergabeFehler = '';
@@ -342,7 +341,7 @@
 
   async function uebergabeSpeichern(): Promise<void> {
     const b = ausgewaehlt;
-    if (!b || uebergabeLaeuft) return;
+    if (!darfBestellaktion('uebergabe') || !b || uebergabeLaeuft) return;
     const maximal = Math.min(b.offen, verfuegbarFuer(b) ?? 0);
     if (!Number.isSafeInteger(uebergabeMenge) || uebergabeMenge < 1 || uebergabeMenge > maximal) {
       uebergabeFehler = `Bitte eine Menge zwischen 1 und ${maximal} eingeben.`;
@@ -369,6 +368,7 @@
   }
 
   function stornierungOeffnen(b: Bestellung): void {
+    if (!darfBestellaktion('stornieren')) return;
     stornierungAuswahl = b;
     stornierungMenge = b.offen;
     stornierungGrund = '';
@@ -384,7 +384,7 @@
 
   async function stornierungSpeichern(): Promise<void> {
     const b = stornierungAuswahl;
-    if (!b || stornierungLaeuft) return;
+    if (!darfBestellaktion('stornieren') || !b || stornierungLaeuft) return;
     if (!Number.isSafeInteger(stornierungMenge) || stornierungMenge < 1 || stornierungMenge > b.offen) {
       stornierungFehler = `Bitte eine Menge zwischen 1 und ${b.offen} eingeben.`;
       return;
@@ -522,8 +522,8 @@
 
   <section class="karte excel-bereich" aria-label="Excel-Export">
     <div><h2>Excel-Export</h2><p>{gefiltert.length} gefilterte Positionen. Finanzbelege enthalten die vollständigen zugehörigen Verkaufsvorgänge.</p></div>
-    <button class="excel-knopf cm-aktion-excel" type="button" disabled={laden || aktualisieren || excelLaeuft || !gefiltert.length || begrenzt}
-      onclick={() => void excelExportieren(gefiltert)}>{excelLaeuft ? 'Excel wird erstellt ...' : 'Gefilterte Bestellungen als Excel'}</button>
+    {#if darfExport}<button class="excel-knopf cm-aktion-excel" type="button" disabled={laden || aktualisieren || excelLaeuft || !gefiltert.length || begrenzt}
+      onclick={() => void excelExportieren(gefiltert)}>{excelLaeuft ? 'Excel wird erstellt ...' : 'Gefilterte Bestellungen als Excel'}</button>{/if}
   </section>
 
   <div class="kennzahlen" aria-label="Zusammenfassung der gefilterten Bestellungen">
@@ -603,21 +603,23 @@
                           Zahlungen ({b.zahlungen?.length ?? 0})
                         </button>
                       {/if}
-                      {#if (b.restbetragBekannt ?? 0) > 0}
+                      {#if darfZahlung && (b.restbetragBekannt ?? 0) > 0}
                         <button type="button" class="uebergabe-knopf zahlung-knopf" disabled={aktualisieren || zahlungLaeuft}
                           onclick={() => { zahlungAuswahl = b; zahlungBetrag = String(b.restbetragBekannt ?? ''); zahlungFehler = ''; }}>
                           Zahlung erfassen
                         </button>
                         <a class="uebergabe-knopf rechnung-knopf" href="/vereinskleider/verrechnung" title="Offenen Betrag als Rechnung erfassen, ohne ihn als bezahlt zu markieren">Rechnung / ClubDesk</a>
                       {/if}
-                      {#if !istKassier && b.preisOffen}
+                      {#if darfBestellaktion('preisfestlegung') && b.preisOffen}
                         <button type="button" class="uebergabe-knopf preis-knopf" onclick={() => preisOeffnen(b)} disabled={aktualisieren || preisSpeichernLaeuft}>Preis festlegen</button>
                       {/if}
-                      {#if !istKassier}
+                      {#if darfBestellaktion('uebergabe')}
                       <button class="uebergabe-knopf" type="button" onclick={() => uebergabeOeffnen(b)}
                         disabled={b.preisOffen || aktualisieren || uebergabeLaeuft || stornierungLaeuft || (verfuegbarFuer(b) ?? 0) < 1}>
                         Übergeben
                       </button>
+                      {/if}
+                      {#if darfBestellaktion('stornieren')}
                       <button class="stornierung-knopf" type="button" onclick={() => stornierungOeffnen(b)}
                         disabled={aktualisieren || uebergabeLaeuft || stornierungLaeuft}>
                         Stornieren
@@ -625,7 +627,7 @@
                       {/if}
                     </div>
                   {/if}
-                  <button class="excel-knopf einzel-excel cm-aktion-excel" type="button" disabled={excelLaeuft || aktualisieren || begrenzt} onclick={() => void excelExportieren(bestellungen.filter(p => p.vorgangId === b.vorgangId))}>Bestell-Excel</button>
+                  {#if darfExport}<button class="excel-knopf einzel-excel cm-aktion-excel" type="button" disabled={excelLaeuft || aktualisieren || begrenzt} onclick={() => void excelExportieren(bestellungen.filter(p => p.vorgangId === b.vorgangId))}>Bestell-Excel</button>{/if}
                     </div>
                   </details>
                 </td>
@@ -688,7 +690,7 @@
         <label for="neuer-preis">Verkaufspreis pro Stück (CHF)</label>
         <input id="neuer-preis" type="text" inputmode="decimal" bind:value={neuerPreis} placeholder="z. B. 48.00" />
         <label for="preis-zahlung">Gleichzeitig erhaltene Zahlung (CHF, optional)</label>
-        <input id="preis-zahlung" type="text" inputmode="decimal" bind:value={preisZahlung} placeholder="Noch keine Zahlung" />
+        <input id="preis-zahlung" disabled={!darfZahlung} type="text" inputmode="decimal" bind:value={preisZahlung} placeholder="Noch keine Zahlung" />
         {#if preisZahlung.trim() !== ''}
           <label for="preis-zahlungsart">Zahlungsart</label>
           <select id="preis-zahlungsart" bind:value={preisZahlungsart}>

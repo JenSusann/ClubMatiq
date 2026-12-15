@@ -24,7 +24,7 @@ const pdfText = (wert: unknown): string => sauber(wert).replace(/[\u2013\u2014]/
 const datum = (wert: Date): string => new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeZone: 'Europe/Zurich' }).format(wert);
 
 export const GET: RequestHandler = async ({ params, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:exportieren');
   if (zugriff) return zugriff;
   if (!params.id || !/^[a-f\d]{24}$/i.test(params.id)) throw error(400, 'Ungültige Bestell-ID.');
   const vereinId = locals.benutzer!.vereinId;

@@ -152,6 +152,12 @@ describe('ClubMatiq Inventarverwaltung', () => {
     expect(daten[0].lieferantId).toBeNull();
   });
 
+  it('versteckt Einzelwerte für reine Inventar-Leseprofile', async () => {
+    mocks.find.mockReturnValue({ sort: () => ({ toArray: async () => [{ _id: new ObjectId(artikelId), name: 'Ball', einzelwert: 25 }] }) });
+    const r = await GET({ locals: { benutzer: { ...mitglied, profilrechte: ['inventar:lesen'] } } } as never);
+    expect(r.status).toBe(200);
+    expect((await r.json())[0]).not.toHaveProperty('einzelwert');
+  });
   it('erstellt einen gültigen Inventarartikel', async () => {
     const response = await POST(
       kontext(admin, gueltigerArtikel())

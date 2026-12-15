@@ -2,6 +2,15 @@
 <script lang="ts">
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { verwendeBestaetigung } from '../../../lib/bestaetigung';
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle : page.data.benutzer?.rolle);
+  const standard = $derived(rolle === 'admin' || rolle === 'materialverantwortlich');
+  const darfErstellen = $derived(profil !== null ? profil.includes('lagerorte:erstellen') : standard);
+  const darfBearbeiten = $derived(profil !== null ? profil.includes('lagerorte:bearbeiten') : standard);
+  const darfLoeschen = $derived(profil !== null ? profil.includes('lagerorte:loeschen') : standard);
   const bestaetigen = verwendeBestaetigung();
   type Lagerort = {
     _id: string;
@@ -34,6 +43,7 @@
 
   // Neuen Lagerort erstellen
   async function lagerortHinzufuegen() {
+    if (!darfErstellen) return;
     if (!neuerName.trim()) {
       fehlermeldung = 'Bitte einen Lagerortnamen eingeben.';
       return;
@@ -71,6 +81,7 @@
 
   // Bearbeitungsmodus starten
   function bearbeitenStarten(lagerort: Lagerort) {
+    if (!darfBearbeiten) return;
     bearbeitenId = lagerort._id;
     bearbeitenName = lagerort.name;
     fehlermeldung = '';
@@ -79,6 +90,7 @@
 
   // Änderungen speichern
   async function lagerortSpeichern(id: string) {
+    if (!darfBearbeiten) return;
     if (!bearbeitenName.trim()) {
       fehlermeldung = 'Der Lagerortname darf nicht leer sein.';
       return;
@@ -116,6 +128,7 @@
 
   // Lagerort löschen
   async function lagerortLoeschen(lagerort: Lagerort) {
+    if (!darfLoeschen) return;
     const bestaetigt = await bestaetigen(
       `Möchtest du den Lagerort "${lagerort.name}" wirklich löschen?`, 'Löschen', true
     );
@@ -202,7 +215,7 @@
       <div class="liste">
         {#each lagerorte as lagerort (lagerort._id)}
           <div class="lagerort">
-            {#if bearbeitenId === lagerort._id}
+            {#if darfBearbeiten && bearbeitenId === lagerort._id}
               <input
                 type="text"
                 bind:value={bearbeitenName}
@@ -227,21 +240,21 @@
               <span class="symbol">📍</span>
               <span class="name">{lagerort.name}</span>
 
-              <button
+              {#if darfBearbeiten}<button
                 class="sekundaer cm-aktion-primaer"
                 onclick={() => bearbeitenStarten(lagerort)}
                 disabled={wirdGespeichert}
               >
                 Bearbeiten
-              </button>
+              </button>{/if}
 
-              <button
+              {#if darfLoeschen}<button
                 class="loeschen cm-aktion-gefahr"
                 onclick={() => lagerortLoeschen(lagerort)}
                 disabled={wirdGespeichert}
               >
                 Löschen
-              </button>
+              </button>{/if}
             {/if}
           </div>
         {/each}

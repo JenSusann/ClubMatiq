@@ -1,8 +1,50 @@
 <script lang="ts">
+  import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
+  const vorschauRolle = verwendeRollenVorschau();
+  const vollAdmin = $derived(page.data.benutzer?.rolle === 'admin' && !page.data.eigenesRollenprofil && vorschauRolle.rolle === 'admin' && !vorschauRolle.profil);
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { invalidate } from '$app/navigation';
   import Aktionsmeldung from '../../lib/Aktionsmeldung.svelte';
+  let rollenAktiv = $state(false);
+  let rollenFreigabe = $state(false);
+  let rollenLaden = $state(true);
+  let rollenStatusGeladen = $state(false);
+  let rollenStatusFehler = $state('');
+  let rollenArbeitet = $state(false);
+  let rollenBestaetigen = $state(false);
+  async function ladeRollenstatus() {
+    rollenLaden = true;
+    rollenStatusGeladen = false;
+    rollenStatusFehler = '';
+    rollenBestaetigen = false;
+    try {
+      const r = await fetch('/api/rollen/aktivierung');
+      if (!r.ok) throw new Error('Rollenstatus konnte nicht geladen werden.');
+      const d = await r.json();
+      if (typeof d.aktiv !== 'boolean' || typeof d.freigegeben !== 'boolean') throw new Error('Ungültiger Rollenstatus.');
+      rollenAktiv = d.aktiv;
+      rollenFreigabe = d.freigegeben;
+      rollenStatusGeladen = true;
+    } catch (e) { rollenStatusFehler = e instanceof Error ? e.message : 'Rollenstatus unbekannt.'; }
+    finally { rollenLaden = false; }
+  }
+  async function aendereRollenstatus() {
+    if (rollenArbeitet || rollenLaden || !rollenStatusGeladen || page.data.demo) return;
+    rollenArbeitet = true; fehler = ''; erfolg = '';
+    try {
+      const r = await fetch('/api/rollen/aktivierung', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aktiv: !rollenAktiv }) });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.fehler ?? 'Rollenstatus konnte nicht geändert werden.');
+      rollenAktiv = d.aktiv === true;
+      rollenBestaetigen = false;
+      erfolg = rollenAktiv ? 'Eigene Rollen aktiviert.' : 'Eigene Rollen deaktiviert.';
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Änderung fehlgeschlagen.';
+      await ladeRollenstatus();
+    }
+    finally { rollenArbeitet = false; }
+  }
   let name = $state('');
   let kuerzel = $state('');
   let adresse = $state({ strasse: '', plz: '', ort: '' });
@@ -100,7 +142,7 @@
       fehler = e instanceof Error ? e.message : 'Speichern fehlgeschlagen.';
     } finally { speichern = false; }
   }
-  onMount(() => { void lade(); return () => { if (vorschau) URL.revokeObjectURL(vorschau); }; });
+  onMount(() => { void lade(); if (vollAdmin) void ladeRollenstatus(); return () => { if (vorschau) URL.revokeObjectURL(vorschau); }; });
 </script>
 <svelte:head><title>Vereinseinstellungen | ClubMatiq</title></svelte:head>
 <Aktionsmeldung {fehler} {erfolg} fehlerSchliessen={() => fehler = ''} erfolgSchliessen={() => erfolg = ''} />
@@ -146,7 +188,9 @@
         <div><h3>Aktuelles Logo</h3><div class="logo-flaeche">{#if logo}<img src={logo} alt="Aktuelles Vereinslogo" />{:else}<p>Kein Logo hinterlegt.</p>{/if}</div></div>
         {#if vorschau}<div><h3>Vorschau</h3><div class="logo-flaeche"><img src={vorschau} alt="Vorschau des ausgewählten Logos" /></div></div>{/if}
       </div>
-      {#if page.data.demo}
+      {#if !vollAdmin}
+        <p class="beschreibung">Logoänderungen sind Administratoren vorbehalten.</p>
+      {:else if page.data.demo}
         <p class="beschreibung">Logoänderungen sind in der Demo deaktiviert.</p>
       {:else}
         <label>Neues Logo auswählen<input type="file" accept="image/jpeg,image/png,image/webp" bind:this={dateiInput} onchange={dateiWaehlen} disabled={logoArbeitet || speichern} /></label>
@@ -162,7 +206,30 @@
       {/if}
     </section>
   {/if}
+  {#if vollAdmin}<section class="karte">
+    <h2>Eigene Rollen</h2>
+    <p class="beschreibung">Zusätzliche Rollenprofile für deinen Verein. Standardrollen bleiben erhalten.</p>
+    {#if rollenLaden}<p>Rollenstatus wird geladen …</p>
+    {:else if !rollenStatusGeladen}
+      <p role="alert">{rollenStatusFehler || 'Rollenstatus unbekannt.'}</p>
+      <button class="sekundaer" onclick={ladeRollenstatus} disabled={rollenArbeitet}>Erneut laden</button>
+    {:else}
+      <p>Status: {rollenAktiv ? 'Aktiv' : 'Deaktiviert'}</p>
+      {#if !rollenFreigabe}<p class="beschreibung">Die Zuweisung eigener Rollen ist bis zur technischen Sicherheitsfreigabe gesperrt.</p>{/if}
+      {#if rollenAktiv}<p><a href="/administration/rollen">Rollen verwalten</a></p>{/if}
+      {#if !page.data.demo}
+        {#if rollenBestaetigen}
+          <p>{rollenAktiv ? 'Eigene Rollen deaktivieren? Bestehende Zuweisungen müssen vorher entfernt werden.' : 'Eigene Rollen für diesen Verein aktivieren?'}</p>
+          <button class="primaer" onclick={aendereRollenstatus} disabled={rollenArbeitet}>Bestätigen</button>
+          <button class="sekundaer" onclick={() => rollenBestaetigen = false} disabled={rollenArbeitet}>Abbrechen</button>
+        {:else}
+          <button class="sekundaer" onclick={() => rollenBestaetigen = true}>{rollenAktiv ? 'Deaktivieren' : 'Aktivieren'}</button>
+        {/if}
+      {/if}
+    {/if}
+  </section>
   <section class="karte"><h2>E-Mail-Versand</h2><p class="beschreibung">Die Versandkonfiguration wird separat verwaltet.</p>{#if !page.data.demo}<p><a href="/mail-einstellungen">Zu den E-Mail-Einstellungen</a></p>{/if}</section>
+{/if}
 </div>
 <style>
   .zurueck {

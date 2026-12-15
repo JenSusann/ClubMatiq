@@ -466,3 +466,18 @@ describe('ClubMatiq Inventurverwaltung', () => {
 
 
 });
+
+describe('Granulare Inventur-Löschrechte', () => {
+  it.each([
+    ['inventur:erstellen', false],
+    ['inventur:loeschen', true]
+  ] as const)('prüft %s unabhängig vom Erstellungsrecht', async (recht, erwartet) => {
+    mocks.find.mockReturnValue({ sort: () => ({ toArray: async () => [
+      { _id: new ObjectId(), vereinId, status: 'offen', zaehlungBegonnen: false }
+    ] }) });
+    const benutzer = { ...admin, rolle: 'mitglied', profilrechte: ['inventur:lesen', recht] };
+    const antwort = await GET(kontext(benutzer));
+    expect(antwort.status).toBe(200);
+    expect((await antwort.json())[0].loeschbar).toBe(erwartet);
+  });
+});

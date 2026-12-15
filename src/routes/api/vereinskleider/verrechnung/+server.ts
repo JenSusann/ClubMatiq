@@ -122,7 +122,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:rechnung_erstellen');
   if (zugriff) return zugriff;
 
   const eingabe: unknown = await request.json().catch(() => null);

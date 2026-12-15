@@ -1,4 +1,5 @@
 import type { PageServerLoad } from './$types';
+import { profilKennzahlen } from '../../lib/rollenSichtbarkeit';
 import { db } from '../../lib/server/mongodb';
 
 type Kennzahlen = {
@@ -19,34 +20,35 @@ export const load: PageServerLoad = async ({ locals, depends, url }) => {
   depends('clubmatiq:dashboard');
   const benutzer = locals.benutzer;
   const echteRolle = benutzer?.rolle ?? 'mitglied';
+  const profil = !locals.standardrollenSession && locals.effektiveBerechtigungen !== undefined ? profilKennzahlen(locals.effektiveBerechtigungen) : null;
   const vorschau = url?.searchParams.get('rolle');
-  const rolle = echteRolle === 'admin' && (vorschau === 'mitglied' || vorschau === 'leiter' || vorschau === 'kassier' || vorschau === 'materialverantwortlich') ? vorschau : echteRolle;
+  const rolle = !profil && echteRolle === 'admin' && (vorschau === 'mitglied' || vorschau === 'leiter' || vorschau === 'kassier' || vorschau === 'materialverantwortlich') ? vorschau : echteRolle;
   if (!benutzer) return { rolle: echteRolle, vorschauRolle: rolle, kennzahlen: null, kennzahlenFehler: null };
 
   const vereinId = benutzer.vereinId;
-  const darfVerwalten = rolle === 'admin' || rolle === 'materialverantwortlich';
-  const darfAusleihenSehen = rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'leiter';
+  const darfVerwalten = profil?.inventar ?? (rolle === 'admin' || rolle === 'materialverantwortlich');
+  const darfAusleihenSehen = profil?.ausleihen ?? (rolle === 'admin' || rolle === 'materialverantwortlich' || rolle === 'leiter');
 
-  const darfBestandSehen = darfVerwalten || rolle === 'leiter';
+  const darfBestandSehen = profil?.bestand ?? (darfVerwalten || rolle === 'leiter');
   try {
-    const darfFinanzenSehen = rolle === 'admin' || rolle === 'kassier';
+    const darfFinanzenSehen = profil?.finanzen ?? (rolle === 'admin' || rolle === 'kassier');
     const [artikel, varianten, ausleihen, meldungen, verkaufe, offeneRechnungen, bezahlteRechnungen, gutschriften, eigeneMeldungen, inventuren] = await Promise.all([
       darfBestandSehen ? db.collection('artikel').find({ vereinId, archiviert: { $ne: true } }, { projection: { _id: 1, menge: 1, hatGroessen: 1, mindestbestand: 1, mindestBestand: 1 } }).toArray() : Promise.resolve([]),
       darfBestandSehen ? db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { projection: { artikelId: 1, menge: 1, mindestbestand: 1, aktiv: 1 } }).toArray() : Promise.resolve([]),
       darfAusleihenSehen
         ? db.collection('ausleihen').find({ vereinId, status: 'offen' }, { projection: { _id: 1 } }).toArray()
         : Promise.resolve(null),
-      rolle === 'kassier' ? Promise.resolve(null) : db.collection('schadensmeldungen').countDocuments(darfVerwalten
+      !(profil?.meldungen ?? (rolle !== 'kassier')) ? Promise.resolve(null) : db.collection('schadensmeldungen').countDocuments(darfVerwalten
         ? { vereinId, status: { $in: ['offen', 'in_bearbeitung'] } }
         : { vereinId, gemeldetVonId: benutzer.id, status: { $in: ['offen', 'in_bearbeitung'] } }),
-      darfVerwalten
+      (profil?.bestellungen ?? darfVerwalten)
         ? db.collection('vereinskleider_verkaeufe').find({ vereinId, 'positionen.verkaufsart': 'bestellung' }, { projection: { positionen: 1 } }).toArray()
         : Promise.resolve(null),
       darfFinanzenSehen ? db.collection('vereinskleider_rechnungen').countDocuments({ vereinId, status: { $in: ['offen', 'teilweise_bezahlt'] } }) : Promise.resolve(null),
       darfFinanzenSehen ? db.collection('vereinskleider_rechnungen').countDocuments({ vereinId, status: 'bezahlt' }) : Promise.resolve(null),
       darfFinanzenSehen ? db.collection('vereinskleider_gutschriften').countDocuments({ vereinId }) : Promise.resolve(null),
-      rolle === 'admin' ? db.collection('schadensmeldungen').countDocuments({ vereinId, gemeldetVonId: benutzer.id, status: { $in: ['offen', 'in_bearbeitung'] } }) : Promise.resolve(null)
-      , darfVerwalten ? db.collection('inventuren').countDocuments({ vereinId, status: 'offen' }) : Promise.resolve(null)
+      !profil && rolle === 'admin' ? db.collection('schadensmeldungen').countDocuments({ vereinId, gemeldetVonId: benutzer.id, status: { $in: ['offen', 'in_bearbeitung'] } }) : Promise.resolve(null)
+      , (profil?.inventuren ?? darfVerwalten) ? db.collection('inventuren').countDocuments({ vereinId, status: 'offen' }) : Promise.resolve(null)
     ]);
 
     const variantenMengen = new Map<string, number>();

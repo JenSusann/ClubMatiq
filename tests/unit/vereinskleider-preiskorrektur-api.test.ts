@@ -40,7 +40,7 @@ describe('Preisvorschau API', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     expect(await response.json()).toMatchObject({ differenzRappen: 2000, anzahlVerkaeufe: 1, ausfuehrbar: false });
-    expect(m.permission).toHaveBeenCalledWith(expect.anything(), 'finanzen:verwalten');
+    expect(m.permission).toHaveBeenCalledWith(expect.anything(), 'preiskorrekturen:lesen');
   });
   it('verwendet ausschliesslich den Verein aus der Sitzung', async () => {
     expect((await POST(event({ ...eingabe, vereinId: 'verein-b' }))).status).toBe(200);

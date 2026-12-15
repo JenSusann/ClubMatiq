@@ -2,6 +2,9 @@ import { createHash } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { redirect } from '@sveltejs/kit';
 import { db } from './lib/server/mongodb';
+import { profilSeiteGesperrt } from './lib/server/rollenseiten';
+import { standardrollenRechte } from './lib/server/berechtigungen';
+import { profilSessionRechte } from './lib/server/rollenaufloesung';
 
 const oeffentlicheSeiten = new Set(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung', '/passwort-vergessen', '/passwort-zuruecksetzen']);
 const oeffentlicheAPIs = new Set(['/api/anmelden', '/api/registrieren', '/api/einladung', '/api/passwort-vergessen', '/api/passwort-zuruecksetzen']);
@@ -29,6 +32,8 @@ export const handle = async ({
 }: ClubMatiqHandle): Promise<Response> => {
   event.locals.benutzer = null;
   event.locals.sessionId = null;
+  event.locals.effektiveBerechtigungen = undefined;
+  event.locals.standardrollenSession = undefined;
   event.locals.sessionFristen = undefined;
   let passwortwechselErforderlich = false;
 
@@ -40,13 +45,18 @@ export const handle = async ({
     const sessions = db.collection('sessions');
     const filter = { tokenHash, ablaufdatum: { $gt: jetzt }, erstelltAm: { $gt: new Date(jetzt.getTime() - 2 * 60 * 60 * 1000) }, letzteAktivitaet: { $gt: grenze } };
     const session = await sessions.findOne(filter);
-    if (session && typeof session.benutzerId === 'string' && ObjectId.isValid(session.benutzerId)) {
-      const benutzer = await db.collection('benutzer').findOne({ _id: new ObjectId(session.benutzerId), aktiv: true });
-      if (benutzer) {
+    if (session && typeof session.benutzerId === 'string' && ObjectId.isValid(session.benutzerId) && typeof session.vereinId === 'string' && session.vereinId.length > 0) {
+      const kandidat = await db.collection('benutzer').findOne({ _id: new ObjectId(session.benutzerId), vereinId: session.vereinId, aktiv: true });
+      const benutzer = kandidat?.vereinId === session.vereinId ? kandidat : null;
+      // Profil-Sessions benötigen eine separate interne Freigabe nach dem API-Audit.
+      const standard = benutzer && benutzer.rollenprofilId == null && benutzer.rollenprofilIds == null && ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(benutzer.rolle);
+      const profilrechte = benutzer && !standard ? await profilSessionRechte(db, { vereinId: benutzer.vereinId, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId, rollenprofilIds: benutzer.rollenprofilIds }) : null;
+      if (benutzer && (standard || profilrechte !== null)) {
         event.locals.benutzer = {
           id: benutzer._id.toString(), vereinId: benutzer.vereinId,
           vorname: benutzer.vorname, nachname: benutzer.nachname,
-          email: benutzer.email, rolle: benutzer.rolle
+          email: benutzer.email, rolle: benutzer.rolle,
+          ...(profilrechte !== null ? { profilrechte } : {})
         };
         event.locals.sessionId = session._id.toString();
         const absolut = Math.min(session.ablaufdatum.getTime(), session.erstelltAm.getTime() + 2 * 60 * 60 * 1000);
@@ -58,7 +68,11 @@ export const handle = async ({
             event.locals.sessionId = null;
           } else aktivitaet = jetzt.getTime();
         }
-        if (event.locals.benutzer) event.locals.sessionFristen = { absolut, inaktiv: aktivitaet + 30 * 60 * 1000 };
+        if (event.locals.benutzer) {
+          event.locals.sessionFristen = { absolut, inaktiv: aktivitaet + 30 * 60 * 1000 };
+          event.locals.standardrollenSession = standard ? true : undefined;
+          event.locals.effektiveBerechtigungen = profilrechte ?? standardrollenRechte(event.locals.benutzer.rolle);
+        }
         passwortwechselErforderlich = benutzer.passwortwechselErforderlich === true;
       }
     }
@@ -82,6 +96,9 @@ export const handle = async ({
       if (istAPI) return Response.json({ fehler: 'Bitte zuerst das Startpasswort ändern.', code: 'PASSWORTWECHSEL_ERFORDERLICH' }, { status: 403 });
       redirect(303, '/passwort-aendern');
     }
+  }
+  if (profilSeiteGesperrt(pfad, event.locals.benutzer, event.locals.standardrollenSession, event.locals.effektiveBerechtigungen)) {
+    redirect(303, '/dashboard');
   }
   // Die API-Berechtigungen bleiben unabhängig vom Seitenschutz verbindlich.
   if (event.locals.benutzer?.rolle === 'kassier' && !istAPI &&

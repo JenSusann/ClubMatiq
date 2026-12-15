@@ -1,3 +1,5 @@
+import { ObjectId } from 'mongodb';
+import { pruefeProfilzuweisung, profilZuweisungsfelder, protokolliereZuweisung } from '../../../lib/server/rollenzuweisung';
 import { json } from '@sveltejs/kit';
 import { createHash } from 'node:crypto';
 import { hash, argon2id } from 'argon2';
@@ -13,7 +15,7 @@ export const GET: RequestHandler = async ({ url }) => {
     tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
   });
   if (!einladung) return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 404 });
-  return json({ vorname: einladung.vorname, nachname: einladung.nachname, email: einladung.email });
+  return json({ vorname: einladung.vorname, nachname: einladung.nachname, email: einladung.email }, { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
 export const POST: RequestHandler = async ({ request }) => {
@@ -34,25 +36,38 @@ export const POST: RequestHandler = async ({ request }) => {
       const einladung = await einladungen.findOne({
         tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
       }, { session });
-      if (!einladung) throw new Error('EINLADUNG_UNGUELTIG');
+      if (!einladung || ('rollenprofilIds' in einladung && einladung.rollenprofilIds != null)) throw new Error('EINLADUNG_UNGUELTIG');
+      if (!['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(einladung.rolle)) throw new Error('EINLADUNG_UNGUELTIG');
+      let profilfelder = {};
+      if (einladung.rollenprofilId != null) {
+        if (einladung.rolle !== 'mitglied' || !/^[a-f0-9]{24}$/.test(einladung.vereinId)) throw new Error('EINLADUNG_UNGUELTIG');
+        const guard = await db.collection('vereine').updateOne({ _id: new ObjectId(einladung.vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true }, { $inc: { rollenRevision: 1 } }, { session });
+        if (!guard.matchedCount) throw new Error('EINLADUNG_UNGUELTIG');
+        try { profilfelder = profilZuweisungsfelder(await pruefeProfilzuweisung(db, session, einladung.vereinId, einladung.rollenprofilId)); }
+        catch { throw new Error('EINLADUNG_UNGUELTIG'); }
+      }
       const vorhanden = await db.collection('benutzer').findOne({ email: einladung.email }, { session });
       if (vorhanden) throw new Error('EMAIL_BEREITS_REGISTRIERT');
       const aktualisiert = await einladungen.updateOne({
         _id: einladung._id, status: 'offen', ablaufdatum: { $gt: new Date() }
       }, { $set: { status: 'angenommen', angenommenAm: new Date() } }, { session });
       if (aktualisiert.modifiedCount !== 1) throw new Error('EINLADUNG_UNGUELTIG');
-      await db.collection('benutzer').insertOne({
+      const konto = await db.collection('benutzer').insertOne({
         vereinId: einladung.vereinId,
         vorname: einladung.vorname,
         nachname: einladung.nachname,
         email: einladung.email,
         rolle: einladung.rolle,
+        ...profilfelder,
         passwortHash,
         aktiv: true,
         erstelltAm: new Date()
       }, { session });
+      if (einladung.rollenprofilId != null) {
+        await protokolliereZuweisung(db, session, einladung.vereinId, konto.insertedId.toString(), konto.insertedId.toString(), null, profilfelder);
+      }
     });
-    return json({ erfolg: true, nachricht: 'Dein Konto wurde erstellt. Du kannst dich jetzt anmelden.' });
+    return json({ erfolg: true, nachricht: 'Dein Konto wurde erstellt. Du kannst dich jetzt anmelden.' }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     if (error instanceof Error && error.message === 'EMAIL_BEREITS_REGISTRIERT') {
       return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
@@ -60,6 +75,7 @@ export const POST: RequestHandler = async ({ request }) => {
     if (error instanceof Error && error.message === 'EINLADUNG_UNGUELTIG') {
       return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 410 });
     }
+    if (error && typeof error === 'object' && 'code' in error && error.code === 11000) return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
     console.error('Einladung annehmen fehlgeschlagen:', error);
     return json({ fehler: 'Das Konto konnte nicht erstellt werden.' }, { status: 500 });
   } finally {

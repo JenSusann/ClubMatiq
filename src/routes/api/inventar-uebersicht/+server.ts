@@ -1,16 +1,19 @@
 import { json } from '@sveltejs/kit';
 import { db } from '../../../lib/server/mongodb';
+import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
+import { inventarWerteSichtbar } from '../../../lib/server/inventarwert-sichtbarkeit';
 import type { RequestHandler } from './$types';
 
 // Gemeinsame Inventardaten für Inventarverwaltung und Inventarbewertung.
 // Fehlende Preise bleiben in den bisherigen numerischen Feldern 0,
 // werden aber zusätzlich explizit gekennzeichnet.
-export const GET: RequestHandler = async ({ locals }) => {
-  if (!locals.benutzer) {
-    return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  }
+export const GET: RequestHandler = async ({ locals, url }) => {
+  const bewertung = url?.searchParams.get('ansicht') === 'bewertung';
+  const fehler = pruefeBerechtigung(locals.benutzer, bewertung ? 'inventarbewertung:lesen' : 'inventar:lesen');
+  if (fehler) return fehler;
 
-  const vereinId = locals.benutzer.vereinId;
+  const werteSichtbar = bewertung || inventarWerteSichtbar(locals.benutzer);
+  const vereinId = locals.benutzer!.vereinId;
 
   try {
     const [artikel, kategorien, lagerorte, groessen, varianten] = await Promise.all([
@@ -80,14 +83,14 @@ export const GET: RequestHandler = async ({ locals }) => {
         unterMindestbestand: eintrag.hatGroessen
           ? artikelVarianten.some((v) => v.unterMindestbestand)
           : Number.isSafeInteger(eintrag.mindestbestand) && eintrag.mindestbestand > 0 && gesamtmenge < eintrag.mindestbestand,
-        inventarwert,
-        einzelwert,
-        preisFehlt,
-        varianten: artikelVarianten
+        inventarwert: werteSichtbar ? inventarwert : undefined,
+        einzelwert: werteSichtbar ? einzelwert : undefined,
+        preisFehlt: werteSichtbar ? preisFehlt : undefined,
+        varianten: werteSichtbar ? artikelVarianten : artikelVarianten.map(v => ({ ...v, einzelwert: undefined, preisFehlt: undefined }))
       };
     });
 
-    return json(daten);
+    return json(bewertung ? daten.map(({ archiviertVonName: _name, beschreibung: _beschreibung, ...eintrag }) => eintrag) : daten, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Inventarübersicht:', error);
     return json({ fehler: 'Inventarübersicht konnte nicht geladen werden.' }, { status: 500 });

@@ -73,6 +73,16 @@ describe('Lagerbewegungsjournal: Unit und API-Integration', () => {
     expect(daten.hinweis).toContain('nicht rückwirkend');
   });
 
+  it('gibt ausschliesslich freigegebene Journalfelder zurück', async () => {
+    mocks.find.mockReturnValueOnce({ sort: () => ({ limit: () => ({ toArray: async () => [
+      { _id: { toString: () => 'entry-1' }, ...bewegung, zeitpunkt: new Date('2026-11-01'), benutzerName: 'Testperson', einzelwert: 99, interneNotiz: 'intern', passwortHash: 'nicht ausgeben' }
+    ] }) }) });
+    const r = await GET(kontext());
+    expect(r.status).toBe(200);
+    const [b] = (await r.json()).bewegungen;
+    expect(b).toEqual({ id: 'entry-1', artikelId, groesseId: null, art: 'ausleihe', mengeDelta: -3, zeitpunkt: '2026-11-01T00:00:00.000Z', benutzerId: 'user-1', benutzerName: 'Testperson', referenzId: 'ausleihe-1', referenzTyp: 'ausleihe' });
+  });
+
   it('filtert Bewegungen serverseitig nach einer Grössenvariante', async () => {
     const groesseId = '507f1f77bcf86cd799439099';
     const antwort = await GET(kontext('admin', vereinId, '?groesseId=' + groesseId));

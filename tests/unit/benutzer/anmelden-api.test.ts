@@ -48,10 +48,16 @@ describe('Anmeldung',()=>{
   });
   it('legt Session an und setzt Cookie',async()=>{m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',email:'a@b.ch',vorname:'Ada',nachname:'Test',rolle:'admin'});const r=await run({email:'a@b.ch',passwort:'pass'});expect(r.status).toBe(200);expect((await r.json()).erfolg).toBe(true);expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId:id2,tokenHash:expect.stringMatching(/^[a-f0-9]{64}$/)}),{session:expect.any(Object)});expect(m.set).toHaveBeenCalledWith('clubmatiq_session',expect.stringMatching(/^[a-f0-9]{64}$/),expect.objectContaining({httpOnly:true,path:'/',sameSite:'lax'}))});
   it('verweigert Session bei konkurrierender Passwortänderung', async () => {
-    m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',aktiv:true});
+    m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',aktiv:true,rolle:'mitglied'});
     m.updateOne.mockResolvedValueOnce({matchedCount:0,modifiedCount:0});
     expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(401);
     expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({vereinId:id2,passwortHash:'hash'}),{$inc:{sessionVersion:1}},{session:expect.any(Object)});
+    expect(m.insertOne).not.toHaveBeenCalled();
+    expect(m.set).not.toHaveBeenCalled();
+  });
+  it.each([undefined, null, 'unbekannt'])('verweigert unbekannte Standardrolle %s', async rolle => {
+    m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',aktiv:true,rolle});
+    expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(403);
     expect(m.insertOne).not.toHaveBeenCalled();
     expect(m.set).not.toHaveBeenCalled();
   });

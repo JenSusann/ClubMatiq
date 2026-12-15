@@ -2,7 +2,11 @@
   import { page } from '$app/state';
   import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
-  const istKassier = $derived((page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle : page.data.benutzer?.rolle) === 'kassier');
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? rollenVorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfFinanzaktion = (aktion: string) => profil !== null ? profil.some((r: string) => r === 'finanzen:' + aktion || r === 'finanzen:verwalten') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? '');
+  const darfAbgleich = $derived(profil !== null ? profil.includes('buchhaltungsabgleich:verwalten') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? ''));
+  const darfRabattkorrektur = $derived(profil !== null ? profil.includes('finanzen:rabatt_korrigieren') || (profil.includes('finanzen:verwalten') && profil.includes('verkauf:verwalten')) : ['admin','materialverantwortlich'].includes(rolle ?? ''));
   import TabellenScroll from '../../../lib/TabellenScroll.svelte';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
@@ -85,6 +89,7 @@
     clubdeskFehler = '';
   }
   async function clubdeskBestaetigen(): Promise<void> {
+    if (!darfAbgleich) return;
     if (!clubdeskAuswahl || clubdeskSpeichern) return;
     clubdeskSpeichern = true;
     clubdeskFehler = '';
@@ -138,6 +143,7 @@
   }
 
   async function gutschriftAbschliessen(): Promise<void> {
+    if (!darfFinanzaktion('gutschrift_bearbeiten')) return;
     const g = aktiveGutschrift;
     const rechnung = aktiveGutschriftRechnung;
     if (!g || !rechnung || gutschriftSpeichern) return;
@@ -224,6 +230,7 @@
     void zurEingabemaske('korrektur-formular');
   }
   async function korrekturErfassen() {
+    if (!darfRabattkorrektur && !darfFinanzaktion('zahlung_korrigieren')) return;
     const k = korrektur;
     if (!k || korrekturSpeichern || !korrekturBestaetigt) return;
     const betrag = Number(korrekturBetrag.replace(',', '.'));
@@ -299,6 +306,7 @@
   }
 
   async function zahlungErfassen(): Promise<void> {
+    if (!darfFinanzaktion('zahlung_erfassen')) return;
     if (!zahlungRechnung || zahlungSpeichern) return;
     const betrag = Number(String(zahlungBetrag).replace(',', '.'));
     const rappen = Math.round(betrag * 100);
@@ -420,6 +428,7 @@
 
   let bestaetigungVerkauf = $state<Verkauf | null>(null);
   async function rechnungErstellen(verkauf: Verkauf): Promise<void> {
+    if (!darfFinanzaktion('rechnung_erstellen')) return;
     if (erstellenId !== null) return;
     const istTranche = verkauf.preisOffen === true || (verkauf.trancheRechnungIds?.length ?? 0) > 0;
     const bezeichnung = istQuittung(verkauf) ? 'Quittung' : 'Rechnung';
@@ -450,6 +459,7 @@
   }
 
   async function bestaetigtErstellen(): Promise<void> {
+    if (!darfFinanzaktion('rechnung_erstellen')) return;
     const verkauf = bestaetigungVerkauf;
     if (!verkauf) return;
     bestaetigungVerkauf = null;
@@ -548,7 +558,7 @@
                   <td>{zahlungsartText(verkauf.zahlungsart)}</td>
                   <td><span class="status" class:bezahlt={istBezahlt(verkauf)}>{verkauf.preisOffen ? 'Preis offen' : istBezahlt(verkauf) ? 'Bezahlt' : 'Offen'}</span></td>
                   <td class="rechts">{chf(verkauf.endbetrag)}</td>
-                  <td><button type="button" onclick={() => bestaetigungOeffnen(verkauf)} disabled={erstellenId !== null}>
+                  <td><button type="button" onclick={() => bestaetigungOeffnen(verkauf)} disabled={!darfFinanzaktion('rechnung_erstellen') || erstellenId !== null}>
                     {erstellenId === verkauf._id ? 'Wird erstellt ...' : (verkauf.preisOffen || (verkauf.trancheRechnungIds?.length ?? 0) > 0) ? 'Teilrechnung erstellen' : istQuittung(verkauf) ? 'Quittung erfassen' : 'Rechnung erstellen'}
                   </button></td>
                 </tr>
@@ -602,19 +612,19 @@
                     {#if rechnung.clubdeskVerbuchung}
                       <span class="hinweis">Verbucht am {rechnung.clubdeskVerbuchung.datum} · {rechnung.clubdeskVerbuchung.erfasstVonName}{rechnung.clubdeskVerbuchung.referenz ? ` · ${rechnung.clubdeskVerbuchung.referenz}` : ''}</span>
                     {:else}
-                      <button type="button" class="sekundaer" onclick={() => clubdeskOeffnen('rechnung', rechnung._id, rechnung.rechnungsnummer)}>Als verbucht markieren</button>
+                      <button type="button" class="sekundaer" disabled={!darfAbgleich} onclick={() => clubdeskOeffnen('rechnung', rechnung._id, rechnung.rechnungsnummer)}>Als verbucht markieren</button>
                     {/if}
                   </td>
                   <td>
-                    {#if rechnung.status !== 'storniert' && offenerBetrag(rechnung) > 0}
+                    {#if darfFinanzaktion('zahlung_erfassen') && rechnung.status !== 'storniert' && offenerBetrag(rechnung) > 0}
                       <button type="button" onclick={() => zahlungOeffnen(rechnung)} disabled={zahlungSpeichern || erstellenId !== null}>Zahlung erfassen</button>
                     {:else}
                       <span class="hinweis">–</span>
                     {/if}
-                    {#if rechnung.status !== 'storniert'}
-                      {#if !istKassier && nettoBetrag(rechnung) > 0}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'rabattkorrektur')}>Rabatt korrigieren</button>{/if}
+                    {#if (darfRabattkorrektur || darfFinanzaktion('zahlung_korrigieren')) && rechnung.status !== 'storniert'}
+                      {#if darfRabattkorrektur && nettoBetrag(rechnung) > 0}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'rabattkorrektur')}>Rabatt korrigieren</button>{/if}
                       {#each rechnung.zahlungen ?? [] as z, i}
-                        {#if !z.korrigiert}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'zahlungskorrektur', i)}>Zahlung korrigieren: {chf(z.betrag)} · {datum(z.datum)}</button>{/if}
+                        {#if darfFinanzaktion('zahlung_korrigieren') && !z.korrigiert}<button type="button" class="sekundaer" onclick={() => korrekturOeffnen(rechnung, 'zahlungskorrektur', i)}>Zahlung korrigieren: {chf(z.betrag)} · {datum(z.datum)}</button>{/if}
                       {/each}
                     {/if}
                     {#each rechnung.zahlungskorrekturen ?? [] as k}
@@ -653,11 +663,11 @@
                                 {#if gutschrift.clubdeskVerbuchung}
                                   <span class="hinweis">Verbucht am {gutschrift.clubdeskVerbuchung.datum} · {gutschrift.clubdeskVerbuchung.erfasstVonName}{gutschrift.clubdeskVerbuchung.referenz ? ` · ${gutschrift.clubdeskVerbuchung.referenz}` : ''}</span>
                                 {:else}
-                                  <button type="button" class="sekundaer" onclick={() => clubdeskOeffnen('gutschrift', gutschrift._id, gutschrift.gutschriftnummer)}>Als verbucht markieren</button>
+                                  <button type="button" class="sekundaer" disabled={!darfAbgleich} onclick={() => clubdeskOeffnen('gutschrift', gutschrift._id, gutschrift.gutschriftnummer)}>Als verbucht markieren</button>
                                 {/if}
                               </td>
                               <td>
-                                {#if gutschrift.bearbeitungsstatus !== 'erledigt' && gutschrift.bearbeitungsstatus !== 'rueckerstattet'}
+                                {#if darfFinanzaktion('gutschrift_bearbeiten') && gutschrift.bearbeitungsstatus !== 'erledigt' && gutschrift.bearbeitungsstatus !== 'rueckerstattet'}
                                   <button type="button" disabled={gutschriftSpeichern !== null}
                                     onclick={() => gutschriftOeffnen(gutschrift, rechnung)}>
                                     {gutschriftSpeichern === gutschrift._id ? 'Speichern ...' :

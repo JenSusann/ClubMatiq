@@ -7,7 +7,7 @@ type Gruppe = { gruppe: string; funktion: string | null };
 type Mitglied = { vereinId: string; aktiv: boolean; clubdeskHauptgruppe?: string; clubdeskGruppen?: string[]; clubdeskGruppendetails?: Gruppe[] };
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'riegen:zuordnen');
   if (zugriff) return zugriff;
   const mitglieder = await db.collection<Mitglied>('clubdesk_mitglieder')
     .find({ vereinId: locals.benutzer!.vereinId, aktiv: true }, { projection: { clubdeskHauptgruppe: 1, clubdeskGruppen: 1, clubdeskGruppendetails: 1 } }).toArray();

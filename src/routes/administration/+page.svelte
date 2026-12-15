@@ -3,16 +3,18 @@
   import { verwendeRollenVorschau } from '../../lib/rollenVorschau.svelte';
   const rollenVorschau = verwendeRollenVorschau();
   const eintraege = [
+    { titel: 'Rollenverwaltung', beschreibung: 'Eigene Rollenprofile und Fachberechtigungen verwalten.', symbol: '🔐', link: '/administration/rollen' },
     { titel: 'Benutzerverwaltung', beschreibung: 'Benutzer, Einladungen und Zugriffsrechte verwalten.', symbol: '👥', link: '/benutzer' },
     { titel: 'Vereinseinstellungen', beschreibung: 'Vereinsdaten, Kontaktinformationen und Vereinslogo verwalten.', symbol: '⚙️', link: '/vereinseinstellungen' },
     { titel: 'E-Mail-Einstellungen', beschreibung: 'Versandmethode des Vereins konfigurieren und testen.', symbol: '✉️', link: '/mail-einstellungen' }
   ];
-  const sichtbar = $derived(eintraege.filter(e => !page.data.demo || e.link !== '/mail-einstellungen'));
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const sichtbar = $derived(profil !== null ? ([...(profil.includes('benutzer:lesen') ? [{titel:'Benutzerübersicht',beschreibung:'Benutzer des eigenen Vereins einsehen.',symbol:'👥',link:'/administration/benutzeruebersicht'}] : []), ...eintraege.filter(e=>(e.link==='/vereinseinstellungen' && profil.includes('verein:bearbeiten')) || (e.link==='/mail-einstellungen' && (profil.includes('mail:lesen') || profil.includes('mail:verwalten')) && !page.data.demo))]) : page.data.benutzer?.rolle === 'admin' && rollenVorschau.rolle === 'admin' ? eintraege.filter(e => !page.data.demo || e.link !== '/mail-einstellungen') : []);
 </script>
 <svelte:head><title>Administration – ClubMatiq</title></svelte:head>
 <main>
   <div class="kopf"><h1>Administration</h1><p>Verwalte die Benutzer und Einstellungen deines Vereins.</p></div>
-  {#if rollenVorschau.rolle === 'admin'}
+  {#if sichtbar.length > 0}
     <div class="karten">
       {#each sichtbar as eintrag (eintrag.link)}
         <a href={eintrag.link} class="karte">

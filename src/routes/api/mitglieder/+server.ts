@@ -73,7 +73,7 @@ function csvLesen(text: string): string[][] {
 
 // Mitglieder anzeigen: ausschliesslich Administratoren.
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'mitglieder:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'mitglieder:lesen');
   if (zugriff) return zugriff;
 
   const vereinId = locals.benutzer!.vereinId;
@@ -144,7 +144,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
 // ClubDesk-CSV importieren: ausschliesslich Administratoren.
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'mitglieder:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, (request.headers.get('content-type') ?? '').includes('application/json') ? 'mitglieder:erstellen' : 'mitglieder:importieren');
   if (zugriff) return zugriff;
 
   const vereinId = locals.benutzer!.vereinId;
@@ -278,12 +278,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 };
 
 export const PATCH: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'mitglieder:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'mitglieder:lesen');
   if (zugriff) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   const eingabe = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe.id !== 'string' || !/^[a-f0-9]{24}$/i.test(eingabe.id)) {
     throw error(400, 'Ungültige Mitglieder-ID.');
+  }
+  for (const [feld, recht] of [['erstbezug','mitglieder:erstbezug'],['aktiv','mitglieder:status'],['daten','mitglieder:bearbeiten']] as const) {
+    if (feld in eingabe) { const verweigert = pruefeBerechtigung(locals.benutzer, recht); if (verweigert) return verweigert; }
   }
   const sammlung = db.collection<Mitglied>('clubdesk_mitglieder');
   if ('erstbezug' in eingabe) {

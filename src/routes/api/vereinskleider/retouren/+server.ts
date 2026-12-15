@@ -11,7 +11,7 @@ import type { RequestHandler } from './$types';
 
 /** Retourenübersicht. Finanzielle Freigabe erfolgt erst im transaktionalen POST. */
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderretouren:lesen');
   if (zugriff) return zugriff;
   const verkaufId = url.searchParams.get('verkaufId');
   if (!verkaufId || !/^[a-f0-9]{24}$/i.test(verkaufId)) {
@@ -73,7 +73,7 @@ const rappen = (wert: number): number => Math.round(wert * 100);
 
 /** Retoure mit Bestandskorrektur und Gutschrift in einer Transaktion. */
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderretouren:erfassen');
   if (zugriff) return zugriff;
   const eingabe = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!eingabe || Array.isArray(eingabe) || !idGueltig(eingabe.verkaufId) ||

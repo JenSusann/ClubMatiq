@@ -25,10 +25,14 @@ beforeEach(() => {
  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 describe('Lieferanten Berechtigungen', () => {
- it.each(['GET','POST','PATCH','DELETE'] as const)('%s benötigt Stammdatenrecht', async (method) => {
+ it.each(['GET','POST','PATCH','DELETE'] as const)('%s benötigt das jeweilige Einzelrecht', async (method) => {
   mocks.permission.mockReturnValue(new Response('verboten',{status:403}));
   expect((await invoke(method)).status).toBe(403);
-  expect(mocks.permission).toHaveBeenCalledWith(benutzer,'stammdaten:verwalten');
+  expect(lieferanten.find).not.toHaveBeenCalled();
+  expect(lieferanten.insertOne).not.toHaveBeenCalled();
+  expect(lieferanten.updateOne).not.toHaveBeenCalled();
+  expect(lieferanten.deleteOne).not.toHaveBeenCalled();
+  expect(mocks.permission).toHaveBeenCalledWith(benutzer, { GET: 'lieferanten:lesen', POST: 'lieferanten:erstellen', PATCH: 'lieferanten:bearbeiten', DELETE: 'lieferanten:loeschen' }[method]);
  });
 });
 describe('GET Lieferanten', () => {

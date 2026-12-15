@@ -1,7 +1,9 @@
 
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
-import { db } from '../../../lib/server/mongodb';
+import { validiereRollenrechte } from '../../../lib/server/rollenprofile';
+import { ROLLEN_COLLECTION } from '../../../lib/server/rollenpersistenz';
+import { db, client } from '../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import { erstelleAusstellerdaten, validiereVereinseinstellungen } from '../../../lib/server/vereinseinstellungen';
 import type { RequestHandler } from './$types';
@@ -102,7 +104,8 @@ export const POST: RequestHandler = async ({ locals }) => {
 /** Speichert ausschliesslich freigegebene Profilfelder des eigenen Vereins. */
 export const PATCH: RequestHandler = async ({ locals, request }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'verein:verwalten');
-  if (zugriff) return zugriff;
+  const delegiert = zugriff !== null;
+  if (delegiert && pruefeBerechtigung(locals.benutzer,'verein:bearbeiten')) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   if (!ObjectId.isValid(vereinId)) return json({ fehler: 'Ungültige Vereins-ID.' }, { status: 400 });
   let eingabe: unknown;
@@ -111,6 +114,21 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
   const ergebnis = validiereVereinseinstellungen(eingabe);
   if (!ergebnis.erfolg) return json({ fehler: ergebnis.fehler }, { status: 400 });
   try {
+    if (delegiert) return await client.withSession(session=>session.withTransaction(async()=>{
+      const b=locals.benutzer!;
+      const _id=new ObjectId(vereinId);
+      const vereine=db.collection('vereine');
+      const verein=await vereine.findOneAndUpdate({_id,eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session,returnDocument:'after'});
+      if (!verein) return json({fehler:'Keine Berechtigung.'},{status:403});
+      const akteur=await db.collection('benutzer').findOne({_id:new ObjectId(b.id),vereinId,aktiv:true,rolle:'mitglied',rollenprofilIds:null},{session});
+      if (!akteur || typeof akteur.rollenprofilId!=='string' || !/^[a-f0-9]{24}$/.test(akteur.rollenprofilId)) return json({fehler:'Keine Berechtigung.'},{status:403});
+      const profil=await db.collection(ROLLEN_COLLECTION).findOne({_id:new ObjectId(akteur.rollenprofilId),vereinId},{session});
+      let rechte; try { rechte=validiereRollenrechte(profil?.berechtigungen); } catch { return json({fehler:'Keine Berechtigung.'},{status:403}); }
+      if (!rechte.includes('verein:bearbeiten')) return json({fehler:'Keine Berechtigung.'},{status:403});
+      await vereine.updateOne({_id},{$set:{...ergebnis.daten,ausstellerVorErsterAenderung:verein.ausstellerVorErsterAenderung??erstelleAusstellerdaten(verein),profilAktualisiertAm:new Date(),profilAktualisiertVon:b.id},$inc:{profilRevision:1}},{session});
+      await db.collection('rollenhistorie').insertOne({vereinId,akteur:b.id,aktion:'vereinsstammdaten_bearbeitet',zeitpunkt:new Date()},{session});
+      return json({erfolg:true});
+    }));
     const vereine = db.collection('vereine');
     const _id = new ObjectId(vereinId);
     const verein = await vereine.findOne({ _id });

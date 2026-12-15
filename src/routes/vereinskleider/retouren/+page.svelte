@@ -1,6 +1,12 @@
 <script lang="ts">
   import { zurEingabemaske } from '../../../lib/zurEingabemaske';
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  const darfErfassen = $derived(profil !== null ? profil.some((r: string) => ['kleiderretouren:erfassen','kleiderretouren:verwalten','verkauf:verwalten'].includes(r)) : rolle === 'admin' || rolle === 'materialverantwortlich');
   import { onMount } from 'svelte';
   type Position = { verkaufsart?: string; menge?: number; artikelname?: string; groesseId?: string | null; einzelpreis?: number };
   type Retoure = { positionsIndex: number; menge: number; grund: string; datum: string; betrag: number; wiederverkaufbar: boolean };
@@ -75,7 +81,7 @@
     laden = true;
     fehler = '';
     try {
-      const antwort = await fetch(`/api/vereinskleider?seite=${zielSeite}`);
+      const antwort = await fetch(`/api/vereinskleider/retouren/verkaeufe?seite=${zielSeite}`);
       const daten: { verkaeufe?: Verkauf[]; seiten?: number; fehler?: string } = await antwort.json();
       if (!antwort.ok) throw new Error(daten.fehler ?? 'Verkäufe konnten nicht geladen werden.');
       verkaeufe = daten.verkaeufe ?? [];
@@ -88,6 +94,7 @@
     }
   }
   function auswaehlen(v: Verkauf, i: number): void {
+    if (!darfErfassen) return;
     ausgewaehlt = v._id;
     positionsIndex = i;
     menge = 1;
@@ -100,7 +107,7 @@
     void zurEingabemaske('retoure-formular');
   }
   async function erfassen(): Promise<void> {
-    if (!ausgewaehlterVerkauf || speichern) return;
+    if (!darfErfassen || !ausgewaehlterVerkauf || speichern) return;
     if (!Number.isSafeInteger(Number(menge)) || Number(menge) < 1 || Number(menge) > maximal(ausgewaehlterVerkauf, positionsIndex)) {
       fehler = `Bitte eine ganze Menge zwischen 1 und ${maximal(ausgewaehlterVerkauf, positionsIndex)} eingeben.`;
       return;
@@ -131,7 +138,7 @@
   onMount(() => {
     void lade(1);
     void ladeHistorie(1);
-    void fetch('/api/groessen').then(async (r) => {
+    void fetch('/api/vereinskleider/retouren/groessen').then(async (r) => {
       if (!r.ok) return;
       const daten: unknown = await r.json();
       groessen = Array.isArray(daten) ? daten :
@@ -150,7 +157,7 @@
   
   
   <section class="karte">
-    <h2>Neue Retoure erfassen</h2>
+    <h2>{darfErfassen ? 'Neue Retoure erfassen' : 'Retournierbare Artikel'}</h2>
     <label>Mitglied oder Artikel suchen
       <input type="search" bind:value={suche} placeholder="Name, Artikel oder Verkaufs-ID" />
     </label>
@@ -171,7 +178,7 @@
                     <td>{p.artikelname ?? 'Artikel'}</td>
                     <td>{groessenName(p.groesseId)}</td>
                     <td>{maximal(v, i)} Stück</td>
-                    <td><button class="sekundaer" type="button" onclick={() => auswaehlen(v, i)}>Retoure erfassen</button></td>
+                    <td>{#if darfErfassen}<button class="sekundaer" type="button" onclick={() => auswaehlen(v, i)}>Retoure erfassen</button>{/if}</td>
                   </tr>
                 {/if}
               {/each}
@@ -188,7 +195,7 @@
     <p class="hinweis">Die Suche bezieht sich aktuell auf die angezeigte Seite mit maximal 100 Verkäufen.</p>
   </section>
 
-  {#if ausgewaehlterVerkauf}
+  {#if darfErfassen && ausgewaehlterVerkauf}
     <section id="retoure-formular" class="karte formular" aria-label="Retoure erfassen">
       <h2>Retoure: {ausgewaehlterVerkauf.positionen?.[positionsIndex]?.artikelname ?? 'Artikel'}</h2>
       <p>{ausgewaehlterVerkauf.kaeufer} · Maximal {maximal(ausgewaehlterVerkauf, positionsIndex)} Stück</p>

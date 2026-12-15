@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import { reserviereMailtest } from '../../../../lib/server/mailtest-limit';
 import nodemailer from 'nodemailer';
 import { versendeMicrosoft365Mail } from '../../../../lib/server/microsoft365';
 import type { RequestHandler } from './$types';
@@ -7,8 +8,9 @@ import { ladeMailKonfiguration, entschluesseln } from '../../../../lib/server/ma
 
 export const POST: RequestHandler = async ({ locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');
-  if (fehler) return fehler;
+  if (fehler && pruefeBerechtigung(locals.benutzer, 'mail:testen')) return fehler;
   try {
+    if (!await reserviereMailtest(locals.benutzer!.vereinId)) return json({ fehler: 'Bitte warte eine Minute vor dem nächsten Testversand.' }, { status: 429, headers: { 'Retry-After': '60' } });
     const mail = await ladeMailKonfiguration(locals.benutzer!.vereinId);
     if (mail.methode === 'microsoft365') {
       if (!mail.microsoft365) return json({ fehler: 'Bitte zuerst eine Microsoft-365-Konfiguration speichern.' }, { status: 400 });
@@ -38,7 +40,7 @@ export const POST: RequestHandler = async ({ locals }) => {
     });
     try {
       await transport.verify();
-      // Der Test versendet ausschliesslich an den angemeldeten Admin.
+      // Der Test versendet ausschliesslich an den angemeldeten Benutzer.
       await transport.sendMail({
         from: smtp.absender, to: locals.benutzer!.email,
         subject: 'ClubMatiq – SMTP-Testversand',
