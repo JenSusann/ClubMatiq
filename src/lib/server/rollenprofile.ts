@@ -13,6 +13,8 @@ erlaubt.add('kleiderformulare:stand_speichern');
 erlaubt.add('kleiderlieferantenbestellungen:verwalten');
 erlaubt.add('kleiderlieferantenbestellungen:lesen');
 erlaubt.add('kleiderlieferantenbestellungen:erstellen');
+erlaubt.add('kleiderlieferantenbestellungen:bearbeiten');
+erlaubt.add('kleiderlieferantenbestellungen:loeschen');
 erlaubt.add('kleiderlieferantenbestellungen:bestellen');
 erlaubt.add('kleiderlieferantenbestellungen:wareneingang');
 erlaubt.add('kleiderlieferantenbestellungen:exportieren');
@@ -83,6 +85,8 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'finanzen:rabatt_korrigieren': 'finanzen:lesen',
   'kleiderverkauf:rabatt': 'kleiderverkauf:erfassen',
   'kleiderlieferantenbestellungen:erstellen': 'kleiderlieferantenbestellungen:lesen',
+  'kleiderlieferantenbestellungen:bearbeiten': 'kleiderlieferantenbestellungen:lesen',
+  'kleiderlieferantenbestellungen:loeschen': 'kleiderlieferantenbestellungen:lesen',
   'kleiderlieferantenbestellungen:bestellen': 'kleiderlieferantenbestellungen:lesen',
   'kleiderlieferantenbestellungen:wareneingang': 'kleiderlieferantenbestellungen:lesen',
   'kleiderlieferantenbestellungen:exportieren': 'kleiderlieferantenbestellungen:lesen',
