@@ -86,6 +86,6 @@
 
 </main>
 <style>
-  main{max-width:1200px;margin:2rem auto;padding:1rem}fieldset{display:grid;gap:1rem;border:1px solid #cbd5e1;border-radius:8px;padding:1rem;margin:1rem 0}label{display:grid;gap:.35rem}input,select,textarea{padding:.5rem;font:inherit}.cm-aktion-neutral,.cm-aktion-primaer{margin:.25rem .25rem .25rem 0}a.cm-aktion-neutral{display:inline-flex;align-items:center;text-decoration:none}.check{display:flex;align-items:center;gap:.5rem}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #cbd5e1}small{display:block;color:#64748b}h2{margin-top:2rem}
+  main{max-width:1200px;margin:2rem auto;padding:1rem}.cm-aktion-neutral,.cm-aktion-primaer{margin:.25rem .25rem .25rem 0}a.cm-aktion-neutral{display:inline-flex;align-items:center;text-decoration:none}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.65rem;border-bottom:1px solid #cbd5e1}small{display:block;color:#64748b}
 </style>
 
