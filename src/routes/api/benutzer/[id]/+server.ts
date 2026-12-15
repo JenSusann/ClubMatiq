@@ -56,7 +56,6 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
   try {
     const collection = db.collection('benutzer');
     return await client.withSession(session => session.withTransaction(async () => {
-    await db.collection('vereine').updateOne({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session });
     const akteur = await collection.findOne({ _id: new ObjectId(locals.benutzer!.id), vereinId, rolle: 'admin', aktiv: true }, { session });
     if (!akteur || akteur.rollenprofilId != null || akteur.rollenprofilIds != null) return json({ fehler: 'Administrator erforderlich.' }, { status: 403 });
     const ziel = await collection.findOne({ _id: benutzerId, vereinId }, { session });
@@ -84,6 +83,8 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 
     const ergebnis = await collection.updateOne({ _id: benutzerId, vereinId }, { $set: aenderungen }, { session });
     if (!ergebnis.matchedCount) return json({ fehler: 'Benutzer wurde zwischenzeitlich entfernt.' }, { status: 409 });
+    const revision = await db.collection('vereine').updateOne({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session });
+    if (revision.matchedCount !== 1) throw new Error('VEREIN_KONFLIKT');
     if (aenderungen.aktiv === false || (aenderungen.rolle !== undefined && aenderungen.rolle !== ziel.rolle)) {
       await db.collection('sessions').deleteMany({ benutzerId: params.id, vereinId }, { session });
     }
