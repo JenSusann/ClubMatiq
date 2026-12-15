@@ -1,4 +1,6 @@
-# Technische Qualitätsnachweise und Sicherheitsreview V1.0.0
+# Technische Qualitätsnachweise und Sicherheitsreview
+
+Historischer Ausgangsstand: V1.0.0 (02.12.2026). Versionsbezogene Nachweise bleiben erhalten; spätere Stände werden in diesem Dokument ergänzt.
 
 **CI-Nachweis V1.0.0 vom 02.12.2026:** [Commit 0250cc6](https://github.com/JenSusann/ClubMatiq/commit/0250cc6fc6df50f87cc22644619be6cec2d1b9ac), [Workflow 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202). 2'936 Unit-Tests (82 Dateien), 3'135 Integrationstests (106 Dateien), insgesamt 6'071 bestanden. Svelte-Check 0 Fehler / 0 Warnungen. Kombinierte Coverage: Statements 97,80 %, Branches 95,09 %, Functions 95,22 %, Lines 98,78 %. Alle vier CI-Jobs inklusive Release-Publikation erfolgreich. Werte direkt aus den Job-Logs; keine neue Testausführung. Browser-, Deployment- und Usability-Abnahme bleiben separat.
 
@@ -138,9 +140,9 @@ Integrationstests sind mit der vorgesehenen Testdatenbank und Testkonfiguration 
 
 **CI-Nachweis V1.0.0 vom 02.12.2026:** [Commit 0250cc6](https://github.com/JenSusann/ClubMatiq/commit/0250cc6fc6df50f87cc22644619be6cec2d1b9ac), [Workflow 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202). 2'936 Unit-Tests (82 Dateien), 3'135 Integrationstests (106 Dateien), insgesamt 6'071 bestanden. Svelte-Check 0 Fehler / 0 Warnungen. Kombinierte Coverage: Statements 97,80 %, Branches 95,09 %, Functions 95,22 %, Lines 98,78 %. Alle vier CI-Jobs inklusive Release-Publikation erfolgreich. Werte direkt aus den Job-Logs; keine neue Testausführung. Browser-, Deployment- und Usability-Abnahme bleiben separat.
 
-[Technische Qualitätsnachweise und Restprüfungen](../../docs/testing/Qualitaetsnachweise-V1.md)
+[Technische Qualitätsnachweise und Restprüfungen](../../docs/testing/Qualitaetsnachweise.md)
 
-[Technischer Abnahmeplan V1.0.0](../../docs/testing/Technischer-Abnahmeplan-V1.md) · [Sicherheitsreview V1.0.0](../../docs/testing/Qualitaetsnachweise-V1.md). Die geplanten Abnahmen sind noch nicht ausgeführt; Sicherheitskorrekturen erfolgen separat.
+[Technischer Abnahmeplan V1.0.0](../../docs/testing/Technischer-Abnahmeplan.md) · [Sicherheitsreview V1.0.0](../../docs/testing/Qualitaetsnachweise.md). Die geplanten Abnahmen sind noch nicht ausgeführt; Sicherheitskorrekturen erfolgen separat.
 
 **CI-Nachweis vom 26.11.2026 (Version 0.9.0, [Commit 2767612](https://github.com/JenSusann/ClubMatiq/commit/27676128d882fe431967ece1eca8dd3aa92d143b), [Workflow-Lauf 45735645776](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776)):** 2'423 Unit-Tests und 2'590 Integrationstests erfolgreich (5'013 Tests in 159 Dateien, keine Fehler). Kombinierte Coverage: 98,22 % Statements, 95,05 % Branches, 96,42 % Functions, 98,94 % Lines. Das Quality Gate von mindestens 95 % je Kennzahl ist bestanden.
 
@@ -212,7 +214,7 @@ Vor der Abgabe werden die finalen automatisierten Testergebnisse und Coverage-We
 - Bild-Upload mit Anmeldung, Dateityp- und Signaturprüfung, maximal 5 MB sowie Registrierung der Bildreferenz in MongoDB.
 - Geheimnisse ausschliesslich serverseitig konfigurieren; keine produktiven Zugangsdaten oder persönlichen Testdaten veröffentlichen.
 
-**Nachweise:** [Berechtigungsmodul](../../src/lib/server/berechtigungen.ts) · [Testprotokoll](System-Abnahmetestprotokoll.md) · [Installation und Systemübersicht](../entwicklung/Installation-V1.md)
+**Nachweise:** [Berechtigungsmodul](../../src/lib/server/berechtigungen.ts) · [Testprotokoll](System-Abnahmetestprotokoll.md) · [Installation und Systemübersicht](../entwicklung/Installation.md)
 
 Die dokumentierten Massnahmen ersetzen keinen vollständigen Sicherheits-, Datenschutz- oder Lasttest.
 
@@ -222,8 +224,8 @@ Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitu
 
 | Bereich | Dokumentierter Stand |
 |---|---|
-| Fachliche Module | Oberflächen und API-Routen gemäss [Funktionsübersicht](../entwicklung/Installation-V1.md) vorhanden |
-| Externe Dienste | Implementierungen gemäss [Systemübersicht](../entwicklung/Installation-V1.md) vorhanden; Live-Nachweise je Dienst separat erforderlich |
+| Fachliche Module | Oberflächen und API-Routen gemäss [Funktionsübersicht](../entwicklung/Installation.md) vorhanden |
+| Externe Dienste | Implementierungen gemäss [Systemübersicht](../entwicklung/Installation.md) vorhanden; Live-Nachweise je Dienst separat erforderlich |
 | Automatisierte Tests | 6'071/6'071 bestanden; kombiniertes 95-%-Quality-Gate bestanden (02.12.2026, Release-CI 46919394202) |
 | Manuelle Abnahmen | 463/463 quantifizierte Prüfungen gemäss Übersicht im Testprotokoll (eingesehen am 27.11.2026); Demo-Prüfungen (32/32) separat dokumentiert |
 | Regressionstests | Weitere 56 Fälle geplant; laufende Issue-Abnahmen ergänzen den Katalog |
