@@ -32,9 +32,13 @@ export const PATCH: RequestHandler = async ({locals,params,request}) => {
       if (!ziel) return json({fehler:'Benutzer nicht gefunden oder geschützt.'},{status:404});
       const aktualisiert = await col.updateOne(filter,{$set:{vorname,nachname}},{session});
       if (aktualisiert.matchedCount !== 1) return json({fehler:'Benutzer wurde zwischenzeitlich geändert.'},{status:409});
-      await db.collection('vereine').updateOne({_id:new ObjectId(b.vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session});
+      const revision = await db.collection('vereine').updateOne({_id:new ObjectId(b.vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session});
+      if (revision.matchedCount !== 1) throw new Error('VEREIN_KONFLIKT');
       await db.collection('rollenhistorie').insertOne({vereinId:b.vereinId,akteur:b.id,aktion:'benutzerstammdaten_bearbeitet',benutzerId:params.id,vorher:{vorname:ziel.vorname,nachname:ziel.nachname},nachher:{vorname,nachname},zeitpunkt:new Date()},{session});
       return json({erfolg:true});
     }));
-  } catch { return json({fehler:'Benutzer konnte nicht geändert werden.'},{status:500}); }
+  } catch (e) {
+    if (e instanceof Error && e.message === 'VEREIN_KONFLIKT') return json({fehler:'Verein wurde zwischenzeitlich geändert. Bitte neu laden.'},{status:409});
+    return json({fehler:'Benutzer konnte nicht geändert werden.'},{status:500});
+  }
 };
