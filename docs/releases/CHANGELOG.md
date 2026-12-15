@@ -9,7 +9,9 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 - PR #272: Reguläre Lieferantenbestellungsentwürfe mit explizitem Standardlieferanten wieder möglich.
 - Entwürfe bearbeiten und löschen; Mengen, Positionen und Bemerkungen anpassen. Vereins- und Statusprüfung serverseitig.
 - CI-Lauf [1931](https://github.com/JenSusann/ClubMatiq/actions/runs/49520455766) erfolgreich; 12/12 manuelle Abnahmetests gemäss Anwenderbestätigung bestanden.
-- Veröffentlichung in Demo und Produktion noch ausstehend.
+- DEV und Produktion am 15.12.2026 veröffentlicht und abgenommen gemäss Anwenderbestätigung.
+- [Release-CI](https://github.com/JenSusann/ClubMatiq/actions/runs/49522328501) erfolgreich; [V1.0.1](https://github.com/JenSusann/ClubMatiq/releases/tag/v1.0.1) veröffentlicht.
+- Synchronisation V2 (PR #276) und V3 (PR #275) abgeschlossen; beide Merge-CIs erfolgreich.
 
 ## [1.0.0] – Erste stabile Version (02.12.2026)
 
