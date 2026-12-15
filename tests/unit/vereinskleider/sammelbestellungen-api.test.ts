@@ -292,7 +292,7 @@ describe('Bestellbedarf Entwurf',()=>{
  const body=(extra:Record<string,unknown>={})=>({positionen:[validPosition({menge:2})],nurBestellbedarf:true,...extra});
  beforeEach(()=>setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung',reserviertMenge:1}]}]}));
  it('weist ungültige Bestellart ab',async()=>{expect((await POST(postEvent(body({nurBestellbedarf:'true'})))).status).toBe(400);});
- it.each([{lieferantId:'invalid'},{lieferantId,nurBestellbedarf:false}])('weist ungültige Lieferantenwahl ab',async(extra)=>{expect((await POST(postEvent(body(extra)))).status).toBe(400);});
+ it.each([{lieferantId:'invalid'},{lieferantId:lieferant2Id,nurBestellbedarf:false}])('weist ungültige Lieferantenwahl ab',async(extra)=>{expect((await POST(postEvent(body(extra)))).status).toBe(400);});
  it('verweigert fehlenden Verein',async()=>{mocks.lock.mockResolvedValue({matchedCount:0});expect((await POST(postEvent(body()))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
  it('verweigert überhöhten oder bereits gedeckten Bedarf',async()=>{expect((await POST(postEvent(body({positionen:[validPosition({menge:5})]})))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
  it('verweigert fremden Lieferanten',async()=>{expect((await POST(postEvent(body({lieferantId:lieferant2Id})))).status).toBe(409);expect(mocks.alternative).toHaveBeenCalledWith({vereinId:'dddddddddddddddddddddddd',_id:new ObjectId(lieferant2Id)},expect.objectContaining({session:expect.anything()}));});
@@ -300,4 +300,27 @@ describe('Bestellbedarf Entwurf',()=>{
  it('berücksichtigt bereits vorbereitete Entwürfe',async()=>{setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung'}]}],vereinskleider_sammelbestellungen:[{_id:vorgangId,status:'entwurf',positionen:[validPosition({menge:4})]}]});expect((await POST(postEvent(body()))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
  it('zeigt offene Positionen ohne Artikel oder aktive Variante',async()=>{setup({artikel:[{_id:new ObjectId(artikelId),name:'Shirt',hatGroessen:true,kategorieId:groesseId}],vereinskleider_verkaeufe:[{positionen:[{...validPosition({groesseId,menge:2}),artikelname:'Shirt',verkaufsart:'bestellung'},{...validPosition({artikelId:artikel2Id}),artikelname:'Alt',verkaufsart:'bestellung'}]}]});const b=(await json(await GET(getEvent()))).bedarf;expect(b).toHaveLength(2);expect(b).toEqual(expect.arrayContaining([expect.objectContaining({artikelId,bestand:null,kategorieId:groesseId}),expect.objectContaining({artikelId:artikel2Id,bestand:null})]));});
  it.each([-1,1.5,6])('ignoriert ungültige Reservierung %s',async(reserviertMenge)=>{setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung',reserviertMenge}]}]});expect((await json(await GET(getEvent()))).bedarf[0].offen).toBe(0);});
+});
+
+describe('Hotfix V1.0.1 – Lieferantenauswahl im Entwurf', () => {
+  it.each([[0, 4, 0, 4], [5, 4, 4, 0], [3, 4, 2, 2]])(
+    'speichert Kundenbedarf %i und Bestellmenge %i mit explizitem Standardlieferanten',
+    async (offen, menge, kundenbedarfMenge, lagerreserveMenge) => {
+      setup({ vereinskleider_verkaeufe: offen ? [{ positionen: [{ ...validPosition({ menge: offen }), verkaufsart: 'bestellung' }] }] : [] });
+      mocks.alternative.mockResolvedValue({ _id: new ObjectId(lieferantId), name: 'Lieferant A' });
+      const response = await POST(postEvent({ lieferantId, positionen: [validPosition({ menge })], bemerkung: '' }));
+      expect(response.status).toBe(201);
+      expect(insertOne.mock.calls[0][0]).toMatchObject({ lieferantId, positionen: [{ kundenbedarfMenge, lagerreserveMenge }] });
+      expect(mocks.alternative).toHaveBeenCalledWith({ vereinId: 'dddddddddddddddddddddddd', _id: new ObjectId(lieferantId) }, expect.objectContaining({ session: expect.anything() }));
+    }
+  );
+  it('verweigert abweichenden Lieferanten bei kombinierter Bestellung', async () => {
+    mocks.alternative.mockResolvedValue({ _id: new ObjectId(lieferant2Id), name: 'Lieferant B' });
+    expect((await POST(postEvent({ lieferantId: lieferant2Id, positionen: [validPosition()] }))).status).toBe(400);
+    expect(insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert nicht mehr vorhandenen Standardlieferanten', async () => {
+    expect((await POST(postEvent({ lieferantId, positionen: [validPosition()] }))).status).toBe(409);
+    expect(insertOne).not.toHaveBeenCalled();
+  });
 });

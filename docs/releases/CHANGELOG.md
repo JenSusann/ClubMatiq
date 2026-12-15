@@ -4,6 +4,13 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
+## [1.0.1] – Lieferantenbestellungen (15.12.2026)
+
+- PR #272: Reguläre Lieferantenbestellungsentwürfe mit explizitem Standardlieferanten wieder möglich.
+- Entwürfe bearbeiten und löschen; Mengen, Positionen und Bemerkungen anpassen. Vereins- und Statusprüfung serverseitig.
+- CI-Lauf [1931](https://github.com/JenSusann/ClubMatiq/actions/runs/49520455766) erfolgreich; 12/12 manuelle Abnahmetests gemäss Anwenderbestätigung bestanden.
+- Veröffentlichung in Demo und Produktion noch ausstehend.
+
 ## [1.0.0] – Erste stabile Version (02.12.2026)
 
 - Inventar, Ausleihen, Inventur, Vereinskleider, Verrechnung und Stammdaten bilden den funktionalen Umfang der Erstversion.
