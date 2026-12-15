@@ -125,7 +125,7 @@ Keine Selbstbenotung; V2 noch nicht veröffentlicht. Alle elf Entwicklungsissues
 | Bewertungsbereich | Ergänzender Nachweis | Restarbeit |
 |---|---|---|
 | Kernfunktionalität und Qualität | [V2-Abnahmeindex](../testing/System-Abnahmetestprotokoll.md), Rollen und Finanzprozesse | Finale Regression und Sicherheits-Audit |
-| Nutzerzentrierung | Rollenbasierte Dashboards, [Usability-Testplan U09–U15](../testing/Usability-Testplan.md) | Hilfe-Center und tatsächliche Evaluation |
+| Nutzerzentrierung | Rollenbasierte Dashboards, [Usability-Testplan mit UT-01–129 und Auswahlszenarien U01–U15](../testing/Usability-Testplan.md) | Hilfe-Center und tatsächliche Evaluation |
 | Vorgehen und Organisation | [Roadmap](../releases/ROADMAP.md), [Release-Management](../releases/Release-Management.md), [Traceability](Requirements-Traceability-Matrix.md) | M3/M4 und Abgabestand abgleichen |
 | Evaluation | Bestehende technische DEV-Abnahmen; separate Nutzertestvorlage | Externe Durchführung, Auswertung und Nachprüfung |
 | Erweiterungen | Elf geschlossene V2-Issues gemäss Roadmap | Mehrwert und Abgrenzung zum Pflichtumfang prüfen |
