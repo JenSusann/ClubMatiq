@@ -117,3 +117,18 @@ Vorläufiger redaktioneller Abgleich der README mit den vier Erweiterungskriteri
 | 4.2.12 | Pilot | Qualität | Pilotprotokoll | Keine formale Nutzerevaluation |
 | 4.2.13 | Story Map | Methoden | Stories, INVEST, MoSCoW | Unterrichtsmethoden und retrospektive Planung abgrenzen |
 | 4.2.14 | Agentenanleitungen | Methoden | Fünf Skills, drei Anwendungen | Nicht allgemeinen KI-Workflow erneut zählen |
+
+## Aktualisierung V2.0.0 – 15.12.2026
+
+Keine Selbstbenotung; V2 noch nicht veröffentlicht. Alle elf Entwicklungsissues geschlossen.
+
+| Bewertungsbereich | Ergänzender Nachweis | Restarbeit |
+|---|---|---|
+| Kernfunktionalität und Qualität | [V2-Abnahmeindex](../testing/System-Abnahmetestprotokoll.md), Rollen und Finanzprozesse | Finale Regression und Sicherheits-Audit |
+| Nutzerzentrierung | Rollenbasierte Dashboards, [Usability-Testplan U09–U15](../testing/Usability-Testplan.md) | Hilfe-Center und tatsächliche Evaluation |
+| Vorgehen und Organisation | [Roadmap](../releases/ROADMAP.md), [Release-Management](../releases/Release-Management.md), [Traceability](Requirements-Traceability-Matrix.md) | M3/M4 und Abgabestand abgleichen |
+| Evaluation | Bestehende technische DEV-Abnahmen; separate Nutzertestvorlage | Externe Durchführung, Auswertung und Nachprüfung |
+| Erweiterungen | Elf geschlossene V2-Issues gemäss Roadmap | Mehrwert und Abgrenzung zum Pflichtumfang prüfen |
+| Dokumentation und Video | Versionsübergreifende Dokumente und Release-Checkliste | Moodle-Vorlage, Screenshots, Video und finalen Zugriff prüfen |
+
+Historische V1-Nachweise bleiben erhalten. Keine neuen empirischen Resultate, keine erneute Prüfung der Original-Aufgabenstellung in diesem Arbeitsschritt.
