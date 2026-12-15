@@ -1,8 +1,8 @@
 # ClubMatiq – Benutzer- und Berechtigungskonzept
 
-ZHAW · Prototyping HS2026 · Stand 11.12.2026
+ZHAW · Prototyping HS2026 · Stand 15.12.2026
 
-Fortschreibung des ursprünglichen Word-Konzepts (Version 1.1, 18.11.2026). Technische Grundlage: [Entwicklungscommit ef40dff](https://github.com/JenSusann/ClubMatiq/commit/ef40dff0d77311f54429e66037c6be2b817c7711). V1.0.0 ist veröffentlicht; V2.0.0 und insbesondere #99 sind Entwicklungsstand, keine produktive Sicherheitsfreigabe. Die V1-Nachweise bleiben separat erhalten.
+Fortschreibung des ursprünglichen Word-Konzepts (Version 1.1, 18.11.2026). Technische Grundlage: [Entwicklungscommit ef40dff](https://github.com/JenSusann/ClubMatiq/commit/ef40dff0d77311f54429e66037c6be2b817c7711). V1.0.1 ist veröffentlicht; V2.0.0 und insbesondere #99 sind Entwicklungsstand, keine produktive Sicherheitsfreigabe. Die V1-Nachweise bleiben separat erhalten.
 
 ## 1. Ziel und Ausgangslage
 
@@ -48,7 +48,7 @@ Legende: ✓ explizit zugewiesen; – nicht explizit zugewiesen. Die tatsächlic
 
 ### Feingranularer Rechtekatalog (#99)
 
-Der Typ `Berechtigung` enthält am Stand 3af36469 114 Schlüssel. Nachstehend sind diese nach Namensraum gruppiert; die Einträge sind keine Aussage, dass jede UI und API bereits vollständig geprüft ist.
+Der Typ `Berechtigung` enthält am Stand 2adf695 116 Schlüssel. Nachstehend sind diese nach Namensraum gruppiert; die Einträge sind keine Aussage, dass jede UI und API bereits vollständig geprüft ist.
 
 | Namensraum | Aktionen |
 |---|---|
@@ -134,6 +134,8 @@ Die ursprünglichen Word-Testfälle (anonyme Seite/API, unberechtigte Artikel- u
 - [System- und Abnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md), insbesondere ST-14, ST-16, ST-79, ST-88, ST-99 und ST-212.
 - [Architekturentscheidungen und Rollen-Audit](Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis).
 - [DEV-Testdaten und kontrollierte Rollenfreigabe](../testing/DEV-Seed.md).
+
+Die CI [#1946](https://github.com/JenSusann/ClubMatiq/actions/runs/49557755521) bestätigt die automatisierten Prüfungen nach Integration von V1.0.1, einschliesslich Entwurfsrechten, Seitenschutz und Rollenvorlagen. Die 27 manuellen ST-99-Fälle bleiben offen; die technische Profilfreigabe bleibt auf isolierte DEV-Tests beschränkt und setzt die Sicherheitsprüfung voraus.
 
 Die Dokumentation ist eine Quellcode-basierte Fortschreibung, keine neue Testausführung. Keine vollständige Sicherheitsvalidierung oder produktive Freigabe aus diesem Dokument ableiten. #100 (2FA), #101 (Mehrfachrollen) und #219 (Mitglieder-/Benutzerverknüpfung) sind gesonderte Weiterentwicklungen.
 
