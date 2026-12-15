@@ -124,3 +124,16 @@ it.each(['stammdaten:verwalten','ausleihen:verwalten','verkauf:verwalten','finan
   expect(() => pruefeNeueAltberechtigungen(rechte)).toThrow('ROLLEN_ALTBERECHTIGUNG');
   expect(() => pruefeNeueAltberechtigungen(rechte,rechte as import('../../../src/lib/server/berechtigungen').Berechtigung[])).not.toThrow();
 });
+
+
+it('erhält Entwurfsrechte beim Ablösen des Lieferantenbestellungs-Sammelrechts', () => {
+  const neu = loeseFreigegebeneSammelrechteAb(['kleiderlieferantenbestellungen:verwalten']);
+  expect(neu.sort()).toEqual(['lesen','erstellen','bearbeiten','loeschen','bestellen','wareneingang','exportieren'].map(r => 'kleiderlieferantenbestellungen:' + r).sort());
+});
+
+it.each(['admin','materialverantwortlich','leiter','mitglied','kassier'])('übernimmt Entwurfsrechte in Standardvorlage %s ohne Rechteausweitung', rolle => {
+  const rechte = kopiereStandardrollenrechte(rolle);
+  for (const recht of ['kleiderlieferantenbestellungen:bearbeiten','kleiderlieferantenbestellungen:loeschen'] as const) {
+    expect(rechte.includes(recht)).toBe(['admin','materialverantwortlich'].includes(rolle));
+  }
+});
