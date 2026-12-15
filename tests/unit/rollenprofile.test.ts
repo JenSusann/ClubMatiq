@@ -30,3 +30,11 @@ describe('Rollenprofile #99', () => {
     expect(validiereRollenrechte(delegierbareRechte())).toEqual(delegierbareRechte());
   });
 });
+
+ describe('Lieferantenbestellungsentwürfe – Rollenrechte', () => {
+  it.each(['kleiderlieferantenbestellungen:bearbeiten', 'kleiderlieferantenbestellungen:loeschen'] as const)('erlaubt %s nur mit Leserecht', recht => {
+    expect(delegierbareRechte()).toContain(recht);
+    expect(() => validiereRollenrechte([recht])).toThrow('Fehlende Voraussetzung');
+    expect(validiereRollenrechte(['kleiderlieferantenbestellungen:lesen', recht])).toEqual(['kleiderlieferantenbestellungen:lesen', recht]);
+  });
+});
