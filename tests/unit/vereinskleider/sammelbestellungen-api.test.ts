@@ -325,7 +325,7 @@ describe('Bestellbedarf Entwurf',()=>{
  const body=(extra:Record<string,unknown>={})=>({positionen:[validPosition({menge:2})],nurBestellbedarf:true,...extra});
  beforeEach(()=>setup({vereinskleider_verkaeufe:[{positionen:[{...validPosition({menge:5}),verkaufsart:'bestellung',reserviertMenge:1}]}]}));
  it('weist ungültige Bestellart ab',async()=>{expect((await POST(postEvent(body({nurBestellbedarf:'true'})))).status).toBe(400);});
- it.each([{lieferantId:'invalid'},{lieferantId,nurBestellbedarf:false}])('weist ungültige Lieferantenwahl ab',async(extra)=>{expect((await POST(postEvent(body(extra)))).status).toBe(400);});
+ it.each([{lieferantId:'invalid'},{lieferantId:lieferant2Id,nurBestellbedarf:false}])('weist ungültige Lieferantenwahl ab',async(extra)=>{expect((await POST(postEvent(body(extra)))).status).toBe(400);});
  it('verweigert fehlenden Verein',async()=>{mocks.lock.mockResolvedValue({matchedCount:0});expect((await POST(postEvent(body()))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
  it('verweigert überhöhten oder bereits gedeckten Bedarf',async()=>{expect((await POST(postEvent(body({positionen:[validPosition({menge:5})]})))).status).toBe(409);expect(insertOne).not.toHaveBeenCalled();});
  it('verweigert fremden Lieferanten',async()=>{expect((await POST(postEvent(body({lieferantId:lieferant2Id})))).status).toBe(409);expect(mocks.alternative).toHaveBeenCalledWith({vereinId:'dddddddddddddddddddddddd',_id:new ObjectId(lieferant2Id)},expect.objectContaining({session:expect.anything()}));});
