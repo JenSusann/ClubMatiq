@@ -1483,6 +1483,7 @@ Status: offen. Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beisp
 | ST-99-24 | Offene Einladung mit Profilreferenz; Profil löschen | Löschung blockiert, nach Entfernung der Referenz möglich | Offen |
 | ST-99-25 | Unbekannte Profil-ID, Mehrfachreferenz und fehlende technische Freigabe | Keine Profil-Session und kein Rückfall auf Standardrechte | Offen |
 | ST-99-26 | Neue Rolle aus Standardvorlage erstellen; gesperrte Altberechtigung neu hinzufügen | Explizite Einzelrechte; neue gesperrte Altberechtigung abgewiesen | Offen |
+| ST-99-27 | Lieferantenbestellungsentwurf mit getrennten Lese-, Bearbeitungs- und Löschrechten prüfen; direkte PUT-/DELETE-Aufrufe ohne Recht versuchen | Nur erlaubte Aktionen; HTTP 403 ohne Recht; bestellte und gelieferte Vorgänge nicht änderbar | Offen |
 
 ### Automatisierte Nachweise (12.12.2026)
 
@@ -1511,7 +1512,7 @@ Vor ST-99-05 bis ST-99-12 technische Freigabe ausschliesslich in isolierter Test
 1. ST-99-01 bis 04: Standardadmin und Profilverwaltung, vor technischer Freigabe.
 2. Technische DEV-Freigabe gemäss DEV-Seed; kein Reset erforderlich.
 3. ST-99-05 bis 18: Zuweisung, Einladungen, Rechte, Isolation und Lebenszyklus.
-4. ST-99-19 bis 26: Fachrechte, Datenschutz, Altberechtigungen und Negativfälle.
+4. ST-99-19 bis 27: Fachrechte, Datenschutz, Altberechtigungen und Negativfälle.
 5. Testkonten auf Standardrollen zurückstellen, offene Profileinladungen bereinigen, technische Freigabe widerrufen.
 
 DEV-Vorbereitung und Rücknahme: siehe [DEV-Seed – Eigene Rollen](DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung).
