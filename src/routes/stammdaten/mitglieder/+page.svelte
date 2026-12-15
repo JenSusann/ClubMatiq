@@ -68,7 +68,7 @@
   let formularMeldung = $state('');
   const leer = () => ({ vorname: '', nachname: '', anrede: '', adresse: '', plz: '', ort: '', riegen: [] as string[] });
   let formular = $state(leer());
-  let formularElement: HTMLFormElement;
+  let formularElement = $state<HTMLFormElement>();
   let validiert = $state(false);
   let bestaetigung = $state<{ text: string; aktion: () => void } | null>(null);
   async function oeffnen(m?: Mitglied) {
@@ -144,7 +144,7 @@
   let fehlermeldung = $state('');
   let importFehler = $state('');
   let importErgebnis = $state<ImportErgebnis | null>(null);
-  let dateiEingabe: HTMLInputElement;
+  let dateiEingabe = $state<HTMLInputElement>();
   let letzteAnfrage = 0;
 
   function fehlerText(daten: unknown, standard: string): string {
@@ -218,12 +218,12 @@
 <Aktionsmeldung fehler={formularFehler} erfolg={formularMeldung} fehlerSchliessen={() => formularFehler = ''} erfolgSchliessen={() => formularMeldung = ''} />
 {#if bestaetigung}
   <div class="dialog-hintergrund">
-    <section role="alertdialog" aria-modal="true" aria-labelledby="bestaetigung-titel" aria-describedby="bestaetigung-text" class="dialog-karte">
+    <div role="alertdialog" aria-modal="true" aria-labelledby="bestaetigung-titel" aria-describedby="bestaetigung-text" class="dialog-karte">
       <h2 id="bestaetigung-titel">Bitte bestätigen</h2>
       <p id="bestaetigung-text">{bestaetigung.text}</p>
       <button type="button" class="sekundaer" onclick={() => bestaetigung = null}>Abbrechen</button>
       <button type="button" class="cm-aktion-primaer" onclick={() => { const aktion = bestaetigung?.aktion; bestaetigung = null; aktion?.(); }}>Bestätigen</button>
-    </section>
+    </div>
   </div>
 {/if}
 <svelte:head>
