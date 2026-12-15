@@ -28,6 +28,23 @@ Freigabeentscheidung: offen. Abweichungen und Nachweise ergänzen.
 
 - [ ] Vor PROD-Publish Reset-URL, Datenbankindizes und Vereins-Mailkonfiguration prüfen.
 - [ ] Nach PROD-Publish ST-88-18: Netlify Scheduled Function im Dashboard prüfen, automatische Verarbeitung und vollständigen Reset mit autorisiertem Testkonto bestätigen.
-- [ ] Ergebnis in `docs/entwicklung/Passwort-Reset-V2.md` dokumentieren; bei Fehler Release-Verantwortliche informieren.
+- [ ] Ergebnis in [System-Abnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88) dokumentieren; bei Fehler Release-Verantwortliche informieren.
 
 DEV-Abnahme vom 07.12.2026: 19/20 bestanden; ST-88-18 bis PROD-Release zurückgestellt.
+
+## V2.0.0 – konkrete Abschlusscheckliste (15.12.2026)
+
+- [x] Alle 11 Entwicklungsissues geschlossen (GitHub-Meilenstein 9).
+- [x] #99 DEV-Abnahme 28/28 und Merge-CI #1956 erfolgreich; technische DEV-Testfreigabe zurückgenommen.
+- [x] V1.0.1 in V2 integriert (PR #276).
+- [ ] Hilfe-Center inklusive ausstehender Screenshots abschliessen.
+- [ ] Dokumentation und Testfallkatalog konsolidieren.
+- [ ] Vollständiges API-Sicherheitsaudit, Vereinsisolation, Rechte und Abhängigkeiten prüfen.
+- [ ] Finale DEV-Regression, CI und Coverage am Release-Kandidaten dokumentieren.
+- [ ] DEMO veröffentlichen und abnehmen; Version und Commit festhalten.
+- [ ] Produktionsbackup, Migration und Rückrollverfahren prüfen.
+- [ ] Versionsdateien, Changelog, Merge, Tag und Release-CI prüfen.
+- [ ] PROD-Publish ausdrücklich freigeben und produktive Abnahme inklusive ST-88-18 durchführen.
+- [ ] Release-Nachweise, Issue-Labels und Versionsmeilenstein abschliessen.
+
+Die drei bestätigten Punkte ersetzen keine finale Release-Abnahme. ZHAW-Evaluation und Abgabe folgen separat.
