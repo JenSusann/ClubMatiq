@@ -69,6 +69,9 @@
   let wareneingangOffen = $state<string | null>(null);
   let eingangsMengen = $state<Record<string, number>>({});
   let bearbeitungId = $state<string | null>(null);
+  let entwurfEdit = $state<string | null>(null);
+  let editPositionen = $state<SammelPosition[]>([]);
+  let editBemerkung = $state('');
 
   function schluessel(p: { artikelId: string; groesseId: string | null }): string {
     return `${p.artikelId}:${p.groesseId ?? ''}`;
@@ -378,6 +381,36 @@
     void zurEingabemaske(`wareneingang-${s._id}`);
   }
 
+  function entwurfBearbeiten(s: Sammelbestellung) {
+    if (!darf('bearbeiten')) return;
+    entwurfEdit = s._id;
+    editPositionen = s.positionen.map(p => ({ ...p }));
+    editBemerkung = s.bemerkung ?? '';
+  }
+
+  async function entwurfAendern(s: Sammelbestellung, loeschen = false) {
+    if (!darf(loeschen ? 'loeschen' : 'bearbeiten')) return;
+    if (bearbeitungId || speichern || aktualisieren || s.status !== 'entwurf') return;
+    if (loeschen && !(await bestaetigen('Diesen Entwurf endgültig löschen?', 'Entwurf löschen'))) return;
+    bearbeitungId = s._id;
+    fehler = '';
+    erfolg = '';
+    try {
+      const antwort = await fetch(`/api/vereinskleider/sammelbestellungen/${encodeURIComponent(s._id)}`, loeschen ? { method: 'DELETE' } : {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ positionen: editPositionen, bemerkung: editBemerkung })
+      });
+      const daten = await antwort.json().catch(() => ({}));
+      if (!antwort.ok || daten.erfolg !== true) throw new Error(daten.fehler ?? 'Änderung fehlgeschlagen.');
+      entwurfEdit = null;
+      ausgewaehlteBestellungen = ausgewaehlteBestellungen.filter(id => id !== s._id);
+      await datenLaden();
+      erfolg = loeschen ? 'Entwurf wurde gelöscht.' : 'Entwurf wurde gespeichert.';
+    } catch (e) {
+      fehler = e instanceof Error ? e.message : 'Änderung fehlgeschlagen.';
+    } finally { bearbeitungId = null; }
+  }
+
   async function alsBestelltMarkieren(s: Sammelbestellung): Promise<void> {
     if (!darf('bestellen')) return;
     if (bearbeitungId || speichern || aktualisieren || s.status !== 'entwurf') return;
@@ -606,6 +639,12 @@
                 <strong>{s.positionen.reduce((summe, p) => summe + p.menge, 0)} Stück</strong>
                 {#if darf('exportieren')}<a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Lieferantenbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>{/if}
                 {#if darf('exportieren')}<button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>{/if}
+                {#if s.status === 'entwurf' && darf('bearbeiten')}
+                  <button class="sekundaer cm-aktion-primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => entwurfBearbeiten(s)}>Bearbeiten</button>
+                {/if}
+                {#if s.status === 'entwurf' && darf('loeschen')}
+                  <button class="gefahr" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void entwurfAendern(s, true)}>Löschen</button>
+                {/if}
                 {#if s.status === 'entwurf' && darf('bestellen')}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void alsBestelltMarkieren(s)}>{bearbeitungId === s._id ? 'Wird gespeichert ...' : 'Als bestellt markieren'}</button>
                 {:else if s.status === 'bestellt' && darf('wareneingang')}
@@ -615,6 +654,21 @@
                   {offeneDetails.includes(s._id) ? 'Details schliessen' : 'Details anzeigen'}
                 </button>
               </div>
+              {#if entwurfEdit === s._id && s.status === 'entwurf' && darf('bearbeiten')}
+                <div class="bemerkung">
+                  <h3>Entwurf bearbeiten</h3>
+                  {#each editPositionen as p, i (schluessel(p))}
+                    <div><label for={`edit-${s._id}-${i}`}>{p.artikelname} · {groesseName(p.groesseId)}</label>
+                      <input id={`edit-${s._id}-${i}`} class="mengenfeld" type="number" min="1" max="10000" step="1" bind:value={p.menge} disabled={bearbeitungId !== null}/>
+                      <button class="gefahr" type="button" disabled={bearbeitungId !== null || editPositionen.length <= 1} onclick={() => { editPositionen = editPositionen.filter((_, j) => j !== i); }}>Entfernen</button>
+                    </div>
+                  {/each}
+                  <label for={`edit-bemerkung-${s._id}`}>Bemerkung</label>
+                  <textarea id={`edit-bemerkung-${s._id}`} bind:value={editBemerkung} maxlength="2000" disabled={bearbeitungId !== null}></textarea>
+                  <button class="primaer cm-aktion-primaer" type="button" disabled={bearbeitungId !== null || speichern || aktualisieren || editPositionen.some(p => !Number.isSafeInteger(p.menge) || p.menge < 1 || p.menge > 10000)} onclick={() => void entwurfAendern(s)}>Speichern</button>
+                  <button class="sekundaer" type="button" disabled={bearbeitungId !== null} onclick={() => { entwurfEdit = null; }}>Abbrechen</button>
+                </div>
+              {/if}
               {#if offeneDetails.includes(s._id)}
                 <div class="details" id={`wareneingang-${s._id}`}>
                   <div class="tabellen-scroll"><table><thead><tr><th>Artikel</th><th>Grösse</th><th class="zahl">Kundenbedarf</th><th class="zahl">Lagerreserve</th><th class="zahl">Bestellt</th><th class="zahl">Geliefert</th><th class="zahl">Offen</th>{#if darf('wareneingang') && wareneingangOffen === s._id && s.status === 'bestellt'}<th>Jetzt geliefert</th>{/if}</tr></thead>
@@ -690,6 +744,7 @@
   .details p { margin-bottom: 0; }
   .eingangsaktionen { margin-top: 16px; display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
   .status { border-radius: 100px; padding: 5px 10px; font-size: 12px; font-weight: 600; }
+  .gefahr { border: 1px solid #fecaca; border-radius: 8px; padding: 9px 13px; color: #b91c1c; background: white; font-weight: 600; }
   .status.entwurf { color: #92400e; background: #fef3c7; }
   .status.bestellt { color: #1d4ed8; background: #dbeafe; }
   .status.geliefert { color: #166534; background: #dcfce7; }
