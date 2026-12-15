@@ -182,7 +182,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
     const ergebnis = delegiert ? await client.withSession(session=>session.withTransaction(async()=>{
         const b = locals.benutzer!;
-        const freigabe = await db.collection('vereine').findOneAndUpdate({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session,returnDocument:'after'});
+        const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{session});
         if (!freigabe) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
         const akteur = await db.collection('benutzer').findOne({_id:new ObjectId(b.id),vereinId,aktiv:true,rolle:'mitglied',rollenprofilIds:null},{session});
         if (!akteur || typeof akteur.rollenprofilId !== 'string' || !/^[a-f0-9]{24}$/.test(akteur.rollenprofilId)) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
@@ -192,6 +192,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         if (!rechte.includes('benutzer:einladen')) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
         if (await db.collection('benutzer').findOne({email},{session}) || await einladungen.findOne({vereinId,email,status:'offen',ablaufdatum:{$gt:new Date()}},{session})) throw new Error('EINLADUNG_KONFLIKT');
         const result = await einladungen.insertOne(einladung,{session});
+        const revision = await db.collection('vereine').updateOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session});
+        if (revision.matchedCount !== 1) throw new Error('EINLADUNG_VEREIN_KONFLIKT');
         await db.collection('rollenhistorie').insertOne({vereinId,akteur:b.id,aktion:'mitglied_eingeladen',einladungId:result.insertedId.toString(),zeitpunkt:new Date()},{session});
         return result;
       })) : 'rollenprofilId' in eingabe
@@ -239,6 +241,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     );
   } catch (error) {
     if (error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH', 'ROLLEN_REFERENZ_UNGUELTIG'].includes(error.message)) return json({ fehler: 'Rollenprofil nicht verfügbar.' }, { status: 400 });
+    if (error instanceof Error && error.message === 'EINLADUNG_VEREIN_KONFLIKT') return json({fehler:'Verein wurde zwischenzeitlich geändert. Bitte erneut versuchen.'},{status:409});
     if (error instanceof Error && error.message === 'EINLADUNG_RECHT_ENTZOGEN') return json({fehler:'Keine Berechtigung.'},{status:403});
     if (error instanceof Error && error.message === 'EINLADUNG_KONFLIKT') return json({ fehler: 'Benutzer oder gültige Einladung bereits vorhanden.' }, { status: 409 });
     console.error(
