@@ -1,3 +1,4 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({
   findOne: vi.fn(), insertOne: vi.fn(), deleteOne: vi.fn(), deleteMany: vi.fn(), updateOne: vi.fn(), createIndex: vi.fn(),
@@ -235,5 +236,50 @@ describe('Passwort ändern', () => {
   it('behandelt Fehler ohne Error-Instanz', async () => {
     m.findOne.mockRejectedValueOnce('Testfehler');
     expect((await runPasswort()).status).toBe(500);
+  });
+});
+
+
+describe('Öffentliche Endpunkte – Drosselung und Validierung', () => {
+  it('weist gesperrte Anmeldung vor Benutzerabfrage und Hashvergleich ab', async () => {
+    const { oeffentlicheAnfrageErlaubt } = await import('../../../src/lib/server/auth-limit');
+    vi.mocked(oeffentlicheAnfrageErlaubt).mockResolvedValueOnce(false);
+    expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(429);
+    expect(m.findOne).not.toHaveBeenCalled();
+    expect(m.verify).not.toHaveBeenCalled();
+  });
+  it('begrenzt Anmelde-Eingabelängen', async () => {
+    expect((await run({email:'x'.repeat(255),passwort:'pass'})).status).toBe(400);
+    expect((await run({email:'a@b.ch',passwort:'x'.repeat(1025)})).status).toBe(400);
+    expect(m.findOne).not.toHaveBeenCalled();
+  });
+  it('prüft auch für unbekannte E-Mail einen Argon2-Vergleichswert', async () => {
+    expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(401);
+    expect(m.verify).toHaveBeenCalledWith(expect.stringMatching(/^\$argon2id\$/), 'pass');
+  });
+  it('weist gesperrte Registrierung vor Datenbankzugriff zurück', async () => {
+    const { oeffentlicheAnfrageErlaubt } = await import('../../../src/lib/server/auth-limit');
+    vi.mocked(oeffentlicheAnfrageErlaubt).mockResolvedValueOnce(false);
+    expect((await runRegistrieren(valid)).status).toBe(429);
+    expect(m.createIndex).not.toHaveBeenCalled();
+    expect(m.hash).not.toHaveBeenCalled();
+  });
+  it('begrenzt Registrierungslängen und ungültige Typen', async () => {
+    expect((await runRegistrieren({...valid,vereinsname:'x'.repeat(201)})).status).toBe(400);
+    expect((await runRegistrieren({...valid,email:12})).status).toBe(400);
+    expect(m.hash).not.toHaveBeenCalled();
+  });
+  it('berechnet für eine ungültige Einladung kein Passwort-Hash', async () => {
+    expect((await post({token,passwort:'SicheresPasswort123!'})).status).toBe(410);
+    expect(m.hash).not.toHaveBeenCalled();
+  });
+  it('begrenzt Lesen und Annehmen von Einladungen', async () => {
+    const { oeffentlicheAnfrageErlaubt } = await import('../../../src/lib/server/auth-limit');
+    vi.mocked(oeffentlicheAnfrageErlaubt).mockResolvedValueOnce(false);
+    expect((await get(token)).status).toBe(429);
+    vi.mocked(oeffentlicheAnfrageErlaubt).mockResolvedValueOnce(false);
+    expect((await post({token,passwort:'SicheresPasswort123!'})).status).toBe(429);
+    expect(m.findOne).not.toHaveBeenCalled();
+    expect(m.hash).not.toHaveBeenCalled();
   });
 });

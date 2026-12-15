@@ -1,3 +1,4 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
@@ -60,10 +61,10 @@ describe('Benutzereinladungen POST – Datenbank und Versand', () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ erfolg: true, einladung: { id: insertedId.toString(), email: 'ada@example.ch', rolle: 'leiter', versendet: true }, versandFehler: false });
     expect(invites.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId, email: 'ada@example.ch', vorname: 'Ada', nachname: 'Lovelace', status: 'offen', tokenHash: 'my-hash' }));
-    expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ email: 'ada@example.ch', verein: 'Turnverein', link: 'https://clubmatiq.test/einladung?token=my-token' }));
+    expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ email: 'ada@example.ch', verein: 'Turnverein', link: 'https://clubmatiq.test/einladung#my-token' }));
     expect(invites.updateOne).toHaveBeenCalledWith(expect.objectContaining({ _id: insertedId, vereinId }), { $set: expect.objectContaining({ resendId: 'resend-123' }) });
   });
-  it('verwendet PUBLIC_APP_URL ohne abschliessenden Slash', async () => { process.env.PUBLIC_APP_URL = 'https://clubmatiq.example/'; await post(valid); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ link: 'https://clubmatiq.example/einladung?token=my-token' })); });
+  it('verwendet PUBLIC_APP_URL ohne abschliessenden Slash', async () => { process.env.PUBLIC_APP_URL = 'https://clubmatiq.example/'; await post(valid); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ link: 'https://clubmatiq.example/einladung#my-token' })); });
   it('verwendet Ersatzname, falls Vereinsname fehlt', async () => { clubs.findOne.mockResolvedValue({ name: 123 }); await post(valid); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ verein: 'deinem Verein' })); });
   it('meldet Versandfehler, bewahrt aber die gespeicherte Einladung', async () => { m.send.mockRejectedValue(new Error('mail')); const r = await post(valid); expect(r.status).toBe(201); expect(await r.json()).toMatchObject({ versandFehler: true, einladung: { versendet: false } }); expect(invites.insertOne).toHaveBeenCalled(); });
   it('meldet Updatefehler als Versandfehler', async () => { invites.updateOne.mockRejectedValue(new Error('update')); const r = await post(valid); expect(r.status).toBe(201); expect((await r.json()).versandFehler).toBe(true); });
@@ -98,7 +99,7 @@ describe('Einladungen – erneut versenden', () => {
   vi.clearAllMocks(); vi.spyOn(console, 'error').mockImplementation(() => {});
   m.permission.mockReturnValue(null); m.send.mockResolvedValue({ id: 'resend-new' }); m.token.mockReturnValue({ token: 'new-token', tokenHash: 'new-hash' }); m.expiry.mockReturnValue(new Date('2030-01-01'));
   againinvitation = { _id: new ObjectId(againid), vereinId: againvereinId, email: 'ada@example.ch', vorname: 'Ada', status: 'offen' };
-  againinvites = { findOne: vi.fn().mockImplementation(async () => againinvitation), updateOne: vi.fn().mockResolvedValue({ modifiedCount: 1 }) };
+  againinvites = { findOne: vi.fn().mockImplementation(async () => againinvitation), updateOne: vi.fn().mockResolvedValue({ matchedCount: 1, modifiedCount: 1 }) };
   againclubs = { findOne: vi.fn().mockResolvedValue({ name: 'Turnverein' }) };
   m.collection.mockImplementation((name: string) => ({ einladungen: againinvites, vereine: againclubs } as any)[name]);
   delete process.env.PUBLIC_APP_URL;
@@ -110,12 +111,21 @@ describe('Einladung erneut versenden', () => {
   it('begrenzt wiederholten Versand innerhalb einer Minute', async () => { againinvitation.versendetAm = new Date(); expect((await againpost()).status).toBe(429); expect(m.send).not.toHaveBeenCalled(); });
   it('versendet ohne früheres Versanddatum', async () => {
     const r = await againpost(); expect(r.status).toBe(200); expect(await r.json()).toMatchObject({ erfolg: true });
-    expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ email: 'ada@example.ch', vorname: 'Ada', verein: 'Turnverein', link: 'https://clubmatiq.test/einladung?token=new-token' }));
-    expect(againinvites.updateOne).toHaveBeenCalledWith({ _id: againinvitation._id, vereinId: againvereinId, status: 'offen' }, { $set: expect.objectContaining({ tokenHash: 'new-hash', resendId: 'resend-new', versendetAm: expect.any(Date) }) });
+    expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ email: 'ada@example.ch', vorname: 'Ada', verein: 'Turnverein', link: 'https://clubmatiq.test/einladung#new-token' }));
+    expect(againinvites.updateOne).toHaveBeenCalledWith({ _id: againinvitation._id, vereinId: againvereinId, status: 'offen', versandReserviertBis: expect.any(Date) }, { $set: expect.objectContaining({ tokenHash: 'new-hash', resendId: 'resend-new', versendetAm: expect.any(Date) }) });
   });
   it('erlaubt Versand nach mehr als einer Minute', async () => { againinvitation.versendetAm = new Date(Date.now() - 61_000); expect((await againpost()).status).toBe(200); });
-  it('verwendet konfigurierte URL und Vereinsersatzname', async () => { process.env.PUBLIC_APP_URL = 'https://app.example/'; againclubs.findOne.mockResolvedValue(null); expect((await againpost()).status).toBe(200); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ verein: 'deinem Verein', link: 'https://app.example/einladung?token=new-token' })); });
-  it('liefert 502 bei Versandfehler', async () => { m.send.mockRejectedValue(new Error('mail')); expect((await againpost()).status).toBe(502); expect(againinvites.updateOne).not.toHaveBeenCalled(); });
+  it('verwendet konfigurierte URL und Vereinsersatzname', async () => { process.env.PUBLIC_APP_URL = 'https://app.example/'; againclubs.findOne.mockResolvedValue(null); expect((await againpost()).status).toBe(200); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ verein: 'deinem Verein', link: 'https://app.example/einladung#new-token' })); });
+  it('liefert 502 bei Versandfehler', async () => { m.send.mockRejectedValue(new Error('mail')); expect((await againpost()).status).toBe(502); expect(againinvites.updateOne).toHaveBeenCalledTimes(1); });
+  it('sendet nicht, wenn eine andere Anfrage bereits reserviert hat', async () => {
+    againinvites.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+    expect((await againpost()).status).toBe(429);
+    expect(m.send).not.toHaveBeenCalled();
+  });
+  it('überschreibt keine zwischenzeitlich geänderte Einladung', async () => {
+    againinvites.updateOne.mockResolvedValueOnce({ matchedCount: 1 }).mockResolvedValueOnce({ matchedCount: 0 });
+    expect((await againpost()).status).toBe(409);
+  });
   it('liefert 502 bei Updatefehler', async () => { againinvites.updateOne.mockRejectedValue(new Error('db')); expect((await againpost()).status).toBe(502); });
 });
 
@@ -144,3 +154,4 @@ describe('Einladungswiderruf – Status und Fehlerpfade (#38)', () => {
     invites.findOne.mockRejectedValue(error); expect((await del()).status).toBe(500);
   });
 });
+

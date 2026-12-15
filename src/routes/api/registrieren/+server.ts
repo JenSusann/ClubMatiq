@@ -1,33 +1,29 @@
 
 import { json } from '@sveltejs/kit';
 import { hash, argon2id } from 'argon2';
+import { oeffentlicheAnfrageErlaubt } from '../../../lib/server/auth-limit';
 import { randomBytes, createHash } from 'node:crypto';
 import { client, db } from '../../../lib/server/mongodb';
 import type { RequestHandler } from './$types';
 
-type Registrierungsdaten = {
-  vereinsname?: string;
-  vereinskuerzel?: string;
-  vorname?: string;
-  nachname?: string;
-  email?: string;
-  passwort?: string;
-};
-
 export const POST: RequestHandler = async ({
   request,
-  cookies
+  cookies,
+  getClientAddress
 }) => {
   try {
-    const daten: Registrierungsdaten =
-      await request.json().catch(() => ({}));
-
-    const vereinsname = daten.vereinsname?.trim() ?? '';
-    const vereinskuerzel = daten.vereinskuerzel?.trim() ?? '';
-    const vorname = daten.vorname?.trim() ?? '';
-    const nachname = daten.nachname?.trim() ?? '';
-    const email = daten.email?.trim().toLowerCase() ?? '';
-    const passwort = daten.passwort ?? '';
+    const daten: unknown = await request.json().catch(() => null);
+    if (!daten || typeof daten !== 'object' || Array.isArray(daten)) {
+      return json({ fehler: 'Bitte alle Pflichtfelder ausfüllen.' }, { status: 400 });
+    }
+    const eingabe = daten as Record<string, unknown>;
+    const text = (wert: unknown) => typeof wert === 'string' ? wert.trim() : '';
+    const vereinsname = text(eingabe.vereinsname);
+    const vereinskuerzel = text(eingabe.vereinskuerzel);
+    const vorname = text(eingabe.vorname);
+    const nachname = text(eingabe.nachname);
+    const email = text(eingabe.email).toLowerCase();
+    const passwort = typeof eingabe.passwort === 'string' ? eingabe.passwort : '';
 
     // ========================================
     // Eingaben überprüfen
@@ -44,6 +40,10 @@ export const POST: RequestHandler = async ({
         { fehler: 'Bitte alle Pflichtfelder ausfüllen.' },
         { status: 400 }
       );
+    }
+
+    if (vereinsname.length > 200 || vereinskuerzel.length > 30 || vorname.length > 100 || nachname.length > 100 || email.length > 254 || passwort.length > 1024) {
+      return json({ fehler: 'Mindestens eine Eingabe ist zu lang.' }, { status: 400 });
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -63,6 +63,9 @@ export const POST: RequestHandler = async ({
       );
     }
 
+    if (!await oeffentlicheAnfrageErlaubt('registrierung', getClientAddress, email)) {
+      return json({ fehler: 'Zu viele Registrierungsversuche. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': '900', 'Cache-Control': 'no-store' } });
+    }
     const benutzerCollection = db.collection('benutzer');
 
     // Der eindeutige Index verhindert auch parallele Doppelregistrierungen.

@@ -27,7 +27,7 @@ const id = new ObjectId();
 const email = `test-${id.toString()}@example.invalid`;
 let token: string | undefined;
 const cookie = { set: (_name: string, value: string) => { token = value; }, get: () => token, delete: () => { token = undefined; } };
-function loginEvent(passwort: unknown, adresse: unknown = email) { return { request: new Request('http://localhost/api/anmelden', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: adresse, passwort }) }), cookies: cookie }; }
+function loginEvent(passwort: unknown, adresse: unknown = email) { return { getClientAddress: () => '192.0.2.31', request: new Request('http://localhost/api/anmelden', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: adresse, passwort }) }), cookies: cookie }; }
 beforeAll(async () => { if (db.databaseName !== 'clubmatiq_test') throw new Error('Unsichere Testdatenbank'); await client.connect(); await db.collection('benutzer').insertOne({ _id: id, vereinId, email, vorname: 'Test', nachname: 'Login', rolle: 'admin', aktiv: true, passwortHash: await hash('Testpasswort!123') }); });
 afterAll(async () => { await db.collection('sessions').deleteMany({ vereinId }); await db.collection('benutzer').deleteOne({ _id: id }); await client.close(); });
 describe('Anmeldung und Session', () => {

@@ -1,3 +1,4 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
@@ -62,7 +63,7 @@ describe('Integration: Einladung erneut versenden', () => {
     const response = await route0.POST(event('POST') as never);
     expect(response.status).toBe(200);
     expect(mail.send).toHaveBeenCalledOnce();
-    expect(mocks.updateOne).toHaveBeenCalledOnce();
+    expect(mocks.updateOne).toHaveBeenCalledTimes(2);
   });
   it('meldet Mailversandfehler', async () => {
     mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test' }).mockResolvedValueOnce({ name: 'Testverein' });

@@ -1,3 +1,4 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m=vi.hoisted(()=>({collection:vi.fn(),findOne:vi.fn(),findOneAndUpdate:vi.fn(),insertOne:vi.fn(),updateOne:vi.fn(),withSession:vi.fn(),withTransaction:vi.fn(),mail:vi.fn()}));
 vi.mock('../../../src/lib/server/mongodb',()=>({db:{collection:m.collection},client:{withSession:m.withSession}}));

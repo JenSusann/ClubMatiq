@@ -179,6 +179,7 @@ const cookieEvents: string[] = [];
 
 function event(suffix: string, mail = email(suffix)) {
   return {
+    getClientAddress: () => '192.0.2.32',
     request: new Request('http://localhost/api/registrieren', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -305,7 +306,7 @@ const fremdId = new ObjectId().toString();
 const admin = { id: new ObjectId().toString(), vereinId, rolle: 'admin', vorname: 'Test', nachname: 'Admin' };
 const mitglied = { ...admin, rolle: 'mitglied' };
 function ev(user: any = admin, body: any = {}, url = 'http://localhost/api/test', method = 'POST') {
-  return { locals: { benutzer: user }, request: new Request(url, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body) }), url: new URL(url), params: { id: new ObjectId().toString() } } as any;
+  return { getClientAddress: () => '192.0.2.33', locals: { benutzer: user }, request: new Request(url, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body) }), url: new URL(url), params: { id: new ObjectId().toString() } } as any;
 }
 beforeAll(async () => { await client.connect(); });
 afterAll(async () => {
@@ -327,12 +328,12 @@ describe('Einladungen und Annahme', () => {
     await db.collection('einladungen').insertMany([{vereinId,email:'own@test.ch',vorname:'A',nachname:'B',rolle:'mitglied',status:'offen',ablaufdatum:new Date(Date.now()+86400000),erstelltAm:new Date(),tokenHash:randomBytes(32).toString('hex')},{vereinId:fremdId,email:'other@test.ch',vorname:'X',nachname:'Y',rolle:'mitglied',status:'offen',ablaufdatum:new Date(Date.now()+86400000),erstelltAm:new Date(),tokenHash:randomBytes(32).toString('hex')}]);
     const res=await liste(ev()); expect(res.status).toBe(200); const data=await res.json(); expect(data.some((x:any)=>x.email==='own@test.ch')).toBe(true); expect(data.some((x:any)=>x.email==='other@test.ch')).toBe(false);
   });
-  it('weist ungültigen Token zurück', async () => { expect((await pruefen({url:new URL('http://localhost/api/einladung?token=abc')} as any)).status).toBe(400); });
-  it('weist unbekannten Token zurück', async () => { expect((await pruefen({url:new URL('http://localhost/api/einladung?token='+randomBytes(32).toString('hex'))} as any)).status).toBe(404); });
+  it('weist ungültigen Token zurück', async () => { expect((await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token=abc')} as any)).status).toBe(400); });
+  it('weist unbekannten Token zurück', async () => { expect((await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token='+randomBytes(32).toString('hex'))} as any)).status).toBe(404); });
   it('prüft die Mindestlänge des Passworts', async () => { expect((await annehmen(ev(null,{token:randomBytes(32).toString('hex'),passwort:'kurz'}))).status).toBe(400); });
   it('liest eine gültige Einladung', async () => {
     const token=randomBytes(32).toString('hex'); await db.collection('einladungen').insertOne({vereinId,tokenHash:createHash('sha256').update(token).digest('hex'),status:'offen',ablaufdatum:new Date(Date.now()+86400000),email:'valid@test.ch',vorname:'Ada',nachname:'Test',rolle:'mitglied',erstelltAm:new Date()});
-    const res=await pruefen({url:new URL('http://localhost/api/einladung?token='+token)} as any); expect(res.status).toBe(200); expect((await res.json()).email).toBe('valid@test.ch');
+    const res=await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token='+token)} as any); expect(res.status).toBe(200); expect((await res.json()).email).toBe('valid@test.ch');
   });
 });
 
@@ -390,6 +391,6 @@ describe('Issue #64 – Löschung und Widerruf mit MongoDB', () => {
     const responses = await Promise.all([widerrufen(event(insertedId)), widerrufen(event(insertedId))]);
     expect(responses.map(r => r.status).sort()).toEqual([200, 409]);
     expect((await db.collection('einladungen').findOne({ _id: insertedId }))?.status).toBe('widerrufen');
-    expect((await pruefen({ url: new URL('http://localhost/api/einladung?token='+token) } as never)).status).toBe(404);
+    expect((await pruefen({ getClientAddress: () => '192.0.2.34', url: new URL('http://localhost/api/einladung?token='+token) } as never)).status).toBe(404);
   });
 });

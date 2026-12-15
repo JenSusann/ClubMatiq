@@ -2,11 +2,15 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { verify } from 'argon2';
+import { oeffentlicheAnfrageErlaubt } from '../../../lib/server/auth-limit';
+
+// Argon2id-Vergleichswert ohne zugehöriges Benutzerkonto, mit Standardkosten.
+const DUMMY_HASH = '$argon2id$v=19$m=65536,t=3,p=4$ImspLR91omZijSgvMb5pSg$k4qV0RgYx9Jry52UKT+f+twlhQ9ehLL8A+ZvHtj1v1E';
 import { randomBytes, createHash } from 'node:crypto';
 import { client, db } from '../../../lib/server/mongodb';
 import { profilSessionRechte } from '../../../lib/server/rollenaufloesung';
 
-export const POST: RequestHandler = async ({ request, cookies }) => {
+export const POST: RequestHandler = async ({ request, cookies, getClientAddress }) => {
   try {
     const daten = await request.json().catch(() => null);
     if (!daten || typeof daten !== 'object' || Array.isArray(daten)) {
@@ -24,11 +28,15 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
         : '';
 
     // Eingaben prüfen
-    if (!email || !passwort) {
+    if (!email || !passwort || email.length > 254 || passwort.length > 1024) {
       return json(
         { fehler: 'Bitte E-Mail-Adresse und Passwort eingeben.' },
         { status: 400 }
       );
+    }
+
+    if (!await oeffentlicheAnfrageErlaubt('anmeldung', getClientAddress, email)) {
+      return json({ fehler: 'Zu viele Anmeldeversuche. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': '900', 'Cache-Control': 'no-store' } });
     }
 
     // Benutzer in MongoDB suchen
@@ -39,6 +47,7 @@ export const POST: RequestHandler = async ({ request, cookies }) => {
       !benutzer ||
       typeof benutzer.passwortHash !== 'string'
     ) {
+      await verify(DUMMY_HASH, passwort);
       return json(
         { fehler: 'E-Mail-Adresse oder Passwort ist falsch.' },
         { status: 401 }

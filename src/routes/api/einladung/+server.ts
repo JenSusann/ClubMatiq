@@ -1,16 +1,18 @@
 import { ObjectId } from 'mongodb';
 import { pruefeProfilzuweisung, profilZuweisungsfelder, protokolliereZuweisung } from '../../../lib/server/rollenzuweisung';
 import { json } from '@sveltejs/kit';
+import { oeffentlicheAnfrageErlaubt } from '../../../lib/server/auth-limit';
 import { createHash } from 'node:crypto';
 import { hash, argon2id } from 'argon2';
 import { db, client } from '../../../lib/server/mongodb';
 import type { RequestHandler } from './$types';
 import type { Einladung } from '../../../lib/server/einladungen';
 
-export const GET: RequestHandler = async ({ url }) => {
+export const GET: RequestHandler = async ({ url, getClientAddress }) => {
   const token = url.searchParams.get('token') ?? '';
   if (!/^[a-f0-9]{64}$/.test(token)) return json({ fehler: 'Ungültige Einladung.' }, { status: 400 });
   const tokenHash = createHash('sha256').update(token).digest('hex');
+  if (!await oeffentlicheAnfrageErlaubt('einladung-lesen', getClientAddress, tokenHash)) return json({ fehler: 'Zu viele Anfragen. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': '900', 'Cache-Control': 'no-store' } });
   const einladung = await db.collection<Einladung>('einladungen').findOne({
     tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
   });
@@ -18,7 +20,7 @@ export const GET: RequestHandler = async ({ url }) => {
   return json({ vorname: einladung.vorname, nachname: einladung.nachname, email: einladung.email }, { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
-export const POST: RequestHandler = async ({ request }) => {
+export const POST: RequestHandler = async ({ request, getClientAddress }) => {
   const daten: unknown = await request.json().catch(() => null);
   if (!daten || typeof daten !== 'object' || Array.isArray(daten)) return json({ fehler: 'Ungültige Eingabe.' }, { status: 400 });
   const eingabe = daten as Record<string, unknown>;
@@ -28,7 +30,7 @@ export const POST: RequestHandler = async ({ request }) => {
     return json({ fehler: 'Ungültiger Einladungslink oder Passwort zu kurz (mindestens 12 Zeichen).' }, { status: 400 });
   }
   const tokenHash = createHash('sha256').update(token).digest('hex');
-  const passwortHash = await hash(passwort, { type: argon2id });
+  if (!await oeffentlicheAnfrageErlaubt('einladung-annehmen', getClientAddress, tokenHash)) return json({ fehler: 'Zu viele Anfragen. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': '900', 'Cache-Control': 'no-store' } });
   const session = client.startSession();
   try {
     await session.withTransaction(async () => {
@@ -48,6 +50,8 @@ export const POST: RequestHandler = async ({ request }) => {
       }
       const vorhanden = await db.collection('benutzer').findOne({ email: einladung.email }, { session });
       if (vorhanden) throw new Error('EMAIL_BEREITS_REGISTRIERT');
+      // Teure Passwortberechnung erst nach der gültigen Einladung.
+      const passwortHash = await hash(passwort, { type: argon2id });
       const aktualisiert = await einladungen.updateOne({
         _id: einladung._id, status: 'offen', ablaufdatum: { $gt: new Date() }
       }, { $set: { status: 'angenommen', angenommenAm: new Date() } }, { session });

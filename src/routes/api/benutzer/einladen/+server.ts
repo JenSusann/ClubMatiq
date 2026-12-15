@@ -2,6 +2,8 @@
 import { json } from '@sveltejs/kit';
 import 'dotenv/config';
 import { versendeEinladung } from '../../../../lib/server/email';
+import { einladungsVersandErlaubt } from '../../../../lib/server/auth-limit';
+import { einladungsUrl } from '../../../../lib/server/einladungs-url';
 import type { RequestHandler } from './$types';
 import { db, client } from '../../../../lib/server/mongodb';
 import { validiereRollenrechte } from '../../../../lib/server/rollenprofile';
@@ -166,11 +168,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       tokenHash,
       erstelltAm: new Date(),
       ablaufdatum: berechneAblaufdatum(),
-      status: 'offen'
+      status: 'offen',
+      versandReserviertBis: new Date(Date.now() + 60000)
     };
 
-    const basisUrl = process.env.PUBLIC_APP_URL?.replace(/\/$/, '') || new URL(request.url).origin;
-    const einladungsLink = `${basisUrl}/einladung?token=${encodeURIComponent(token)}`;
+    const einladungsLink = einladungsUrl(token, request.url);
+    if (!einladungsLink) return json({ fehler: 'Die öffentliche Anwendungs-URL ist nicht korrekt konfiguriert.' }, { status: 503 });
+    if (!await einladungsVersandErlaubt(vereinId, email)) return json({ fehler: 'Zu viele Einladungen. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': '900' } });
     const verein = await db.collection('vereine').findOne({
       _id: new (await import('mongodb')).ObjectId(vereinId)
     });
