@@ -219,3 +219,30 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
     return json({ fehler: 'Änderung konnte nicht gespeichert werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };
+
+export const DELETE: RequestHandler = async ({ params, locals }) => {
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  if (zugriff) return zugriff;
+  if (!gueltigeId(params.id)) return json({ fehler: 'Ungültige Sammelbestellungs-ID.' }, { status: 400 });
+  const vereinId = locals.benutzer!.vereinId;
+  const session = client.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      const sperre = await db.collection('vereine').updateOne(
+        { _id: new ObjectId(vereinId) }, { $inc: { bestellbedarfRevision: 1 } }, { session });
+      if (sperre.matchedCount !== 1) throw new Fachfehler('Verein nicht gefunden.');
+      const sammlung = db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen');
+      const filter = { _id: new ObjectId(params.id), vereinId };
+      const bestellung = await sammlung.findOne(filter, { session });
+      if (!bestellung) throw new Fachfehler('Lieferantenbestellung nicht gefunden.', 404);
+      if (bestellung.status !== 'entwurf') throw new Fachfehler('Nur Entwürfe können gelöscht werden.');
+      const ergebnis = await sammlung.deleteOne({ ...filter, status: 'entwurf' }, { session });
+      if (ergebnis.deletedCount !== 1) throw new Fachfehler('Entwurf konnte nicht gelöscht werden.');
+      return json({ erfolg: true });
+    });
+  } catch (fehler) {
+    if (fehler instanceof Fachfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
+    console.error('Lieferantenbestellung löschen:', fehler);
+    return json({ fehler: 'Entwurf konnte nicht gelöscht werden.' }, { status: 500 });
+  } finally { await session.endSession(); }
+};
