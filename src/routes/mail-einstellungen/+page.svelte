@@ -150,7 +150,7 @@
           <label>Port<input type="number" bind:value={smtpPort} min="1" max="65535" required /></label>
           <label>Benutzername<input bind:value={smtpBenutzername} required /></label>
           <label>Absender-E-Mail<input type="email" bind:value={smtpAbsender} required /></label>
-          <label>SMTP-Passwort<input type="password" bind:value={smtpPasswort} autocomplete="new-password" placeholder={smtpPasswortHinterlegt ? 'Leer lassen, um Passwort beizubehalten' : 'SMTP-Passwort eingeben'} required={!smtpPasswortHinterlegt} /></label>
+          <label>SMTP-Passwort<input type="password" bind:value={smtpPasswort} autocomplete="new-password" placeholder={smtpPasswortHinterlegt ? 'Nur bei unverändertem Server und Benutzer leer lassen' : 'SMTP-Passwort eingeben'} required={!smtpPasswortHinterlegt} /></label>
           <label><span>SSL/TLS direkt beim Verbindungsaufbau (typisch Port 465)</span>
             <input type="checkbox" bind:checked={smtpSecure} />
           </label>
@@ -160,7 +160,7 @@
         <p class="beschreibung">Microsoft Entra ID: Zertifikat (öffentlicher Teil) hochladen und Exchange Online Application RBAC mit der Rolle Application Mail.Send auf das gewünschte Postfach beschränken. Keine zusätzliche tenantweite Microsoft-Graph-Mail.Send-Berechtigung freigeben. Der private Schlüssel wird verschlüsselt in der Vereinskonfiguration gespeichert; MAIL_ENCRYPTION_KEY muss auf dem Server bzw. bei Netlify hinterlegt sein.</p>
       {/if}
       {#if mailMethode === 'smtp'}
-        <p class="beschreibung">Port 587 verwendet normalerweise STARTTLS. Microsoft 365 kann OAuth2 erfordern; die Passwort-Anmeldung funktioniert nicht in jedem Tenant.</p>
+        <p class="beschreibung">Erlaubt sind Port 465 mit direktem TLS sowie Port 587 oder 2525 mit STARTTLS. Der Server muss öffentlich erreichbar sein. Bei Änderung von Server, Port, TLS oder Benutzername ist das Passwort erneut einzugeben. Microsoft 365 kann OAuth2 erfordern; die Passwort-Anmeldung funktioniert nicht in jedem Tenant.</p>
       {/if}
       <div class="formular-aktionen">
         <button class="primaer cm-aktion-primaer" type="submit" disabled={mailSpeichern}>{mailSpeichern ? 'Speichert …' : 'E-Mail-Einstellungen speichern'}</button>

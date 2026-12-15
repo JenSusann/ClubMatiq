@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]) }));
 import { versendeEinladung } from '../../../src/lib/server/email';
 const daten = { email: 'ada@example.ch', vorname: 'Ada & <Test> "Hallo" \'', verein: 'TV <Weiningen> & Co.', link: 'https://clubmatiq.test/einladung?token=a&b="x"', ablaufdatum: new Date('2030-01-01') };
 const originalFetch = globalThis.fetch;
@@ -63,7 +64,7 @@ describe('Vereinsbezogene Mail-Konfiguration und Versand',()=>{
     expect(mailMocks.findOne).toHaveBeenCalledWith({_id:new ObjectId(vereinId)});
   });
   it.each([true,false])('versendet SMTP mit secure=%s',async secure=>{
-    mailMocks.findOne.mockResolvedValue({mailEinstellungen:{methode:'smtp',smtp:{host:'smtp.example.ch',port:587,secure,benutzername:'user',absender:'mail@example.ch',geheimnis:verschluesseln('pw')}}});
+    mailMocks.findOne.mockResolvedValue({mailEinstellungen:{methode:'smtp',smtp:{host:'smtp.example.ch',port:secure ? 465 : 587,secure,benutzername:'user',absender:'mail@example.ch',geheimnis:verschluesseln('pw')}}});
     expect(await versendeEinladung({...daten,vereinId})).toEqual({id:'smtp-id'});
     expect(mailMocks.createTransport).toHaveBeenCalledWith(expect.objectContaining({secure,requireTLS:!secure,auth:{user:'user',pass:'pw'}}));
     expect(mailMocks.sendMail).toHaveBeenCalledWith(expect.objectContaining({to:daten.email,from:'mail@example.ch'}));

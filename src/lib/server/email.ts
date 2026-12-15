@@ -2,9 +2,9 @@ import 'dotenv/config';
 import { ObjectId } from 'mongodb';
 import { db } from './mongodb';
 import { randomUUID } from 'node:crypto';
-import nodemailer from 'nodemailer';
+import { erstelleSmtpTransport } from './smtp-transport';
 import { versendeMicrosoft365Mail } from './microsoft365';
-import { entschluesseln, ladeMailKonfiguration } from './mail-einstellungen';
+import { ladeMailKonfiguration } from './mail-einstellungen';
 
 function escapeHtml(wert: string): string {
   return wert.replace(/[&<>"']/g, (zeichen) => ({
@@ -35,11 +35,7 @@ export async function versendeEinladung(daten: {
     if (mail.methode === 'smtp') {
       const smtp = mail.smtp;
       if (!smtp?.geheimnis) throw new Error('SMTP-Konfiguration unvollständig.');
-      const transport = nodemailer.createTransport({
-        host: smtp.host, port: smtp.port, secure: smtp.secure, requireTLS: !smtp.secure,
-        auth: { user: smtp.benutzername, pass: entschluesseln(smtp.geheimnis) },
-        connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
-      });
+      const transport = await erstelleSmtpTransport(smtp);
       const ergebnis = await transport.sendMail({
         from: smtp.absender, to: daten.email,
         subject: `Einladung zu ${daten.verein} auf ClubMatiq`,
@@ -102,11 +98,7 @@ export async function versendePasswortResetMail(daten: {
   }
   if (mail.methode === 'smtp' && mail.smtp?.geheimnis) {
     const smtp = mail.smtp;
-    const transport = nodemailer.createTransport({
-      host: smtp.host, port: smtp.port, secure: smtp.secure, requireTLS: !smtp.secure,
-      auth: { user: smtp.benutzername, pass: entschluesseln(smtp.geheimnis!) },
-      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
-    });
+    const transport = await erstelleSmtpTransport(smtp);
     await transport.sendMail({ from: smtp.absender, to: daten.email, subject: betreff, text, html });
     return;
   }

@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]) }));
 const m = vi.hoisted(() => ({ lade: vi.fn(), findOne: vi.fn(), graph: vi.fn(), send: vi.fn(), transport: vi.fn(), decrypt: vi.fn() }));
 vi.mock('../../src/lib/server/mongodb', () => ({ db: { collection: () => ({ findOne: m.findOne }) } }));
 vi.mock('../../src/lib/server/mail-einstellungen', () => ({ ladeMailKonfiguration: m.lade, entschluesseln: m.decrypt }));
