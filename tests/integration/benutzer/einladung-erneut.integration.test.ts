@@ -50,6 +50,10 @@ describe('Integration: Einladung erneut versenden', () => {
   it('prüft die Einladungs-ID', async () => {
     expect((await route0.POST(event('POST', undefined, 'admin', 'ungueltig') as never)).status).toBe(400);
   });
+  it.each(['a'.repeat(25), '507f1f77bcf86cd79943901g'])('verwirft nicht-kanonische Einladungs-ID %s', async targetId => {
+    expect((await route0.POST(event('POST', undefined, 'admin', targetId) as never)).status).toBe(400);
+    expect(mocks.findOne).not.toHaveBeenCalled();
+  });
   it('meldet unbekannte Einladung', async () => {
     expect((await route0.POST(event('POST') as never)).status).toBe(404);
   });
