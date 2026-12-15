@@ -132,3 +132,17 @@ Keine Selbstbenotung; V2 noch nicht veröffentlicht. Alle elf Entwicklungsissues
 | Dokumentation und Video | Versionsübergreifende Dokumente und Release-Checkliste | Moodle-Vorlage, Screenshots, Video und finalen Zugriff prüfen |
 
 Historische V1-Nachweise bleiben erhalten. Keine neuen empirischen Resultate, keine erneute Prüfung der Original-Aufgabenstellung in diesem Arbeitsschritt.
+
+
+## Vorbereitung Usability-Evaluation – 15.12.2026
+
+Abgleich mit «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (Testablauf, Feedback Grid, Issue Map, Dokumentation): [konkreter Testtagsleitfaden](../testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand) für den 16.12.2026, [README 3.5](../../README.md#35-validate). Mindestens zwei neue Mitstudierende, zwei gegenseitige Runden à zehn Minuten je Test, je drei vergleichbare Szenarien, anonymisierte Beobachtung, Kennzahlen, Feedback Grid und Issue Map mit Schweregrad 0–4 vorbereitet. Der bisherige technische DEMO-Abnahmenachweis (15/15 laut Projektleitung am 15.12.) ist von der empirischen Nutzerevaluation getrennt.
+
+| Verbindlicher Evaluationsnachweis | Stand |
+|---|---|
+| Version/URL, Ziele, Methode, geplante Stichprobe, konkrete Aufgaben | vorbereitet; tatsächlichen Deployment-Commit und Stichprobe nachtragen |
+| Messwerte, Beobachtungen, anonymisierte Nachweise | Vorlagen vorbereitet; Durchführung offen (#24) |
+| Feedback Grid, Issue Map, Kurzfazit und priorisierte begründete Empfehlungen | Vorlagen vorbereitet; Auswertung offen (#25) |
+| Gegebenenfalls Verbesserungen mit Commit/Nachprüfung in README Kapitel 4 | nach empirischen Befunden (#26); keine Umsetzung behauptet |
+
+Das Bewertungskriterium A Evaluation (10 Punkte) und die Bestehensvoraussetzung bleiben bis zur tatsächlichen Durchführung und Auswertung offen. Keine Selbstbenotung.
