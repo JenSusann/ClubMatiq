@@ -421,7 +421,7 @@ Durchführung [#24](https://github.com/JenSusann/ClubMatiq/issues/24), Auswertun
 - **Beschreibung & Nutzen:** Anleitungen sind innerhalb der Anwendung erreichbar und unterstützen die selbstständige Bedienung.
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Hilfe für Nutzende neben der technischen Projektdokumentation.
 - **Umsetzung:** Eigener Dokumentationsbereich mit Anleitungen, unter anderem zur E-Mail-Konfiguration.
-- **V2.0.0-Erweiterung (Entwicklung, 15.12.2026):** 36 Hilfeartikel, davon 32 mit insgesamt 85 lokalen WebP-Abbildungen aus fiktiven DEV-/DEMO-Umgebungen. Alternativtexte, Aufruf in Originalgrösse und eine Konsistenzprüfung für vorhandene/referenzierte Bilder unterstützen die Nutzung. Manuelle Abnahme und Freigabe ausstehend; keine Änderung der tatsächlich evaluierten Demo-Version.
+- **V2.0.0-Erweiterung (Entwicklung, 15.12.2026):** 36 Hilfeartikel, davon 32 mit insgesamt 85 lokalen WebP-Abbildungen aus fiktiven DEV-/DEMO-Umgebungen. Alternativtexte, Aufruf in Originalgrösse und eine Konsistenzprüfung für vorhandene/referenzierte Bilder unterstützen die Nutzung. Die acht manuellen Hilfe-/Bildabnahmetests wurden am 15.12.2026 bestätigt (HC-01–08). Eine nachträglich ergänzte, suchabhängige Bereichsnavigation ermöglicht den direkten Sprung zu den Hilfekategorien; ergänzende Abnahme HC-09–11 und Freigabe stehen noch aus. Keine Änderung der tatsächlich evaluierten Demo-Version.
 - **Nachweise:** [Dokumentationsbereich](src/routes/docs) · [Screenshot-Katalog mit Zuordnung und offenem Prüfstatus](docs/testing/Hilfe-Screenshot-Katalog.md) · [Konsistenztest](tests/integration/infrastruktur/hilfe-daten.integration.test.ts).
 
   ![Integrierte Hilfedokumentation](docs/images/hilfsdokumentation.png)

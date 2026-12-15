@@ -133,3 +133,17 @@ export const hilfeArtikel: HilfeArtikel[] = [
   {"slug":"session-passwort","titel":"Sitzung und Passwort","gruppe":"Grundlagen","beschreibung":"Inaktivitätswarnung, automatische Abmeldung und Passwortänderung.","rollen":"Alle angemeldeten Rollen","abschnitte":[{"titel":"Sitzung","text":"Bei Inaktivität kann eine Warnung erscheinen. Wähle Angemeldet bleiben, um die Sitzung innerhalb der zulässigen Dauer fortzusetzen. Nach Ablauf der maximalen Sitzungsdauer ist eine neue Anmeldung erforderlich."},{"titel":"Rollenwechsel","text":"Bei Änderung der Rolle oder Deaktivierung können bestehende Sitzungen ungültig werden. Melde dich mit einem aktiven Konto erneut an."},{"titel":"Passwort ändern","schritte":["Öffne die Passwortänderung.","Erfasse die verlangten Passwortangaben und speichere.","Behandle Startpasswörter vertraulich und ändere sie bei Bedarf."]}]}
 ];
 export const hilfeGruppen = ['Grundlagen','Material','Verkauf','Kontrolle','Administration'];
+
+/** Gemeinsame Grundlage für Bereichsnavigation und gefilterte Hilfeartikel. */
+export function gruppiereHilfeArtikel(suche: string) {
+  const suchbegriff = suche.trim().toLocaleLowerCase('de-CH');
+  const gefunden = hilfeArtikel.filter((artikel) =>
+    `${artikel.titel} ${artikel.beschreibung} ${artikel.gruppe} ${artikel.abschnitte.map(a => `${a.titel} ${a.text ?? ''} ${(a.schritte ?? []).join(' ')}`).join(' ')}`
+      .toLocaleLowerCase('de-CH').includes(suchbegriff));
+
+  return hilfeGruppen.map((gruppe) => ({
+    gruppe,
+    id: `hilfe-gruppe-${gruppe.toLocaleLowerCase('de-CH')}`,
+    artikel: gefunden.filter((artikel) => artikel.gruppe === gruppe)
+  })).filter((bereich) => bereich.artikel.length > 0);
+}
