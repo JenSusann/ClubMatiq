@@ -624,8 +624,8 @@
                 <a class="sekundaer pdf-download" href={`/api/vereinskleider/sammelbestellungen/${s._id}/pdf`} download={`bestellung-${s._id.slice(-8)}.pdf`} aria-label={`Bestell-PDF für Lieferantenbestellung ${s._id.slice(-8)} herunterladen`}>↓ Bestell-PDF</a>
                 <button class="sekundaer cm-aktion-excel" type="button" disabled={excelExportLaeuft || aktualisieren || speichern || bearbeitungId !== null} onclick={() => void excelHerunterladen([s._id])}>↓ Bestell-Excel</button>
                 {#if s.status === 'entwurf'}
-                  <button class="sekundaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => entwurfBearbeiten(s)}>Bearbeiten</button>
-                  <button class="sekundaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void entwurfAendern(s, true)}>Löschen</button>
+                  <button class="sekundaer cm-aktion-primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => entwurfBearbeiten(s)}>Bearbeiten</button>
+                  <button class="gefahr" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void entwurfAendern(s, true)}>Löschen</button>
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => void alsBestelltMarkieren(s)}>{bearbeitungId === s._id ? 'Wird gespeichert ...' : 'Als bestellt markieren'}</button>
                 {:else if s.status === 'bestellt'}
                   <button class="primaer" type="button" disabled={bearbeitungId !== null || aktualisieren || speichern} onclick={() => eingangUmschalten(s)}>{wareneingangOffen === s._id ? 'Wareneingang schliessen' : 'Wareneingang erfassen'}</button>
@@ -640,12 +640,12 @@
                   {#each editPositionen as p, i (schluessel(p))}
                     <div><label for={`edit-${s._id}-${i}`}>{p.artikelname} · {groesseName(p.groesseId)}</label>
                       <input id={`edit-${s._id}-${i}`} class="mengenfeld" type="number" min="1" max="10000" step="1" bind:value={p.menge} disabled={bearbeitungId !== null}/>
-                      <button class="sekundaer" type="button" disabled={bearbeitungId !== null || editPositionen.length <= 1} onclick={() => { editPositionen = editPositionen.filter((_, j) => j !== i); }}>Entfernen</button>
+                      <button class="gefahr" type="button" disabled={bearbeitungId !== null || editPositionen.length <= 1} onclick={() => { editPositionen = editPositionen.filter((_, j) => j !== i); }}>Entfernen</button>
                     </div>
                   {/each}
                   <label for={`edit-bemerkung-${s._id}`}>Bemerkung</label>
                   <textarea id={`edit-bemerkung-${s._id}`} bind:value={editBemerkung} maxlength="2000" disabled={bearbeitungId !== null}></textarea>
-                  <button class="primaer" type="button" disabled={bearbeitungId !== null || speichern || aktualisieren || editPositionen.some(p => !Number.isSafeInteger(p.menge) || p.menge < 1 || p.menge > 10000)} onclick={() => void entwurfAendern(s)}>Speichern</button>
+                  <button class="primaer cm-aktion-primaer" type="button" disabled={bearbeitungId !== null || speichern || aktualisieren || editPositionen.some(p => !Number.isSafeInteger(p.menge) || p.menge < 1 || p.menge > 10000)} onclick={() => void entwurfAendern(s)}>Speichern</button>
                   <button class="sekundaer" type="button" disabled={bearbeitungId !== null} onclick={() => { entwurfEdit = null; }}>Abbrechen</button>
                 </div>
               {/if}
@@ -697,6 +697,7 @@
   button { cursor: pointer; font: inherit; }
   button:disabled { opacity: .55; cursor: not-allowed; }
   .primaer { border: 0; border-radius: 8px; padding: 11px 16px; color: white; background: #2563eb; font-weight: 600; }
+  .gefahr { border: 1px solid #fecaca; border-radius: 8px; padding: 9px 13px; color: #b91c1c; background: white; font-weight: 600; }
   .sekundaer { border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 13px; color: #334155; background: white; font-weight: 600; }
   .pdf-download { display: inline-flex; align-items: center; text-decoration: none; white-space: nowrap; font-size: 14px; }
   .pdf-download:hover { background: #f1f5f9; }
