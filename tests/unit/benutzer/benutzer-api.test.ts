@@ -69,6 +69,7 @@ describe('Benutzerbearbeitung – Detail-API', () => {
   mocks.collection.mockReturnValue({ findOne: mocks.findOne, updateOne: mocks.updateOne, countDocuments: mocks.countDocuments, deleteMany: mocks.deleteMany });
   mocks.findOne.mockResolvedValue(ziel);
   mocks.updateOne.mockResolvedValue({ matchedCount: 1 });
+  mocks.vereinUpdate.mockResolvedValue({ matchedCount: 1 });
   mocks.countDocuments.mockResolvedValue(1);
   mocks.deleteMany.mockResolvedValue({ deletedCount: 1 });
 });
@@ -99,6 +100,21 @@ describe('Issue #15 – Benutzer bearbeiten', () => {
     mocks.permission.mockReturnValue(new Response(null, { status: 403 }));
     expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(403);
     expect(mocks.findOne).not.toHaveBeenCalled();
+  });
+  it('erhöht die Rollenrevision nicht bei verweigerten Änderungen', async () => {
+    mocks.findOne.mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce(null);
+    expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(404);
+    expect(mocks.vereinUpdate).not.toHaveBeenCalled();
+  });
+  it('erhöht die Rollenrevision erst nach erfolgreicher Benutzeränderung', async () => {
+    expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(200);
+    expect(mocks.vereinUpdate).toHaveBeenCalledTimes(1);
+    expect(mocks.updateOne.mock.invocationCallOrder[0]).toBeLessThan(mocks.vereinUpdate.mock.invocationCallOrder[0]);
+  });
+  it('erhöht die Rollenrevision nicht bei verlorenem Benutzer-Update', async () => {
+    mocks.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+    expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(409);
+    expect(mocks.vereinUpdate).not.toHaveBeenCalled();
   });
   it('verhindert Änderungen an fremden Vereinsbenutzern', async () => {
     mocks.findOne.mockResolvedValueOnce({rolle:'admin',aktiv:true}).mockResolvedValue(null);
