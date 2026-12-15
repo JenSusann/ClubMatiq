@@ -1,6 +1,6 @@
 # Release-Freigabecheckliste
 
-Wiederverwendbare Vorlage für den nächsten Release-Kandidaten. Pro Freigabe die ausgefüllte Checkliste im zugehörigen Issue oder Pull Request dokumentieren; historische Nachweise bleiben im Testprotokoll und in den [Qualitätsnachweisen](../testing/Qualitaetsnachweise-V1.md).
+Wiederverwendbare Vorlage für den nächsten Release-Kandidaten. Pro Freigabe die ausgefüllte Checkliste im zugehörigen Issue oder Pull Request dokumentieren; historische Nachweise bleiben im Testprotokoll und in den [Qualitätsnachweisen](../testing/Qualitaetsnachweise.md).
 
 Kandidat: offen | Freigabe-Commit/Tag: offen | Datum: offen | Verantwortlich: offen
 
