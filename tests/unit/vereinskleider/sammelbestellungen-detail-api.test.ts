@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
   pruefeBerechtigung: vi.fn(), startSession: vi.fn(), withTransaction: vi.fn(), endSession: vi.fn(),
-  vereinUpdate: vi.fn(), sammelDelete: vi.fn(), sammelFindOne: vi.fn(), sammelUpdateOne: vi.fn(), artikelUpdateOne: vi.fn(), artikelFindOne: vi.fn(),
+  uebersicht: vi.fn(), vereinUpdate: vi.fn(), sammelDelete: vi.fn(), sammelFindOne: vi.fn(), sammelUpdateOne: vi.fn(), artikelUpdateOne: vi.fn(), artikelFindOne: vi.fn(),
   variantenUpdateOne: vi.fn(), variantenFindOne: vi.fn(), verkaufFind: vi.fn(), verkaufUpdateOne: vi.fn(),
   sort: vi.fn(), toArray: vi.fn(), journalInsertOne: vi.fn(), groessenFindOne: vi.fn()
 }));
@@ -21,7 +21,8 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
     throw new Error(`Unbekannte Collection ${name}`);
   }) }
 }));
-import { PATCH, DELETE } from '../../../src/routes/api/vereinskleider/sammelbestellungen/[id]/+server';
+vi.mock('../../../src/lib/server/bestellbedarf-uebersicht', () => ({ ladeUebersicht: mocks.uebersicht }));
+import { PATCH, DELETE, PUT } from '../../../src/routes/api/vereinskleider/sammelbestellungen/[id]/+server';
 
 const id = new ObjectId().toHexString();
 const artikelId = new ObjectId().toHexString();
@@ -307,5 +308,41 @@ describe('DELETE Lieferantenbestellungsentwurf', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try { await assertError(await remove(), 500); expect(mocks.endSession).toHaveBeenCalledOnce(); }
     finally { spy.mockRestore(); }
+  });
+});
+
+describe('PUT Lieferantenbestellungsentwurf', () => {
+  const vid = new ObjectId().toHexString();
+  const p = { artikelId, groesseId: null, menge: 4 };
+  const body = { positionen: [p], bemerkung: ' Test ' };
+  const edit = (value: unknown = body, orderId = id) => PUT({ params: { id: orderId }, locals: { benutzer: { ...benutzer, vereinId: vid } }, request: request(value) } as any);
+  beforeEach(() => {
+    mocks.vereinUpdate.mockResolvedValue({ matchedCount: 1 });
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ status: 'entwurf' }));
+    mocks.sammelUpdateOne.mockResolvedValue({ matchedCount: 1 });
+    mocks.uebersicht.mockResolvedValue({ bedarf: [{ ...p, artikelname: 'Shirt', bestand: 2, lieferantId: id, fehlmenge: 3, ausstehend: 0, entwurf: 5 }] });
+  });
+  it('speichert Mengen und berechnet Bedarf ohne eigenen Entwurf', async () => {
+    expect((await edit()).status).toBe(200);
+    expect(mocks.sammelUpdateOne).toHaveBeenCalledWith({ _id: new ObjectId(id), vereinId: vid, status: 'entwurf' }, { $set: expect.objectContaining({ bemerkung: 'Test', positionen: [expect.objectContaining({ menge: 4, kundenbedarfMenge: 3, lagerreserveMenge: 1 })] }) }, expect.anything());
+  });
+  it('verweigert Zugriff', async () => {
+    mocks.pruefeBerechtigung.mockReturnValue(new Response('', { status: 403 }));
+    expect((await edit()).status).toBe(403);
+  });
+  it('verweigert ungültige ID', async () => { await assertError(await edit(body, 'bad'), 400); });
+  it.each([null, {}, { ...body, positionen: [] }, { ...body, positionen: Array(101).fill(p) }, { ...body, bemerkung: null }, { ...body, bemerkung: 'x'.repeat(2001) }])('verweigert ungültige Daten %j', async value => { await assertError(await edit(value), 400); });
+  it.each([null, { ...p, artikelId: 'bad' }, { ...p, groesseId: 'bad' }, { ...p, menge: 0 }, { ...p, menge: 10001 }, { ...p, menge: 1.5 }])('verweigert ungültige Position %j', async value => { await assertError(await edit({ ...body, positionen: [value] }), 400); });
+  it('verweigert Duplikate', async () => { await assertError(await edit({ ...body, positionen: [p,p] }), 400); });
+  it('verweigert fehlenden Verein', async () => { mocks.vereinUpdate.mockResolvedValue({ matchedCount: 0 }); await assertError(await edit(), 409); });
+  it('verweigert fehlenden Entwurf', async () => { mocks.sammelFindOne.mockResolvedValue(null); await assertError(await edit(), 404); });
+  it.each(['bestellt','geliefert'])('schützt Status %s', async status => { mocks.sammelFindOne.mockResolvedValue(bestellung({ status })); await assertError(await edit(), 409); });
+  it('verweigert neue Position', async () => { await assertError(await edit({ ...body, positionen: [{ ...p, artikelId: id }] }), 409); });
+  it.each([{ bedarf: [] }, { bedarf: [{ ...p, bestand: null }] }, { bedarf: [{ ...p, bestand: 2, lieferantId: null }] }])('verweigert nicht bestellbare Position', async ({ bedarf }) => { mocks.uebersicht.mockResolvedValue({ bedarf }); await assertError(await edit(), 409); });
+  it('erkennt fehlgeschlagenes Update', async () => { mocks.sammelUpdateOne.mockResolvedValue({ matchedCount: 0 }); await assertError(await edit(), 409); });
+  it('behandelt Datenbankfehler', async () => {
+    mocks.uebersicht.mockRejectedValue(new Error('offline'));
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try { await assertError(await edit(), 500); expect(mocks.endSession).toHaveBeenCalledOnce(); } finally { spy.mockRestore(); }
   });
 });
