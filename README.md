@@ -219,7 +219,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 **Auswertungsvorbereitung:** [Feedback-Raster, Issue Map und SUS-Auswertung](docs/testing/Usability-Testplan.md) · [Heuristischer Prüfplan](docs/testing/Usability-Testplan.md) · [Lessons Learned – Zwischenreflexion](docs/entwicklung/Definition-of-Done.md). Vorlagen und Reflexionsentwurf, keine neuen empirischen Ergebnisse.
 
-**Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan.md) mit acht Aufgaben, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
+**Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan.md) mit acht historischen V1-Aufgaben und sieben ergänzenden V2-Aufgaben, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
 
 > Die Evaluation muss mit tatsächlich durchgeführten Tests und anonymisierten Nachweisen ergänzt werden. Die Existenz von Quellcode oder lokalen Fehlermeldungsprüfungen ersetzt keine Nutzerevaluation.
 
@@ -919,7 +919,7 @@ Die 376 Paketeinträge (inklusive transitiver und optionaler Abhängigkeiten) si
 
 **V2-Entwicklungsstand:** [DEV-Testdaten und Seed-Sicherheitsprüfungen (#145)](docs/testing/DEV-Seed.md).
 
-**V2 – Benutzerdefinierte Rollen (#99, Entwicklung):** [Architektur und Rollen-Audit](docs/entwicklung/Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis) · [DEV-Vorbereitung und Bedienung](docs/testing/DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung) · [Abnahmekatalog ST-99](docs/testing/System-Abnahmetestprotokoll.md#v2--issue-99-benutzerdefinierte-rollen). Keine produktive Freigabe.
+**V2 – Benutzerdefinierte Rollen (#99, DEV-Abnahme abgeschlossen):** [Architektur und Rollen-Audit](docs/entwicklung/Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis) · [DEV-Vorbereitung und Bedienung](docs/testing/DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung) · [Abnahmekatalog ST-99](docs/testing/System-Abnahmetestprotokoll.md#v2--issue-99-benutzerdefinierte-rollen). Keine produktive Freigabe.
 
 
 ## V2 – Mitgliederverwaltung (#72)
@@ -966,5 +966,11 @@ Vor der erstmaligen Anlage mehrerer manueller Mitglieder muss der bisherige eind
 
 Siehe auch [Abnahmetestprotokoll ST-72](docs/testing/System-Abnahmetestprotokoll.md#abnahmetestprotokoll--issue-72).
 
-Stand: V2.0.0 in Entwicklung; Veröffentlichung nach erfolgreicher Abnahme.
+Stand 15.12.2026: V2.0.0 in Release-Vorbereitung; alle elf Entwicklungsissues geschlossen. Veröffentlichung erst nach vollständiger Freigabe.
 
+
+## V2.0.0 – aktueller Abschlussstand (15.12.2026)
+
+V1.0.1 ist veröffentlicht und in V2 integriert. Alle elf V2-Entwicklungsissues sind geschlossen; V2 ist noch nicht veröffentlicht. Die [Roadmap](docs/releases/ROADMAP.md) enthält die offenen Zielversionen bis V5.0.0. Die [Release-Checkliste](docs/releases/Release-Checkliste.md) führt die offenen Freigabeschritte.
+
+Die Dokumentation wird versionsübergreifend gepflegt. Historische Nachweise bleiben in den bestehenden Dateien erhalten. Zentrale Einstiege: [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), [technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md), [Usability-Testplan](docs/testing/Usability-Testplan.md), [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md), [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) und [ZHAW-Nachweise](docs/requirements/ZHAW-Bewertungsnachweise.md). Hilfe-Center, Sicherheits-Audit, finale Regression, DEMO-/PROD-Abnahme und externe Evaluation bleiben offen.
