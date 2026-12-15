@@ -52,6 +52,18 @@ describe('Issue #68 – Rechnungsabgleich mit mehreren Teilrechnungen', () => {
     m.daten = [{ ...rechnung('2026-00004', 28, true), gutgeschriebenBetrag: 40 }];
     expect((await GET(event() as never)).status).toBe(500);
   });
+  it('neutralisiert Formeln, erhält aber normale Rechnungskennungen', async () => {
+    m.daten = [
+      { ...rechnung('R-206', 28, false), empfaenger: '=1+1' },
+      { ...rechnung('2026-00002', 50, false), empfaenger: '+SUM(1,1)' }
+    ];
+    const res = await GET(event() as never);
+    expect(res.status).toBe(200);
+    const csv = await res.text();
+    expect(csv).toContain('"R-206"');
+    expect(csv).toContain('"\'=1+1"');
+    expect(csv).toContain('"\'+SUM(1,1)"');
+  });
   it('prüft Berechtigungen', async () => {
     m.pruefeBerechtigung.mockReturnValue(new Response('Verboten', { status: 403 }));
     expect((await GET(event() as never)).status).toBe(403);
