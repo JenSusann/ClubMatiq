@@ -96,3 +96,36 @@ Stand 02.12.2026. Geplante Expertenprüfung anhand der zehn Nielsen-Heuristiken,
 | Hilfe und Dokumentation | Kontextbezogene Hilfeseiten |
 
 Pro Befund Version, Rolle, Bildschirm, Heuristik, beobachtetes Problem, Screenshot, Schweregrad und Empfehlung erfassen. Keine Befunde vor Prüfung eintragen. Ergebnisse getrennt von externen Nutzertests und Pilotfeedback ausweisen.
+
+
+---
+
+## Erweiterung für V2.0.0 – 15.12.2026
+
+Die V1-Aufgaben und Auswertungsvorlagen bleiben erhalten. Für die abschliessende ZHAW-Evaluation wird der tatsächlich getestete Release-Kandidat mit Version, Commit, Umgebung und Rollen dokumentiert. Die folgenden ergänzenden Aufgaben sind geplant, nicht ausgeführt. Je Testperson nur fachlich passende Aufgaben auswählen.
+
+| ID | Rolle | Neutraler Auftrag | Erfolgskriterium |
+|---|---|---|---|
+| U09 | Mitgliederverwaltung | Ein neues Mitglied ohne ClubDesk soll erfasst und einer Riege zugeordnet werden. | Mitglied und Riege korrekt gespeichert |
+| U10 | Admin | Eine Person soll Bestellungen einsehen, aber keine Zahlungen erfassen können. Richte den passenden Zugriff ein. | Profil und Zuordnung korrekt; Zahlungsfunktion nicht verfügbar |
+| U11 | Kassier/in | Der Preis eines bereits verkauften Artikels war zu hoch. Bereite die Korrektur für die betroffenen Verkäufe vor. | Richtige Auswahl, Zielpreis und Vorschau der Korrektur |
+| U12 | Kleiderverantwortliche | Erstelle für eine Riege ein Bestellformular mit vorgegebenen Kleidungsartikeln. | Passendes PDF mit den gewünschten Artikeln |
+| U13 | Leitende / Mitglied | Ermittle anhand deiner Startseite, welche Aufgaben und Informationen für dich relevant sind. | Passende Funktionen ohne fremde Verwaltungsaufgaben gefunden |
+| U14 | Benutzer/in | Du hast dein Passwort vergessen. Finde heraus, wie du wieder Zugang erhältst. | Reset-Ablauf mit autorisiertem Testkonto nachvollzogen |
+| U15 | Berechtigte Rolle | Du weisst nicht, wie eine Kleiderbestellung übergeben wird. Finde die passende Anleitung. | Relevanter Hilfeartikel gefunden und Vorgehen korrekt erklärt |
+
+U10 enthält eine technische Kontrollprüfung, die getrennt von der Bedienbarkeit auszuwerten ist. U14 nur in einer freigegebenen Testumgebung mit kontrolliertem Mailversand vollständig durchführen. U11 mit fiktiven Daten; keine produktiven Finanzvorgänge. U15 erst mit dem finalen Hilfe-Center prüfen.
+
+### Ergänzende Kennzahlen
+
+| Aufgabe | Begonnen | Selbstständig | Mit Hilfe | Nicht erreicht | Median Dauer | Fehler / Rückfragen |
+|---|---|---|---|---|---|---|
+| U09 | offen | offen | offen | offen | offen | offen |
+| U10 | offen | offen | offen | offen | offen | offen |
+| U11 | offen | offen | offen | offen | offen | offen |
+| U12 | offen | offen | offen | offen | offen | offen |
+| U13 | offen | offen | offen | offen | offen | offen |
+| U14 | offen | offen | offen | offen | offen | offen |
+| U15 | offen | offen | offen | offen | offen | offen |
+
+Die bestehenden Regeln zu Einwilligung, Anonymisierung, Think-Aloud, Erfolgsquote, Befunden und Nachprüfung gelten unverändert. Technische Systemabnahmen stehen separat im [System-Abnahmetestprotokoll](System-Abnahmetestprotokoll.md). Keine DEV-Abnahme als externe Nutzerevaluation zählen.
