@@ -139,6 +139,18 @@ Die CI [#1946](https://github.com/JenSusann/ClubMatiq/actions/runs/49557755521) 
 
 Die Dokumentation ist eine Quellcode-basierte Fortschreibung, keine neue Testausführung. Keine vollständige Sicherheitsvalidierung oder produktive Freigabe aus diesem Dokument ableiten. #100 (2FA), #101 (Mehrfachrollen) und #219 (Mitglieder-/Benutzerverknüpfung) sind gesonderte Weiterentwicklungen.
 
+### Ergänzende Sicherheitsnachweise (15.12.2026)
+
+| Prüfbereich | Quellcodebefund und Nachweis |
+|---|---|
+| Rollenlebenszyklus | Profilvalidierung, Adminschutz, Vereinsbindung, Revisionen, Referenzschutz und Sessionwiderruf; automatisierte Rollenlebenszyklus- und Profiltests. |
+| Lieferantenbestellungen | Separate Entwurfsrechte für Bearbeiten und Löschen, Status- und Vereinsfilter; ST-99-27. |
+| Kostendatenschutz | Druckkosten ohne Kostenlese- oder Preisbearbeitungsrecht ausgeblendet; Regressionstests in `tests/unit/vereinskleider/preise-api.test.ts`; ST-99-20 erweitert. |
+| Fach-APIs | Stichprobenartige Prüfung von Rechteprüfungen und Vereinsfiltern in Inventar, Stammdaten, Vereinskleidern, Verrechnung und Preiskorrekturen. Kein vollständiger Nachweis aller Datenflüsse. |
+| Passwort-Reset | Token-Hash, Ablauf- und Zweckprüfung, atomare Einlösung mit Passwortänderung und Sessionlöschung; Rate-Limits und asynchrone Kontosuche. Token-Erzeugung und Login noch nicht erneut vertieft geprüft. |
+
+[CI #1949](https://github.com/JenSusann/ClubMatiq/actions/runs/49560463918) war für Commit `ed3f98b` erfolgreich. DEV und DEMO jeweils 0/27 manuelle Abnahmen. Vor technischer DEV-Freigabe offene Prüfpunkte klären. Das vollständige V2-Sicherheitsaudit bleibt ein eigener Release-Schritt.
+
 ## 11. Fazit und methodische Einordnung
 
 Das Konzept verbindet Authentifizierung, Session-Verwaltung, serverseitige Rechte, Vereinsisolation und rollenbezogene Oberfläche. Es wurde ursprünglich im Rahmen der technischen Entwicklung erstellt; eine direkte Ableitung aus einer dokumentierten Nutzerevaluation ist im ursprünglichen Word-Dokument nicht belegt. Die Fortschreibung basiert auf dem genannten Entwicklungscommit und vorhandenen Projektnachweisen, nicht auf einer neuen empirischen Evaluation.
