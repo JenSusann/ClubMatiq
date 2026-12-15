@@ -1,11 +1,11 @@
 # Sicherheitsaudit v2.0.0 – laufende Prüfung
 
-Stand: 15.12.2026 · Branch: `fix/v2-security-audit` · PR #283 · Issue #41
+Stand: 16.12.2026 · Branch: `fix/v2-security-audit` · PR #283 · Issue #41
 
 ## Nachweise
 - GitHub Actions: CI-Lauf #1979 erfolgreich auf Commit `c3013385a9452b77e0c6a4bba2fa471da1db25ba`.
 - Repository-Baum: 110 API-`+server.ts`-Dateien auf dem Audit-Branch identifiziert. Dies ist **keine** vollständige inhaltliche Prüfung aller Endpunkte.
-- Manuell eingesehene Endpunkte: `api/test-db`, `api/upload`, `api/mitglieder`, `api/vereinskleider/verrechnung/[id]`, `api/benutzer/uebersicht/[id]`.
+- Manuell eingesehene Endpunkte (Auswahl, keine Vollabdeckung): `api/test-db`, `api/upload`, `api/mitglieder`, `api/vereinskleider/verrechnung/[id]`, `api/benutzer/uebersicht/[id]`, `api/benutzer/[id]`, `api/benutzer/manuell`, `api/vereine`, `api/vereine/logo`, `api/lieferanten`, `api/export/inventar`, `api/export/lagerbewegungen`, `api/vereinskleider/export`, `api/vereinskleider/bestellungen/excel`, `api/vereinskleider/gutschriften/export`, `api/vereinskleider/verrechnung/export`.
 - `src/lib/server/passwort-reset-limit.ts`: atomarer MongoDB-Zähler mit TTL-Index; keine Last- oder Deploymentprüfung durchgeführt.
 
 ## Erste Ergebnisse
@@ -14,8 +14,21 @@ Stand: 15.12.2026 · Branch: `fix/v2-security-audit` · PR #283 · Issue #41
 - Rechnungsänderungen prüfen zusätzlich die Rechnungs-ID, Beträge und konkurrierende Änderungen.
 - Uploads beschränken Dateigrösse und erlaubte Signaturen; die Cloudinary-Konfiguration und Zugriffsregeln benötigen eine separate Prüfung.
 
-## Prüfhinweis (noch kein bestätigter Sicherheitsvorfall)
-In `api/benutzer/uebersicht/[id]` erhöht die Transaktion `rollenRevision`, bevor nachfolgende Prüfungen für Akteur, Profil und Zielbenutzer erfolgen. Die Rückgabe einer 403-/404-Response innerhalb der Transaktion kann diese Revision trotzdem committen. Das ist ein möglicher Integritäts-/Verfügbarkeitsfehler und muss mit einem Negativtest bestätigt und gegebenenfalls durch eine andere Reihenfolge oder expliziten Transaktionsabbruch korrigiert werden.
+## Behobene Befunde (Änderungen im Audit-Branch)
+- Öffentliche Authentifizierungs-/Einladungs-Endpunkte: Rate-Limits ergänzt (Commit `c3013385`). Verteilte Lasttests und Proxy-Konfiguration noch offen.
+- Delegierte Benutzerstammdaten: `rollenRevision` erst nach erfolgreicher und autorisierter Änderung erhöhen; Negativtests ergänzt (Commits `c21a549c`, `badf183c`).
+- Direkte Benutzeränderung: `rollenRevision` nicht mehr vor Akteurs-/Zielprüfung erhöhen; Unit- und Integrationsfixtures ergänzt (Commits `e57082b`, `c3c10dc`, `a724946`).
+- Delegierte Vereinsstammdaten: Rollen- und Profilrevision werden erst mit dem autorisierten Vereinsupdate gemeinsam erhöht; Konflikte und abgelehnte Änderungen getestet (Commits `df0f6a6`, `71f530e`).
+- CSV-Exporte für Gutschriften und Rechnungsabgleich: formelartige Zellen neutralisiert; reguläre Kennungen bleiben unverändert (Commits `7775216`, `6abb287`, `f2965a5`, `a7edb1b`, `17af072`).
+
+## Exportprüfung (Stichprobe)
+- `api/vereinskleider/bestellungen/excel`: serverseitiges Exportrecht, höchstens 5000 Positionen, Dubletten- und Indexprüfung; Verkäufe, Rechnungen, Gutschriften und Grössen sind auf `locals.benutzer.vereinId` eingeschränkt.
+- `api/vereinskleider/export`: Exportrecht und Filterweitergabe an die Historien-API, Vollständigkeits- und Dublettenprüfung; interne Excel-POST-Route prüft Rechte und Mandanten erneut.
+- `src/lib/server/vereinskleider-excel.ts`: ExcelJS schreibt importierte Textfelder als Zeichenketten; keine aus Eingaben konstruierten Formelobjekte in der eingesehenen Implementierung. Eine separate Prüfung aller übrigen XLSX-Generatoren bleibt offen.
+- `api/export/inventar`, `api/export/lagerbewegungen` und Finanz-CSV-Endpunkte wurden stichprobenartig auf Rechte und Vereinsfilter geprüft.
+
+## Grenzen des Nachweises
+Die genannten CI-/Testnachweise gelten jeweils nur für die tatsächlich ausgeführten Commits. Die neueren Audit-Änderungen sind nicht allein durch frühere grüne CI-Läufe freigegeben. Weder ein vollständiger Endpunkt-Audit noch ein Penetrationstest oder eine Cloudinary-/Deployment-Konfigurationsprüfung wurde durchgeführt.
 
 ## Offene Prüfungen vor Freigabe
 1. Alle 110 API-Endpunkte systematisch auf Authentifizierung, rollenbasierte Rechte, Mandantentrennung und IDOR prüfen.
