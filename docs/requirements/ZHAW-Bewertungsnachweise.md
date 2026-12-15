@@ -9,7 +9,7 @@ Stand 01.12.2026. Grundlage: «PT Projekt – Anforderungen und Bewertung_3.pdf�
 | A Vorgehen | 15 | [README 3](../../README.md#3-vorgehen--artefakte), [#3](https://github.com/JenSusann/ClubMatiq/issues/3), [#5](https://github.com/JenSusann/ClubMatiq/issues/5) | Zwischenartefakte und Entscheide vollständig prüfen |
 | A Evaluation | 10 | [README 3.5](../../README.md#35-validate), [Pilotprotokoll](../testing/Pilotbetrieb.md), [#115](https://github.com/JenSusann/ClubMatiq/issues/115) | Formale Durchführung und Auswertung offen; Pilot ersetzt diese nicht |
 | A Dokumentation & Video | 5 | [README](../../README.md), [KI-Deklaration](../../README.md#6-ki-deklaration), [#31](https://github.com/JenSusann/ClubMatiq/issues/31) | Video, Screenshot-Inhalte und Moodle-Vorlage abschliessend prüfen |
-| B Hohe Qualität im Mindestumfang | 10 | [Systemabnahme](../testing/System-Abnahmetestprotokoll.md), [README 9](../entwicklung/Installation-V1.md) | Finaler CI- und Usability-Nachweis |
+| B Hohe Qualität im Mindestumfang | 10 | [Systemabnahme](../testing/System-Abnahmetestprotokoll.md), [README 9](../entwicklung/Installation.md) | Finaler CI- und Usability-Nachweis |
 | B Produkt-/Funktions-Erweiterungen | 15 | [README 4.1](../../README.md#41-software-erweiterungen), [Bestellbedarfslogik](../../src/lib/server/bestellbedarf.ts), [#170](https://github.com/JenSusann/ClubMatiq/issues/170) | Mehrwert und Abgrenzung je Erweiterung; produktive Freigabe separat |
 | B Zusätzliche Methoden/Artefakte | 10 | [README 4.2](../../README.md#42-weitere-erweiterungen), [Story Map](User-Story-Map.md), [Matrix](Requirements-Traceability-Matrix.md), [Methodenbegründung](User-Story-Map.md) | Anerkennung als über Unterrichtsumfang hinausgehend durch Dozierende |
 | B Projektorganisation | 5 | [README 5](../../README.md#5-projektorganisation-optional), [Issues](https://github.com/JenSusann/ClubMatiq/issues), [PR #174](https://github.com/JenSusann/ClubMatiq/pull/174) | Finalen Repository-Stand prüfen |
@@ -41,14 +41,14 @@ Bewertungsraster erneut mit «PT Projekt - Anforderungen und Bewertung_3.pdf» u
 
 | Kriterium | Max. | Neue Nachweise | Prioritäre Restarbeit |
 |---|---:|---|---|
-| A Kernfunktionalität & technische Qualität | 15 | [Release-CI: 6071 Tests, vier Coverage-Werte über 95 %](../testing/Qualitaetsnachweise-V1.md), [Funktionsübersicht](../entwicklung/Installation-V1.md) | Online-Abnahme und Übungsumfang |
+| A Kernfunktionalität & technische Qualität | 15 | [Release-CI: 6071 Tests, vier Coverage-Werte über 95 %](../testing/Qualitaetsnachweise.md), [Funktionsübersicht](../entwicklung/Installation.md) | Online-Abnahme und Übungsumfang |
 | A Nutzerzentrierung & Bedienbarkeit | 15 | [Drei Journeys](../konzeption/Nutzerzentrierung-Journeys.md), [Mockup-Vergleich](../konzeption/Mockup-V1-Vergleich.md) | Visueller Vergleich, tatsächliche Bedienprüfung |
 | A Vorgehen | 15 | [Story Map](User-Story-Map.md), [Aktivitätsdiagramme](../konzeption/Mockup-V1-Vergleich.md), [ADR](../entwicklung/Architekturentscheidungen.md) | Ursprüngliche und retrospektive Artefakte unterscheiden |
-| A Evaluation | 10 | [Testplan](../testing/Usability-Testplan-V1.md), [Auswertungsvorlage](../testing/Usability-Testplan-V1.md) | Durchführung, Beobachtungen, Auswertung und Verbesserungen fehlen |
-| A Dokumentation & Video | 5 | [Index](../../README.md#dokumentenverzeichnis), [Installation](../entwicklung/Installation-V1.md), [KI-Arbeitsprozess](../entwicklung/KI-Arbeitsprozess.md) | Moodle-Originalvorlage, Screenshots mit Beschreibungen, Video sämtlicher Workflows |
-| B Hohe Qualität im Mindestumfang | 10 | [Sicherheitsreview](../testing/Qualitaetsnachweise-V1.md), Release-CI | Offene Sicherheits-, Mobil- und Usability-Prüfungen |
-| B Produkt-/Funktions-Erweiterungen | 15 | [V1-Funktionsübersicht](../entwicklung/Installation-V1.md), [#165](https://github.com/JenSusann/ClubMatiq/issues/165), [#166](https://github.com/JenSusann/ClubMatiq/issues/166), [#170](https://github.com/JenSusann/ClubMatiq/issues/170) | Mehrwert und Abgrenzung zum Übungsminimum bestätigen |
-| B Zusätzliche Methoden/Artefakte | 10 | [MoSCoW](User-Story-Map.md), [Traceability](Requirements-Traceability-Matrix.md), [Risikomatrix](../entwicklung/Architekturentscheidungen.md), [ADR](../entwicklung/Architekturentscheidungen.md), [Heuristik-Prüfplan](../testing/Usability-Testplan-V1.md) | Unterrichtsabgrenzung, tatsächliche Anwendung und Nutzen belegen; Vorlagen allein keine Evaluation |
+| A Evaluation | 10 | [Testplan](../testing/Usability-Testplan.md), [Auswertungsvorlage](../testing/Usability-Testplan.md) | Durchführung, Beobachtungen, Auswertung und Verbesserungen fehlen |
+| A Dokumentation & Video | 5 | [Index](../../README.md#dokumentenverzeichnis), [Installation](../entwicklung/Installation.md), [KI-Arbeitsprozess](../entwicklung/KI-Arbeitsprozess.md) | Moodle-Originalvorlage, Screenshots mit Beschreibungen, Video sämtlicher Workflows |
+| B Hohe Qualität im Mindestumfang | 10 | [Sicherheitsreview](../testing/Qualitaetsnachweise.md), Release-CI | Offene Sicherheits-, Mobil- und Usability-Prüfungen |
+| B Produkt-/Funktions-Erweiterungen | 15 | [V1-Funktionsübersicht](../entwicklung/Installation.md), [#165](https://github.com/JenSusann/ClubMatiq/issues/165), [#166](https://github.com/JenSusann/ClubMatiq/issues/166), [#170](https://github.com/JenSusann/ClubMatiq/issues/170) | Mehrwert und Abgrenzung zum Übungsminimum bestätigen |
+| B Zusätzliche Methoden/Artefakte | 10 | [MoSCoW](User-Story-Map.md), [Traceability](Requirements-Traceability-Matrix.md), [Risikomatrix](../entwicklung/Architekturentscheidungen.md), [ADR](../entwicklung/Architekturentscheidungen.md), [Heuristik-Prüfplan](../testing/Usability-Testplan.md) | Unterrichtsabgrenzung, tatsächliche Anwendung und Nutzen belegen; Vorlagen allein keine Evaluation |
 | B Projektorganisation | 5 | [DoD](../entwicklung/Definition-of-Done.md), [Index](../../README.md#dokumentenverzeichnis), PR #174 | Linkprüfung, Review und Merge |
 
 Priorität nach Dokumentationsabschluss: formale Evaluation, Online-Zugänge, Moodle-Konformität und Video; danach offene Qualitätsnachweise. V1.0.0 laut Projektleitung produktiv, nicht unabhängig online geprüft. Historische Nachweise oben bleiben datiert. Keine neuen Tests, keine Notenprognose. User Stories sind Unterrichtsstoff und nicht automatisch Zusatzpunkte.
@@ -117,3 +117,32 @@ Vorläufiger redaktioneller Abgleich der README mit den vier Erweiterungskriteri
 | 4.2.12 | Pilot | Qualität | Pilotprotokoll | Keine formale Nutzerevaluation |
 | 4.2.13 | Story Map | Methoden | Stories, INVEST, MoSCoW | Unterrichtsmethoden und retrospektive Planung abgrenzen |
 | 4.2.14 | Agentenanleitungen | Methoden | Fünf Skills, drei Anwendungen | Nicht allgemeinen KI-Workflow erneut zählen |
+
+## Aktualisierung V2.0.0 – 15.12.2026
+
+Keine Selbstbenotung; V2 noch nicht veröffentlicht. Alle elf Entwicklungsissues geschlossen.
+
+| Bewertungsbereich | Ergänzender Nachweis | Restarbeit |
+|---|---|---|
+| Kernfunktionalität und Qualität | [V2-Abnahmeindex](../testing/System-Abnahmetestprotokoll.md), Rollen und Finanzprozesse | Finale Regression und Sicherheits-Audit |
+| Nutzerzentrierung | Rollenbasierte Dashboards, [Usability-Testplan mit UT-01–129 und Auswahlszenarien U01–U15](../testing/Usability-Testplan.md) | Hilfe-Center und tatsächliche Evaluation |
+| Vorgehen und Organisation | [Roadmap](../releases/ROADMAP.md), [Release-Management](../releases/Release-Management.md), [Traceability](Requirements-Traceability-Matrix.md) | M3/M4 und Abgabestand abgleichen |
+| Evaluation | Bestehende technische DEV-Abnahmen; separate Nutzertestvorlage | Externe Durchführung, Auswertung und Nachprüfung |
+| Erweiterungen | Elf geschlossene V2-Issues gemäss Roadmap | Mehrwert und Abgrenzung zum Pflichtumfang prüfen |
+| Dokumentation und Video | Versionsübergreifende Dokumente und Release-Checkliste | Moodle-Vorlage, Screenshots, Video und finalen Zugriff prüfen |
+
+Historische V1-Nachweise bleiben erhalten. Keine neuen empirischen Resultate, keine erneute Prüfung der Original-Aufgabenstellung in diesem Arbeitsschritt.
+
+
+## Vorbereitung Usability-Evaluation – 15.12.2026
+
+Abgleich mit «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (Testablauf, Feedback Grid, Issue Map, Dokumentation): [konkreter Testtagsleitfaden](../testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand) für den 16.12.2026, [README 3.5](../../README.md#35-validate). Mindestens zwei neue Mitstudierende, zwei gegenseitige Runden à zehn Minuten je Test, je drei vergleichbare Szenarien, anonymisierte Beobachtung, Kennzahlen, Feedback Grid und Issue Map mit Schweregrad 0–4 vorbereitet. Der bisherige technische DEMO-Abnahmenachweis (15/15 laut Projektleitung am 15.12.) ist von der empirischen Nutzerevaluation getrennt.
+
+| Verbindlicher Evaluationsnachweis | Stand |
+|---|---|
+| Version/URL, Ziele, Methode, geplante Stichprobe, konkrete Aufgaben | vorbereitet; tatsächlichen Deployment-Commit und Stichprobe nachtragen |
+| Messwerte, Beobachtungen, anonymisierte Nachweise | Vorlagen vorbereitet; Durchführung offen (#24) |
+| Feedback Grid, Issue Map, Kurzfazit und priorisierte begründete Empfehlungen | Vorlagen vorbereitet; Auswertung offen (#25) |
+| Gegebenenfalls Verbesserungen mit Commit/Nachprüfung in README Kapitel 4 | nach empirischen Befunden (#26); keine Umsetzung behauptet |
+
+Das Bewertungskriterium A Evaluation (10 Punkte) und die Bestehensvoraussetzung bleiben bis zur tatsächlichen Durchführung und Auswertung offen. Keine Selbstbenotung.

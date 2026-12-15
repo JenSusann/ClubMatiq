@@ -1,4 +1,6 @@
-# Technischer Abnahmeplan V1.0.0
+# Technischer Abnahmeplan
+
+Historischer Ausgangsstand: V1.0.0 (02.12.2026). Versionsbezogene Nachweise bleiben erhalten; spätere Stände werden in diesem Dokument ergänzt.
 
 Stand 02.12.2026. Vorbereitung, keine Testausführung. Grundlage: Issues #30, #40, #41, #54 und README 3.5. Arbeitsanleitung system-abnahme gelesen (Blob 9e8996dfdb62788e388450577ebc8e48742162ce); Anwendung hier auf Testplanung beschränkt.
 
@@ -33,4 +35,19 @@ Separate Demo mit fiktiven Daten verwenden; vor Beginn tatsächlich bereitgestel
 | Status (bestanden / fehlgeschlagen / blockiert) | nicht ausgeführt |
 | Screenshot oder Log / Folgeissue / Nachprüfung | offen |
 
-Alle 13 Fälle sind geplant, nicht ausgeführt. SEC-01 und weitere Sicherheitskorrekturen werden separat bearbeitet; siehe [Sicherheitsreview](Qualitaetsnachweise-V1.md). Historische Demo-Abnahme vom 27.11.2026 ist kein neuer V1-Nachweis.
+Alle 13 Fälle sind geplant, nicht ausgeführt. SEC-01 und weitere Sicherheitskorrekturen werden separat bearbeitet; siehe [Sicherheitsreview](Qualitaetsnachweise.md). Historische Demo-Abnahme vom 27.11.2026 ist kein neuer V1-Nachweis.
+
+## V2.0.0 – Release-Regression (15.12.2026)
+
+Geplant, nicht ausgeführt. Bestehende ST-Fälle gemäss [Systemabnahme](System-Abnahmetestprotokoll.md) wiederverwenden; keine zweite Testfallliste pflegen.
+
+| ID | Prüfschwerpunkt | Erwartung |
+|---|---|---|
+| E2E-07 | Rollenwechsel, Einladungen, Sessionwiderruf und direkte API | Rechte serverseitig wirksam, keine fremden Daten |
+| E2E-08 | Verkauf, Teilrechnung, Massenpreiskorrektur und Gutschrift | Beträge und Historie konsistent, Lager unverändert durch Preiskorrektur |
+| E2E-09 | Bestellformular und Lieferantenbestellungsentwurf | PDF korrekt, Entwurf bearbeitbar, keine unbeabsichtigte Buchung |
+| E2E-10 | Passwort-Reset | ST-88-18 separat im PROD-Zieldeployment; DEMO ohne Versand |
+| MOB-04 | Rollenverwaltung, Dashboard, Hilfe-Center | Navigation, Dialoge und Tabellen bedienbar |
+| A11Y-05 | Klappbare Rechtegruppen und Hilfeartikel | Tastaturbedienung, sichtbarer Fokus und verständliche Beschriftungen |
+
+Vor Freigabe vollständigen Sicherheits-Audit und Regression dokumentieren. Keine produktiven Testbuchungen ohne Freigabe.

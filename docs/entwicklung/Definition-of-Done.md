@@ -29,7 +29,7 @@ Stand 02.12.2026, V1.0.0. Retrospektiver Entwurf zur persönlichen Bestätigung,
 | Reale Vereinsprozesse enthalten Sonderfälle | [#159](https://github.com/JenSusann/ClubMatiq/issues/159) Rabatt und offene Preise | Randfälle und finanzielle Korrekturen explizit modellieren |
 | Automatisierte Tests ersetzen keine Nutzerbeobachtung | [Release-CI](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202), 6'071 bestandene Tests | Externe Evaluation und Nachprüfung separat durchführen |
 | KI benötigt überprüfbare Quellen und Freigaben | [KI-Fallreflexion](KI-Arbeitsprozess.md#konkrete-ki-fallreflexion) | Keine erfundenen Testnachweise; Arbeitsanleitungen und Review nutzen |
-| Sicherheit ist ein fortlaufender Prozess | [Sicherheitsreview](../testing/Qualitaetsnachweise-V1.md), SEC-01 | Befunde dokumentieren, Korrekturen getrennt freigeben |
+| Sicherheit ist ein fortlaufender Prozess | [Sicherheitsreview](../testing/Qualitaetsnachweise.md), SEC-01 | Befunde dokumentieren, Korrekturen getrennt freigeben |
 
 ### Zielerreichung und Grenzen
 

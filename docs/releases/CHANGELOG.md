@@ -4,12 +4,23 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
-### V2.0.0 – Issue #99 (Feature-Branch, noch nicht freigegeben)
+### V2.0.0 – Release-Vorbereitung (15.12.2026)
 
-- Optionale vereinsbezogene Rollenprofile mit stabilen IDs, Einzelberechtigungen, geschützten Standardrollen und Audit-Historie.
-- Serverseitige Rollenauflösung, Schutz referenzierter Profile, Sessionwiderruf und Revisionskonflikte.
-- Inventarbewertung bei Standardrollen nur für Admin und Kassier; getrennte Zahlungsrechte, Schutz der Einkaufspreise und vereinsbezogenes Mailtest-Limit.
-- Berechtigungskonzept mit 114 Schlüsseln und 26 manuellen Abnahmefällen aktualisiert. [CI #1912](https://github.com/JenSusann/ClubMatiq/actions/runs/49002229025) erfolgreich; DEV-/DEMO-Abnahme, Merge und vollständiger Sicherheits-Audit offen. Keine Veröffentlichung.
+Noch nicht veröffentlicht. Alle 11 Entwicklungsissues des V2-Meilensteins sind geschlossen.
+
+- #76: Vereinseinstellungen und Vereinslogo.
+- #145: Reproduzierbare DEV-Testdaten und sicheres Seed-Script.
+- #79: Kassierrolle und finanzbezogene Berechtigungen.
+- #72: Manuelle Mitgliederverwaltung ohne ClubDesk.
+- #126: Verbesserte ClubDesk-Gruppenzuordnung.
+- #88: Selbstständige Passwortzurücksetzung per E-Mail.
+- #99: Vereinsbezogene Rollenprofile mit Einzelberechtigungen, geschützten Standardrollen, Audit-Historie, serverseitiger Rollenauflösung, Sessionwiderruf und Revisionskonflikten. DEV-Abnahme 28/28 gemäss Anwenderbestätigung; technische DEV-Testfreigabe zurückgenommen. PR #218 gemergt; [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich.
+- #206: Artikelbezogene Massenpreiskorrekturen und Gutschriften.
+- #208: Konfigurierbare Kleiderbestellformulare mit PDF-Ausgabe.
+- #212: Rollenbasierte Dashboard-Kennzahlen, Aufgaben und Schnellzugriffe.
+- #215: Bestellbeschreibungen und Bemerkungen in Übersicht und Historie.
+
+V1.0.1 ist integriert. Hilfe-Center und Dokumentation werden vervollständigt. Vollständiger Sicherheits-Audit, finale Regression, DEMO-Abnahme und produktive Abnahme einschliesslich Passwort-Reset-Worker bleiben Release-Voraussetzungen. Siehe [Systemabnahme](../testing/System-Abnahmetestprotokoll.md) und [Release-Checkliste](Release-Checkliste.md).
 
 ## [1.0.1] – Lieferantenbestellungen (15.12.2026)
 
@@ -26,7 +37,7 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 - #165: Nachträgliche Rabattkorrektur mit Korrekturbeleg; #166: Korrektur falsch erfasster Zahlungen mit nachvollziehbarer Historie.
 - Sechs zusätzliche Integrationstests für Verrechnungskorrekturen; PR #191 erfolgreich geprüft und gemergt. Neun manuelle Prüfungen bestätigt.
 - Security-Fix #197: cross-spawn 7.1.2; PR-CI #1301 erfolgreich. Finale Audits, Datensicherungen, Schemaprüfungen sowie Main- und Tag-CI gemäss Anwenderbestätigung erfolgreich.
-- Release-CI [46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202): 6'071 Tests bestanden; kombinierte Coverage 97,80 % / 95,09 % / 95,22 % / 98,78 % (Statements / Branches / Functions / Lines). [Qualitätsnachweise](../testing/Qualitaetsnachweise-V1.md).
+- Release-CI [46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202): 6'071 Tests bestanden; kombinierte Coverage 97,80 % / 95,09 % / 95,22 % / 98,78 % (Statements / Branches / Functions / Lines). [Qualitätsnachweise](../testing/Qualitaetsnachweise.md).
 - Demo und Produktion am 02.12.2026 veröffentlicht; 13/13 Demo- und 15/15 Produktivprüfungen bestanden. Siehe [System-Abnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md).
 
 ## [0.9.3] – Inventur-Hotfix (produktive Abnahme 30.11.2026)

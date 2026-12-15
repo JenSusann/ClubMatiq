@@ -2,7 +2,7 @@
 
 [![ClubMatiq CI](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml)
 
-> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md). Demo 13/13 und Produktion 15/15 gemäss Projektleitung bestanden; unabhängige erneute Online-Prüfung separat offen.
+> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise.md). Demo 13/13 und Produktion 15/15 gemäss Projektleitung bestanden; unabhängige erneute Online-Prüfung separat offen.
 
 ## Projektübersicht & Zugänge
 
@@ -13,7 +13,7 @@
 | GitHub-Repository | https://github.com/JenSusann/ClubMatiq |
 | Aktuelle App | https://clubmatiq.netlify.app |
 | Getestete Version | https://clubmatiq-demo.netlify.app – separate Demo, Online-Abnahme 27.11.2026; veröffentlichter Stand: [`d2c2d1e`](https://github.com/JenSusann/ClubMatiq/commit/d2c2d1e10c8c381e05bb72088b6138160085dda8), 27.11.2026, 16:45 Uhr; finale Nachprüfung 7/7 bestanden; Reset bestätigt |
-| Testzugänge | [12 DEV- und DEMO-Testkonten](docs/entwicklung/Installation-V1.md#testzugänge-für-dev-und-demo); Passwörter separat über geschützte Umgebungskonfiguration bzw. Moodle |
+| Testzugänge | [12 DEV- und DEMO-Testkonten](docs/entwicklung/Installation.md#testzugänge-für-dev-und-demo); Passwörter separat über geschützte Umgebungskonfiguration bzw. Moodle |
 | Figma / Referenz-Mockup | [Interaktives Mockup](docs/konzeption/ClubMatiq_Mockup.pptx) · [Design- und Workflow-Dokumentation](docs/konzeption/ui-prototyping.pdf) |
 | Weitere Artefakte [Optional] | [Crazy 8s](docs/images/crazy8s.png) · [User Journey Map](docs/images/user-journey.png) · [GitHub Issues](https://github.com/JenSusann/ClubMatiq/issues) |
 
@@ -21,7 +21,7 @@
 
 > **Testzugänge:** Keine persönlichen Passwörter, API-Schlüssel oder MongoDB-Zugangsdaten im Repository veröffentlichen. Testkonten gegebenenfalls separat bereitstellen.
 
-> **V2.0.0 – in Entwicklung:** [Passwort zurücksetzen (Issue #88): Bedienung und Betrieb](docs/entwicklung/Installation-V1.md#v2--passwort-zurücksetzen-issue-88). DEV-Abnahme 19/20 gemäss Projektleitung; produktiver Worker noch offen. [Abnahme](docs/testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88). Keine produktive Freigabe.
+> **V2.0.0 – in Entwicklung:** [Passwort zurücksetzen (Issue #88): Bedienung und Betrieb](docs/entwicklung/Installation.md#v2--passwort-zurücksetzen-issue-88). DEV-Abnahme 19/20 gemäss Projektleitung; produktiver Worker noch offen. [Abnahme](docs/testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88). Keine produktive Freigabe.
 
 ## Inhaltsverzeichnis
 
@@ -201,7 +201,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 | Automatisierte Tests | [tests](tests) |
 | Projektartefakte und Testdokumentation | [docs](docs) |
 
-**Daten & Schnittstellen:** MongoDB speichert die fachlichen Daten; serverseitige SvelteKit-API-Routen vermitteln zwischen Oberfläche und Datenbank. Details: [Installation und Systemübersicht](docs/entwicklung/Installation-V1.md).
+**Daten & Schnittstellen:** MongoDB speichert die fachlichen Daten; serverseitige SvelteKit-API-Routen vermitteln zwischen Oberfläche und Datenbank. Details: [Installation und Systemübersicht](docs/entwicklung/Installation.md).
 
 **Besondere Entscheidungen:** Besondere Aufmerksamkeit erforderte die konsistente Bestandsführung über mehrere Module hinweg. Ausleihen, Verkäufe, Wareneingänge, Retouren und Inventuren greifen auf gemeinsame Bestände zu. Weitere Herausforderungen waren die korrekte Zuordnung von Grössenvarianten, Teilrechnungen und Stornierungen sowie die Trennung der Vereinsdaten und rollenbezogenen Zugriffsrechte. Zur Unterstützung dieser Anforderungen wurden unter anderem serverseitige Validierungen, Transaktionen, Versionskontrollen und Historien in den dafür vorgesehenen Prozessen eingesetzt.
 
@@ -211,33 +211,25 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 - [Kapitel 4.2.3 – Datenmodell](#423-datenmodell-und-schema-referenz)
 - [Kapitel 6 – KI-Deklaration](#6-ki-deklaration)
-- [Lokale Installation und Tests](docs/entwicklung/Installation-V1.md)
-- [Technische Architektur und Integrationen](docs/entwicklung/Installation-V1.md)
+- [Lokale Installation und Tests](docs/entwicklung/Installation.md)
+- [Technische Architektur und Integrationen](docs/entwicklung/Installation.md)
 - [Aktuelle Webanwendung](https://clubmatiq.netlify.app)
 
 ### 3.5 Validate
 
-**Auswertungsvorbereitung:** [Feedback-Raster, Issue Map und SUS-Auswertung](docs/testing/Usability-Testplan-V1.md) · [Heuristischer Prüfplan](docs/testing/Usability-Testplan-V1.md) · [Lessons Learned – Zwischenreflexion](docs/entwicklung/Definition-of-Done.md). Vorlagen und Reflexionsentwurf, keine neuen empirischen Ergebnisse.
+**ZHAW-Evaluation – 16.12.2026 (Vorbereitung, 15.12.2026):** [Testtagsleitfaden, Aufgabenblätter, anonymisiertes Protokoll und Auswertung](docs/testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand). Der bestehende [vollständige Testplan](docs/testing/Usability-Testplan.md) mit 129 geplanten UT-Testfällen in 23 Bereichen, U01–U15 und heuristischem Prüfplan bleibt erhalten. Die ausgewählten Kurztests sind keine zusätzlichen ausgeführten Testfälle.
 
-**Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan-V1.md) mit acht Aufgaben, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
+- **Getestete Version:** https://clubmatiq-demo.netlify.app; vorgesehener V2-Teststand, laut Projektleitung am 15.12.2026 als [`8613c28`](https://github.com/JenSusann/ClubMatiq/commit/8613c285d92fe591b12dbb6a9f6951c103939216) publiziert und technisch 15/15 abgenommen. Die Seed-Namensänderung [`3805663`](https://github.com/JenSusann/ClubMatiq/commit/38056630267c166fb2292904a7c4d845451d0994) ist gemergt; die Übernahme in die Live-Daten ist noch zu prüfen. Tatsächlichen Publish-Commit und Datenstand der Nutzerevaluation am Testtag festhalten. Historische technische Abnahmen am 27.11.2026 und am 02.12.2026 (V1.0.0, 13/13 gemäss Projektleitung) bleiben separat dokumentiert.
+- **Ziele:** Verständlichkeit der Navigation und Informationssuche, selbstständige Durchführung von Materialausleihe und Vereinskleiderabgabe, Verständlichkeit von Preis/Erstbezug und Rückmeldungen, Erkennen von Umwegen und Verbesserungspotenzial. Projektinterner Zielwert: 80 % selbstständige Aufgabenerfüllung.
+- **Vorgehen:** geplant ist ein moderierter, szenariobasierter Vor-Ort-Test mit Think-Aloud, schriftlichen neutralen Aufträgen, Zeitmessung, minimaler Hilfestellung und Kurzfeedback; je zehn Minuten pro Person, zwei gegenseitige Testrunden. Tatsächliche Durchführung, Ort, Zeit und Abweichungen nachtragen.
+- **Stichprobe:** mindestens zwei Mitstudierende ohne vorherige Kenntnis des Prototyps, anonymisiert P01/P02; gleiches berechtigtes DEMO-Konto (geplant Demo Admin), getrennte fiktive Mitglieder mit vergleichbaren Erstbezugsansprüchen. Tatsächliche Anzahl, Rollenprofil und Vorerfahrung offen. Keine repräsentative Stichprobe.
+- **Detaillierte Szenarien:** Z14-01 Ort und Bestand von Springseilen bestimmen; Z14-02 drei Springseile für eine Woche ausleihen; Z14-03 erstes Vereins-T-Shirt in Grösse M beziehen, Preis ermitteln und Abgabe dokumentieren. [Neutrale schriftliche Aufträge und Moderationskriterien](docs/testing/Usability-Testplan.md#aufgabenblatt-für-testpersonen-separat-aushändigen). Historische und weiterführende Aufgaben zur Inventurerfassung, Rückgabe, Bestellungen, Rollen und Verrechnung bleiben im Katalog.
+- **Kennzahlen & Beobachtungen:** selbstständig/mit Hilfe/nicht erreicht; technisch nicht testbar und nicht begonnen separat, Bearbeitungsdauer, Fehlklicks, Rückfragen, Hilfen, qualitative Beobachtungen. [Protokoll](docs/testing/Usability-Testplan.md#anonymisiertes-testprotokoll) vorbereitet; tatsächliche Messwerte offen. Technische Abnahmen sind keine Nutzertests.
+- **Nachweise:** [Protokoll und Nachweisregister](docs/testing/Usability-Testplan.md#auswertung-nach-dem-testtag) vorbereitet. Tatsächliche anonymisierte Notizen und ggf. bereinigte Screenshots nach Durchführung verlinken.
+- **Zusammenfassung der Resultate:** offen; nach Auswertung 2–4 Sätze zu Stärken, Schwierigkeiten, Konzeptbewertung und Grenzen der Stichprobe ergänzen.
+- **Abgeleitete Verbesserungen:** offen; Feedback Grid, Issue Map mit Schweregrad 0–4, priorisierte und begründete Empfehlungen, GitHub-Issues und Nachprüfung ergänzen. Allfällige umgesetzte Änderungen mit Commit in Kapitel 4 dokumentieren; evaluierte Version erhalten.
 
-> Die Evaluation muss mit tatsächlich durchgeführten Tests und anonymisierten Nachweisen ergänzt werden. Die Existenz von Quellcode oder lokalen Fehlermeldungsprüfungen ersetzt keine Nutzerevaluation.
-
-- **Getestete Version:** Separate Demo; historische technische Abnahme am 27.11.2026 und Release-Abnahme V1.0.0 am 02.12.2026 (13/13 gemäss Projektleitung). URL siehe Projektübersicht; der tatsächlich evaluierte Commit ist nach der Nutzerevaluation zu ergänzen.
-- **Ziele der Prüfung:** Verständlichkeit der Navigation; korrekte Erfassung und Suche von Inventarartikeln; Ausleihe und Rückgabe; korrekte Bestandsänderungen; Verständlichkeit der Vereinskleiderbestellung und Verrechnung; rollenbezogene Zugriffsbeschränkungen.
-- **Vorgehen:** **Noch dokumentieren:** tatsächlich eingesetzte Testmethode, Testort und Moderation. Als mögliche Vorgehensweise eignet sich ein moderierter aufgabenbasierter Test mit anschliessendem kurzem Feedbackgespräch.
-- **Stichprobe:** **Noch dokumentieren:** Anzahl, Rollenprofil und anonymisierte Angaben der tatsächlichen Testpersonen.
-- **Aufgaben/Szenarien:** Der aktuelle Testplan enthält acht Aufgaben (U01–U08). Die folgende frühere Auswahl bleibt als historischer Entwurf dokumentiert:
-  1. Einen Artikel anhand seiner Bezeichnung finden und den Lagerort bestimmen.
-  2. Eine Ausleihe erfassen und eine Teilrückgabe dokumentieren.
-  3. Einen Kleidungsartikel in einer bestimmten Grösse verkaufen oder bestellen.
-  4. Eine offene Bestellung in der Übersicht finden und die Übergabe nachvollziehen.
-  5. Eine Inventur durchführen und eine Bestandsabweichung nachvollziehen.
-  6. Mit einer eingeschränkten Rolle prüfen, ob administrative Aktionen verhindert werden.
-- **Kennzahlen & Beobachtungen:** **Noch offen:** tatsächliche Erfolgsquote pro Aufgabe, Bearbeitungsdauer, Fehler, Rückfragen und qualitative Beobachtungen erfassen. Keine Messwerte ohne Testprotokoll angeben.
-- **Nachweise:** **Noch ergänzen:** anonymisierte Testprotokolle, Auswertung und Screenshots oder Aufzeichnungen unter `docs/` ablegen und hier verlinken.
-- **Zusammenfassung der Resultate:** Eine belegbare Zusammenfassung ist erst nach Durchführung und Auswertung der Tests möglich. Bis dahin lässt sich aus dem Repository lediglich die Implementierung, nicht aber die Nutzerfreundlichkeit oder Fehlerfreiheit ableiten.
-- **Abgeleitete Verbesserungen:** Nach den Tests anhand von Schweregrad und Häufigkeit priorisieren; daraus GitHub Issues ableiten und umgesetzte Korrekturen mit Commits verlinken. **Noch ergänzen:** tatsächlich beobachtete Probleme und durchgeführte Verbesserungen.
+Durchführung [#24](https://github.com/JenSusann/ClubMatiq/issues/24), Auswertung [#25](https://github.com/JenSusann/ClubMatiq/issues/25) und Verbesserungen [#26](https://github.com/JenSusann/ClubMatiq/issues/26) bleiben offen, bis Nachweise vorliegen.
 
 ## 4. Erweiterungen [Optional]
 
@@ -503,7 +495,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Umsetzung:** Tests nach Modulen strukturieren, positive und negative Fälle prüfen, kombinierte Coverage mit Ziel mindestens 95 % je Kennzahl ermitteln. Aktueller Release-Nachweis 02.12.: 6'071 bestandene Tests, alle vier kombinierten Coverage-Kennzahlen über 95 %. Historischer CI-Nachweis 26.11.: 5'013 Tests; manuelle Übersicht 463/463, Demo-Prüfungen separat. Keine Gleichsetzung mit Nutzerevaluation.
 
-- **Nachweise:** [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Unit-Tests](tests/unit) · [Integrationstests](tests/integration) · [Coverage-Skript](scripts/merge-coverage.mjs) · [Release-CI V1.0.0](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) · [Qualitätsnachweise](docs/testing/Qualitaetsnachweise-V1.md) · [historischer CI-Nachweis](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776). Maschinenlesbare Berichte ergänzen den visuellen Nachweis.
+- **Nachweise:** [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Unit-Tests](tests/unit) · [Integrationstests](tests/integration) · [Coverage-Skript](scripts/merge-coverage.mjs) · [Release-CI V1.0.0](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) · [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md) · [historischer CI-Nachweis](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776). Maschinenlesbare Berichte ergänzen den visuellen Nachweis.
 
   ![Kombinierter Coverage-Bericht](docs/images/github_kombinierter_coverage_bericht.png)
 
@@ -546,7 +538,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Umsetzung:** Rollen und Berechtigungen aus der zentralen Definition ableiten und mit serverseitigen Prüfungen sowie negativen Tests abgleichen.
 
-- **Nachweise:** [Benutzer- und Berechtigungskonzept (aktualisierter Entwicklungsstand)](docs/entwicklung/Benutzer-Berechtigungskonzept.md) · [Sicherheitsreview und historische V1-Rollenmatrix](docs/testing/Qualitaetsnachweise-V1.md) · [Berechtigungslogik](src/lib/server/berechtigungen.ts) · [Session-Verwaltung](src/hooks.server.ts) · [Unit-Tests](tests/unit).
+- **Nachweise:** [Benutzer- und Berechtigungskonzept (aktualisierter Entwicklungsstand)](docs/entwicklung/Benutzer-Berechtigungskonzept.md) · [Sicherheitsreview und historische V1-Rollenmatrix](docs/testing/Qualitaetsnachweise.md) · [Berechtigungslogik](src/lib/server/berechtigungen.ts) · [Session-Verwaltung](src/hooks.server.ts) · [Unit-Tests](tests/unit).
 
   ![Rollenvorschau zur Kontrolle unterschiedlicher Benutzeransichten](docs/images/rollenvorschau.png)
 
@@ -576,7 +568,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Automatisierte Build-, Test- und Release-Prozesse über die manuelle Prototypprüfung hinaus; getrennt vom Testkonzept in 4.2.4.
 
-- **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Alle abschliessenden CI-Läufe wurden durch die Entwicklerin als erfolgreich bestätigt; der [Release-CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) ist in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md) mit Original-Log-Nachweisen dokumentiert.
+- **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Alle abschliessenden CI-Läufe wurden durch die Entwicklerin als erfolgreich bestätigt; der [Release-CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) ist in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise.md) mit Original-Log-Nachweisen dokumentiert.
 
 - **Nachweise:** [Workflow](.github/workflows/check.yml) · [PR #137](https://github.com/JenSusann/ClubMatiq/pull/137) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136) · [Actions](https://github.com/JenSusann/ClubMatiq/actions).
 
@@ -782,9 +774,9 @@ KI-generierter Code wird anhand statischer Prüfungen, automatisierter Unit- und
 
 Manuelle Tests werden durch die entwickelnde Person ausgeführt. Die Ergebnisse werden erst nach entsprechender Rückmeldung als bestanden dokumentiert. Historisch rekonstruierte Testbeschreibungen werden gekennzeichnet. Die unabhängige Usability-Evaluation ergänzt diese funktionalen Prüfungen.
 
-Die Übersicht im System- und Abnahmetestprotokoll weist 463/463 quantifizierte manuelle Prüfungen aus (eingesehen am 27.11.2026). Die Übersicht ist keine abschliessende Gesamtzählung; Demo-Prüfungen (32/32) und technische Nachprüfungen werden separat ausgewiesen. Der aktuelle automatisierte Nachweis vom 02.12.2026 umfasst 6'071 bestandene Tests und ist in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md) dokumentiert.
+Die Übersicht im System- und Abnahmetestprotokoll weist 463/463 quantifizierte manuelle Prüfungen aus (eingesehen am 27.11.2026). Die Übersicht ist keine abschliessende Gesamtzählung; Demo-Prüfungen (32/32) und technische Nachprüfungen werden separat ausgewiesen. Der aktuelle automatisierte Nachweis vom 02.12.2026 umfasst 6'071 bestandene Tests und ist in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise.md) dokumentiert.
 
-**Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Installation und Tests](docs/entwicklung/Installation-V1.md)
+**Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Installation und Tests](docs/entwicklung/Installation.md)
 
 ### 6.6 Datenschutz, Sicherheit und Urheberrecht
 
@@ -818,16 +810,16 @@ Alle ergänzenden Dokumente an einer Stelle. Retrospektive Artefakte und Prüfvo
 
 #### Entwicklung
 
-- [Installation und Systemübersicht](docs/entwicklung/Installation-V1.md) – Einrichtung, Architektur, Datenbanken und Funktionen.
+- [Installation und Systemübersicht](docs/entwicklung/Installation.md) – Einrichtung, Architektur, Datenbanken und Funktionen.
 - [Architekturentscheidungen](docs/entwicklung/Architekturentscheidungen.md) – ADR und Risiken.
 - [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) – Agentic Coding, Skills und Fallreflexion.
 - [Definition of Done](docs/entwicklung/Definition-of-Done.md) – Qualitätsregeln und Lessons Learned.
 
 #### Qualität und Evaluation
 
-- [Technische Qualitätsnachweise](docs/testing/Qualitaetsnachweise-V1.md) – CI, Coverage und Sicherheitsreview.
-- [Technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan-V1.md) – geplante technische Prüfungen.
-- [Usability-Evaluation](docs/testing/Usability-Testplan-V1.md) – Aufgaben, Auswertung, SUS und Heuristik.
+- [Technische Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md) – CI, Coverage und Sicherheitsreview.
+- [Technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md) – geplante technische Prüfungen.
+- [Usability-Evaluation](docs/testing/Usability-Testplan.md) – Aufgaben, Auswertung, SUS und Heuristik.
 - [System-Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) – tatsächliche dokumentierte Abnahmen.
 - [Pilotbetrieb](docs/testing/Pilotbetrieb.md) – Betriebsabnahmen und Backup-Nachweis.
 
@@ -853,7 +845,7 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
 
 ### Projektartefakte
 
-- **Testskript & Materialien:** [Usability-Testplan](docs/testing/Usability-Testplan-V1.md).
+- **Testskript & Materialien:** [Usability-Testplan](docs/testing/Usability-Testplan.md).
 - **Rohdaten/Auswertung:** Formale Nutzerevaluation noch offen; keine empirischen Rohdaten behauptet.
 
 - [Crazy 8s](docs/images/crazy8s.png)
@@ -913,13 +905,13 @@ Die 376 Paketeinträge (inklusive transitiver und optionaler Abhängigkeiten) si
 #### Externe Dienste und methodische Quellen
 
 - Netlify, MongoDB Atlas, Cloudinary, Resend und Microsoft Graph: Dienstbedingungen getrennt von SDK-Lizenzen prüfen; SMTP ist ein Protokoll.
-- [Methodische Grundlagen und Wettbewerbsquellen](docs/konzeption/Nutzerzentrierung-Journeys.md), [Anforderungsmethoden](docs/requirements/User-Story-Map.md) und [Evaluationsmethoden](docs/testing/Usability-Testplan-V1.md).
+- [Methodische Grundlagen und Wettbewerbsquellen](docs/konzeption/Nutzerzentrierung-Journeys.md), [Anforderungsmethoden](docs/requirements/User-Story-Map.md) und [Evaluationsmethoden](docs/testing/Usability-Testplan.md).
 - KI-Unterstützung: Kapitel 6; Herkunft fremder Codefragmente und Medien separat prüfen. KI-Erzeugung allein belegt keine Rechtefreiheit.
 - Eigene Projektlizenz: Abruf einer Datei `LICENSE` ergab 404; keine Open-Source-Freigabe unterstellen. Lizenzentscheidung der Projektleitung und Prüfung weiterer Lizenzdateinamen offen.
 
 **V2-Entwicklungsstand:** [DEV-Testdaten und Seed-Sicherheitsprüfungen (#145)](docs/testing/DEV-Seed.md).
 
-**V2 – Benutzerdefinierte Rollen (#99, Entwicklung):** [Architektur und Rollen-Audit](docs/entwicklung/Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis) · [DEV-Vorbereitung und Bedienung](docs/testing/DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung) · [Abnahmekatalog ST-99](docs/testing/System-Abnahmetestprotokoll.md#v2--issue-99-benutzerdefinierte-rollen). Keine produktive Freigabe.
+**V2 – Benutzerdefinierte Rollen (#99, DEV-Abnahme abgeschlossen):** [Architektur und Rollen-Audit](docs/entwicklung/Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis) · [DEV-Vorbereitung und Bedienung](docs/testing/DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung) · [Abnahmekatalog ST-99](docs/testing/System-Abnahmetestprotokoll.md#v2--issue-99-benutzerdefinierte-rollen). Keine produktive Freigabe.
 
 
 ## V2 – Mitgliederverwaltung (#72)
@@ -966,5 +958,11 @@ Vor der erstmaligen Anlage mehrerer manueller Mitglieder muss der bisherige eind
 
 Siehe auch [Abnahmetestprotokoll ST-72](docs/testing/System-Abnahmetestprotokoll.md#abnahmetestprotokoll--issue-72).
 
-Stand: V2.0.0 in Entwicklung; Veröffentlichung nach erfolgreicher Abnahme.
+Stand 15.12.2026: V2.0.0 in Release-Vorbereitung; alle elf Entwicklungsissues geschlossen. Veröffentlichung erst nach vollständiger Freigabe.
 
+
+## V2.0.0 – aktueller Abschlussstand (15.12.2026)
+
+V1.0.1 ist veröffentlicht und in V2 integriert. Alle elf V2-Entwicklungsissues sind geschlossen; V2 ist noch nicht veröffentlicht. Die [Roadmap](docs/releases/ROADMAP.md) enthält die offenen Zielversionen bis V5.0.0. Die [Release-Checkliste](docs/releases/Release-Checkliste.md) führt die offenen Freigabeschritte.
+
+Die Dokumentation wird versionsübergreifend gepflegt. Historische Nachweise bleiben in den bestehenden Dateien erhalten. Zentrale Einstiege: [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), [technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md), [Usability-Testplan](docs/testing/Usability-Testplan.md), [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md), [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) und [ZHAW-Nachweise](docs/requirements/ZHAW-Bewertungsnachweise.md). Hilfe-Center, Sicherheits-Audit, finale Regression, DEMO-/PROD-Abnahme und externe Evaluation bleiben offen.

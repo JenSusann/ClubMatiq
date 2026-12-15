@@ -55,7 +55,7 @@ Separater Nachweis, nicht Bestandteil der manuellen Abnahmequote.
 | Functions | 96,42 % | ≥ 95 % |
 | Lines | 98,94 % | ≥ 95 % |
 
-Quality Gate bestanden. Nachweis anhand der CI-Ausgabe und des erfolgreichen Workflow-Status. Ausführung lokal mit `npm run test:all`; kombinierter Bericht unter `coverage/combined/`. Details und Messumfang: [Qualitätsnachweise](Qualitaetsnachweise-V1.md). Keine zusätzliche manuelle Abnahme oder vollständige UI-Abdeckung daraus ableitbar.
+Quality Gate bestanden. Nachweis anhand der CI-Ausgabe und des erfolgreichen Workflow-Status. Ausführung lokal mit `npm run test:all`; kombinierter Bericht unter `coverage/combined/`. Details und Messumfang: [Qualitätsnachweise](Qualitaetsnachweise.md). Keine zusätzliche manuelle Abnahme oder vollständige UI-Abdeckung daraus ableitbar.
 
 ## 2. Bisherige Abnahmen
 
@@ -1406,7 +1406,7 @@ Referenz: [PR #191](https://github.com/JenSusann/ClubMatiq/pull/191), [CI #1292]
 
 ## Release-Abnahme v1.0.0 – 02.12.2026
 
-Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und alle folgenden Prüfungen durch Anwender bestätigt. Main- und Tag-CI, Backups, Schemaprüfungen und finale Audits ebenfalls gemäss Anwenderbestätigung erfolgreich. [Security-PR #197](https://github.com/JenSusann/ClubMatiq/pull/197), [PR-CI #1301](https://github.com/JenSusann/ClubMatiq/actions/runs/46918338426) unabhängig bestätigt. Zum Zeitpunkt der manuellen Abnahme waren Release-Artefakte und finale Coverage-Zahlen noch nicht unabhängig verifiziert. Nachträglicher Log-Abgleich: [Qualitätsnachweise V1.0.0](Qualitaetsnachweise-V1.md), CI 46919394202 mit 6'071 bestandenen Tests. Produktivprüfungen primär lesend; keine destruktiven Tests dokumentiert.
+Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und alle folgenden Prüfungen durch Anwender bestätigt. Main- und Tag-CI, Backups, Schemaprüfungen und finale Audits ebenfalls gemäss Anwenderbestätigung erfolgreich. [Security-PR #197](https://github.com/JenSusann/ClubMatiq/pull/197), [PR-CI #1301](https://github.com/JenSusann/ClubMatiq/actions/runs/46918338426) unabhängig bestätigt. Zum Zeitpunkt der manuellen Abnahme waren Release-Artefakte und finale Coverage-Zahlen noch nicht unabhängig verifiziert. Nachträglicher Log-Abgleich: [Qualitätsnachweise V1.0.0](Qualitaetsnachweise.md), CI 46919394202 mit 6'071 bestandenen Tests. Produktivprüfungen primär lesend; keine destruktiven Tests dokumentiert.
 
 | Test-ID | Prüfung | Ergebnis |
 |---|---|---|
@@ -1504,7 +1504,7 @@ Status: DEV-Abnahme bestanden (15.12.2026, Anwenderbestätigung). Keine produkti
 
 Alle aufgeführten Workflows melden Erfolg. Einzelne Job- und Coverage-Werte wurden hier nicht separat ausgewertet. Die automatisierten Nachweise ersetzen weder die manuelle DEV-Abnahme noch den vollständigen Sicherheits-Audit vor V2.0.0.
 
-**Abnahmestand:** DEV 28/28 bestanden gemäss Anwenderbestätigung vom 15.12.2026; DEMO 0/28 bestätigt. Rücknahme der technischen DEV-Freigabe noch nicht separat bestätigt. Keine produktive Freigabe. Die 28 Prüfungen sind getrennt von historischen Abnahmequoten zu führen.
+**Abnahmestand:** DEV 28/28 bestanden gemäss Anwenderbestätigung vom 15.12.2026; DEMO 0/28 bestätigt. Rücknahme der technischen DEV-Freigabe gemäss Anwenderbestätigung vom 15.12.2026 erfolgt. Keine produktive Freigabe. Die 28 Prüfungen sind getrennt von historischen Abnahmequoten zu führen.
 
 Vor ST-99-05 bis ST-99-12 technische Freigabe ausschliesslich in isolierter Testumgebung nach Sicherheitsprüfung. Keine echten Mitgliederdaten verwenden. Ergebnisse und Abweichungen dokumentieren.
 
@@ -1751,3 +1751,23 @@ Automatisierte Prüfung: npm run check, npm test, npm run test:integration. Inte
 
 Gemäss Bestätigung der Projektleitung: ST-88-01 bis ST-88-17 sowie ST-88-19 und ST-88-20 bestanden (19/20). ST-88-18 ist nicht fehlgeschlagen, sondern bis zur produktiven Veröffentlichung V2.0.0 zurückgestellt. Nach Veröffentlichung im Netlify-Dashboard die geplante Ausführung und einen vollständigen Reset mit einem autorisierten Testkonto prüfen und Ergebnis dokumentieren. Keine produktive Änderung im Rahmen dieser Abnahme.
 
+
+## V2.0.0 – Konsolidierter Abnahmeindex (15.12.2026)
+
+Alle elf Issues im GitHub-Meilenstein geschlossen. Historische Einzelprotokolle bleiben führend; keine Addition unterschiedlicher Testumgebungen oder Nachprüfungen. Finale DEMO-/Release-Regression offen.
+
+| Issue | Funktion | Bestehende Testfälle | Nachweisstand |
+|---|---|---|---|
+| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Vereinseinstellungen | ST-76-01–22 | 22/22 historische Feature-Abnahme |
+| [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | DEV-Seed | ST-145-01–12 inkl. Unterfälle | Teilnachweise im DEV-Seed und Protokoll; keine neue Gesamtquote |
+| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Kassierrolle | ST-79-01–10 | 10/10 DEV |
+| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung | ST-72-01–21 | 21/21 DEV inkl. Nachprüfung |
+| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | Gruppenzuordnung | ST-126-01–09 | 9/9 DEV |
+| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort-Reset | ST-88-01–20 | 19/20 DEV; ST-88-18 PROD offen |
+| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Eigene Rollen | ST-99-01–28 | 28/28 DEV |
+| [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Massenpreiskorrektur | ST-206-01–20 | 20/20 DEV; Einzelvarianten nicht separat belegt |
+| [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Bestellformulare | ST-208-01–13 | 13/13 DEV |
+| [#212](https://github.com/JenSusann/ClubMatiq/issues/212) | Dashboard | ST-212-01–07 | 7/7 DEV; Nachprüfung ST-212-05 offen |
+| [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Bestellbemerkungen | ST-215-01–09 | 9/9 DEV |
+
+Details stehen in den bestehenden Issue-Abschnitten und im [DEV-Seed](DEV-Seed.md). Keine neue Testausführung. Die Nachprüfung ST-212-05 und ST-88-18 bleiben explizit offen.

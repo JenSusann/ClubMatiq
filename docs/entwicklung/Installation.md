@@ -1,4 +1,6 @@
-# Installation, System- und Funktionsübersicht V1.0.0 (#42)
+# Installation, System- und Funktionsübersicht (#42)
+
+Historischer Ausgangsstand: V1.0.0 (02.12.2026). Versionsbezogene Nachweise bleiben erhalten; spätere Stände werden in diesem Dokument ergänzt.
 
 Stand 02.12.2026. Abgleich mit package.json, .env.example und mongodb.ts. Keine Neuinstallation ausgeführt.
 
@@ -91,7 +93,7 @@ flowchart LR
 Die App akzeptiert nur die ersten vier Datenbanknamen. Das Demo-Startskript prüft zusätzlich Benutzer und Datenbankrolle. Backup-Skripte unterscheiden DEV, DEMO und PROD. Trotz npm-Skriptname db:restore:test verlangt das aktuelle Restore-Skript clubmatiq_restore und einen dedizierten Benutzer; es verarbeitet DEV-Archive. Keine Wiederherstellung ausführen, bevor Konfiguration und Ziel geprüft sind. Historische Restore-Nachweise nicht als aktuelle Ausführung ausweisen.
 
 ### Funktionsbereiche
-Inventar und Stammdaten; Inventur und Bewertung; Ausleihe und Rückgabe; QR-Zugang; Schadensmeldungen; Vereinskleider und Ansprüche; Beschaffung und Bestellbedarf; Verrechnung und Korrekturen; Benutzer und Rollen; Mail und Mitgliederimport. Details: [README](../../README.md), [Story Map](../requirements/User-Story-Map.md), [Qualitätsnachweise](../testing/Qualitaetsnachweise-V1.md).
+Inventar und Stammdaten; Inventur und Bewertung; Ausleihe und Rückgabe; QR-Zugang; Schadensmeldungen; Vereinskleider und Ansprüche; Beschaffung und Bestellbedarf; Verrechnung und Korrekturen; Benutzer und Rollen; Mail und Mitgliederimport. Details: [README](../../README.md), [Story Map](../requirements/User-Story-Map.md), [Qualitätsnachweise](../testing/Qualitaetsnachweise.md).
 
 Keine Aussage über aktuelle Erreichbarkeit externer Dienste oder vollständige Sicherheitsfreigabe.
 
@@ -141,7 +143,7 @@ Stand 02.12.2026. Übernommen aus README 10.2 und ergänzt anhand geschlossener 
 - [#169](https://github.com/JenSusann/ClubMatiq/issues/169): Excel Bestellungen und Verkäufe
 - [#170](https://github.com/JenSusann/ClubMatiq/issues/170): Bestellbedarf mit Bestandsabgleich
 
-Weitere Nachweise: [Story Map](../requirements/User-Story-Map.md), [Systemabnahme](../testing/System-Abnahmetestprotokoll.md), [Qualitätsnachweise](../testing/Qualitaetsnachweise-V1.md). Keine vollständige neue Funktionsabnahme.
+Weitere Nachweise: [Story Map](../requirements/User-Story-Map.md), [Systemabnahme](../testing/System-Abnahmetestprotokoll.md), [Qualitätsnachweise](../testing/Qualitaetsnachweise.md). Keine vollständige neue Funktionsabnahme.
 
 ## Ergänzende technische Nachweise aus der bisherigen README
 
@@ -212,7 +214,7 @@ Die Route für den PDF-Bericht wird separat von der bestehenden Inventur-`GET`/`
 
 
 
-**Technische Dokumentation V1.0.0:** [Installationsanleitung](../../docs/entwicklung/Installation-V1.md) und [System- und Umgebungsübersicht](../../docs/entwicklung/Installation-V1.md). Statischer Abgleich mit Konfiguration und Skripten; unabhängige Installation und praktische Restore-Abnahme bleiben offen.
+**Technische Dokumentation V1.0.0:** [Installationsanleitung](../../docs/entwicklung/Installation.md) und [System- und Umgebungsübersicht](../../docs/entwicklung/Installation.md). Statischer Abgleich mit Konfiguration und Skripten; unabhängige Installation und praktische Restore-Abnahme bleiben offen.
 
 ### Voraussetzungen
 

@@ -13,6 +13,7 @@ Semantic Versioning: MAJOR für inkompatible Änderungen, MINOR für kompatible 
 - `main`: stabiler, produktiv einsetzbarer Stand.
 - `develop/vX.Y.Z`: getrennte Entwicklungsstände der Zielversionen; bestehende Branches `develop/v2.0.0` und `develop/v3.0.0` weiterverwenden, weitere bei Bedarf erstellen.
 - `feature/issue-XX-beschreibung`: einzelne Funktionen, ausgehend vom jeweiligen Versionsbranch.
+- `docs/...`: Dokumentationspakete vom jeweiligen Zielversionsbranch.
 - `hotfix/issue-XX-beschreibung`: dringende Korrekturen ausgehend von main.
 
 ### Ablauf
@@ -48,7 +49,7 @@ Lokale Entwicklung, Preview, separat eingefrorene Evaluation mit getrennten Test
 
 ## Planung
 
-[Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md), [Freigabecheckliste](Release-Checkliste.md). Projektmeilensteine M1–M5 und Release-Meilensteine getrennt nutzen. v1.0.0 verweist organisatorisch auf M1–M5. Historischer Planungsstand: Die bestätigte Roadmap vom 27.11.2026 priorisierte ursprünglich 24 Issues für v2.0.0 (7), v2.1.0 (4), v2.2.0 (5), v2.3.0 (5) und v3.0.0 (3). Mit #145 umfasst die aktuelle Roadmap 25 priorisierte Issues, davon acht für v2.0.0. Weitere Erweiterungen bleiben im Backlog ohne neu bestätigte Zielversion. Die bisherigen v1.1.0 und v1.2.0 sind keine Pflichtreleases mehr. GitHub-Meilensteine und Zielversionslabels sind noch mit dem neuen Plan zu synchronisieren. Zielversionen bleiben Planungswerte; tatsächliche Versionsnummern folgen der SemVer-Prüfung vor Freigabe.
+[Roadmap](ROADMAP.md), [Changelog](CHANGELOG.md), [Freigabecheckliste](Release-Checkliste.md). Projektmeilensteine M1–M5 und Release-Meilensteine getrennt nutzen. v1.0.0 verweist organisatorisch auf M1–M5. Stand 15.12.2026: V1.0.1 veröffentlicht und in V2/V3 integriert; alle 11 V2-Entwicklungsissues geschlossen. Aktuelle Zielversionen und Issue-Zuordnungen stehen in der Roadmap; GitHub ist führend. Zielversionen bleiben Planungswerte; tatsächliche Versionsnummern folgen der SemVer-Prüfung vor Freigabe.
 
 ## Automatisierung
 
@@ -94,3 +95,14 @@ erstellt werden. Feature Branches bleiben ungeschützt.
 Am 27.11.2026 wurden beide Rulesets mittels GitHub API
 als aktiv bestätigt. Die effektiven Schutzregeln wurden
 für main, develop/v2.0.0 und develop/v3.0.0 nachgewiesen.
+
+## V2.0.0 – vereinbarte Abschlussreihenfolge (15.12.2026)
+
+1. Entwicklung abschliessen (11/11 Issues geschlossen).
+2. Hilfe-Center vervollständigen (Bildunterstützung, Artikel, Screenshots).
+3. Dokumentation und Evaluation vorbereiten (Testpläne, Roadmap, Nachweise, Links).
+4. Sicherheit und Qualität prüfen (API-Audit, Vereinsisolation, Rechte, Abhängigkeiten, DEV-Abnahme, CI und Regression).
+5. Release: DEMO veröffentlichen und abnehmen, Produktionsbackup und Migration vorbereiten, PROD nach Freigabe veröffentlichen und abnehmen, Release und Meilenstein abschliessen.
+6. ZHAW-Projektabschluss: Usability-Evaluation, Reflexion, M3/M4 und Abgabedokumentation.
+
+Dokumentationsarbeiten dürfen bei fehlenden Screenshots vorgezogen werden; offene Hilfe-Center-Arbeiten bleiben Freigabevoraussetzung. Kein produktives Deployment ohne ausdrückliche Freigabe. Details in der [Release-Checkliste](Release-Checkliste.md).
