@@ -233,3 +233,9 @@ Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitu
 | Abgabedokumentation | Laufende Pflege; finaler Abgabestand noch festzulegen |
 
 Die detaillierte Änderungshistorie wird über [GitHub-Commits](https://github.com/JenSusann/ClubMatiq/commits/main/) und [GitHub-Issues](https://github.com/JenSusann/ClubMatiq/issues) geführt. Das [Abnahmetestprotokoll](System-Abnahmetestprotokoll.md) ist die zentrale Quelle für manuelle Testresultate. Der Grössenfehler im Inventur-PDF wurde im Rahmen von #21 korrigiert und erfolgreich nachgeprüft.
+
+## V2.0.0 – Qualitätsstand 15.12.2026
+
+V1.0.1 integriert; alle elf V2-Entwicklungsissues geschlossen. #99: [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich, DEV 28/28 gemäss Anwenderbestätigung. Weitere Einzel-CIs und manuelle Nachweise im [System-Abnahmetestprotokoll](System-Abnahmetestprotokoll.md). Keine neuen Gesamtzahlen oder Coverage-Werte abgeleitet.
+
+Vor Release offen: vollständiges API-Inventar und Sicherheits-Audit, Authentifizierung, Berechtigungen, Vereinsisolation, Datenminimierung, Abhängigkeiten, finale Regression und Coverage, DEMO- und PROD-Abnahme. ST-88-18 bleibt produktiver Prüffall. Historische Sicherheitsreviews sind keine Freigabe des V2-Gesamtstands.
