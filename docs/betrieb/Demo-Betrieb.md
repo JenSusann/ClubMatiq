@@ -2,7 +2,7 @@
 
 ## Zweck und Zugang
 
-Separate Umgebung für die ZHAW-Zwischen- und Schlussabgabe: https://clubmatiq-demo.netlify.app. Ausschliesslich fiktive Daten des Turnvereins Musterhausen. Die öffentlichen Testkonto-Adressen stehen in der [Installationsanleitung](../entwicklung/Installation-V1.md#testzugänge-für-dev-und-demo). Passwörter ausschliesslich geschützt konfigurieren und separat über Moodle bereitstellen, niemals im Repository.
+Separate Umgebung für die ZHAW-Zwischen- und Schlussabgabe: https://clubmatiq-demo.netlify.app. Ausschliesslich fiktive Daten des Turnvereins Musterhausen. Die öffentlichen Testkonto-Adressen stehen in der [Installationsanleitung](../entwicklung/Installation.md#testzugänge-für-dev-und-demo). Passwörter ausschliesslich geschützt konfigurieren und separat über Moodle bereitstellen, niemals im Repository.
 
 ## Umgebungen
 
