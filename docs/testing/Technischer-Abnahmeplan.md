@@ -36,3 +36,18 @@ Separate Demo mit fiktiven Daten verwenden; vor Beginn tatsächlich bereitgestel
 | Screenshot oder Log / Folgeissue / Nachprüfung | offen |
 
 Alle 13 Fälle sind geplant, nicht ausgeführt. SEC-01 und weitere Sicherheitskorrekturen werden separat bearbeitet; siehe [Sicherheitsreview](Qualitaetsnachweise.md). Historische Demo-Abnahme vom 27.11.2026 ist kein neuer V1-Nachweis.
+
+## V2.0.0 – Release-Regression (15.12.2026)
+
+Geplant, nicht ausgeführt. Bestehende ST-Fälle gemäss [Systemabnahme](System-Abnahmetestprotokoll.md) wiederverwenden; keine zweite Testfallliste pflegen.
+
+| ID | Prüfschwerpunkt | Erwartung |
+|---|---|---|
+| E2E-07 | Rollenwechsel, Einladungen, Sessionwiderruf und direkte API | Rechte serverseitig wirksam, keine fremden Daten |
+| E2E-08 | Verkauf, Teilrechnung, Massenpreiskorrektur und Gutschrift | Beträge und Historie konsistent, Lager unverändert durch Preiskorrektur |
+| E2E-09 | Bestellformular und Lieferantenbestellungsentwurf | PDF korrekt, Entwurf bearbeitbar, keine unbeabsichtigte Buchung |
+| E2E-10 | Passwort-Reset | ST-88-18 separat im PROD-Zieldeployment; DEMO ohne Versand |
+| MOB-04 | Rollenverwaltung, Dashboard, Hilfe-Center | Navigation, Dialoge und Tabellen bedienbar |
+| A11Y-05 | Klappbare Rechtegruppen und Hilfeartikel | Tastaturbedienung, sichtbarer Fokus und verständliche Beschriftungen |
+
+Vor Freigabe vollständigen Sicherheits-Audit und Regression dokumentieren. Keine produktiven Testbuchungen ohne Freigabe.
