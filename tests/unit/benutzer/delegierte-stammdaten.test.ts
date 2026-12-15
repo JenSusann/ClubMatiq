@@ -11,7 +11,8 @@ beforeEach(()=>{
  m.withSession.mockImplementation(fn=>fn({withTransaction:m.withTransaction}));
  m.withTransaction.mockImplementation(fn=>fn());
  m.findOneAndUpdate.mockResolvedValue({});
- m.findOne.mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValueOnce({vorname:'Alt',nachname:'Name'});
+ m.findOne.mockResolvedValueOnce({eigeneRollenAktiv:true}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValueOnce({vorname:'Alt',nachname:'Name'});
+ m.updateOne.mockResolvedValue({matchedCount:1});
 });
 describe('Delegierte Namensänderung',()=>{
  it('verweigert anonymen und lesenden Zugriff',async()=>{
@@ -26,29 +27,40 @@ describe('Delegierte Namensänderung',()=>{
   expect(m.collection).not.toHaveBeenCalled();
  });
  it('prüft die aktuelle Vereinsfreigabe',async()=>{
-  m.findOneAndUpdate.mockResolvedValue(null);
+  m.findOne.mockReset().mockResolvedValueOnce(null);
   expect((await PATCH(event())).status).toBe(403);
-  expect(m.findOne).not.toHaveBeenCalled();
+  expect(m.updateOne).not.toHaveBeenCalled();
  });
  it.each([null,{}, {rollenprofilId:'invalid'}])('verweigert ungültigen Akteur %j',async akteur=>{
-  m.findOne.mockReset().mockResolvedValueOnce(akteur);
+  m.findOne.mockReset().mockResolvedValueOnce({}).mockResolvedValueOnce(akteur);
   expect((await PATCH(event())).status).toBe(403);
   expect(m.updateOne).not.toHaveBeenCalled();
  });
  it.each([null,{berechtigungen:['benutzer:verwalten']},{berechtigungen:['benutzer:lesen']}])('verweigert entzogene oder ungültige Profilrechte %j',async p=>{
-  m.findOne.mockReset().mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce(p);
+  m.findOne.mockReset().mockResolvedValueOnce({}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce(p);
   expect((await PATCH(event())).status).toBe(403);
   expect(m.updateOne).not.toHaveBeenCalled();
  });
  it('schützt fremde Vereine und privilegierte Zielkonten',async()=>{
-  m.findOne.mockReset().mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValueOnce(null);
+  m.findOne.mockReset().mockResolvedValueOnce({}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValueOnce(null);
   expect((await PATCH(event())).status).toBe(404);
   expect(m.updateOne).not.toHaveBeenCalled();
  });
  it('speichert nur Namen mit Mandantenfilter und Audit',async()=>{
   expect((await PATCH(event())).status).toBe(200);
   expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({vereinId,rolle:'mitglied',rollenprofilId:null,rollenprofilIds:null}),{$set:{vorname:'A',nachname:'B'}},expect.anything());
+  expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({eigeneRollenAktiv:true,rollenSessionsFreigegeben:true}),{$inc:{rollenRevision:1}},expect.anything());
   expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId,akteur:id,benutzerId:ziel,vorher:{vorname:'Alt',nachname:'Name'},nachher:{vorname:'A',nachname:'B'}}),expect.anything());
+ });
+ it('erhöht die Rollenrevision nicht bei abgelehntem Ziel oder fehlgeschlagenem Update',async()=>{
+  m.findOne.mockReset().mockResolvedValueOnce({}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValueOnce(null);
+  expect((await PATCH(event())).status).toBe(404);
+  expect(m.updateOne).not.toHaveBeenCalled();
+  m.findOne.mockReset().mockResolvedValueOnce({}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValueOnce({vorname:'Alt',nachname:'Name'});
+  m.updateOne.mockResolvedValueOnce({matchedCount:0});
+  expect((await PATCH(event())).status).toBe(409);
+  expect(m.updateOne).toHaveBeenCalledTimes(1);
+  expect(m.insertOne).not.toHaveBeenCalled();
  });
  it('liefert kontrollierten Fehler bei Transaktionsfehler',async()=>{
   m.withSession.mockRejectedValue(new Error('DB'));
