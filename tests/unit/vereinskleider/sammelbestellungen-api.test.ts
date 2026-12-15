@@ -341,3 +341,27 @@ it('verweigert das Erstellen trotz Leserecht', async () => {
   expect(mocks.permission).toHaveBeenCalledWith({ vereinId: 'dddddddddddddddddddddddd' }, 'kleiderlieferantenbestellungen:erstellen');
   expect(insertOne).not.toHaveBeenCalled();
 });
+
+describe('Hotfix V1.0.1 – Lieferantenauswahl im Entwurf', () => {
+  it.each([[0, 4, 0, 4], [5, 4, 4, 0], [3, 4, 2, 2]])(
+    'speichert Kundenbedarf %i und Bestellmenge %i mit explizitem Standardlieferanten',
+    async (offen, menge, kundenbedarfMenge, lagerreserveMenge) => {
+      setup({ vereinskleider_verkaeufe: offen ? [{ positionen: [{ ...validPosition({ menge: offen }), verkaufsart: 'bestellung' }] }] : [] });
+      mocks.alternative.mockResolvedValue({ _id: new ObjectId(lieferantId), name: 'Lieferant A' });
+      const response = await POST(postEvent({ lieferantId, positionen: [validPosition({ menge })], bemerkung: '' }));
+      expect(response.status).toBe(201);
+      expect(insertOne.mock.calls[0][0]).toMatchObject({ lieferantId, positionen: [{ kundenbedarfMenge, lagerreserveMenge }] });
+      expect(mocks.alternative).toHaveBeenCalledWith({ vereinId: 'dddddddddddddddddddddddd', _id: new ObjectId(lieferantId) }, expect.objectContaining({ session: expect.anything() }));
+    }
+  );
+  it('verweigert abweichenden Lieferanten bei kombinierter Bestellung', async () => {
+    mocks.alternative.mockResolvedValue({ _id: new ObjectId(lieferant2Id), name: 'Lieferant B' });
+    expect((await POST(postEvent({ lieferantId: lieferant2Id, positionen: [validPosition()] }))).status).toBe(400);
+    expect(insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert nicht mehr vorhandenen Standardlieferanten', async () => {
+    expect((await POST(postEvent({ lieferantId, positionen: [validPosition()] }))).status).toBe(409);
+    expect(insertOne).not.toHaveBeenCalled();
+  });
+});
+
