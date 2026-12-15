@@ -5,7 +5,7 @@ export type HilfeArtikel = { slug: string; titel: string; gruppe: string; beschr
 export const hilfeArtikel: HilfeArtikel[] = [
   {slug:'kleiderbestellformulare',titel:'Kleiderbestellformulare erstellen',gruppe:'Verkauf',beschreibung:'Vorlagen konfigurieren, PDFs ausgeben und Formularstände sichern.',rollen:'Administrator und Materialverantwortlich',abschnitte:[
     {titel:'Vorlage erstellen',schritte:['Öffne Vereinskleider → Bestellformulare und wähle Neue Vorlage.','Erfasse Titel, Bestellaktion, Frist und Hinweise.','Erstelle Abschnitte, wähle optional Riegen und füge Artikel hinzu. Eine leere Variantenauswahl verwendet alle verfügbaren Varianten.','Wähle aktuelle Preise, Fixpreise, Richtpreise oder offene Preise und markiere obligatorische Artikel. Speichere die Vorlage.']},
-    {titel:'PDF ausgeben',text:'Wähle ein allgemeines Formular oder ein Mitglied. Personalisierte Formulare berücksichtigen Riegen und den konfigurierten Erstbezugsstatus. Prüfe die PDF-Vorschau vor dem Download. Die Ausgabe erstellt keine Bestellung, Rechnung, Lagerbewegung oder Zahlung.'},
+    {titel:'PDF ausgeben',text:'Wähle ein allgemeines Formular oder ein personalisiertes Formular für eine Riege. Prüfe die für die Riege vorgesehenen Artikel und Preisangaben. Prüfe die PDF-Vorschau vor dem Download. Die Ausgabe erstellt keine Bestellung, Rechnung, Lagerbewegung oder Zahlung.'},
     {titel:'Zahlungsinformationen',text:'Ergänze optional Empfänger, IBAN, Zweck, Frist und den offiziellen TWINT-Zahlungs-QR des Vereins als PNG bis 250 KB. Kontrolliere Empfänger und Scanbarkeit vor der Verteilung. ClubMatiq prüft nicht die Zahlungsberechtigung des QR-Codes.'},
     {titel:'Formularstände',text:'Mit Formularstand speichern sicherst du das aktuell erzeugte PDF dauerhaft. Unter Formularstände findest du die neuesten 100 gespeicherten PDFs, auch bei archivierten Vorlagen. Eine neue Vorschau verwendet aktuelle Stammdaten; gespeicherte PDFs bleiben unverändert.'}
   ]},
@@ -20,6 +20,7 @@ export const hilfeArtikel: HilfeArtikel[] = [
     {titel:'Keine E-Mail erhalten?', text:'Die Rückmeldung bestätigt aus Sicherheitsgründen nicht, ob ein Konto existiert. Prüfe den Spam-Ordner und kontaktiere bei Bedarf deine Vereinsadministration. Der Mailversand muss für deinen Verein eingerichtet sein. In der Demo ist die Zurücksetzung deaktiviert.'},
     {titel:'Sicherheit', text:'Teile den Reset-Link niemals mit anderen Personen. Falls du eine unerwartete Sicherheitsbenachrichtigung über eine Passwortänderung erhältst, kontaktiere umgehend deine Vereinsadministration.'}
   ]},
+  { slug:'mitglieder-verwalten', titel:'Mitglieder und Erstbezugsstatus verwalten', gruppe:'Administration', beschreibung:'Manuelle Mitglieder, Herkunft und Erstbezugsansprüche pflegen.', rollen:'Administrator und entsprechend berechtigte eigene Rollen', abschnitte:[{titel:'Mitglieder pflegen',schritte:['Öffne Stammdaten → Mitglieder.','Erfasse manuelle Mitglieder oder importiere ClubDesk-Daten.','Nutze Herkunfts-, Riegen- und Statusfilter. Bearbeite oder deaktiviere Einträge bei Bedarf.']},{titel:'Erstbezugsstatus',text:'Prüfe verfügbare, beanspruchte und nicht berechtigte Ansprüche. Manuelle Änderungen werden dokumentiert; ein Anspruch mit aktivem Verkauf kann nicht einfach freigegeben werden.'}]},
   { slug:'erste-schritte', titel:'Erste Schritte', gruppe:'Grundlagen', beschreibung:'Registrierung, Anmeldung und erste Einrichtung.', rollen:'Alle; Registrierung öffentlich', abschnitte:[
     {titel:'Verein registrieren', schritte:['Öffne die Registrierung über die öffentliche Startseite.','Gib Vereinsname, persönliche Angaben und ein sicheres Passwort ein.','Nach der Registrierung wird dein Verein erstellt und dein Konto als Administrator eingerichtet.']},
     {titel:'Nach der Anmeldung', text:'Im Dashboard siehst du die Kennzahlen und die Funktionen, die für deine Rolle freigeschaltet sind.'},
@@ -27,6 +28,7 @@ export const hilfeArtikel: HilfeArtikel[] = [
   ]},
   { slug:'rollen-berechtigungen', titel:'Rollen und Berechtigungen', gruppe:'Grundlagen', beschreibung:'Wer darf welche Funktionen verwenden?', rollen:'Alle; Verwaltung durch Administrator', abschnitte:[
     {titel:'Die fünf Rollen', text:'Administrator: Verwaltung des Vereins und der Benutzer. Materialverantwortlich: Inventar, Ausleihen, Vereinskleider, Inventur und allgemeine Stammdaten. Leiter/in: Material ansehen und ausleihen sowie freigegebene Inventurfunktionen. Mitglied: Inventar ansehen und Schäden melden. Kassier/in: Inventar, Inventarbewertung und Lagerjournal lesen und exportieren, Bestellungen und Verkäufe einsehen sowie Rechnungen, Zahlungen, Gutschriften und Buchhaltungsabgleich bearbeiten. Keine operativen Lagerbuchungen oder Administration.'},
+    {titel:'Eigene Rollen', schritte:['Aktiviere als Standardadministrator die eigene Rollenverwaltung, sofern sie für deinen Verein freigegeben ist.','Erstelle ein Profil oder kopiere eine Standardvorlage. Wähle die benötigten Einzelrechte und speichere.','Weise einem Nicht-Admin-Konto das Profil zu. Eigene Rollen ersetzen die Standardrechte vollständig.','Prüfe die effektiven Rechte und melde das Testkonto neu an. Zugewiesene Profile und Profile mit offenen Einladungen können nicht gelöscht werden.']},
     {titel:'Wichtig', text:'Die sichtbaren Menüpunkte richten sich nach der Rolle. Serverseitige Berechtigungen werden unabhängig von der Navigation geprüft. Die Rollen-Vorschau des Administrators simuliert nur die Anzeige.'}
   ]},
   { slug:'inventar', titel:'Inventar verwalten', gruppe:'Material', beschreibung:'Artikel erfassen, suchen, bearbeiten und Mindestbestände kontrollieren.', rollen:'Lesen: alle; Bearbeiten: Administrator und Materialverantwortlich', abschnitte:[
@@ -36,7 +38,7 @@ export const hilfeArtikel: HilfeArtikel[] = [
   ]},
   { slug:'stammdaten', titel:'Stammdaten', gruppe:'Material', beschreibung:'Kategorien, Lagerorte, Grössen, Rabatte und Lieferanten.', rollen:'Administrator und Materialverantwortlich; Mitglieder nur Administrator', abschnitte:[
     {titel:'Allgemeine Stammdaten', schritte:['Öffne Stammdaten im Dashboard oder in der Navigation.','Wähle Kategorien, Lagerorte, Grössen, Rabatte oder Lieferanten.','Erfasse und verwalte die benötigten Einträge.']},
-    {titel:'Mitgliederdaten', text:'Die ClubDesk-Mitgliederverwaltung und der CSV-Import sind ausschliesslich für Administratoren vorgesehen.'},
+    {titel:'Mitgliederdaten', text:'Mitglieder können importiert oder manuell erfasst werden. Bei eigenen Rollen gelten die zugewiesenen Einzelrechte; der CSV-Import erfordert die entsprechende Berechtigung.'},
     {titel:'Referenzen', text:'Bereits verwendete Kategorien oder Lagerorte können je nach bestehender Referenz nicht gelöscht werden.'}
   ]},
   { slug:'ausleihen', titel:'Ausleihen und Rückgaben', gruppe:'Material', beschreibung:'Material ausgeben, offene Ausleihen verfolgen und Rückgaben erfassen.', rollen:'Administrator, Materialverantwortlich und Leiter/in', abschnitte:[
@@ -60,9 +62,10 @@ export const hilfeArtikel: HilfeArtikel[] = [
     {titel:'Inventur durchführen', schritte:['Öffne Inventur.','Erstelle eine Inventur, sofern deine Rolle dies erlaubt.','Erfasse die gezählten Bestände.','Prüfe Abweichungen und schliesse die Inventur mit der erforderlichen Berechtigung ab.']},
     {"titel":"Zählung und Abschluss","schritte":["Filtere nach offenen, gezählten oder abweichenden Positionen.","Speichere die Zählwerte und prüfe den Fortschritt.","Schliesse erst nach vollständiger Zählung ab. Bei Bedarf kann eine offene Zählung über die vorgesehene Funktion zurückgesetzt werden."]},
     {"titel":"Korrektur und Stornierung","schritte":["Öffne die betreffende Inventur und wähle die verfügbare Korrektur- oder Stornierungsaktion.","Erfasse die erforderliche Begründung mit mindestens fünf Zeichen und bestätige.","Kontrolliere Bestände, Korrekturhistorie und Inventurverlauf."]},
+    {titel:'Offene Inventur löschen',text:'Eine noch nicht begonnene offene Inventur kann mit dem separaten Löschrecht gelöscht werden. Das Erstellungsrecht allein genügt bei eigenen Rollen nicht.'},
     {"titel":"PDF-Bericht","text":"Lade den Inventurbericht über die PDF-Funktion herunter und kontrolliere Mengen, Grössen und dokumentierte Korrekturen."}
   ]},
-  { slug:'inventarbewertung', titel:'Inventarbewertung', gruppe:'Kontrolle', beschreibung:'Materialwerte für Buchhaltung und Auswertungen.', rollen:'Administrator, Materialverantwortlich und Kassier/in', abschnitte:[
+  { slug:'inventarbewertung', titel:'Inventarbewertung', gruppe:'Kontrolle', beschreibung:'Materialwerte für Buchhaltung und Auswertungen.', rollen:'Administrator und Kassier/in; eigene Rollen mit entsprechendem Recht', abschnitte:[
     {titel:'Bewertung', text:'Öffne die Inventarbewertung, um die gespeicherten Artikel- und Bestandswerte für die Buchhaltung auszuwerten. Kontrolliere die Einzelwerte vor der Verwendung im Jahresabschluss.'},
     {"titel":"Auswertung und Export","schritte":["Filtere nach Suchbegriff, Kategorie oder Lagerort.","Gruppiere die Auswertung nach Kategorie oder Lagerort.","Wähle CSV exportieren (aktuelle Filter)."]}
   ]},
