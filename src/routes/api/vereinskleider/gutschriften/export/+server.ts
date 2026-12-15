@@ -14,7 +14,7 @@ const rappen = (wert: unknown): number => {
 /** Verhindert, dass Excel/LibreOffice importierte Textfelder als Formeln ausführen. */
 const feld = (wert: unknown) => {
   const roh = String(wert ?? '');
-  const sicher = /^[\\s\\u0000-\\u001f]*[=+@\\-]/.test(roh) ? `'${roh}` : roh;
+  const sicher = /^[\s\u0000-\u001f]*(?:[=+@]|-(?=\d|[.(]))/.test(roh) ? `'${roh}` : roh;
   return '"' + sicher.replace(/"/g, '""') + '"';
 };
 const chf = (wert: number) => (wert / 100).toFixed(2).replace('.', ',');
