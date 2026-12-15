@@ -7,7 +7,8 @@ import type { RequestHandler } from './$types';
 
 const gueltigeId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{24}$/i.test(v);
 const gueltigerBetrag = (v: unknown): v is number => typeof v === 'number' &&
-  Number.isFinite(v) && v > 0 && Math.abs(v * 100 - Math.round(v * 100)) < 0.000001;
+  Number.isFinite(v) && v > 0 && Number.isSafeInteger(Math.round(v * 100)) &&
+  Math.abs(v * 100 - Math.round(v * 100)) < 0.000001;
 
 class Zahlungsfehler extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
