@@ -217,27 +217,19 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 ### 3.5 Validate
 
-**Auswertungsvorbereitung:** [Feedback-Raster, Issue Map und SUS-Auswertung](docs/testing/Usability-Testplan.md) · [Heuristischer Prüfplan](docs/testing/Usability-Testplan.md) · [Lessons Learned – Zwischenreflexion](docs/entwicklung/Definition-of-Done.md). Vorlagen und Reflexionsentwurf, keine neuen empirischen Ergebnisse.
+**ZHAW-Evaluation – 16.12.2026 (Vorbereitung, 15.12.2026):** [Testtagsleitfaden, Aufgabenblätter, anonymisiertes Protokoll und Auswertung](docs/testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand). Der bestehende [vollständige Testplan](docs/testing/Usability-Testplan.md) mit 129 geplanten UT-Testfällen in 23 Bereichen, U01–U15 und heuristischem Prüfplan bleibt erhalten. Die ausgewählten Kurztests sind keine zusätzlichen ausgeführten Testfälle.
 
-**Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan.md) mit 129 geplanten UT-Testfällen in 23 Bereichen, 15 ergänzenden Auswahlszenarien, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
+- **Getestete Version:** https://clubmatiq-demo.netlify.app; vorgesehener V2-Teststand, laut Projektleitung am 15.12.2026 als [`8613c28`](https://github.com/JenSusann/ClubMatiq/commit/8613c285d92fe591b12dbb6a9f6951c103939216) publiziert und technisch 15/15 abgenommen. Die Seed-Namensänderung [`3805663`](https://github.com/JenSusann/ClubMatiq/commit/38056630267c166fb2292904a7c4d845451d0994) ist gemergt; die Übernahme in die Live-Daten ist noch zu prüfen. Tatsächlichen Publish-Commit und Datenstand der Nutzerevaluation am Testtag festhalten. Historische technische Abnahmen am 27.11.2026 und am 02.12.2026 (V1.0.0, 13/13 gemäss Projektleitung) bleiben separat dokumentiert.
+- **Ziele:** Verständlichkeit der Navigation und Informationssuche, selbstständige Durchführung von Materialausleihe und Vereinskleiderabgabe, Verständlichkeit von Preis/Erstbezug und Rückmeldungen, Erkennen von Umwegen und Verbesserungspotenzial. Projektinterner Zielwert: 80 % selbstständige Aufgabenerfüllung.
+- **Vorgehen:** geplant ist ein moderierter, szenariobasierter Vor-Ort-Test mit Think-Aloud, schriftlichen neutralen Aufträgen, Zeitmessung, minimaler Hilfestellung und Kurzfeedback; je zehn Minuten pro Person, zwei gegenseitige Testrunden. Tatsächliche Durchführung, Ort, Zeit und Abweichungen nachtragen.
+- **Stichprobe:** mindestens zwei Mitstudierende ohne vorherige Kenntnis des Prototyps, anonymisiert P01/P02; gleiches berechtigtes DEMO-Konto (geplant Demo Admin), getrennte fiktive Mitglieder mit vergleichbaren Erstbezugsansprüchen. Tatsächliche Anzahl, Rollenprofil und Vorerfahrung offen. Keine repräsentative Stichprobe.
+- **Detaillierte Szenarien:** Z14-01 Ort und Bestand von Springseilen bestimmen; Z14-02 drei Springseile für eine Woche ausleihen; Z14-03 erstes Vereins-T-Shirt in Grösse M beziehen, Preis ermitteln und Abgabe dokumentieren. [Neutrale schriftliche Aufträge und Moderationskriterien](docs/testing/Usability-Testplan.md#aufgabenblatt-für-testpersonen-separat-aushändigen). Historische und weiterführende Aufgaben zur Inventurerfassung, Rückgabe, Bestellungen, Rollen und Verrechnung bleiben im Katalog.
+- **Kennzahlen & Beobachtungen:** selbstständig/mit Hilfe/nicht erreicht; technisch nicht testbar und nicht begonnen separat, Bearbeitungsdauer, Fehlklicks, Rückfragen, Hilfen, qualitative Beobachtungen. [Protokoll](docs/testing/Usability-Testplan.md#anonymisiertes-testprotokoll) vorbereitet; tatsächliche Messwerte offen. Technische Abnahmen sind keine Nutzertests.
+- **Nachweise:** [Protokoll und Nachweisregister](docs/testing/Usability-Testplan.md#auswertung-nach-dem-testtag) vorbereitet. Tatsächliche anonymisierte Notizen und ggf. bereinigte Screenshots nach Durchführung verlinken.
+- **Zusammenfassung der Resultate:** offen; nach Auswertung 2–4 Sätze zu Stärken, Schwierigkeiten, Konzeptbewertung und Grenzen der Stichprobe ergänzen.
+- **Abgeleitete Verbesserungen:** offen; Feedback Grid, Issue Map mit Schweregrad 0–4, priorisierte und begründete Empfehlungen, GitHub-Issues und Nachprüfung ergänzen. Allfällige umgesetzte Änderungen mit Commit in Kapitel 4 dokumentieren; evaluierte Version erhalten.
 
-> Die Evaluation muss mit tatsächlich durchgeführten Tests und anonymisierten Nachweisen ergänzt werden. Die Existenz von Quellcode oder lokalen Fehlermeldungsprüfungen ersetzt keine Nutzerevaluation.
-
-- **Getestete Version:** Separate Demo; historische technische Abnahme am 27.11.2026 und Release-Abnahme V1.0.0 am 02.12.2026 (13/13 gemäss Projektleitung). URL siehe Projektübersicht; der tatsächlich evaluierte Commit ist nach der Nutzerevaluation zu ergänzen.
-- **Ziele der Prüfung:** Verständlichkeit der Navigation; korrekte Erfassung und Suche von Inventarartikeln; Ausleihe und Rückgabe; korrekte Bestandsänderungen; Verständlichkeit der Vereinskleiderbestellung und Verrechnung; rollenbezogene Zugriffsbeschränkungen.
-- **Vorgehen:** **Noch dokumentieren:** tatsächlich eingesetzte Testmethode, Testort und Moderation. Als mögliche Vorgehensweise eignet sich ein moderierter aufgabenbasierter Test mit anschliessendem kurzem Feedbackgespräch.
-- **Stichprobe:** **Noch dokumentieren:** Anzahl, Rollenprofil und anonymisierte Angaben der tatsächlichen Testpersonen.
-- **Aufgaben/Szenarien:** Der aktuelle Testplan enthält acht Aufgaben (U01–U08). Die folgende frühere Auswahl bleibt als historischer Entwurf dokumentiert:
-  1. Einen Artikel anhand seiner Bezeichnung finden und den Lagerort bestimmen.
-  2. Eine Ausleihe erfassen und eine Teilrückgabe dokumentieren.
-  3. Einen Kleidungsartikel in einer bestimmten Grösse verkaufen oder bestellen.
-  4. Eine offene Bestellung in der Übersicht finden und die Übergabe nachvollziehen.
-  5. Eine Inventur durchführen und eine Bestandsabweichung nachvollziehen.
-  6. Mit einer eingeschränkten Rolle prüfen, ob administrative Aktionen verhindert werden.
-- **Kennzahlen & Beobachtungen:** **Noch offen:** tatsächliche Erfolgsquote pro Aufgabe, Bearbeitungsdauer, Fehler, Rückfragen und qualitative Beobachtungen erfassen. Keine Messwerte ohne Testprotokoll angeben.
-- **Nachweise:** **Noch ergänzen:** anonymisierte Testprotokolle, Auswertung und Screenshots oder Aufzeichnungen unter `docs/` ablegen und hier verlinken.
-- **Zusammenfassung der Resultate:** Eine belegbare Zusammenfassung ist erst nach Durchführung und Auswertung der Tests möglich. Bis dahin lässt sich aus dem Repository lediglich die Implementierung, nicht aber die Nutzerfreundlichkeit oder Fehlerfreiheit ableiten.
-- **Abgeleitete Verbesserungen:** Nach den Tests anhand von Schweregrad und Häufigkeit priorisieren; daraus GitHub Issues ableiten und umgesetzte Korrekturen mit Commits verlinken. **Noch ergänzen:** tatsächlich beobachtete Probleme und durchgeführte Verbesserungen.
+Durchführung [#24](https://github.com/JenSusann/ClubMatiq/issues/24), Auswertung [#25](https://github.com/JenSusann/ClubMatiq/issues/25) und Verbesserungen [#26](https://github.com/JenSusann/ClubMatiq/issues/26) bleiben offen, bis Nachweise vorliegen.
 
 ## 4. Erweiterungen [Optional]
 
