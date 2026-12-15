@@ -18,7 +18,7 @@ export const PATCH: RequestHandler = async ({locals,params,request}) => {
   if (!vorname || !nachname || vorname.length>100 || nachname.length>100) return json({fehler:'Ungültiger Name.'},{status:400});
   try {
     return await client.withSession(session=>session.withTransaction(async()=>{
-      const verein = await db.collection('vereine').findOneAndUpdate({_id:new ObjectId(b.vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session,returnDocument:'after'});
+      const verein = await db.collection('vereine').findOne({_id:new ObjectId(b.vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{session});
       if (!verein) return json({fehler:'Keine Berechtigung.'},{status:403});
       const col = db.collection('benutzer');
       const akteur = await col.findOne({_id:new ObjectId(b.id),vereinId:b.vereinId,aktiv:true,rolle:'mitglied',rollenprofilIds:null},{session});
@@ -30,7 +30,9 @@ export const PATCH: RequestHandler = async ({locals,params,request}) => {
       const filter = {_id:new ObjectId(params.id),vereinId:b.vereinId,rolle:'mitglied',rollenprofilId:null,rollenprofilIds:null};
       const ziel = await col.findOne(filter,{session});
       if (!ziel) return json({fehler:'Benutzer nicht gefunden oder geschützt.'},{status:404});
-      await col.updateOne(filter,{$set:{vorname,nachname}},{session});
+      const aktualisiert = await col.updateOne(filter,{$set:{vorname,nachname}},{session});
+      if (aktualisiert.matchedCount !== 1) return json({fehler:'Benutzer wurde zwischenzeitlich geändert.'},{status:409});
+      await db.collection('vereine').updateOne({_id:new ObjectId(b.vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session});
       await db.collection('rollenhistorie').insertOne({vereinId:b.vereinId,akteur:b.id,aktion:'benutzerstammdaten_bearbeitet',benutzerId:params.id,vorher:{vorname:ziel.vorname,nachname:ziel.nachname},nachher:{vorname,nachname},zeitpunkt:new Date()},{session});
       return json({erfolg:true});
     }));
