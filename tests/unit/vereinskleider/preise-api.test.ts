@@ -71,6 +71,7 @@ describe('GET /api/vereinskleider/preise', () => {
     expect(mocks.find).toHaveBeenCalledWith({ vereinId });
   });
   it('serialisiert Preise und normalisiert fehlende Werte', async () => {
+    mocks.hatBerechtigung.mockImplementation((_b, recht) => recht === 'kleiderbestand:einkaufspreise_lesen');
     const id1 = new ObjectId();
     const id2 = new ObjectId();
     mocks.toArray.mockResolvedValue([
@@ -312,4 +313,16 @@ it('erlaubt Preisänderung mit eigenständigem Preisbearbeitungsrecht', async ()
   mocks.hatBerechtigung.mockReturnValue(true);
   expect((await put()).status).toBe(200);
   expect(mocks.hatBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderbestand:preise_bearbeiten');
+});
+
+
+it.each(['kleiderbestand:einkaufspreise_lesen','kleiderbestand:preise_bearbeiten',null])('schützt Druckkosten bei Recht %s', async recht => {
+  mocks.hatBerechtigung.mockImplementation((_b, r) => r === recht);
+  mocks.toArray.mockResolvedValue([{ _id: new ObjectId(), ...standard }]);
+  const response = await get();
+  expect(response.status).toBe(200);
+  const [preis] = await response.json();
+  expect(preis.verkaufspreis).toBe(25);
+  if (recht) expect(preis.druckkosten).toBe(3.5);
+  else expect(preis).not.toHaveProperty('druckkosten');
 });
