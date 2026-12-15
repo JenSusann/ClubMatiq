@@ -8,7 +8,7 @@ import type { Einladung } from '../../../../../lib/server/einladungen';
 export const DELETE: RequestHandler = async ({ params, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');
   if (fehler) return fehler;
-  if (!ObjectId.isValid(params.id)) return json({ fehler: 'Ungültige Einladung.' }, { status: 400 });
+  if (!/^[a-f0-9]{24}$/i.test(params.id)) return json({ fehler: 'Ungültige Einladung.' }, { status: 400 });
 
   const vereinId = locals.benutzer!.vereinId;
   const _id = new ObjectId(params.id);
