@@ -12,7 +12,7 @@ import type { RequestHandler } from './$types';
 export const POST: RequestHandler = async ({ locals, params, request }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');
   if (fehler) return fehler;
-  if (!ObjectId.isValid(params.id)) return json({ fehler: 'Ungültige Einladung.' }, { status: 400 });
+  if (!/^[a-f0-9]{24}$/i.test(params.id)) return json({ fehler: 'Ungültige Einladung.' }, { status: 400 });
   const vereinId = locals.benutzer!.vereinId;
   const einladungen = db.collection<Einladung>('einladungen');
   const einladung = await einladungen.findOne({ _id: new ObjectId(params.id), vereinId, status: 'offen' });
