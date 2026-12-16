@@ -45,20 +45,25 @@ describe('Alternative Berechtigungen für Vereinskleider-Endpunkte', () => {
     expect(m.abfragen).toHaveLength(0);
   });
 
-  it.each(['kleiderbestellbedarf:lesen', 'kleiderlieferantenbestellungen:erstellen'])(
-    'erlaubt Lieferantenauswahl mit %s allein', async recht => {
-      m.erlaubteRechte.add(recht);
-      const response = await lieferantenAufruf();
-      expect(response.status).toBe(200);
-      expect(m.abfragen).toEqual([{ name: 'lieferanten', filter: { vereinId: 'verein-1' } }]);
-    }
-  );
+  it('verlangt beide Lieferantenrechte und beschränkt die Abfrage auf den Sitzungsverein', async () => {
+    m.erlaubteRechte.add('kleiderbestellbedarf:lesen');
+    expect((await lieferantenAufruf()).status).toBe(403);
+    m.erlaubteRechte.clear();
+    m.erlaubteRechte.add('kleiderlieferantenbestellungen:erstellen');
+    expect((await lieferantenAufruf()).status).toBe(403);
+    expect(m.abfragen).toHaveLength(0);
+    m.erlaubteRechte.add('kleiderbestellbedarf:lesen');
+    expect((await lieferantenAufruf()).status).toBe(200);
+    expect(m.abfragen).toEqual([{ name: 'lieferanten', filter: { vereinId: 'verein-1' } }]);
+  });
 
-  it.each(['preiskorrekturen:zukunftspreise', 'inventar:bearbeiten'])(
-    'erreicht Eingabevalidierung mit %s allein', async recht => {
-      m.erlaubteRechte.add(recht);
-      const response = await preisAufruf();
-      expect(response.status).toBe(400);
-    }
-  );
+  it('verlangt beide Zukunftspreisrechte vor der Eingabevalidierung', async () => {
+    m.erlaubteRechte.add('preiskorrekturen:zukunftspreise');
+    expect((await preisAufruf()).status).toBe(403);
+    m.erlaubteRechte.clear();
+    m.erlaubteRechte.add('inventar:bearbeiten');
+    expect((await preisAufruf()).status).toBe(403);
+    m.erlaubteRechte.add('preiskorrekturen:zukunftspreise');
+    expect((await preisAufruf()).status).toBe(400);
+  });
 });
