@@ -27,7 +27,7 @@ beforeEach(() => {
   m.destroy.mockResolvedValue({ result: 'ok' });
   m.upload_stream.mockImplementation((_opts, cb) => {
     m.end.mockImplementation(() => cb(null, { secure_url: 'https://example.test/bild.jpg', public_id: 'clubmatiq/bild' }));
-    return { end: m.end };
+    return { on: vi.fn(), end: m.end };
   });
 });
 
@@ -44,7 +44,7 @@ describe('POST /api/upload', () => {
     const r = await POST(context(file(bytes as Buffer, type as string)));
     expect(r.status).toBe(201);
     expect(await r.json()).toEqual({ erfolg: true, foto: { url: 'https://example.test/bild.jpg', publicId: 'clubmatiq/bild' } });
-    expect(m.upload_stream).toHaveBeenCalledWith({ folder: 'clubmatiq/verein-1/schadensmeldungen', resource_type: 'image', overwrite: false }, expect.any(Function));
+    expect(m.upload_stream).toHaveBeenCalledWith({ folder: 'clubmatiq/verein-1/schadensmeldungen', resource_type: 'image', overwrite: false, allowed_formats: [type === 'image/jpeg' ? 'jpg' : type === 'image/png' ? 'png' : 'webp'] }, expect.any(Function));
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-1', benutzerId: 'user-1', publicId: 'clubmatiq/bild', status: 'hochgeladen', meldungId: null, erstelltAm: expect.any(Date) }));
   });
   it.each([
@@ -57,10 +57,21 @@ describe('POST /api/upload', () => {
     ['JPEG-Inhalt als PNG', JPEG, 'image/png'],
     ['PNG-Inhalt als WebP', PNG, 'image/webp']
   ])('verweigert %s', async (_label, bytes, type) => { const r = await POST(context(file(bytes as Buffer, type as string))); expect(r.status).toBe(400); expect(m.upload_stream).not.toHaveBeenCalled(); });
-  it('behandelt Cloudinary-Fehler', async () => { m.upload_stream.mockImplementation((_opts, cb) => ({ end: () => cb(new Error('Cloudinary offline'), null) })); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.insertOne).not.toHaveBeenCalled(); expect(m.destroy).not.toHaveBeenCalled(); });
-  it('behandelt fehlendes Cloudinary-Ergebnis', async () => { m.upload_stream.mockImplementation((_opts, cb) => ({ end: () => cb(null, null) })); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).not.toHaveBeenCalled(); });
+  it('behandelt Cloudinary-Fehler', async () => { m.upload_stream.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(new Error('Cloudinary offline'), null) })); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.insertOne).not.toHaveBeenCalled(); expect(m.destroy).not.toHaveBeenCalled(); });
+  it('behandelt fehlendes Cloudinary-Ergebnis', async () => { m.upload_stream.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null, null) })); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).not.toHaveBeenCalled(); });
   it('entfernt hochgeladenes Bild nach Datenbankfehler', async () => { m.insertOne.mockRejectedValue(new Error('MongoDB offline')); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).toHaveBeenCalledWith('clubmatiq/bild', { resource_type: 'image' }); });
   it('fängt auch Fehler bei der Bildbereinigung ab', async () => { m.insertOne.mockRejectedValue(new Error('DB')); m.destroy.mockRejectedValue(new Error('delete')); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).toHaveBeenCalledOnce(); });
+  it('behandelt asynchronen Streamfehler ohne Registrierung', async () => {
+    m.upload_stream.mockImplementation(() => ({ on: (_event: string, callback: (e: Error) => void) => callback(new Error('Streamfehler')), end: vi.fn() }));
+    expect((await POST(context(file(JPEG)))).status).toBe(500);
+    expect(m.insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert Upload mit effektiv entzogenem Melderecht', async () => {
+    const e = context(file(JPEG), {...benutzer, profilrechte:['meldungen:erfassen']});
+    e.locals.effektiveBerechtigungen = ['inventar:lesen'];
+    expect((await POST(e)).status).toBe(403);
+    expect(m.upload_stream).not.toHaveBeenCalled();
+  });
   it('behandelt synchronen Upload-Stream-Fehler', async () => { m.upload_stream.mockImplementation(() => { throw new Error('stream'); }); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); });
 });
 

@@ -13,13 +13,13 @@ function evt(data?: Uint8Array, type='image/png', logged=true, field='foto') {
    request: new Request('http://localhost/api/upload', { method:'POST', body:fd }) };
 }
 beforeEach(() => { vi.clearAllMocks(); m.insertOne.mockResolvedValue({ insertedId: 'x' });
- m.uploadStream.mockImplementation((_opts, cb) => ({ end: () => cb(null,{secure_url:'https://res.cloudinary.com/test/image.png',public_id:'test/1'}) }));
+ m.uploadStream.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null,{secure_url:'https://res.cloudinary.com/test/image.png',public_id:'test/1'}) }));
  m.destroy.mockResolvedValue({ result:'ok' });
 });
 import * as route0 from '../../../src/routes/api/upload/+server';
 
 // Ursprüngliche Datei: 22-upload-cloudinary-error.integration.test.ts
-describe('Cloudinary-Ausfall',()=>{it('liefert 500 und registriert kein Bild',async()=>{const spy=vi.spyOn(console,'error').mockImplementation(()=>{});try {m.uploadStream.mockImplementation((_opts,cb)=>({end:()=>cb(new Error('cloud unavailable'))}));const response=await route0.POST(evt(png) as never);expect(response.status).toBe(500);expect(m.insertOne).not.toHaveBeenCalled();}finally{spy.mockRestore();}});});
+describe('Cloudinary-Ausfall',()=>{it('liefert 500 und registriert kein Bild',async()=>{const spy=vi.spyOn(console,'error').mockImplementation(()=>{});try {m.uploadStream.mockImplementation((_opts,cb)=>({on:vi.fn(),end:()=>cb(new Error('cloud unavailable'))}));const response=await route0.POST(evt(png) as never);expect(response.status).toBe(500);expect(m.insertOne).not.toHaveBeenCalled();}finally{spy.mockRestore();}});});
 import * as route1 from '../../../src/routes/api/upload/+server';
 
 // Ursprüngliche Datei: 22-upload-db-rollback.integration.test.ts

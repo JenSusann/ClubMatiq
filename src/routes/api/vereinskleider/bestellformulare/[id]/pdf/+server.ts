@@ -19,7 +19,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
   if (mitgliedId && !/^[a-f0-9]{24}$/i.test(mitgliedId)) error(400, 'Ungültige Mitglieder-ID.');
   const snapshots = db.collection<{vereinId:string;vorlageId:string;revision:number;mitgliedId:string;pdf:Binary;erstelltAm:Date;erstelltVon:string}>('vereinskleider_bestellformular_staende');
   if (url.searchParams.get('historie') === '1') {
-    const staende = await snapshots.find({vereinId,vorlageId:params.id}).sort({erstelltAm:-1,_id:-1}).limit(100).project({_id:1,revision:1,mitgliedId:1,riegenId:1,erstelltAm:1,erstelltVon:1}).toArray();
+    const staende = await snapshots.find({vereinId,vorlageId:new ObjectId(params.id).toHexString()}).sort({erstelltAm:-1,_id:-1}).limit(100).project({_id:1,revision:1,mitgliedId:1,riegenId:1,erstelltAm:1,erstelltVon:1}).toArray();
     return json(staende,{headers:{'Cache-Control':'private, no-store'}});
   }
   const snapshotId = url.searchParams.get('stand');
@@ -30,7 +30,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
   } });
   if (snapshotId) {
     if (!/^[a-f0-9]{24}$/i.test(snapshotId)) error(400,'Ungültiger Formularstand.');
-    const stand = await snapshots.findOne({_id:new ObjectId(snapshotId),vereinId,vorlageId:params.id});
+    const stand = await snapshots.findOne({_id:new ObjectId(snapshotId),vereinId,vorlageId:new ObjectId(params.id).toHexString()});
     if (!stand) error(404,'Formularstand nicht gefunden.');
     return antwort(stand.pdf.buffer);
   }
@@ -62,6 +62,6 @@ export const POST: RequestHandler = async ({locals,params,request}) => {
   catch { error(409,'Formulardaten nicht verfügbar.'); }
   const bytes=await erstelleBestellformularPdf(daten);
   if(bytes.byteLength>10*1024*1024) error(413,'Formularstand zu gross.');
-  const result=await db.collection('vereinskleider_bestellformular_staende').insertOne({vereinId:benutzer.vereinId,vorlageId:params.id,revision:vorlage.revision,mitgliedId:roh.mitgliedId ?? '',riegenId:roh.riegenId ?? '',pdf:new Binary(bytes),erstelltAm:new Date(),erstelltVon:benutzer.id});
+  const result=await db.collection('vereinskleider_bestellformular_staende').insertOne({vereinId:benutzer.vereinId,vorlageId:new ObjectId(params.id).toHexString(),revision:vorlage.revision,mitgliedId:roh.mitgliedId ?? '',riegenId:roh.riegenId ?? '',pdf:new Binary(bytes),erstelltAm:new Date(),erstelltVon:benutzer.id});
   return json({id:String(result.insertedId),revision:vorlage.revision},{status:201});
 };

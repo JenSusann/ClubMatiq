@@ -21,7 +21,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
   if (berechtigungsfehler) return berechtigungsfehler;
   if (!params.id || !ObjectId.isValid(params.id)) {  throw error(400, 'Ungültige Inventur-ID.');    }
   const vereinId = locals.benutzer!.vereinId;
-  const inventurId = params.id;
+  const inventurId = new ObjectId(params.id).toHexString();
 
   try {
     const inventur = await db.collection('inventuren').findOne({ _id: new ObjectId(inventurId), vereinId });

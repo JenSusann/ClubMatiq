@@ -50,7 +50,7 @@ export const POST: RequestHandler = async ({
   // 2. Formulardaten lesen
   // ========================================
 
-  if (!rechteEnthalten(benutzer.rolle, 'meldungen:erfassen', benutzer.profilrechte)) {
+  if (!rechteEnthalten(benutzer.rolle, 'meldungen:erfassen', locals.standardrollenSession ? undefined : (locals.effektiveBerechtigungen ?? benutzer.profilrechte))) {
     return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   }
 
@@ -170,7 +170,8 @@ export const POST: RequestHandler = async ({
             folder:
               `clubmatiq/${benutzer.vereinId}/schadensmeldungen`,
             resource_type: 'image',
-            overwrite: false
+            overwrite: false,
+            allowed_formats: [datei.type === 'image/jpeg' ? 'jpg' : datei.type === 'image/png' ? 'png' : 'webp']
           },
           (fehler, ergebnis) => {
             if (fehler) {
@@ -194,6 +195,7 @@ export const POST: RequestHandler = async ({
           }
         );
 
+      uploadStream.on('error', reject);
       uploadStream.end(dateipuffer);
     });
 
@@ -231,7 +233,7 @@ export const POST: RequestHandler = async ({
       { status: 201 }
     );
   } catch (error) {
-    console.error('Cloudinary-Upload:', error);
+    console.error('Cloudinary-Upload:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     // Falls das Bild bereits hochgeladen wurde,
     // aber die MongoDB-Speicherung fehlschlägt,
@@ -246,7 +248,7 @@ export const POST: RequestHandler = async ({
       } catch (loeschFehler) {
         console.error(
           'Cloudinary-Bild konnte nicht bereinigt werden:',
-          loeschFehler
+          loeschFehler instanceof Error ? loeschFehler.name : 'Unbekannter Fehler'
         );
       }
     }
