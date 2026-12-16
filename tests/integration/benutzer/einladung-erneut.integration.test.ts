@@ -64,7 +64,7 @@ describe('Integration: Einladung erneut versenden', () => {
     expect((await route0.POST(event('POST') as never)).status).toBe(429);
   });
   it('versendet eine offene Einladung erneut', async () => {
-    mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test' }).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce({ name: 'Testverein' });
+    mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test', rolle: 'mitglied', tokenHash: 'old-hash' }).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({ name: 'Testverein' }).mockResolvedValueOnce({ rolle: 'admin', aktiv: true });
     mail.send.mockResolvedValueOnce({ id: 'mail-test' });
     const response = await route0.POST(event('POST') as never);
     expect(response.status).toBe(200);
@@ -72,7 +72,7 @@ describe('Integration: Einladung erneut versenden', () => {
     expect(mocks.updateOne).toHaveBeenCalledTimes(2);
   });
   it('meldet Mailversandfehler', async () => {
-    mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test' }).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce({ name: 'Testverein' });
+    mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test', rolle: 'mitglied', tokenHash: 'old-hash' }).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({ name: 'Testverein' }).mockResolvedValueOnce({ rolle: 'admin', aktiv: true });
     mail.send.mockRejectedValueOnce(new Error('Mail nicht erreichbar'));
     expect((await route0.POST(event('POST') as never)).status).toBe(502);
   });
