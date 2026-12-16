@@ -5,6 +5,7 @@ import { db, client } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 
 import { erstelleProfilBenutzer } from '../../../../lib/server/rollenzuweisung';
+import { mitRollenTransaktion } from '../../../../lib/server/rollentransaktion';
 
 const rollen: App.Benutzerrolle[] = ['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'];
 
@@ -44,10 +45,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     };
     const ergebnis = 'rollenprofilId' in eingabe
       ? await erstelleProfilBenutzer(client, db, locals.benutzer!.vereinId, locals.benutzer!.id, eingabe.rollenprofilId, dokument)
-      : await benutzer.insertOne(dokument);
+      : await mitRollenTransaktion(client, db, locals.benutzer!.vereinId, locals.benutzer!.id, async session => {
+        if (await benutzer.findOne({ email }, { session })) throw new Error('EMAIL_BEREITS_REGISTRIERT');
+        return benutzer.insertOne(dokument, { session });
+      }, false);
     return json({ erfolg: true, id: ergebnis.insertedId.toString(),
       nachricht: 'Benutzer erstellt. Beim ersten Login ist ein Passwortwechsel erforderlich.' }, { status: 201, headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
+    if (error instanceof Error && error.message === 'EMAIL_BEREITS_REGISTRIERT') return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
+    if (!('rollenprofilId' in eingabe) && error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH'].includes(error.message)) return json({ fehler: 'Keine Berechtigung.' }, { status: 403 });
     if (error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH', 'ROLLEN_REFERENZ_UNGUELTIG'].includes(error.message)) return json({ fehler: 'Rollenprofil nicht verfügbar.' }, { status: 400 });
     if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
       return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
