@@ -10,13 +10,13 @@ import type { Einladung } from '../../../lib/server/einladungen';
 
 export const GET: RequestHandler = async ({ url, getClientAddress }) => {
   const token = url.searchParams.get('token') ?? '';
-  if (!/^[a-f0-9]{64}$/.test(token)) return json({ fehler: 'Ungültige Einladung.' }, { status: 400 });
+  if (!/^[a-f0-9]{64}$/.test(token)) return json({ fehler: 'Ungültige Einladung.' }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } });
   const tokenHash = createHash('sha256').update(token).digest('hex');
   if (!await oeffentlicheAnfrageErlaubt('einladung-lesen', getClientAddress, tokenHash)) return json({ fehler: 'Zu viele Anfragen. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': '900', 'Cache-Control': 'no-store' } });
   const einladung = await db.collection<Einladung>('einladungen').findOne({
     tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
   });
-  if (!einladung) return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 404 });
+  if (!einladung) return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
   return json({ vorname: einladung.vorname, nachname: einladung.nachname, email: einladung.email }, { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
@@ -80,7 +80,7 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
       return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 410 });
     }
     if (error && typeof error === 'object' && 'code' in error && error.code === 11000) return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
-    console.error('Einladung annehmen fehlgeschlagen:', error);
+    console.error('Einladung annehmen fehlgeschlagen.');
     return json({ fehler: 'Das Konto konnte nicht erstellt werden.' }, { status: 500 });
   } finally {
     await session.endSession();
