@@ -189,7 +189,7 @@ const email = (suffix: string) => `${prefix}-${suffix}@example.invalid`;
 const vereinsname = (suffix: string) => `${prefix}-${suffix}`;
 const cookieEvents: string[] = [];
 
-function event(suffix: string, mail = email(suffix)) {
+function event(suffix: string, mail = email(suffix), vorherigerToken?: string, tokenGesetzt?: (token: string) => void) {
   return {
     getClientAddress: () => '192.0.2.32',
     request: new Request('http://localhost/api/registrieren', {
@@ -205,8 +205,8 @@ function event(suffix: string, mail = email(suffix)) {
       })
     }),
     cookies: {
-      set: (name: string, _token: string) => cookieEvents.push(name),
-      get: () => undefined,
+      set: (name: string, token: string) => { cookieEvents.push(name); tokenGesetzt?.(token); },
+      get: () => vorherigerToken,
       delete: () => undefined
     }
   } as never;
@@ -251,6 +251,27 @@ describe('Issue #13 – Registrierung mit echter MongoDB', () => {
     expect(cookieEvents).toContain('clubmatiq_session');
   });
 
+  it('widerruft bei einem Vereinswechsel nur die vorherige Browser-Sitzung', async () => {
+    let alt = '';
+    const erste = await POST(event('rotation-alt', email('rotation-alt'), undefined, t => { alt = t; }));
+    expect(erste.status).toBe(201);
+    const bisher = await erste.json();
+    expect(alt).toMatch(/^[a-f0-9]{64}$/);
+    const altHash = createHash('sha256').update(alt).digest('hex');
+    const weiteresTokenHash = createHash('sha256').update(randomBytes(32)).digest('hex');
+    await db.collection('sessions').insertOne({ tokenHash: weiteresTokenHash, benutzerId: bisher.benutzerId, vereinId: bisher.vereinId, erstelltAm: new Date(), letzteAktivitaet: new Date(), ablaufdatum: new Date(Date.now() + 60000) });
+    expect((await POST(event('rotation-konflikt', email('rotation-alt'), alt))).status).toBe(409);
+    expect(await db.collection('sessions').countDocuments({ tokenHash: altHash })).toBe(1);
+    let neu = '';
+    const zweite = await POST(event('rotation-neu', email('rotation-neu'), alt, t => { neu = t; }));
+    expect(zweite.status).toBe(201);
+    const result = await zweite.json();
+    expect(neu).toMatch(/^[a-f0-9]{64}$/);
+    expect(neu).not.toBe(alt);
+    expect(await db.collection('sessions').countDocuments({ tokenHash: altHash })).toBe(0);
+    expect(await db.collection('sessions').countDocuments({ tokenHash: weiteresTokenHash, vereinId: bisher.vereinId })).toBe(1);
+    expect(await db.collection('sessions').countDocuments({ tokenHash: createHash('sha256').update(neu).digest('hex'), vereinId: result.vereinId })).toBe(1);
+  });
   it('verhindert eine zweite Registrierung mit gleicher E-Mail', async () => {
     const mail = email('doppelt');
     expect((await POST(event('doppelt-1', mail))).status).toBe(201);
