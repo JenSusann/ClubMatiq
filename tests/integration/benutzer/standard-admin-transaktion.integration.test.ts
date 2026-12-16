@@ -16,6 +16,8 @@ vi.mock('../../../src/lib/server/auth-limit', () => ({ einladungsVersandErlaubt:
 import { db, client } from '../../../src/lib/server/mongodb';
 import { POST as manuell } from '../../../src/routes/api/benutzer/manuell/+server';
 import { POST as einladen } from '../../../src/routes/api/benutzer/einladen/+server';
+import { POST as erneut } from '../../../src/routes/api/benutzer/einladen/[id]/erneut/+server';
+import { DELETE as widerrufen } from '../../../src/routes/api/benutzer/einladen/[id]/+server';
 
 const vereinId = new ObjectId().toHexString();
 const adminId = new ObjectId().toHexString();
@@ -75,5 +77,90 @@ describe('Standard-Admin-Mutationen mit aktueller Rollenprüfung', () => {
     expect(antworten.map(r => r.status).sort()).toEqual([201, 409]);
     expect(await db.collection('einladungen').countDocuments({ vereinId, email: daten.email, status: 'offen' })).toBe(1);
     expect(m.mail).toHaveBeenCalledOnce();
+  });
+});
+
+const einladungen = db.collection('einladungen');
+async function offeneEinladung(suffix: string) {
+  const { insertedId } = await einladungen.insertOne({
+    ...basis(suffix), vereinId, status: 'offen', erstelltAm: new Date(),
+    tokenHash: new ObjectId().toHexString(), ablaufdatum: new Date(Date.now() + 86400000)
+  });
+  return insertedId;
+}
+const erneutEvent = (id: ObjectId, benutzer = admin) => ({
+  params: { id: id.toHexString() }, locals: { benutzer },
+  request: new Request('https://clubmatiq.test/api/benutzer/einladen/' + id + '/erneut', { method: 'POST' })
+}) as never;
+function blockiereErstenVersand() {
+  let gestartet!: () => void;
+  let freigeben!: () => void;
+  const wartet = new Promise<void>(resolve => { gestartet = resolve; });
+  const sperre = new Promise<void>(resolve => { freigeben = resolve; });
+  m.mail.mockImplementationOnce(async () => { gestartet(); await sperre; return { id: 'alter-versand' }; });
+  return { wartet, freigeben };
+}
+
+describe('Einladungsreservierung und Widerruf mit MongoDB', () => {
+  it('verweigert erneuten Versand und Widerruf bei veralteter Adminrolle', async () => {
+    const id = await offeneEinladung('entzogener-versand');
+    const vorher = await einladungen.findOne({ _id: id });
+    expect((await erneut(erneutEvent(id, veraltet))).status).toBe(403);
+    expect((await widerrufen(erneutEvent(id, veraltet))).status).toBe(403);
+    expect(await einladungen.findOne({ _id: id })).toEqual(vorher);
+    expect(m.mail).not.toHaveBeenCalled();
+  });
+  it('reserviert nur einen von zwei parallelen erneuten Versandversuchen', async () => {
+    const id = await offeneEinladung('erneut-parallel');
+    const antworten = await Promise.all([erneut(erneutEvent(id)), erneut(erneutEvent(id))]);
+    expect(antworten.map(r => r.status).sort()).toEqual([200, 429]);
+    expect(m.mail).toHaveBeenCalledOnce();
+  });
+  it('überschreibt nach Ablauf der eigenen Reservierung keinen neueren Versand', async () => {
+    const id = await offeneEinladung('erneut-verspaetet');
+    const sperre = blockiereErstenVersand();
+    const alt = erneut(erneutEvent(id));
+    try {
+      await sperre.wartet;
+      await einladungen.updateOne({ _id: id }, { $set: { versandReserviertBis: new Date(0) } });
+      expect((await erneut(erneutEvent(id))).status).toBe(200);
+      const neuerStand = await einladungen.findOne({ _id: id });
+      sperre.freigeben();
+      expect((await alt).status).toBe(409);
+      expect(await einladungen.findOne({ _id: id })).toEqual(neuerStand);
+    } finally { sperre.freigeben(); await alt; }
+  });
+  it('überschreibt nach verzögertem Erstversand keine neuere Versandbestätigung', async () => {
+    const daten = basis('erstversand-verspaetet');
+    const sperre = blockiereErstenVersand();
+    const alt = einladen(event('einladen', daten));
+    try {
+      await sperre.wartet;
+      const doc = await einladungen.findOne({ vereinId, email: daten.email });
+      expect(doc).not.toBeNull();
+      await einladungen.updateOne({ _id: doc!._id }, { $set: { versandReserviertBis: new Date(0) } });
+      expect((await erneut(erneutEvent(doc!._id))).status).toBe(200);
+      const neuerStand = await einladungen.findOne({ _id: doc!._id });
+      sperre.freigeben();
+      const antwort = await alt;
+      expect(antwort.status).toBe(201);
+      expect(await antwort.json()).toMatchObject({ versandFehler: true });
+      expect(await einladungen.findOne({ _id: doc!._id })).toEqual(neuerStand);
+    } finally { sperre.freigeben(); await alt; }
+  });
+  it('widerruft auch während eines laufenden Versands und verhindert Tokenersetzung', async () => {
+    const id = await offeneEinladung('widerruf-waehrend-versand');
+    const sperre = blockiereErstenVersand();
+    const alt = erneut(erneutEvent(id));
+    try {
+      await sperre.wartet;
+      expect((await widerrufen(erneutEvent(id))).status).toBe(200);
+      const widerrufenStand = await einladungen.findOne({ _id: id });
+      expect(widerrufenStand).toMatchObject({ status: 'widerrufen' });
+      expect(widerrufenStand).not.toHaveProperty('versandReservierungId');
+      sperre.freigeben();
+      expect((await alt).status).toBe(409);
+      expect(await einladungen.findOne({ _id: id })).toEqual(widerrufenStand);
+    } finally { sperre.freigeben(); await alt; }
   });
 });
