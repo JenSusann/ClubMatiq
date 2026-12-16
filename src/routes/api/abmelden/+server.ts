@@ -29,9 +29,9 @@ export async function POST({ cookies }: {
     return json({
       erfolg: true,
       meldung: 'Erfolgreich abgemeldet.'
-    });
-  } catch (error) {
-    console.error('Fehler beim Abmelden:', error);
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Fehler beim Abmelden.');
 
     return json(
       { fehler: 'Abmeldung fehlgeschlagen.' },
