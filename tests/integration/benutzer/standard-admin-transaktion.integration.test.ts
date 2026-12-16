@@ -49,6 +49,7 @@ afterAll(async () => {
   if (db.databaseName === 'clubmatiq_test') {
     await db.collection('einladungen').deleteMany({ vereinId });
     await db.collection('benutzer').deleteMany({ vereinId });
+    await db.collection('rollenprofile').deleteMany({ vereinId });
     await db.collection('vereine').deleteOne({ _id: new ObjectId(vereinId) });
   }
   await client.close();
@@ -81,10 +82,10 @@ describe('Standard-Admin-Mutationen mit aktueller Rollenprüfung', () => {
 });
 
 const einladungen = db.collection('einladungen');
-async function offeneEinladung(suffix: string) {
+async function offeneEinladung(suffix: string, weitereFelder: Record<string, unknown> = {}) {
   const { insertedId } = await einladungen.insertOne({
     ...basis(suffix), vereinId, status: 'offen', erstelltAm: new Date(),
-    tokenHash: new ObjectId().toHexString(), ablaufdatum: new Date(Date.now() + 86400000)
+    tokenHash: new ObjectId().toHexString(), ablaufdatum: new Date(Date.now() + 86400000), ...weitereFelder
   });
   return insertedId;
 }
@@ -162,5 +163,99 @@ describe('Einladungsreservierung und Widerruf mit MongoDB', () => {
       expect((await alt).status).toBe(409);
       expect(await einladungen.findOne({ _id: id })).toEqual(widerrufenStand);
     } finally { sperre.freigeben(); await alt; }
+  });
+});
+
+describe('Erneuerung abgelaufener Einladungen und Rollenprofilprüfung', () => {
+  const abgelaufen = { ablaufdatum: new Date(0) };
+  it('erlaubt eine abgelaufene Einladung, sofern kein Konflikt besteht', async () => {
+    const id = await offeneEinladung('abgelaufen-okay', abgelaufen);
+    expect((await erneut(erneutEvent(id))).status).toBe(200);
+    expect((await einladungen.findOne({ _id: id }))!.ablaufdatum.getTime()).toBeGreaterThan(Date.now());
+  });
+  it('blockiert eine abgelaufene Einladung neben einer neueren gültigen', async () => {
+    const id = await offeneEinladung('abgelaufen-doppelt', abgelaufen);
+    await offeneEinladung('abgelaufen-doppelt');
+    const vorher = await einladungen.findOne({ _id: id });
+    expect((await erneut(erneutEvent(id))).status).toBe(409);
+    expect(await einladungen.findOne({ _id: id })).toEqual(vorher);
+    expect(m.mail).not.toHaveBeenCalled();
+  });
+  it('blockiert neue Einladung während laufender Reservierung eines abgelaufenen Links', async () => {
+    const suffix = 'abgelaufen-reserviert';
+    const id = await offeneEinladung(suffix, abgelaufen);
+    const sperre = blockiereErstenVersand();
+    const alt = erneut(erneutEvent(id));
+    try {
+      await Promise.race([sperre.wartet, alt.then(() => { throw new Error('Versand nicht gestartet'); })]);
+      expect((await einladen(event('einladen', basis(suffix)))).status).toBe(409);
+      expect(m.mail).toHaveBeenCalledOnce();
+      sperre.freigeben();
+      expect((await alt).status).toBe(200);
+    } finally { sperre.freigeben(); await alt; }
+  });
+  it('aktiviert höchstens eine von zwei parallelen abgelaufenen Einladungen', async () => {
+    const suffix = 'abgelaufen-parallel';
+    const ids = await Promise.all([offeneEinladung(suffix, abgelaufen), offeneEinladung(suffix, abgelaufen)]);
+    const antworten = await Promise.all(ids.map(id => erneut(erneutEvent(id))));
+    expect(antworten.map(r => r.status).sort()).toEqual([200, 409]);
+    expect(await einladungen.countDocuments({ vereinId, email: email(suffix), status: 'offen', ablaufdatum: { $gt: new Date() } })).toBe(1);
+    expect(m.mail).toHaveBeenCalledOnce();
+  });
+  it('verhindert verspätete Tokenerneuerung nach neuerer Einladung', async () => {
+    const suffix = 'abgelaufen-verspaetet';
+    const id = await offeneEinladung(suffix, abgelaufen);
+    const sperre = blockiereErstenVersand();
+    const alt = erneut(erneutEvent(id));
+    try {
+      await Promise.race([sperre.wartet, alt.then(() => { throw new Error('Versand nicht gestartet'); })]);
+      await einladungen.updateOne({ _id: id }, { $set: { versandReserviertBis: new Date(0) } });
+      expect((await einladen(event('einladen', basis(suffix)))).status).toBe(201);
+      sperre.freigeben();
+      expect((await alt).status).toBe(409);
+      expect((await einladungen.findOne({ _id: id }))!.ablaufdatum).toEqual(new Date(0));
+    } finally { sperre.freigeben(); await alt; }
+  });
+  it('verweigert erneuten Versand nach Anlage eines Kontos im eigenen Verein', async () => {
+    const suffix = 'konto-vor-versand';
+    const id = await offeneEinladung(suffix, abgelaufen);
+    await db.collection('benutzer').insertOne({ ...basis(suffix), vereinId, aktiv: true });
+    const vorher = await einladungen.findOne({ _id: id });
+    expect((await erneut(erneutEvent(id))).status).toBe(409);
+    expect(await einladungen.findOne({ _id: id })).toEqual(vorher);
+    expect(m.mail).not.toHaveBeenCalled();
+  });
+  it('verweigert Tokenersetzung bei Kontoanlage während des externen Versands', async () => {
+    const suffix = 'konto-waehrend-versand';
+    const id = await offeneEinladung(suffix, abgelaufen);
+    const vorher = await einladungen.findOne({ _id: id });
+    const sperre = blockiereErstenVersand();
+    const alt = erneut(erneutEvent(id));
+    try {
+      await Promise.race([sperre.wartet, alt.then(() => { throw new Error('Versand nicht gestartet'); })]);
+      expect((await manuell(event('manuell', { ...basis(suffix), passwort: 'Testpasswort123!' }))).status).toBe(201);
+      sperre.freigeben();
+      expect((await alt).status).toBe(409);
+      expect((await einladungen.findOne({ _id: id }))!.tokenHash).toBe(vorher!.tokenHash);
+    } finally { sperre.freigeben(); await alt; }
+  });
+  it('prüft eine noch gültige Profilfreigabe vor und nach dem Versand', async () => {
+    const profilId = new ObjectId();
+    const id = await offeneEinladung('profil-freigabe', { ...abgelaufen, rollenprofilId: profilId.toHexString() });
+    const vereine = db.collection('vereine');
+    await db.collection('rollenprofile').insertOne({ _id: profilId, vereinId, namensschluessel: 'security-test-' + profilId, berechtigungen: ['inventar:lesen'] });
+    await vereine.updateOne({ _id: new ObjectId(vereinId) }, { $set: { eigeneRollenAktiv: true, rollenSessionsFreigegeben: true } });
+    const sperre = blockiereErstenVersand();
+    const alt = erneut(erneutEvent(id));
+    try {
+      await Promise.race([sperre.wartet, alt.then(() => { throw new Error('Versand nicht gestartet'); })]);
+      await vereine.updateOne({ _id: new ObjectId(vereinId) }, { $set: { rollenSessionsFreigegeben: false }, $inc: { rollenRevision: 1 } });
+      sperre.freigeben();
+      expect((await alt).status).toBe(409);
+      expect((await einladungen.findOne({ _id: id }))!.ablaufdatum).toEqual(new Date(0));
+    } finally {
+      sperre.freigeben(); await alt;
+      await vereine.updateOne({ _id: new ObjectId(vereinId) }, { $unset: { eigeneRollenAktiv: '', rollenSessionsFreigegeben: '' } });
+    }
   });
 });
