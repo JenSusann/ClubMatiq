@@ -51,6 +51,16 @@ describe('Issue #71 – Mitgliedersuche im Verkauf', () => {
   });
   it('verweigert zu lange Suche', async () => expect((await get('a'.repeat(121))).status).toBe(400));
   it.each(['MUSTER ANNA', '42', ' anna '])('findet Mitglied über %s', async suche => expect(await (await get(suche)).json()).toHaveLength(1));
+  it('findet manuelle Mitglieder ohne ClubDesk-ID und überspringt Nichttreffer', async () => {
+    m.members.mockReturnValue({ sort: () => ({ toArray: async () => [
+      { _id: 'manuell', vorname: 'Anna', nachname: 'Manuell' },
+      { _id: 'anderes', vorname: 'Berta', nachname: 'Manuell' }
+    ] }) });
+    const r = await get();
+    expect(r.status).toBe(200);
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+    expect(await r.json()).toEqual([expect.objectContaining({ _id: 'manuell', clubdeskId: '' })]);
+  });
   it('liefert keine Nichttreffer', async () => expect(await (await get('unbekannt')).json()).toEqual([]));
   it('berücksichtigt entfernte Zuordnung sofort', async () => {
     m.rules.mockReturnValue({ toArray: async () => [] });

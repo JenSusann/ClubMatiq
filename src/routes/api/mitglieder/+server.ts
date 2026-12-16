@@ -78,6 +78,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
   const vereinId = locals.benutzer!.vereinId;
   const suche = (url.searchParams.get('suche') ?? '').trim().toLocaleLowerCase('de-CH');
+  if (suche.length > 120) return json({ fehler: 'Suchbegriff zu lang.' }, { status: 400 });
   const sammlung: Collection<Mitglied> = db.collection<Mitglied>('clubdesk_mitglieder');
   const eintraege: WithId<Mitglied>[] = await sammlung
     .find({ vereinId, ...(url.searchParams.get('aktiv') === 'alle' ? {} : { aktiv: url.searchParams.get('aktiv') !== 'false' }) })
@@ -139,7 +140,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       return { ...a, bezugsdatum: bezug?.erstelltAm ?? (a.status === 'beansprucht' && manuell?.beansprucht ? manuell.datum : null), verkaufsId: bezug ? String(bezug._id) : null };
     }) } : {}),
     aktiv: mitglied.aktiv
-  })));
+  })), { headers: { 'Cache-Control': 'no-store' } });
 };
 
 // ClubDesk-CSV importieren: ausschliesslich Administratoren.
@@ -309,7 +310,7 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
     if (!a.beansprucht && anspruch.status !== 'beansprucht') throw error(409, 'Anspruch wurde nicht beansprucht.');
     if (!a.beansprucht) {
       const verkauf = await db.collection('vereinskleider_verkaeufe').findOne({
-        vereinId, mitgliedId: eingabe.id, status: { $ne: 'storniert' },
+        vereinId, mitgliedId: filter._id.toHexString(), status: { $ne: 'storniert' },
         erstbezugsIds: { $in: anspruch.nachweisIds }
       });
       if (verkauf) throw error(409, 'Anspruch ist mit einem Verkauf verbunden. Bitte zuerst den Verkauf korrigieren.');

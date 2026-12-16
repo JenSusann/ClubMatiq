@@ -102,6 +102,16 @@ describe('Artikel löschen – Bestell- und Verkaufsschutz (#60)', () => {
     expect(mocks.deleteOne).not.toHaveBeenCalled();
   });
 
+  it('verhindert Löschung bei Schadensmeldung in der tatsächlichen Sammlung', async () => {
+    mocks.findOne.mockImplementation(async (collection: string, filter: { artikelId?: string; vereinId?: string }) =>
+      collection === 'artikel' ? { _id: new ObjectId(artikelId), vereinId } :
+      collection === 'schadensmeldungen' && filter.artikelId === artikelId && filter.vereinId === vereinId ? { artikelId } : null
+    );
+    expect((await DELETE(event())).status).toBe(409);
+    expect(mocks.deleteOne).not.toHaveBeenCalled();
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
+
   it('weist ungültige Artikel-IDs ab', async () => {
     const response = await DELETE({ ...event(), params: { id: 'ungueltig' } });
     expect(response.status).toBe(400);

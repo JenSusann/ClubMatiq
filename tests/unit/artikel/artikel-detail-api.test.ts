@@ -99,7 +99,7 @@ beforeEach(() => {
 
   mocks.findOne.mockImplementation(async (name: string) => {
     if (name === 'artikel') return artikel();
-    if (name === 'ausleihen' || name === 'meldungen' || name === 'vereinskleider_verkaeufe') return null;
+    if (name === 'ausleihen' || name === 'schadensmeldungen' || name === 'vereinskleider_verkaeufe') return null;
     return { _id: new ObjectId() };
   });
 
@@ -319,7 +319,7 @@ describe('ClubMatiq Artikel-Detailverwaltung', () => {
   it('verhindert das Löschen bei Schadensmeldungen', async () => {
     mocks.findOne.mockImplementation(async (name: string) => {
       if (name === 'artikel') return artikel();
-      if (name === 'meldungen') return { _id: new ObjectId() };
+      if (name === 'schadensmeldungen') return { _id: new ObjectId() };
       return null;
     });
 

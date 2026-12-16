@@ -53,7 +53,8 @@ export const GET: RequestHandler = async ({ locals }) => {
       meldungen.map((meldung) => ({
         ...meldung,
         _id: meldung._id.toString()
-      }))
+      })),
+      { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
     console.error('Schadensmeldungen laden:', error);
@@ -295,6 +296,7 @@ export const POST: RequestHandler = async ({
                 publicId: { $in: publicIds },
                 vereinId: benutzer.vereinId,
                 benutzerId: benutzer.id,
+                verwendung: 'schadensmeldung',
                 status: 'hochgeladen',
                 meldungId: null
               },
@@ -330,7 +332,7 @@ export const POST: RequestHandler = async ({
             {
               _id: meldungId,
               vereinId: benutzer.vereinId,
-              artikelId,
+              artikelId: new ObjectId(artikelId).toHexString(),
               artikelName: artikel.name,
               beschreibung: beschreibung.trim(),
 

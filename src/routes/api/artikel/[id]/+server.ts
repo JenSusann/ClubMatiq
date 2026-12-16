@@ -613,7 +613,7 @@ export const DELETE: RequestHandler = async ({
         artikelId,
         vereinId
       }),
-      db.collection('meldungen').findOne({
+      db.collection('schadensmeldungen').findOne({
         artikelId,
         vereinId
       })

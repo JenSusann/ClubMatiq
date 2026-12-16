@@ -27,6 +27,14 @@ describe('ClubDesk-Buchungsabgleich – Sicherheitsvalidierung', () => {
     expect(m.updateOne).not.toHaveBeenCalled();
   });
 
+  it.each([{ typ: ['rechnung'] }, { typ: ['gutschrift'] }, { typ: 1 }, { typ: null }, { typ: { typ: 'rechnung' } }])('verweigert typfremde Belegart %j', async ({ typ }) => {
+    const ctx = event('CD-2026-1') as Parameters<typeof PATCH>[0];
+    const body = { typ, id, datum: '2026-12-16', referenz: 'CD-2026-1' };
+    const response = await PATCH({ ...ctx, request: new Request('http://localhost', { method: 'PATCH', body: JSON.stringify(body) }) });
+    expect(response.status).toBe(400);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+
   it('verweigert anonyme Zugriffe', async () => {
     expect((await PATCH(event('CD-2026-1', null))).status).toBe(401);
     expect(m.updateOne).not.toHaveBeenCalled();

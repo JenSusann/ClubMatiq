@@ -4,7 +4,7 @@ import { pruefeBerechtigung, rechteEnthalten } from '../../../../lib/server/bere
 import { ermittleRiegen, type Gruppenmitglied, type Riegenregel, type Zuordnungsriege } from '../../../../lib/server/riegenzuordnung';
 import type { RequestHandler } from './$types';
 
-type Mitglied = Gruppenmitglied & { vereinId: string; aktiv: boolean; clubdeskId: string; vorname: string; nachname: string; status?: string; erstbezugsRabattIds?: string[] };
+type Mitglied = Gruppenmitglied & { vereinId: string; aktiv: boolean; clubdeskId?: string; vorname: string; nachname: string; status?: string; erstbezugsRabattIds?: string[] };
 
 export const GET: RequestHandler = async ({ locals, url }) => {
   const profil = (locals.standardrollenSession ? undefined : locals.effektiveBerechtigungen);
@@ -14,7 +14,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   if (zugriff && (!locals.benutzer || !rechteEnthalten(locals.benutzer.rolle, 'kleiderverkauf:erfassen', profil))) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   const suche = (url.searchParams.get('suche') ?? '').trim().toLowerCase();
-  if (suche.length < 2) return json([]);
+  if (suche.length < 2) return json([], { headers: { 'Cache-Control': 'no-store' } });
   if (suche.length > 120) return json({ fehler: 'Suchbegriff zu lang.' }, { status: 400 });
   const details = profil === undefined ? locals.benutzer!.rolle !== 'kassier' : rechteEnthalten(locals.benutzer!.rolle, 'kleiderverkauf:erfassen', profil) || profil.includes('mitglieder:verwalten');
   const [mitglieder, regeln, riegen] = await Promise.all([
@@ -22,9 +22,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     details ? db.collection<Riegenregel & { vereinId: string }>('clubdesk_gruppenzuordnungen').find({ vereinId }).toArray() : Promise.resolve([]),
     details ? db.collection<Zuordnungsriege & { vereinId: string }>('riegen').find({ vereinId, aktiv: true }).toArray() : Promise.resolve([])
   ]);
-  return json(mitglieder.filter(m => [m.vorname + ' ' + m.nachname, m.nachname + ' ' + m.vorname, m.clubdeskId].some(s => s.toLowerCase().includes(suche))).slice(0, 50).map(m => ({
-    _id: String(m._id), clubdeskId: m.clubdeskId, vorname: m.vorname, nachname: m.nachname,
+  return json(mitglieder.filter(m => [m.vorname + ' ' + m.nachname, m.nachname + ' ' + m.vorname, m.clubdeskId ?? ''].some(s => s.toLowerCase().includes(suche))).slice(0, 50).map(m => ({
+    _id: String(m._id), clubdeskId: m.clubdeskId ?? '', vorname: m.vorname, nachname: m.nachname,
     anzeigename: (m.vorname + ' ' + m.nachname).trim(), status: m.status ?? '',
     ...(details ? { erstbezugsRabattIds: m.erstbezugsRabattIds ?? [], riegen: ermittleRiegen(m, regeln, riegen) } : {})
-  })));
+  })), { headers: { 'Cache-Control': 'no-store' } });
 };

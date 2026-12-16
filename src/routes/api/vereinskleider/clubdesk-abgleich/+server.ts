@@ -18,7 +18,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
     return json({ fehler: 'Ungültige Eingabe.' }, { status: 400 });
   }
   const d = eingabe as Record<string, unknown>;
-  if (!['rechnung', 'gutschrift'].includes(String(d.typ)) || !gueltigeId(d.id) ||
+  if ((d.typ !== 'rechnung' && d.typ !== 'gutschrift') || !gueltigeId(d.id) ||
       !gueltigesDatum(d.datum) || typeof d.referenz !== 'string' ||
       d.referenz.trim().length === 0 || d.referenz.trim().length > 120) {
     return json({ fehler: 'Bitte gültigen Beleg, Datum und eine Buchungsreferenz eingeben.' }, { status: 400 });
