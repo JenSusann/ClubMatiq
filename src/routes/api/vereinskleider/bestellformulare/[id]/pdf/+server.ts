@@ -63,5 +63,5 @@ export const POST: RequestHandler = async ({locals,params,request}) => {
   const bytes=await erstelleBestellformularPdf(daten);
   if(bytes.byteLength>10*1024*1024) error(413,'Formularstand zu gross.');
   const result=await db.collection('vereinskleider_bestellformular_staende').insertOne({vereinId:benutzer.vereinId,vorlageId:new ObjectId(params.id).toHexString(),revision:vorlage.revision,mitgliedId:roh.mitgliedId ?? '',riegenId:roh.riegenId ?? '',pdf:new Binary(bytes),erstelltAm:new Date(),erstelltVon:benutzer.id});
-  return json({id:String(result.insertedId),revision:vorlage.revision},{status:201});
+  return json({id:String(result.insertedId),revision:vorlage.revision},{status:201,headers:{'Cache-Control':'private, no-store'}});
 };
