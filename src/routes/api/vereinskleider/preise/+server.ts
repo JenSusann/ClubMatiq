@@ -81,7 +81,7 @@ export const GET: RequestHandler = async ({ locals }) => {
         ...(kostenSichtbar ? { druckkosten: preis.druckkosten } : {}),
         verkaufspreis: preis.verkaufspreis ?? null,
         preisOffen: preis.preisOffen === true || (preis.preistyp === 'variabel' && preis.verkaufspreis == null)
-      }))
+      })), { headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (error) {
     console.error(
