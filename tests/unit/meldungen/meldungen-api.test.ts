@@ -37,6 +37,13 @@ describe('Schadensmeldungen – GET', () => {
     expect(filter.vereinId).toBe('v1');
     expect(filter.gemeldetVonId).toBe(rolle==='mitglied'?'u1':undefined);
   });
+  it('liefert für registrierte und historische Fotos ausschliesslich interne Bildpfade',async()=>{
+    const {meld}=setup();
+    meld.find.mockReturnValue({sort:vi.fn(()=>({toArray:vi.fn().mockResolvedValue([{_id:oid,fotos:[foto, 'https://res.cloudinary.com/demo/image/upload/alt.png'] }])}))});
+    const response=await GET({locals:{benutzer:user()}} as any);
+    expect(response.status).toBe(200);
+    expect((await response.json())[0].fotos).toEqual(['/api/meldungen/'+oid+'/fotos/0','/api/meldungen/'+oid+'/fotos/1']);
+  });
   it('behandelt Datenbankfehler',async()=>{const {meld}=setup();meld.find.mockImplementation(()=>{throw Error('db')});expect((await GET({locals:{benutzer:user()}} as any)).status).toBe(500)});
 });
 describe('Schadensmeldungen – POST',()=>{

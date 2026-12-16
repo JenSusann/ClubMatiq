@@ -52,12 +52,16 @@ export const GET: RequestHandler = async ({ locals }) => {
     return json(
       meldungen.map((meldung) => ({
         ...meldung,
-        _id: meldung._id.toString()
+        _id: meldung._id.toString(),
+        // Nur die berechtigungsgeschützte Bildroute ausgeben, keine CDN-URLs oder Public-IDs.
+        fotos: Array.isArray(meldung.fotos)
+          ? meldung.fotos.slice(0, 100).map((_foto: unknown, index: number) => '/api/meldungen/' + meldung._id.toString() + '/fotos/' + index)
+          : []
       })),
       { headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
-    console.error('Schadensmeldungen laden:', error);
+    console.error('Schadensmeldungen laden:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       {
@@ -379,7 +383,7 @@ export const POST: RequestHandler = async ({
       await session.endSession();
     }
   } catch (error) {
-    console.error('Schadensmeldung erfassen:', error);
+    console.error('Schadensmeldung erfassen:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       {
