@@ -80,6 +80,11 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
       if (rechte === null) return json({ fehler: 'Dein Rollenprofil ist nicht verfügbar. Bitte wende dich an die Vereinsadministration.' }, { status: 403 });
     }
 
+    // Nur die mitgebrachte Browser-Sitzung ersetzen, nie alle Kontositzungen.
+    const alterToken = cookies.get?.('clubmatiq_session');
+    const alterTokenHash = alterToken && /^[a-f0-9]{64}$/.test(alterToken)
+      ? createHash('sha256').update(alterToken).digest('hex') : null;
+
     // Zufälligen Session-Token erstellen
     const sessionToken = randomBytes(32).toString('hex');
 
@@ -109,6 +114,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
       letzteAktivitaet: new Date(),
       ablaufdatum
       }, { session });
+      if (alterTokenHash) await db.collection('sessions').deleteOne({ tokenHash: alterTokenHash }, { session });
       return true;
     }));
     if (!erstellt) return json({ fehler: 'E-Mail-Adresse oder Passwort ist falsch.' }, { status: 401 });
