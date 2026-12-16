@@ -24,12 +24,12 @@ describe('Server-Hook – Authentifizierung und Routing', () => {
     const x = run(path); expect((await x.response).status).toBe(200); expect(x.resolve).toHaveBeenCalledOnce(); expect(x.event.locals.benutzer).toBeNull(); expect(x.event.locals.sessionId).toBeNull();
   });
   it.each([
-    { method: 'POST', headers: { origin: 'https://fremd.example' } },
-    { method: 'PATCH', headers: { origin: 'null' } },
-    { method: 'DELETE', headers: { 'sec-fetch-site': 'cross-site' } },
-    { method: 'POST', headers: { 'sec-fetch-site': 'same-site' } }
+    { method: 'POST', headers: new Headers({ origin: 'https://fremd.example' }) },
+    { method: 'PATCH', headers: new Headers({ origin: 'null' }) },
+    { method: 'DELETE', headers: new Headers({ 'sec-fetch-site': 'cross-site' }) },
+    { method: 'POST', headers: new Headers({ 'sec-fetch-site': 'same-site' }) }
   ])('blockiert fremde Schreibanfrage vor Sessionzugriff %j', async init => {
-    const x = run('/api/artikel', 'token', init as RequestInit);
+    const x = run('/api/artikel', 'token', init);
     const r = await x.response;
     expect(r.status).toBe(403);
     expect(await r.json()).toMatchObject({ code: 'HERKUNFT_NICHT_ERLAUBT' });
