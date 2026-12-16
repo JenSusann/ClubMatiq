@@ -203,6 +203,20 @@ describe('Einladung erneut versenden', () => {
     expect(againinvites.updateOne.mock.calls[1][0]).toMatchObject({ _id: againinvitation._id, vereinId: againvereinId, status: 'offen', versandReservierungId: reservierungId });
     expect(againinvites.updateOne.mock.calls[1][1]).toEqual({ $unset: { versandReserviertBis: '', versandReservierungId: '' } });
   });
+  it('überschreibt bei fehlgeschlagener Freigabe keine fremde Reservierung', async () => {
+    m.send.mockRejectedValue(new Error('mail'));
+    againinvites.updateOne.mockResolvedValueOnce({ matchedCount: 1 }).mockResolvedValueOnce({ matchedCount: 0 });
+    expect((await againpost()).status).toBe(502);
+    const id = againinvites.updateOne.mock.calls[0][1].$set.versandReservierungId;
+    expect(againinvites.updateOne.mock.calls[1][0].versandReservierungId).toBe(id);
+    expect(againinvites.updateOne).toHaveBeenCalledTimes(2);
+  });
+  it('bewahrt die ursprüngliche Fehlermeldung bei Datenbankfehler während der Freigabe', async () => {
+    m.send.mockRejectedValue(new Error('mail'));
+    againinvites.updateOne.mockResolvedValueOnce({ matchedCount: 1 }).mockRejectedValueOnce(new Error('db'));
+    expect((await againpost()).status).toBe(502);
+    expect(againinvites.updateOne).toHaveBeenCalledTimes(2);
+  });
   it('sendet nicht, wenn eine andere Anfrage bereits reserviert hat', async () => {
     againinvites.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
     expect((await againpost()).status).toBe(429);
