@@ -8,7 +8,7 @@ Historischer Stand 02.12.2026: geplante Evaluation, damals keine erhobenen Resul
 
 **Status 15.12.2026 (historisch):** Vorbereitung abgeschlossen, Durchführung und empirische Ergebnisse ausstehend.
 
-**Stand 16.12.2026:** Usability-Test gemäss Rückmeldung der Projektleitung durchgeführt; qualitatives Gesamtfeedback liegt vor. Teilnehmerzahl, einzelne Aufgabenresultate, tatsächlich verwendeter Publish-Commit, Rolle, Gerät und Messwerte sind noch nicht übermittelt. Der geplante Ablauf ist kein Nachweis seiner vollständigen Durchführung. Grundlage: ZHAW-Unterlagen «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (insbesondere Übung S. 4–7, 9–12, 16–20). Bezug: [#24](https://github.com/JenSusann/ClubMatiq/issues/24), [#25](https://github.com/JenSusann/ClubMatiq/issues/25), [#26](https://github.com/JenSusann/ClubMatiq/issues/26). Die drei folgenden Szenarien konkretisieren U01–U03 aus dem bestehenden Katalog; sie stellen keine zusätzlichen unabhängigen Testresultate dar.
+**Stand 16.12.2026:** Usability-Test gemäss Rückmeldung der Projektleitung durchgeführt; qualitatives Gesamtfeedback liegt vor. Teilnehmerzahl, einzelne Aufgabenresultate, Rolle, Gerät und Messwerte sind noch nicht übermittelt. Der tatsächliche Publish-Commit ist durch die Projektleitung und deren Netlify-Screenshot bestätigt: [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) (`4c05d579754a20e8e55206bed9d3755b7c00818d`), Branch `develop/v2.0.0`, DEMO unter https://clubmatiq-demo.netlify.app, veröffentlicht am 16.12.2026 um 12:28 Uhr; automatische Builds gestoppt. Deployment-ID und Datenstand bleiben offen. Der geplante Ablauf ist kein Nachweis seiner vollständigen Durchführung. Grundlage: ZHAW-Unterlagen «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (insbesondere Übung S. 4–7, 9–12, 16–20). Bezug: [#24](https://github.com/JenSusann/ClubMatiq/issues/24), [#25](https://github.com/JenSusann/ClubMatiq/issues/25), [#26](https://github.com/JenSusann/ClubMatiq/issues/26). Die drei folgenden Szenarien konkretisieren U01–U03 aus dem bestehenden Katalog; sie stellen keine zusätzlichen unabhängigen Testresultate dar.
 
 ### Ziel, Methode und Stichprobe
 
@@ -25,7 +25,7 @@ Historischer Stand 02.12.2026: geplante Evaluation, damals keine erhobenen Resul
 **20 Minuten Vorbereitung:**
 
 - [ ] DEMO unter https://clubmatiq-demo.netlify.app öffnen; Demo-Banner und Turnverein Musterhausen prüfen. Netlify-Publish-Commit und gegebenenfalls Deployment-ID notieren, automatische Builds gestoppt lassen. Kein PROD-Zugriff, kein Deployment während der Evaluation.
-- [ ] Ausgewiesener DEMO-Publish-Stand gemäss Projektleitung am 15.12.: [`8613c28`](https://github.com/JenSusann/ClubMatiq/commit/8613c285d92fe591b12dbb6a9f6951c103939216), technischer Reset und 15/15 Abnahmen gemäss Projektleitung. Spätere [Seed-Namenskorrektur `3805663`](https://github.com/JenSusann/ClubMatiq/commit/38056630267c166fb2292904a7c4d845451d0994) ist gemergt, aber kein Nachweis eines neuen Publish oder der Änderung im laufenden Datenbestand. Aktuellen tatsächlichen Stand erneut prüfen.
+- [ ] Ausgewiesener DEMO-Publish-Stand gemäss Projektleitung am 15.12.: [`8613c28`](https://github.com/JenSusann/ClubMatiq/commit/8613c285d92fe591b12dbb6a9f6951c103939216), technischer Reset und 15/15 Abnahmen gemäss Projektleitung. Spätere [Seed-Namenskorrektur `3805663`](https://github.com/JenSusann/ClubMatiq/commit/38056630267c166fb2292904a7c4d845451d0994) ist gemergt, aber kein Nachweis eines neuen Publish oder der Änderung im laufenden Datenbestand. Historische Vorbereitungsangabe; tatsächlicher Teststand vom 16.12.2026 siehe oben.
 - [ ] Für beide Personen dasselbe berechtigte DEMO-Konto vorbereiten (vorgesehen: Demo Admin, da kombinierter Material- und Kleiderprozess); auf der Startseite eingeloggt. Keine Zugangsdaten im Protokoll. Prüfen, ob alle drei Aufgaben mit diesem Konto möglich sind. Kein Rückschluss auf eingeschränkte Rollen.
 - [ ] Ausgangsdaten im Moderatorenteil prüfen: Springseil, zwei unbenutzte Erstbezugsansprüche, genügend T-Shirts M für zwei einzelne Ausgaben unter Berücksichtigung der Reserve. Falls nötig vor beiden Durchläufen eine andere gleichermassen verfügbare Grösse bzw. gleichberechtigte Mitglieder einsetzen und auf den Aufgabenblättern anpassen. Kein Probeverkauf an die vorgesehenen Personen.
 - [ ] Schriftliche Aufgabenblätter (nur Teilnehmerteil) und Protokoll vorbereiten; Zeitmesser bereitstellen. Beobachtungsnotizen anonymisieren. Screenshots freiwillig, ohne Zugangsdaten, Namen der Testpersonen oder echte Vereinsdaten; Aufnahmen nur nach gesonderter Zustimmung.
@@ -73,7 +73,7 @@ Die Sollwerte stammen aus dem [Seed-Quellstand](https://github.com/JenSusann/Clu
 
 | Vorabprüfung | P01 | P02 |
 |---|---|---|
-| Demo-URL / Publish-Commit / Deployment-ID | offen | offen |
+| Demo-URL / Publish-Commit / Deployment-ID | Gemeinsamer bestätigter Teststand: [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d); Deployment-ID offen | Gemeinsamer bestätigter Teststand: [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d); Deployment-ID offen |
 | Konto/Rolle, Browser, Gerät, Datum | offen | offen |
 | Springseil: Lagerort und effektiver Bestand vor Z14-01 | offen | offen |
 | Ausleihname / Rückgabetermin | offen | offen |
@@ -142,11 +142,12 @@ Schweregrad gemäss Übung: 0 = kein Problem, 1 = kosmetisches Problem, 2 = geri
 
 | Beleg-ID | Person / Aufgabe | Beschreibung | Tatsächliche Datei/Link oder Notiz |
 |---|---|---|---|
-| FB-16-01 | Gesamtfeedback, keine individuelle Zuordnung | Schriftliche Zusammenfassung der Projektleitung vom 16.12.2026 | Feedback Grid in diesem Dokument; keine separaten Screenshots übermittelt |
+| FB-16-01 | Gesamtfeedback, keine individuelle Zuordnung | Schriftliche Zusammenfassung der Projektleitung vom 16.12.2026 | Feedback Grid in diesem Dokument; keine individuellen Aufgabenscreenshots übermittelt |
+| DEP-16-01 | Gemeinsamer Evaluationsstand | Netlify-Screenshot und Bestätigung der Projektleitung: `clubmatiq-demo`, publiziert 12:28 Uhr, Builds gestoppt | [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d); Screenshot durch Projektleitung bereitgestellt, nicht separat im Repository abgelegt |
 
 **Fazit (qualitative Teilauswertung):** ClubMatiq wurde als zweckmässig, grundsätzlich übersichtlich und verständlich wahrgenommen; der Funktionsumfang wurde positiv hervorgehoben. Verbesserungspotenzial besteht bei Lesbarkeit, Navigation, Auffindbarkeit des Verkaufs sowie der Verständlichkeit vereinsspezifischer Abläufe. Neue fachliche Funktionen wurden nicht verlangt. Das Feedback spricht für die Weiterentwicklung der bestehenden Bedienung, erlaubt aber mangels individueller Protokolle keine Aussage zur Aufgabenerfolgsquote, zum 80-%-Ziel oder zur Repräsentativität.
 
-**Weiteres Vorgehen:** UI-Massnahmen sind V2.1.0 zugeordnet; Onboarding und Begriffserklärungen V3.0.0. Die Prioritäten sind fachliche Vorschläge, keine gemessenen Schweregrade. #24–#26 bleiben bis zum vollständigen Nachweis bzw. zur späteren Umsetzung und Nachprüfung offen. Keine Codeänderung oder erneute Abnahme in dieser Dokumentationsrunde. Den evaluierten Deployment-Commit bei Vorliegen nachtragen und nicht mit einem späteren Stand verwechseln.
+**Weiteres Vorgehen:** UI-Massnahmen sind V2.1.0 zugeordnet; Onboarding und Begriffserklärungen V3.0.0. Die Prioritäten sind fachliche Vorschläge, keine gemessenen Schweregrade. #24–#26 bleiben bis zum vollständigen Nachweis bzw. zur späteren Umsetzung und Nachprüfung offen. Keine Codeänderung oder erneute Abnahme in dieser Dokumentationsrunde. Der evaluierte Deployment-Commit [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) ist bestätigt und darf nicht mit einem späteren Stand verwechselt werden.
 
 **Arbeitsnachweis:** Projektinterne Anleitungen `dokumentation-pflegen` und `issue-bearbeiten` angewendet; bestehende Dokumentation fortgeführt, historische Nachweise beibehalten, neue Rückmeldungen und geplante Massnahmen getrennt erfasst.
 
