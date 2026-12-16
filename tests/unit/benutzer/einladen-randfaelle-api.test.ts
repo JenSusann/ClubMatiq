@@ -5,7 +5,7 @@ import { ObjectId } from 'mongodb';
 const m = vi.hoisted(() => ({
   permission: vi.fn(), collection: vi.fn(), send: vi.fn(), token: vi.fn(), expiry: vi.fn()
 }));
-vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: m.collection } }));
+vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: m.collection }, client: { withSession: async (fn: (session: object) => unknown) => fn({ withTransaction: async (aktion: () => unknown) => aktion() }) } }));
 vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => ({ ...await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>(), pruefeBerechtigung: m.permission }));
 vi.mock('../../../src/lib/server/email', () => ({ versendeEinladung: m.send }));
 vi.mock('../../../src/lib/server/einladungen', () => ({ erstelleEinladungstoken: m.token, berechneAblaufdatum: m.expiry }));
@@ -13,7 +13,7 @@ import { GET, POST } from '../../../src/routes/api/benutzer/einladen/+server';
 import { POST as erneutPOST } from '../../../src/routes/api/benutzer/einladen/[id]/erneut/+server';
 const vereinId = '507f1f77bcf86cd799439011';
 const insertedId = new ObjectId('507f1f77bcf86cd799439012');
-const locals = { benutzer: { vereinId, rolle: 'admin' } } as any;
+const locals = { benutzer: { id: '507f1f77bcf86cd799439013', vereinId, rolle: 'admin' } } as any;
 const valid = { vorname: ' Ada ', nachname: ' Lovelace ', email: ' ADA@EXAMPLE.CH ', rolle: 'leiter' };
 const post = (data: unknown, raw = false) => POST({ locals, request: new Request('https://clubmatiq.test/api/benutzer/einladen', { method: 'POST', headers: { 'content-type': 'application/json' }, body: raw ? String(data) : JSON.stringify(data) }) } as any);
 const get = () => GET({ locals } as any);
@@ -24,9 +24,9 @@ beforeEach(() => {
   m.token.mockReturnValue({ token: 'my-token', tokenHash: 'my-hash' });
   m.expiry.mockReturnValue(new Date('2030-01-01'));
   m.send.mockResolvedValue({ id: 'resend-123' });
-  users = { findOne: vi.fn().mockResolvedValue(null) };
+  users = { findOne: vi.fn().mockImplementation(async filter => filter._id ? { rolle: 'admin', aktiv: true } : null) };
   invites = { findOne: vi.fn().mockResolvedValue(null), insertOne: vi.fn().mockResolvedValue({ insertedId }), updateOne: vi.fn().mockResolvedValue({ modifiedCount: 1 }), find: vi.fn() };
-  clubs = { findOne: vi.fn().mockResolvedValue({ name: 'Turnverein' }) };
+  clubs = { findOne: vi.fn().mockResolvedValue({ name: 'Turnverein' }), findOneAndUpdate: vi.fn().mockResolvedValue({ name: 'Turnverein' }) };
   m.collection.mockImplementation((name: string) => ({ benutzer: users, einladungen: invites, vereine: clubs } as any)[name]);
   delete process.env.PUBLIC_APP_URL;
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -60,7 +60,8 @@ describe('Benutzereinladungen POST – Datenbank und Versand', () => {
     const response = await post(valid);
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ erfolg: true, einladung: { id: insertedId.toString(), email: 'ada@example.ch', rolle: 'leiter', versendet: true }, versandFehler: false });
-    expect(invites.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId, email: 'ada@example.ch', vorname: 'Ada', nachname: 'Lovelace', status: 'offen', tokenHash: 'my-hash' }));
+    expect(invites.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId, email: 'ada@example.ch', vorname: 'Ada', nachname: 'Lovelace', status: 'offen', tokenHash: 'my-hash' }), { session: expect.any(Object) });
+    expect(clubs.findOneAndUpdate).toHaveBeenCalledWith({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session: expect.any(Object), returnDocument: 'after' });
     expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ email: 'ada@example.ch', verein: 'Turnverein', link: 'https://clubmatiq.test/einladung#my-token' }));
     expect(invites.updateOne).toHaveBeenCalledWith(expect.objectContaining({ _id: insertedId, vereinId }), { $set: expect.objectContaining({ resendId: 'resend-123' }) });
   });
@@ -69,6 +70,10 @@ describe('Benutzereinladungen POST – Datenbank und Versand', () => {
   it('meldet Versandfehler, bewahrt aber die gespeicherte Einladung', async () => { m.send.mockRejectedValue(new Error('mail')); const r = await post(valid); expect(r.status).toBe(201); expect(await r.json()).toMatchObject({ versandFehler: true, einladung: { versendet: false } }); expect(invites.insertOne).toHaveBeenCalled(); });
   it('meldet Updatefehler als Versandfehler', async () => { invites.updateOne.mockRejectedValue(new Error('update')); const r = await post(valid); expect(r.status).toBe(201); expect((await r.json()).versandFehler).toBe(true); });
   it('meldet Datenbankfehler mit 500', async () => { users.findOne.mockRejectedValue(new Error('db')); expect((await post(valid)).status).toBe(500); });
+  it('verweigert Versand bei zwischenzeitlich entzogenen Adminrechten', async () => { users.findOne.mockResolvedValue(null); expect((await post(valid)).status).toBe(403); expect(invites.insertOne).not.toHaveBeenCalled(); expect(m.send).not.toHaveBeenCalled(); });
+  it('verweigert Versand bei zwischenzeitlich entferntem Verein', async () => { clubs.findOneAndUpdate.mockResolvedValueOnce(null); expect((await post(valid)).status).toBe(403); expect(invites.insertOne).not.toHaveBeenCalled(); expect(m.send).not.toHaveBeenCalled(); });
+  it('verweigert parallel angelegte Einladung in der Transaktion', async () => { invites.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ status: 'offen' }); expect((await post(valid)).status).toBe(409); expect(invites.insertOne).not.toHaveBeenCalled(); expect(m.send).not.toHaveBeenCalled(); });
+  it('verweigert parallel angelegtes Konto in der Transaktion', async () => { users.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce({ email: 'ada@example.ch' }); expect((await post(valid)).status).toBe(409); expect(invites.insertOne).not.toHaveBeenCalled(); expect(m.send).not.toHaveBeenCalled(); });
   it('meldet Insertfehler mit 500', async () => { invites.insertOne.mockRejectedValue(new Error('db')); expect((await post(valid)).status).toBe(500); });
 });
 
