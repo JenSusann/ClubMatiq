@@ -31,6 +31,12 @@ describe('Anmeldung',()=>{
   it('normalisiert E-Mail-Adressen',async()=>{await run({email:'  TEST@EXAMPLE.CH  ',passwort:'pass'});expect(m.findOne).toHaveBeenCalledWith({email:'test@example.ch'})});
   it('weist unbekannte Benutzer ab',async()=>{expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(401)});
   it('weist Benutzer ohne Passwort-Hash ab',async()=>{m.findOne.mockResolvedValue({passwortHash:null});expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(401)});
+  it.each([undefined, null, 'true', 1])('verweigert Konto ohne expliziten aktiven Status: %s', async aktiv => {
+    m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',rolle:'admin',aktiv});
+    expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(403);
+    expect(m.insertOne).not.toHaveBeenCalled();
+    expect(m.set).not.toHaveBeenCalled();
+  });
   it('weist falsches Passwort ab',async()=>{m.findOne.mockResolvedValue({passwortHash:'hash'});m.verify.mockResolvedValue(false);expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(401)});
   it('zeigt bei deaktiviertem Konto und richtigem Passwort eine klare Meldung',async()=>{
     m.findOne.mockResolvedValue({passwortHash:'hash',aktiv:false});
@@ -47,11 +53,11 @@ describe('Anmeldung',()=>{
     expect(r.status).toBe(401);
     expect((await r.json()).fehler).toBe('E-Mail-Adresse oder Passwort ist falsch.');
   });
-  it('legt Session an und setzt Cookie',async()=>{m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',email:'a@b.ch',vorname:'Ada',nachname:'Test',rolle:'admin'});const r=await run({email:'a@b.ch',passwort:'pass'});expect(r.status).toBe(200);expect((await r.json()).erfolg).toBe(true);expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId:id2,tokenHash:expect.stringMatching(/^[a-f0-9]{64}$/)}),{session:expect.any(Object)});expect(m.set).toHaveBeenCalledWith('clubmatiq_session',expect.stringMatching(/^[a-f0-9]{64}$/),expect.objectContaining({httpOnly:true,path:'/',sameSite:'lax'}))});
+  it('legt Session an und setzt Cookie',async()=>{m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',email:'a@b.ch',vorname:'Ada',nachname:'Test',rolle:'admin',aktiv:true});const r=await run({email:'a@b.ch',passwort:'pass'});expect(r.status).toBe(200);expect(r.headers.get('Cache-Control')).toBe('private, no-store');expect((await r.json()).erfolg).toBe(true);expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId:id2,tokenHash:expect.stringMatching(/^[a-f0-9]{64}$/)}),{session:expect.any(Object)});expect(m.set).toHaveBeenCalledWith('clubmatiq_session',expect.stringMatching(/^[a-f0-9]{64}$/),expect.objectContaining({httpOnly:true,path:'/',sameSite:'lax'}))});
   it('setzt Secure-Cookie auch bei HTTPS ausserhalb der Produktion',async()=>{
     vi.stubEnv('NODE_ENV','development');
     try {
-      m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',email:'a@b.ch',rolle:'admin'});
+      m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',email:'a@b.ch',rolle:'admin',aktiv:true});
       const r=await POST({request:new Request('https://localhost/api/anmelden',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'a@b.ch',passwort:'pass'})}),cookies} as any);
       expect(r.status).toBe(200);
       expect(m.set).toHaveBeenCalledWith('clubmatiq_session',expect.any(String),expect.objectContaining({secure:true,httpOnly:true,sameSite:'lax'}));
@@ -61,7 +67,7 @@ describe('Anmeldung',()=>{
     m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',aktiv:true,rolle:'mitglied'});
     m.updateOne.mockResolvedValueOnce({matchedCount:0,modifiedCount:0});
     expect((await run({email:'a@b.ch',passwort:'pass'})).status).toBe(401);
-    expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({vereinId:id2,passwortHash:'hash'}),{$inc:{sessionVersion:1}},{session:expect.any(Object)});
+    expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({vereinId:id2,passwortHash:'hash',aktiv:true}),{$inc:{sessionVersion:1}},{session:expect.any(Object)});
     expect(m.insertOne).not.toHaveBeenCalled();
     expect(m.set).not.toHaveBeenCalled();
   });
@@ -78,8 +84,18 @@ describe('Anmeldung',()=>{
 
 describe('Abmeldung',()=>{
   it('löscht Cookie auch ohne Session',async()=>{const r=await POSTAbmelden({cookies});expect(r.status).toBe(200);expect(m.deleteOne).not.toHaveBeenCalled();expect(m.del).toHaveBeenCalledWith('clubmatiq_session',{path:'/'})});
-  it('löscht den Session-Hash und das Cookie',async()=>{m.get.mockReturnValue('token');const r=await POSTAbmelden({cookies});expect(r.status).toBe(200);expect(m.deleteOne).toHaveBeenCalledWith({tokenHash:expect.stringMatching(/^[a-f0-9]{64}$/)});expect(m.del).toHaveBeenCalled()});
+  it('löscht den Session-Hash und das Cookie',async()=>{m.get.mockReturnValue('token');const r=await POSTAbmelden({cookies});expect(r.status).toBe(200);expect(r.headers.get('Cache-Control')).toBe('private, no-store');expect(m.deleteOne).toHaveBeenCalledWith({tokenHash:expect.stringMatching(/^[a-f0-9]{64}$/)});expect(m.del).toHaveBeenCalled()});
   it('liefert 500 bei Datenbankfehler',async()=>{m.get.mockReturnValue('token');m.deleteOne.mockRejectedValue(new Error('db'));expect((await POSTAbmelden({cookies})).status).toBe(500)});
+  it('protokolliert bei Abmeldefehlern keine technischen Fehlerdetails', async () => {
+    const logger = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      m.get.mockReturnValue('token'); m.deleteOne.mockRejectedValueOnce(new Error('synthetisches internes Detail'));
+      const r = await POSTAbmelden({ cookies });
+      expect(r.status).toBe(500);
+      expect(logger).toHaveBeenCalledWith('Fehler beim Abmelden.');
+      expect(await r.json()).toEqual({ fehler: 'Abmeldung fehlgeschlagen.' });
+    } finally { logger.mockRestore(); }
+  });
   it('liefert 500 bei Cookie-Fehler',async()=>{m.del.mockImplementation(()=>{throw new Error('cookie')});expect((await POSTAbmelden({cookies})).status).toBe(500)});
 });
 
@@ -111,6 +127,14 @@ describe('Registrierung',()=>{
   it('weist kurze Passwörter ab',async()=>{expect((await runRegistrieren({...valid,passwort:'12345678901'})).status).toBe(400)});
   it('weist bereits registrierte E-Mail ab',async()=>{m.findOne.mockResolvedValue({_id:id});expect((await runRegistrieren(valid)).status).toBe(409)});
   it('erstellt Verein, Admin und Session',async()=>{const r=await runRegistrieren(valid);expect(r.status).toBe(201);expect((await r.json()).erfolg).toBe(true);expect(m.hash).toHaveBeenCalledWith(valid.passwort,expect.any(Object));expect(m.insertOne).toHaveBeenCalledTimes(3);expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({name:'Turnverein',kuerzel:'TV'}),expect.objectContaining({session:expect.any(Object)}));expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({email:'test@example.ch',rolle:'admin',passwortHash:'argon-hash'}),expect.objectContaining({session:expect.any(Object)}));expect(m.set).toHaveBeenCalledWith('clubmatiq_session',expect.any(String),expect.objectContaining({httpOnly:true}))});
+  it.each([['https:', true], ['http:', false]] as const)('setzt Secure bei Registrierung passend zu %s im DEV-Modus', async (protokoll, secure) => {
+    vi.stubEnv('NODE_ENV', 'development');
+    try {
+      const r = await POSTRegistrieren({ request: new Request(protokoll + '//localhost/api/registrieren', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(valid) }), cookies } as any);
+      expect(r.status).toBe(201);
+      expect(m.set).toHaveBeenCalledWith('clubmatiq_session', expect.any(String), expect.objectContaining({ secure, httpOnly: true, sameSite: 'lax', path: '/' }));
+    } finally { vi.unstubAllEnvs(); }
+  });
   it('akzeptiert fehlendes Vereinskürzel',async()=>{expect((await runRegistrieren({...valid,vereinskuerzel:undefined})).status).toBe(201)});
   it('behandelt kaputtes JSON als fehlende Pflichtfelder',async()=>{const r=await POSTRegistrieren({request:new Request('http://localhost',{method:'POST',body:'{'}),cookies} as any);expect(r.status).toBe(400)});
   it('behandelt Datenbankfehler',async()=>{m.findOne.mockRejectedValue(new Error('db'));expect((await runRegistrieren(valid)).status).toBe(500)});
@@ -227,10 +251,23 @@ describe('Passwort ändern', () => {
       $set: { passwortHash: 'argon-hash', passwortwechselErforderlich: false, passwortGeaendertAm: expect.any(Date) },
       $unset: { passwortReset: '' }
     }, { session: expect.any(Object) });
+    expect(m.updateOne).toHaveBeenCalledWith({
+      _id: new ObjectId(sessionId), benutzerId: id, vereinId: id2,
+      ablaufdatum: { $gt: expect.any(Date) }, erstelltAm: { $gt: expect.any(Date) }, letzteAktivitaet: { $gt: expect.any(Date) }
+    }, { $inc: { passwortwechselRevision: 1 } }, { session: expect.any(Object) });
     expect(m.deleteMany).toHaveBeenCalledWith({ benutzerId: id, vereinId: id2, _id: { $ne: new ObjectId(sessionId) } }, { session: expect.any(Object) });
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store');
     expect(m.withTransaction).toHaveBeenCalledTimes(1);
   });
 
+  it('verweigert Passwortwechsel bei zwischenzeitlich ungültiger Sitzung', async () => {
+    m.updateOne.mockResolvedValueOnce({ matchedCount: 1 }).mockResolvedValueOnce({ matchedCount: 0 });
+    const r = await runPasswort();
+    expect(r.status).toBe(401);
+    expect(m.deleteMany).not.toHaveBeenCalled();
+    expect(m.updateOne).toHaveBeenCalledTimes(2);
+    expect(m.updateOne.mock.calls[0][2].session).toBe(m.updateOne.mock.calls[1][2].session);
+  });
   it('meldet konkurrierende Passwortänderung', async () => {
     m.updateOne.mockResolvedValue({ matchedCount: 0 });
     expect((await runPasswort()).status).toBe(409);
