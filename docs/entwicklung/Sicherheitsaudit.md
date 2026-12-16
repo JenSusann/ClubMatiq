@@ -24,7 +24,10 @@ Stand: 16.12.2026 · Branch: `fix/v2-security-audit` · PR #283 · Issue #41
 - Rechnungsbeträge: sicherer Ganzzahlbereich in Rappen für Voll- und Teilrechnungen geprüft (Commits `b95fa3b4`, `6b8a2925`, `ce0da54a`; CI [#2016](https://github.com/JenSusann/ClubMatiq/actions/runs/49681095733) erfolgreich).
 - Teilrechnungen: vollständig stornierte Verkäufe bei Lese- und Schreibprüfung ausgeschlossen; Negativtests für Storno, atomaren Filter und unsichere Rappenbeträge ergänzt.
 - Gutschriftenstatus: Aktion und Zahlungsart werden ohne automatische Typumwandlung als Zeichenketten validiert; vier Negativfälle prüfen HTTP 400 ohne Finanzbuchung.
-- Arbeitsnachweis: Projektanleitung `docs/agent-skills/security-review/SKILL.md` angewendet. Für das neue Paket stehen CI und manuelle Abnahme noch aus.
+- Teilrechnungs- und Gutschriftpaket: CI [#2017](https://github.com/JenSusann/ClubMatiq/actions/runs/49765109227) auf Commit `a0fa461e` erfolgreich.
+- Teilzahlungen: Stornostatus bei Abfrage und Update abgesichert, positive Zahlungen unter einem Rappen abgewiesen, bisherige Zahlungshistorie mit gespeichertem Zahlbetrag abgeglichen. Reguläre Rechnungseingänge weisen ebenfalls auf null Rappen gerundete Beträge ab. Neun Regressionstestfälle ergänzt (CI ausstehend).
+- Preiskorrekturen: Vorbereitung, Buchung und Status/Löschen sowie die Auftragslogik stichprobenartig auf Rechte, Vereinsfilter, Auftragsstatus und Transaktionen geprüft. Keine Änderung im vorliegenden Paket; keine vollständige Prüfung aller Berechnungspfade.
+- Arbeitsnachweis: Projektanleitung `docs/agent-skills/security-review/SKILL.md` angewendet. Für das neue Zahlungspaket stehen CI und manuelle Abnahme noch aus.
 
 ## Exportprüfung (Stichprobe)
 - `api/vereinskleider/bestellungen/excel`: serverseitiges Exportrecht, höchstens 5000 Positionen, Dubletten- und Indexprüfung; Verkäufe, Rechnungen, Gutschriften und Grössen sind auf `locals.benutzer.vereinId` eingeschränkt.

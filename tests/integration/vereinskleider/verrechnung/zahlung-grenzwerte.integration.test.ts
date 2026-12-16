@@ -26,6 +26,10 @@ describe('zahlung-grenzwerte', () => {
     expect(antwort.status).toBe(400);
     expect((await antwort.json()).fehler).toEqual(expect.any(String));
   });
+  it.each([Number.MIN_VALUE, 0.000000001])('verweigert Zahlung mit null Rappen: %s', async betrag => {
+    const antwort = await aufrufen({ betrag, datum: '2026-11-19', zahlungsart: 'bar', zahlungId: '12345678-1234-1234-1234-123456789abc' });
+    expect(antwort.status).toBe(400);
+  });
   it('Betrag mit drei Dezimalen', async () => {
     const antwort = await aufrufen({"betrag": 1.001, "datum": "2026-11-19", "zahlungsart": "bar", "zahlungId": "12345678-1234-1234-1234-123456789abc"});
     expect(antwort.status).toBe(400);
