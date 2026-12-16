@@ -1,6 +1,7 @@
 
 import { json } from '@sveltejs/kit';
 import 'dotenv/config';
+import { randomUUID } from 'node:crypto';
 import { versendeEinladung } from '../../../../lib/server/email';
 import { einladungsVersandErlaubt } from '../../../../lib/server/auth-limit';
 import { einladungsUrl } from '../../../../lib/server/einladungs-url';
@@ -172,7 +173,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       erstelltAm: new Date(),
       ablaufdatum: berechneAblaufdatum(),
       status: 'offen',
-      versandReserviertBis: new Date(Date.now() + 60000)
+      versandReserviertBis: new Date(Date.now() + 60000),
+      versandReservierungId: randomUUID()
     };
 
     const einladungsLink = einladungsUrl(token, request.url);
@@ -221,11 +223,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         email, vorname, verein: vereinsname, link: einladungsLink,
         ablaufdatum: einladung.ablaufdatum, vereinId
       });
-      await einladungen.updateOne(
-        { _id: ergebnis.insertedId, vereinId },
+      // Ein später abgeschlossener Erstversand darf keinen neueren Versand überschreiben.
+      const aktualisiert = await einladungen.updateOne(
+        { _id: ergebnis.insertedId, vereinId, tokenHash, status: { $in: ['offen', 'angenommen'] },
+          versandReservierungId: einladung.versandReservierungId },
         { $set: { versendetAm: new Date(), resendId: versand.id } }
       );
-      versendet = true;
+      versendet = aktualisiert.modifiedCount === 1;
+      versandFehler = !versendet;
     } catch {
       versandFehler = true;
       console.error('Einladungs-E-Mail fehlgeschlagen.');
