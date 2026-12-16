@@ -1,0 +1,79 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ObjectId } from 'mongodb';
+
+const m = vi.hoisted(() => ({ mail: vi.fn() }));
+vi.mock('../../../src/lib/server/mongodb', async () => {
+  const { config } = await import('dotenv');
+  config({ path: '.env' });
+  const { MongoClient } = await import('mongodb');
+  if (!process.env.MONGODB_TEST_URI) throw new Error('MONGODB_TEST_URI fehlt');
+  const client = new MongoClient(process.env.MONGODB_TEST_URI);
+  return { client, db: client.db('clubmatiq_test') };
+});
+vi.mock('../../../src/lib/server/email', () => ({ versendeEinladung: m.mail }));
+vi.mock('../../../src/lib/server/auth-limit', () => ({ einladungsVersandErlaubt: async () => true }));
+
+import { db, client } from '../../../src/lib/server/mongodb';
+import { POST as manuell } from '../../../src/routes/api/benutzer/manuell/+server';
+import { POST as einladen } from '../../../src/routes/api/benutzer/einladen/+server';
+
+const vereinId = new ObjectId().toHexString();
+const adminId = new ObjectId().toHexString();
+const entzogenId = new ObjectId().toHexString();
+const email = (suffix: string) => `${vereinId}-${suffix}@example.invalid`;
+const admin = { id: adminId, vereinId, rolle: 'admin' };
+const veraltet = { ...admin, id: entzogenId };
+const basis = (suffix: string) => ({ vorname: 'Test', nachname: 'Person', email: email(suffix), rolle: 'mitglied' });
+const event = (pfad: string, daten: object, benutzer = admin) => ({
+  locals: { benutzer },
+  request: new Request('https://clubmatiq.test/api/benutzer/' + pfad, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(daten)
+  })
+}) as never;
+
+beforeAll(async () => {
+  if (db.databaseName !== 'clubmatiq_test') throw new Error('Unsichere Testdatenbank');
+  await client.connect();
+  await db.collection('vereine').insertOne({ _id: new ObjectId(vereinId), name: 'Security-Testverein' });
+  await db.collection('benutzer').insertMany([
+    { _id: new ObjectId(adminId), vereinId, rolle: 'admin', aktiv: true, email: email('admin') },
+    { _id: new ObjectId(entzogenId), vereinId, rolle: 'mitglied', aktiv: true, email: email('entzogen') }
+  ]);
+});
+beforeEach(() => {
+  m.mail.mockReset().mockResolvedValue({ id: 'test-versand' });
+});
+afterAll(async () => {
+  if (db.databaseName === 'clubmatiq_test') {
+    await db.collection('einladungen').deleteMany({ vereinId });
+    await db.collection('benutzer').deleteMany({ vereinId });
+    await db.collection('vereine').deleteOne({ _id: new ObjectId(vereinId) });
+  }
+  await client.close();
+});
+
+describe('Standard-Admin-Mutationen mit aktueller Rollenprüfung', () => {
+  it('verweigert manuelle Anlage bei zwischenzeitlich entzogener Rolle', async () => {
+    const r = await manuell(event('manuell', { ...basis('manuell-entzogen'), passwort: 'Testpasswort123!' }, veraltet));
+    expect(r.status).toBe(403);
+    expect(await db.collection('benutzer').countDocuments({ vereinId, email: email('manuell-entzogen') })).toBe(0);
+  });
+  it('verweigert Einladung bei zwischenzeitlich entzogener Rolle ohne Mailversand', async () => {
+    const r = await einladen(event('einladen', basis('einladung-entzogen'), veraltet));
+    expect(r.status).toBe(403);
+    expect(await db.collection('einladungen').countDocuments({ vereinId, email: email('einladung-entzogen') })).toBe(0);
+    expect(m.mail).not.toHaveBeenCalled();
+  });
+  it('erlaubt Standardanlage für aktiven Admin auch ohne eigene Rollen', async () => {
+    const r = await manuell(event('manuell', { ...basis('manuell-erfolg'), passwort: 'Testpasswort123!' }));
+    expect(r.status).toBe(201);
+    expect(await db.collection('benutzer').findOne({ vereinId, email: email('manuell-erfolg') })).toMatchObject({ rolle: 'mitglied', aktiv: true, passwortwechselErforderlich: true });
+  });
+  it('serialisiert parallele Standard-Einladungen für dieselbe E-Mail', async () => {
+    const daten = basis('parallel');
+    const antworten = await Promise.all([einladen(event('einladen', daten)), einladen(event('einladen', daten))]);
+    expect(antworten.map(r => r.status).sort()).toEqual([201, 409]);
+    expect(await db.collection('einladungen').countDocuments({ vereinId, email: daten.email, status: 'offen' })).toBe(1);
+    expect(m.mail).toHaveBeenCalledOnce();
+  });
+});
