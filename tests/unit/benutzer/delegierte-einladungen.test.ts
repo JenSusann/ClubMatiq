@@ -27,8 +27,7 @@ describe('Delegierte Einladungen',()=>{
   expect(m.collection).not.toHaveBeenCalled();
  });
  it('verweigert einen ungültigen Vereinskontext vor Datenbankzugriff',async()=>{
-  const anfrage = event(daten);
-  anfrage.locals.benutzer!.vereinId = 'ungueltig';
+  const anfrage = {locals:{benutzer:{id,vereinId:'ungueltig',rolle:'mitglied',profilrechte:rechte}},request:new Request('https://example.org/api/benutzer/einladen',{method:'POST',body:JSON.stringify(daten)})} as never;
   expect((await POST(anfrage)).status).toBe(403);
   expect(m.collection).not.toHaveBeenCalled();
   expect(m.mail).not.toHaveBeenCalled();
