@@ -42,6 +42,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
   if (!/^[a-f0-9]{24}$/i.test(vereinId)) return json({ fehler: 'Ungültiger Vereinskontext.' }, { status: 403 });
   const _id = new ObjectId(params.id);
   const einladungen = db.collection<Einladung>('einladungen');
+  let aktiveReservierung: string | null = null;
   try {
     const einladung = await einladungen.findOne({ _id, vereinId, status: 'offen' });
     if (!einladung) return json({ fehler: 'Offene Einladung nicht gefunden.' }, { status: 404 });
@@ -67,6 +68,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
         ]
       }, { $set: { versandReserviertBis, versandReservierungId } }, { session });
     }, false);
+    if (reservierung.matchedCount === 1) aktiveReservierung = versandReservierungId;
     if (reservierung.matchedCount !== 1) return json({ fehler: 'Bitte warte eine Minute vor dem erneuten Versand.' }, { status: 429 });
     const verein = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId) });
     const versand = await versendeEinladung({
@@ -82,9 +84,21 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
         $set: { tokenHash, ablaufdatum, versendetAm: new Date(), resendId: versand.id }
       }, { session });
     }, false);
+    if (aktualisiert.matchedCount === 1) aktiveReservierung = null;
     if (aktualisiert.matchedCount !== 1) return json({ fehler: 'Die Einladung wurde zwischenzeitlich geändert. Bitte prüfe ihren Status.' }, { status: 409 });
     return json({ erfolg: true, nachricht: 'Einladung erneut versendet.' }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
+    // Nur die eigene noch offene Reservierung freigeben; nie einen neueren Versand überschreiben.
+    if (aktiveReservierung) {
+      try {
+        await einladungen.updateOne(
+          { _id, vereinId, status: 'offen', versandReservierungId: aktiveReservierung },
+          { $unset: { versandReserviertBis: '', versandReservierungId: '' } }
+        );
+      } catch {
+        console.error('Versandreservierung konnte nicht freigegeben werden.');
+      }
+    }
     if (error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH'].includes(error.message)) return json({ fehler: 'Keine Berechtigung.' }, { status: 403 });
     if (error instanceof Error && error.message === 'EINLADUNG_KONFLIKT') return json({ fehler: 'Benutzer oder andere gültige Einladung bereits vorhanden.' }, { status: 409 });
     if (error instanceof Error && error.message === 'EINLADUNG_PROFIL_UNGUELTIG') return json({ fehler: 'Die Einladung oder ihr Rollenprofil ist nicht mehr gültig.' }, { status: 409 });
