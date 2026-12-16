@@ -341,8 +341,9 @@ const mitglied = { ...admin, rolle: 'mitglied' };
 function ev(user: any = admin, body: any = {}, url = 'http://localhost/api/test', method = 'POST') {
   return { getClientAddress: () => '192.0.2.33', locals: { benutzer: user }, request: new Request(url, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body) }), url: new URL(url), params: { id: new ObjectId().toString() } } as any;
 }
-beforeAll(async () => { await client.connect(); });
+beforeAll(async () => { await client.connect(); await db.collection('vereine').insertOne({ _id: new ObjectId(vereinId), name: vereinId }); });
 afterAll(async () => {
+  await db.collection('vereine').deleteOne({ _id: new ObjectId(vereinId) });
   for (const name of ['einladungen','benutzer','vereine','inventuren','inventurpositionen','inventurprotokoll','vereinskleider_verkaeufe','vereinskleider_gutschriften','vereinskleider_rechnungen','sessions']) {
     await db.collection(name).deleteMany({ vereinId: { $in: [vereinId, fremdId] } });
   }
@@ -364,6 +365,34 @@ describe('Einladungen und Annahme', () => {
   it('weist ungültigen Token zurück', async () => { expect((await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token=abc')} as any)).status).toBe(400); });
   it('weist unbekannten Token zurück', async () => { expect((await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token='+randomBytes(32).toString('hex'))} as any)).status).toBe(404); });
   it('prüft die Mindestlänge des Passworts', async () => { expect((await annehmen(ev(null,{token:randomBytes(32).toString('hex'),passwort:'kurz'}))).status).toBe(400); });
+  it('verweigert verwaiste Einladung und erneute Annahme nach Vereinsentfernung', async () => {
+    const v = new ObjectId();
+    const verein = v.toHexString();
+    const token = randomBytes(32).toString('hex');
+    const email = v + '@example.invalid';
+    const { insertedId } = await db.collection('einladungen').insertOne({vereinId: verein, tokenHash:createHash('sha256').update(token).digest('hex'), status:'offen', ablaufdatum:new Date(Date.now()+86400000), email, vorname:'Ada', nachname:'Test', rolle:'mitglied', erstelltAm:new Date()});
+    const lesen = () => pruefen({getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token='+token)} as never);
+    const annehmenJetzt = () => annehmen(ev(null,{token,passwort:'SicheresPasswort123!'}));
+    try {
+      expect((await lesen()).status).toBe(404);
+      expect((await annehmenJetzt()).status).toBe(410);
+      await db.collection('vereine').insertOne({_id:v,name:'Testverein Einladung'});
+      expect((await lesen()).status).toBe(200);
+      await db.collection('vereine').deleteOne({_id:v});
+      expect((await lesen()).status).toBe(404);
+      expect((await annehmenJetzt()).status).toBe(410);
+      expect(await db.collection('benutzer').countDocuments({email,vereinId:verein})).toBe(0);
+      expect((await db.collection('einladungen').findOne({_id:insertedId}))?.status).toBe('offen');
+      await db.collection('vereine').insertOne({_id:v,name:'Testverein Einladung'});
+      expect((await annehmenJetzt()).status).toBe(200);
+      expect(await db.collection('benutzer').countDocuments({email,vereinId:verein,aktiv:true})).toBe(1);
+      expect((await db.collection('einladungen').findOne({_id:insertedId}))?.status).toBe('angenommen');
+    } finally {
+      await db.collection('einladungen').deleteOne({_id:insertedId});
+      await db.collection('benutzer').deleteMany({email,vereinId:verein});
+      await db.collection('vereine').deleteOne({_id:v});
+    }
+  });
   it('liest eine gültige Einladung', async () => {
     const token=randomBytes(32).toString('hex'); await db.collection('einladungen').insertOne({vereinId,tokenHash:createHash('sha256').update(token).digest('hex'),status:'offen',ablaufdatum:new Date(Date.now()+86400000),email:'valid@test.ch',vorname:'Ada',nachname:'Test',rolle:'mitglied',erstelltAm:new Date()});
     const res=await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token='+token)} as any); expect(res.status).toBe(200); expect((await res.json()).email).toBe('valid@test.ch');

@@ -162,12 +162,37 @@ const post=(data:unknown)=>POSTEinladung({request:request(data)} as any);
 describe('Einladung abrufen',()=>{
   it.each(['','invalid','A'.repeat(64),'a'.repeat(63)])('weist ungültigen Token ab',async t=>{expect((await get(t)).status).toBe(400)});
   it('meldet unbekannte Einladung',async()=>{expect((await get(token)).status).toBe(404)});
+  it.each([undefined, null, '', 123, 'verein-a', 'A'.repeat(24)])('verbirgt Einladung mit ungültiger Vereins-ID %j', async vereinId => {
+    m.findOne.mockResolvedValueOnce({...invite,vereinId});
+    const r=await get(token);
+    expect(r.status).toBe(404); expect(r.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(await r.json()).toEqual({fehler:'Einladung ungültig oder abgelaufen.'});
+    expect(m.vereinFindOne).not.toHaveBeenCalled();
+  });
+  it('verbirgt Einladungsdaten bei fehlendem Verein', async () => {
+    m.findOne.mockResolvedValueOnce(invite); m.vereinFindOne.mockResolvedValueOnce(null);
+    const r=await get(token);
+    expect(r.status).toBe(404); expect(await r.json()).toEqual({fehler:'Einladung ungültig oder abgelaufen.'});
+    expect(m.vereinFindOne).toHaveBeenCalledWith({_id:new ObjectId(id2)},{projection:{_id:1}});
+  });
   it('liefert Einladungsdaten ohne geheime Werte',async()=>{m.findOne.mockResolvedValue(invite);const r=await get(token);expect(r.status).toBe(200);expect(await r.json()).toEqual({vorname:'Ada',nachname:'Test',email:'ada@example.ch'})});
 });
 describe('Einladung annehmen',()=>{
   it.each([null,[],42,'x'])('weist ungültige Daten ab',async d=>{expect((await post(d)).status).toBe(400)});
   it.each([{token:'x',passwort:'SicheresPasswort123!'},{token,passwort:'kurz'},{token,passwort:'x'.repeat(1025)}])('weist ungültigen Token oder Passwort ab',async d=>{expect((await post(d)).status).toBe(400)});
   it('meldet abgelaufene oder unbekannte Einladung',async()=>{expect((await post({token,passwort:'SicheresPasswort123!'})).status).toBe(410);expect(m.endSession).toHaveBeenCalled()});
+  it.each([undefined, null, '', 123, 'verein-a', 'A'.repeat(24)])('verweigert Annahme mit ungültiger Vereins-ID %j', async vereinId => {
+    m.findOne.mockResolvedValueOnce({...invite,vereinId});
+    expect((await post({token,passwort:'SicheresPasswort123!'})).status).toBe(410);
+    expect(m.vereinFindOne).not.toHaveBeenCalled(); expect(m.hash).not.toHaveBeenCalled();
+    expect(m.updateOne).not.toHaveBeenCalled(); expect(m.insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert Annahme bei fehlendem Verein vor Passwortberechnung und Kontoanlage', async () => {
+    m.findOne.mockResolvedValueOnce(invite); m.vereinFindOne.mockResolvedValueOnce(null);
+    expect((await post({token,passwort:'SicheresPasswort123!'})).status).toBe(410);
+    expect(m.vereinFindOne).toHaveBeenCalledWith({_id:new ObjectId(id2)},{session:expect.any(Object),projection:{_id:1}});
+    expect(m.hash).not.toHaveBeenCalled(); expect(m.updateOne).not.toHaveBeenCalled(); expect(m.insertOne).not.toHaveBeenCalled();
+  });
   it('meldet bereits registrierte E-Mail',async()=>{m.findOne.mockResolvedValueOnce(invite).mockResolvedValueOnce({_id:id});expect((await post({token,passwort:'SicheresPasswort123!'})).status).toBe(409)});
   it('meldet gleichzeitig angenommene Einladung',async()=>{m.findOne.mockResolvedValueOnce(invite).mockResolvedValueOnce(null);m.updateOne.mockResolvedValue({modifiedCount:0});expect((await post({token,passwort:'SicheresPasswort123!'})).status).toBe(410)});
   it('erstellt Konto in Transaktion und beendet Session',async()=>{m.findOne.mockResolvedValueOnce(invite).mockResolvedValueOnce(null);const r=await post({token,passwort:'SicheresPasswort123!'});expect(r.status).toBe(200);expect(m.updateOne).toHaveBeenCalledWith(expect.any(Object),expect.objectContaining({$set:expect.objectContaining({status:'angenommen'})}),expect.any(Object));expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId:id2,email:invite.email,passwortHash:'argon-hash'}),expect.any(Object));expect(m.endSession).toHaveBeenCalled()});

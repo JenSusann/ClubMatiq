@@ -54,7 +54,7 @@ import * as route1 from '../../../src/routes/api/einladung/+server';
 // Ursprüngliche Datei: 25-einladung-annehmen-doppelte-email.integration.test.ts
 describe('25-einladung-annehmen-doppelte-email', () => {
  it('prüft den realen Handler', async () => {
-  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' });
+  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' }).mockResolvedValueOnce({ _id: new ObjectId(vereinId) });
   m.findOne.mockResolvedValueOnce({ _id: new ObjectId() });
   const response = await route1.POST(ev('POST', { token, passwort: 'SehrSicheresPasswort123' }, '') as never);
   expect(response.status).toBe(409);
@@ -67,7 +67,7 @@ import * as route2 from '../../../src/routes/api/einladung/+server';
 // Ursprüngliche Datei: 25-einladung-annehmen-erfolg.integration.test.ts
 describe('25-einladung-annehmen-erfolg', () => {
  it('prüft den realen Handler', async () => {
-  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' });
+  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' }).mockResolvedValueOnce({ _id: new ObjectId(vereinId) });
   const response = await route2.POST(ev('POST', { token, passwort: 'SehrSicheresPasswort123' }, '') as never);
   expect(response.status).toBe(200);
   expect(m.updateOne).toHaveBeenCalledOnce();
@@ -81,7 +81,7 @@ import * as route3 from '../../../src/routes/api/einladung/+server';
 // Ursprüngliche Datei: 25-einladung-annehmen-insert-fehler.integration.test.ts
 describe('25-einladung-annehmen-insert-fehler', () => {
  it('prüft den realen Handler', async () => {
-  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' });
+  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' }).mockResolvedValueOnce({ _id: new ObjectId(vereinId) });
   m.insertOne.mockRejectedValueOnce(new Error('DB'));
   const response = await route3.POST(ev('POST', { token, passwort: 'SehrSicheresPasswort123' }, '') as never);
   expect(response.status).toBe(500);
@@ -94,7 +94,7 @@ import * as route4 from '../../../src/routes/api/einladung/+server';
 // Ursprüngliche Datei: 25-einladung-annehmen-konflikt.integration.test.ts
 describe('25-einladung-annehmen-konflikt', () => {
  it('prüft den realen Handler', async () => {
-  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' });
+  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' }).mockResolvedValueOnce({ _id: new ObjectId(vereinId) });
   m.updateOne.mockResolvedValueOnce({ modifiedCount: 0 });
   const response = await route4.POST(ev('POST', { token, passwort: 'SehrSicheresPasswort123' }, '') as never);
   expect(response.status).toBe(410);
@@ -131,7 +131,7 @@ import * as route7 from '../../../src/routes/api/einladung/+server';
 // Ursprüngliche Datei: 25-einladung-lesen-erfolg.integration.test.ts
 describe('25-einladung-lesen-erfolg', () => {
  it('prüft den realen Handler', async () => {
-  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' });
+  m.findOne.mockResolvedValueOnce({ _id: new ObjectId(), email: 'test@example.ch', vorname: 'Eva', nachname: 'Test', vereinId, rolle: 'mitglied' }).mockResolvedValueOnce({ _id: new ObjectId(vereinId) });
   const response = await route7.GET(ev('GET', undefined, '?token=' + token) as never);
   expect(response.status).toBe(200);
   expect((await response.json()).email).toBe('test@example.ch');

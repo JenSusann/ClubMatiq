@@ -59,7 +59,7 @@ describe('Profil-Einladungen', () => {
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ rollenprofilId: id, rolle: 'mitglied' }), expect.any(Object));
   });
   it('verhindert Caching personenbezogener Einladungsdaten', async () => {
-    m.findOne.mockResolvedValueOnce(stored);
+    m.findOne.mockResolvedValueOnce(stored).mockResolvedValueOnce({ _id: new ObjectId(id) });
     const response = await inspect({ url: new URL('https://clubmatiq.test/api/einladung?token=' + 'a'.repeat(64)) } as never);
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');

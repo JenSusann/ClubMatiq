@@ -16,7 +16,10 @@ export const GET: RequestHandler = async ({ url, getClientAddress }) => {
   const einladung = await db.collection<Einladung>('einladungen').findOne({
     tokenHash, status: 'offen', ablaufdatum: { $gt: new Date() }
   });
-  if (!einladung) return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+  if (!einladung || typeof einladung.vereinId !== 'string' || !/^[a-f0-9]{24}$/.test(einladung.vereinId) ||
+      !await db.collection('vereine').findOne({ _id: new ObjectId(einladung.vereinId) }, { projection: { _id: 1 } })) {
+    return json({ fehler: 'Einladung ungültig oder abgelaufen.' }, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
+  }
   return json({ vorname: einladung.vorname, nachname: einladung.nachname, email: einladung.email }, { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
@@ -40,13 +43,16 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
       }, { session });
       if (!einladung || ('rollenprofilIds' in einladung && einladung.rollenprofilIds != null)) throw new Error('EINLADUNG_UNGUELTIG');
       if (!['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(einladung.rolle)) throw new Error('EINLADUNG_UNGUELTIG');
+      if (typeof einladung.vereinId !== 'string' || !/^[a-f0-9]{24}$/.test(einladung.vereinId)) throw new Error('EINLADUNG_UNGUELTIG');
       let profilfelder = {};
       if (einladung.rollenprofilId != null) {
-        if (einladung.rolle !== 'mitglied' || !/^[a-f0-9]{24}$/.test(einladung.vereinId)) throw new Error('EINLADUNG_UNGUELTIG');
+        if (einladung.rolle !== 'mitglied') throw new Error('EINLADUNG_UNGUELTIG');
         const guard = await db.collection('vereine').updateOne({ _id: new ObjectId(einladung.vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true }, { $inc: { rollenRevision: 1 } }, { session });
         if (!guard.matchedCount) throw new Error('EINLADUNG_UNGUELTIG');
         try { profilfelder = profilZuweisungsfelder(await pruefeProfilzuweisung(db, session, einladung.vereinId, einladung.rollenprofilId)); }
         catch { throw new Error('EINLADUNG_UNGUELTIG'); }
+      } else if (!await db.collection('vereine').findOne({ _id: new ObjectId(einladung.vereinId) }, { session, projection: { _id: 1 } })) {
+        throw new Error('EINLADUNG_UNGUELTIG');
       }
       const vorhanden = await db.collection('benutzer').findOne({ email: einladung.email }, { session });
       if (vorhanden) throw new Error('EMAIL_BEREITS_REGISTRIERT');
