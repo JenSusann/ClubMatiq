@@ -34,6 +34,27 @@ describe('Begrenztes Bildformular und Provider-Referenz', () => {
     expect(istCloudinaryBildUrl('https://res.cloudinary.com/test/image/upload/bild.png', undefined)).toBe(false);
     expect(istCloudinaryBildUrl('https://res.cloudinary.com/test/image/upload/bild.png', 'test/name')).toBe(false);
   });
+  it('trennt öffentliche und authentifizierte Cloudinary-Auslieferung strikt', () => {
+    const publicUrl = 'https://res.cloudinary.com/test/image/upload/v1/bild.png';
+    const privateUrl = 'https://res.cloudinary.com/test/image/authenticated/v1/bild.png';
+    expect(istCloudinaryBildUrl(publicUrl, 'test', 'upload')).toBe(true);
+    expect(istCloudinaryBildUrl(publicUrl, 'test', 'authenticated')).toBe(false);
+    expect(istCloudinaryBildUrl(privateUrl, 'test', 'authenticated')).toBe(true);
+    expect(istCloudinaryBildUrl(privateUrl, 'test', 'upload')).toBe(false);
+    expect(istCloudinaryBildUrl(privateUrl, 'anderer', 'authenticated')).toBe(false);
+  });
+  it('verwirft fremde Hosts und manipulierte authentifizierte Referenzen', () => {
+    for (const url of [
+      'http://res.cloudinary.com/test/image/authenticated/v1/bild.png',
+      'https://res.cloudinary.com.evil.test/test/image/authenticated/v1/bild.png',
+      'https://res.cloudinary.com/anderer/image/authenticated/v1/bild.png',
+      'https://res.cloudinary.com/test/image/authenticated/',
+      'https://res.cloudinary.com/test/image/authenticated/v1/bild.png#fragment',
+      'https://user@res.cloudinary.com/test/image/authenticated/v1/bild.png'
+    ]) {
+      expect(istCloudinaryBildUrl(url, 'test', 'authenticated')).toBe(false);
+    }
+  });
   it('verwirft unzulässige Public-IDs', () => {
     expect(istCloudinaryPublicId('clubmatiq/verein/schaden_1')).toBe(true);
     for (const id of [null, '', '../fremd', '/fremd', 'a//b', 'bild?x', 'x'.repeat(513)]) expect(istCloudinaryPublicId(id)).toBe(false);
