@@ -305,7 +305,7 @@ describe('Teilzahlungen vor Verrechnung – Randfälle', () => {
     expect(m.session.endSession).toHaveBeenCalled();
   });
   it.each(['bar', 'twint', 'rechnung'])('berücksichtigt bestehende Zahlung via %s', async zahlungsart => {
-    m.collections.vereinskleider_verkaeufe.findOne.mockResolvedValue(verkauf({ zahlungen: [{ betrag: 5, zahlungsart }] }));
+    m.collections.vereinskleider_verkaeufe.findOne.mockResolvedValue(verkauf({ bezahltBetrag: 5, zahlungen: [{ betrag: 5, zahlungsart }] }));
     const r = await response(await call(postTeilzahlung, eingabe));
     expect(r.status).toBe(200);
     expect(r.body.ergebnis).toMatchObject({ bezahlt: 15, restbetrag: 15, zahlungsstatus: 'teilweise_bezahlt' });
