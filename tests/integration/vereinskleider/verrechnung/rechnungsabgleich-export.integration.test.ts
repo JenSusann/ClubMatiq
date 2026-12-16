@@ -4,13 +4,14 @@ import { ObjectId } from 'mongodb';
 const m = vi.hoisted(() => ({
   daten: [] as Record<string, unknown>[],
   credits: [] as Record<string, unknown>[],
-  pruefeBerechtigung: vi.fn()
+  pruefeBerechtigung: vi.fn(),
+  find: vi.fn()
 }));
 vi.mock('../../../../src/lib/server/mongodb', () => ({
-  db: { collection: (name: string) => ({ find: () => ({
+  db: { collection: (name: string) => ({ find: (filter: unknown) => { m.find(name, filter); return ({
     toArray: async () => m.daten,
     sort: () => ({ limit: () => ({ toArray: async () => name === 'vereinskleider_gutschriften' ? m.credits : m.daten }) })
-  }) }) }
+  }); } }) }
 }));
 vi.mock('../../../../src/lib/server/berechtigungen', () => ({
   pruefeBerechtigung: m.pruefeBerechtigung
@@ -28,6 +29,7 @@ beforeEach(() => {
   m.daten = [];
   m.credits = [];
   m.pruefeBerechtigung.mockReset();
+  m.find.mockClear();
 });
 describe('Issue #68 – Rechnungsabgleich mit mehreren Teilrechnungen', () => {
   it('exportiert zwei Rechnungen derselben Bestellung als separate Zeilen', async () => {
@@ -63,6 +65,15 @@ describe('Issue #68 – Rechnungsabgleich mit mehreren Teilrechnungen', () => {
     expect(csv).toContain('"R-206"');
     expect(csv).toContain('"\'=1+1"');
     expect(csv).toContain('"\'+SUM(1,1)"');
+  });
+  it('beschränkt den Rechnungsabgleich auf den eigenen Verein', async () => {
+    await GET(event() as never);
+    expect(m.find).toHaveBeenCalledWith('vereinskleider_rechnungen', { vereinId: 'verein' });
+  });
+  it('verweigert unberechtigte Abfragen vor jedem Datenbankzugriff', async () => {
+    m.pruefeBerechtigung.mockReturnValue(new Response('Verboten', { status: 403 }));
+    expect((await GET(event() as never)).status).toBe(403);
+    expect(m.find).not.toHaveBeenCalled();
   });
   it('prüft Berechtigungen', async () => {
     m.pruefeBerechtigung.mockReturnValue(new Response('Verboten', { status: 403 }));
@@ -106,6 +117,17 @@ describe('Issue #121 – Gutschriftenabgleich', () => {
     vorbereiten(20,0);
     m.daten = [];
     expect((await exportGutschriften(event() as never)).status).toBe(409);
+  });
+  it('beschränkt Gutschriften und Rechnungen auf den eigenen Verein', async () => {
+    vorbereiten(20, 0);
+    await exportGutschriften(event() as never);
+    expect(m.find).toHaveBeenCalledWith('vereinskleider_gutschriften', { vereinId: 'verein' });
+    expect(m.find).toHaveBeenCalledWith('vereinskleider_rechnungen', expect.objectContaining({ vereinId: 'verein' }));
+  });
+  it('verweigert Gutschriftenexport vor jedem Datenbankzugriff ohne Finanzrecht', async () => {
+    m.pruefeBerechtigung.mockReturnValue(new Response('Verboten', { status: 403 }));
+    expect((await exportGutschriften(event() as never)).status).toBe(403);
+    expect(m.find).not.toHaveBeenCalled();
   });
   it('verweigert Zugriff ohne Berechtigung', async () => {
     m.pruefeBerechtigung.mockReturnValue(new Response('Verboten',{status:403}));
