@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { File as NodeFile } from 'node:buffer';
 
 const m = vi.hoisted(() => ({ config: vi.fn(), upload_stream: vi.fn(), destroy: vi.fn(), insertOne: vi.fn(), end: vi.fn() }));
@@ -23,15 +23,47 @@ const context = (foto?: unknown, user: unknown = benutzer, formError = false) =>
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('File', NodeFile);
+  vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test');
   m.insertOne.mockResolvedValue({ insertedId: '1' });
   m.destroy.mockResolvedValue({ result: 'ok' });
-  m.upload_stream.mockImplementation((_opts, cb) => {
-    m.end.mockImplementation(() => cb(null, { secure_url: 'https://example.test/bild.jpg', public_id: 'clubmatiq/bild' }));
+  m.upload_stream.mockImplementation((opts, cb) => {
+    m.end.mockImplementation(() => cb(null, { secure_url: 'https://res.cloudinary.com/test/image/upload/v1/clubmatiq/bild.jpg', public_id: 'clubmatiq/bild', format: opts.allowed_formats[0] }));
     return { on: vi.fn(), end: m.end };
   });
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe('POST /api/upload', () => {
+  it.each([
+    { secure_url: 'https://extern.example/image.jpg' },
+    { secure_url: 'https://res.cloudinary.com/fremd/image/upload/v1/bild.jpg' },
+    { public_id: '../fremd' },
+    { format: 'svg' }
+  ])('verweigert ungültige Provider-Referenzen %#', async (abweichung) => {
+    m.upload_stream.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null, {
+      secure_url: 'https://res.cloudinary.com/test/image/upload/v1/clubmatiq/bild.jpg',
+      public_id: 'clubmatiq/bild', format: 'jpg', ...abweichung
+    }) }));
+    expect((await POST(context(file(JPEG)))).status).toBe(500);
+    expect(m.insertOne).not.toHaveBeenCalled();
+    expect(m.destroy).not.toHaveBeenCalled();
+  });
+  it('weist übergrossen Content-Length vor dem Parsen ab', async () => {
+    const e = context(file(JPEG));
+    e.request.headers = new Headers({ 'content-length': String(6 * 1024 * 1024) });
+    expect((await POST(e)).status).toBe(413);
+    expect(e.request.formData).not.toHaveBeenCalled();
+    expect(m.upload_stream).not.toHaveBeenCalled();
+  });
+  it('begrenzt den tatsächlichen Body ohne Content-Length', async () => {
+    const form = new FormData();
+    form.set('foto', file(JPEG));
+    form.set('zusatz', 'x'.repeat(6 * 1024 * 1024));
+    const request = new Request('http://localhost/api/upload', { method: 'POST', body: form });
+    expect((await POST({ locals: { benutzer }, request } as never)).status).toBe(413);
+    expect(m.upload_stream).not.toHaveBeenCalled();
+  });
   it('verlangt Anmeldung vor FormData', async () => { const r = await POST(context(undefined, null)); expect(r.status).toBe(401); expect(m.upload_stream).not.toHaveBeenCalled(); });
   it('fängt ungültige Formulardaten ab', async () => { const r = await POST(context(undefined, benutzer, true)); expect(r.status).toBe(400); });
   it('verlangt eine Datei', async () => { const r = await POST(context()); expect(r.status).toBe(400); expect((await r.json()).fehler).toMatch(/Foto auswählen/); });
@@ -43,7 +75,7 @@ describe('POST /api/upload', () => {
   ])('akzeptiert echtes %s', async (_label, bytes, type) => {
     const r = await POST(context(file(bytes as Buffer, type as string)));
     expect(r.status).toBe(201);
-    expect(await r.json()).toEqual({ erfolg: true, foto: { url: 'https://example.test/bild.jpg', publicId: 'clubmatiq/bild' } });
+    expect(await r.json()).toEqual({ erfolg: true, foto: { url: 'https://res.cloudinary.com/test/image/upload/v1/clubmatiq/bild.jpg', publicId: 'clubmatiq/bild' } });
     expect(m.upload_stream).toHaveBeenCalledWith({ folder: 'clubmatiq/verein-1/schadensmeldungen', resource_type: 'image', overwrite: false, allowed_formats: [type === 'image/jpeg' ? 'jpg' : type === 'image/png' ? 'png' : 'webp'] }, expect.any(Function));
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-1', benutzerId: 'user-1', publicId: 'clubmatiq/bild', status: 'hochgeladen', meldungId: null, erstelltAm: expect.any(Date) }));
   });

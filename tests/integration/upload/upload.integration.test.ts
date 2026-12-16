@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({ insertOne: vi.fn(), uploadStream: vi.fn(), destroy: vi.fn() }));
 vi.mock('cloudinary', () => ({ v2: { config: vi.fn(), uploader: { upload_stream: m.uploadStream, destroy: m.destroy } } }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: vi.fn(() => ({ insertOne: m.insertOne })) } }));
@@ -12,10 +12,11 @@ function evt(data?: Uint8Array, type='image/png', logged=true, field='foto') {
  return { locals: { benutzer: logged ? { id:'u1', vereinId:'v1', rolle:'mitglied' } : null },
    request: new Request('http://localhost/api/upload', { method:'POST', body:fd }) };
 }
-beforeEach(() => { vi.clearAllMocks(); m.insertOne.mockResolvedValue({ insertedId: 'x' });
- m.uploadStream.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null,{secure_url:'https://res.cloudinary.com/test/image.png',public_id:'test/1'}) }));
+beforeEach(() => { vi.clearAllMocks(); vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test'); m.insertOne.mockResolvedValue({ insertedId: 'x' });
+ m.uploadStream.mockImplementation((opts, cb) => ({ on: vi.fn(), end: () => cb(null,{secure_url:'https://res.cloudinary.com/test/image/upload/v1/test/1.png',public_id:'test/1',format:opts.allowed_formats[0]}) }));
  m.destroy.mockResolvedValue({ result:'ok' });
 });
+afterEach(() => vi.unstubAllEnvs());
 import * as route0 from '../../../src/routes/api/upload/+server';
 
 // Ursprüngliche Datei: 22-upload-cloudinary-error.integration.test.ts

@@ -4,6 +4,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { env } from 'node:process';
 import { db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
+import { BildUploadZuGross, leseBildformular, istCloudinaryBildUrl, istCloudinaryPublicId, MAX_BILDDATEI_BYTES } from '../../../../lib/server/bild-upload';
 import { erstelleAusstellerdaten } from '../../../../lib/server/vereinseinstellungen';
 import type { RequestHandler } from './$types';
 
@@ -14,7 +15,7 @@ cloudinary.config({
   secure: true
 });
 
-const MAX = 5 * 1024 * 1024;
+const MAX = MAX_BILDDATEI_BYTES;
 const formate: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 function signatur(puffer: Buffer, typ: string) {
   if (typ === 'image/jpeg') return puffer.length >= 3 && puffer[0] === 255 && puffer[1] === 216 && puffer[2] === 255;
@@ -32,13 +33,16 @@ async function aendereLogo(locals: App.Locals, request?: Request) {
   let typ = '';
   if (request) {
     try {
-      const datei = (await request.formData()).get('logo');
+      const datei = (await leseBildformular(request)).get('logo');
       if (!(datei instanceof File) || !Object.hasOwn(formate, datei.type) || !datei.size || datei.size > MAX)
         return json({ fehler: 'Bitte ein JPG-, PNG- oder WebP-Bild mit maximal 5 MB auswählen.' }, { status: 400 });
       typ = datei.type;
       puffer = Buffer.from(await datei.arrayBuffer());
       if (!signatur(puffer, typ)) return json({ fehler: 'Ungültiges Bildformat.' }, { status: 400 });
-    } catch { return json({ fehler: 'Ungültige Formulardaten.' }, { status: 400 }); }
+    } catch (error) {
+      if (error instanceof BildUploadZuGross) return json({ fehler: 'Das Bildformular ist zu gross.' }, { status: 413 });
+      return json({ fehler: 'Ungültige Formulardaten.' }, { status: 400 });
+    }
   }
   let upload: { url: string; publicId: string } | null = null;
   let gespeichert = false;
@@ -60,6 +64,9 @@ async function aendereLogo(locals: App.Locals, request?: Request) {
         stream.on('error', reject);
         stream.end(puffer);
       });
+      if (!istCloudinaryPublicId(bild.public_id) || !istCloudinaryBildUrl(bild.secure_url, env.CLOUDINARY_CLOUD_NAME)) {
+        throw new Error('Cloudinary-Bildreferenz ungültig.');
+      }
       upload = { url: bild.secure_url, publicId: bild.public_id };
       if (bild.format !== formate[typ]) return json({ fehler: 'Bildformat stimmt nicht überein.' }, { status: 400 });
     }
@@ -77,7 +84,7 @@ async function aendereLogo(locals: App.Locals, request?: Request) {
     gespeichert = true;
     return json({ erfolg: true, logo: upload ? { url: upload.url } : null }, { status: request ? 201 : 200 });
   } catch (error) {
-    console.error('Vereinslogo:', error);
+    console.error('Vereinslogo:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json({ fehler: 'Logo konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     // Bei unklarem DB-Schreibausgang das Bild sicherheitshalber behalten:

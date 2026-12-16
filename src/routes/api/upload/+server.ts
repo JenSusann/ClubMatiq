@@ -3,6 +3,7 @@ import { json } from '@sveltejs/kit';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from 'node:process';
 import { db } from '../../../lib/server/mongodb';
+import { BildUploadZuGross, leseBildformular, istCloudinaryBildUrl, istCloudinaryPublicId, MAX_BILDDATEI_BYTES } from '../../../lib/server/bild-upload';
 import { rechteEnthalten } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
@@ -17,7 +18,7 @@ cloudinary.config({
   secure: true
 });
 
-const MAX_DATEIGROESSE = 5 * 1024 * 1024;
+const MAX_DATEIGROESSE = MAX_BILDDATEI_BYTES;
 
 const ERLAUBTE_DATEITYPEN = [
   'image/jpeg',
@@ -58,8 +59,9 @@ export const POST: RequestHandler = async ({
   let formular: FormData;
 
   try {
-    formular = await request.formData();
-  } catch {
+    formular = await leseBildformular(request);
+  } catch (error) {
+    if (error instanceof BildUploadZuGross) return json({ fehler: 'Das Bildformular ist zu gross.' }, { status: 413 });
     return json(
       { fehler: 'Ungültige Formulardaten.' },
       { status: 400 }
@@ -110,9 +112,9 @@ export const POST: RequestHandler = async ({
   // 4. Bildformat anhand der Datei prüfen
   // ========================================
 
-  const dateipuffer = Buffer.from(
-    await datei.arrayBuffer()
-  );
+  let dateipuffer: Buffer;
+  try { dateipuffer = Buffer.from(await datei.arrayBuffer()); }
+  catch { return json({ fehler: 'Ungültige Bilddatei.' }, { status: 400 }); }
 
   const istJPEG =
     dateipuffer.length >= 3 &&
@@ -156,13 +158,16 @@ export const POST: RequestHandler = async ({
     | {
         secure_url: string;
         public_id: string;
+        format: string;
       }
     | undefined;
+  let referenzBestaetigt = false;
 
   try {
     hochgeladenesBild = await new Promise<{
       secure_url: string;
       public_id: string;
+      format: string;
     }>((resolve, reject) => {
       const uploadStream =
         cloudinary.uploader.upload_stream(
@@ -190,7 +195,8 @@ export const POST: RequestHandler = async ({
 
             resolve({
               secure_url: ergebnis.secure_url,
-              public_id: ergebnis.public_id
+              public_id: ergebnis.public_id,
+              format: ergebnis.format
             });
           }
         );
@@ -198,6 +204,14 @@ export const POST: RequestHandler = async ({
       uploadStream.on('error', reject);
       uploadStream.end(dateipuffer);
     });
+
+    const erwartetesFormat = datei.type === 'image/jpeg' ? 'jpg' : datei.type === 'image/png' ? 'png' : 'webp';
+    if (!istCloudinaryPublicId(hochgeladenesBild.public_id) ||
+        !istCloudinaryBildUrl(hochgeladenesBild.secure_url, env.CLOUDINARY_CLOUD_NAME) ||
+        hochgeladenesBild.format !== erwartetesFormat) {
+      throw new Error('Cloudinary-Bildreferenz ungültig.');
+    }
+    referenzBestaetigt = true;
 
     // ========================================
     // 6. Upload in MongoDB registrieren
@@ -239,7 +253,7 @@ export const POST: RequestHandler = async ({
     // aber die MongoDB-Speicherung fehlschlägt,
     // versuchen wir es wieder zu entfernen.
 
-    if (hochgeladenesBild) {
+    if (hochgeladenesBild && referenzBestaetigt) {
       try {
         await cloudinary.uploader.destroy(
           hochgeladenesBild.public_id,
