@@ -14,6 +14,7 @@ class TrancheFehler extends Error {
 const idGueltig = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{24}$/i.test(v);
 const rappen = (v: unknown): number => {
   if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 ||
+      !Number.isSafeInteger(Math.round(v * 100)) ||
       Math.abs(v * 100 - Math.round(v * 100)) > 0.000001) throw new TrancheFehler('Ungültiger Betrag.');
   return Math.round(v * 100);
 };
