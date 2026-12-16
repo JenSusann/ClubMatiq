@@ -158,9 +158,21 @@ describe('Issue #15 – Benutzerverwaltung mit echter MongoDB', () => {
     expect((await db.collection('benutzer').findOne({ _id: adminId }))?.rolle).toBe('admin');
   });
 
+  it('schützt das eigene Adminkonto bei grossgeschriebener ID auch mit einem zweiten Admin', async () => {
+    const zweiterAdmin = new ObjectId();
+    await db.collection('benutzer').insertOne({ _id: zweiterAdmin, vereinId, email: email('zweiter-admin'), rolle: 'admin', aktiv: true });
+    try {
+      expect((await PATCH(patchEvent(adminId.toString().toUpperCase(), { aktiv: false }))).status).toBe(409);
+      expect((await PATCH(patchEvent(adminId.toString().toUpperCase(), { rolle: 'mitglied' }))).status).toBe(409);
+      expect(await db.collection('benutzer').findOne({ _id: adminId })).toMatchObject({ rolle: 'admin', aktiv: true });
+    } finally {
+      await db.collection('benutzer').deleteOne({ _id: zweiterAdmin, vereinId });
+    }
+  });
+
   it('invalidiert vorhandene Sessions bei Rollenänderung', async () => {
     expect(await db.collection('sessions').countDocuments({ tokenHash: `${prefix}-session` })).toBe(1);
-    const response = await PATCH(patchEvent(mitgliedId.toString(), { rolle: 'leiter' }));
+    const response = await PATCH(patchEvent(mitgliedId.toString().toUpperCase(), { rolle: 'leiter' }));
     expect(response.status).toBe(200);
     expect((await db.collection('benutzer').findOne({ _id: mitgliedId }))?.rolle).toBe('leiter');
     expect(await db.collection('sessions').countDocuments({ tokenHash: `${prefix}-session` })).toBe(0);
