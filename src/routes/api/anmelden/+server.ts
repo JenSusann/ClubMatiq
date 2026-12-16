@@ -67,7 +67,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
       );
     }
 
-    if (benutzer.aktiv === false) {
+    if (benutzer.aktiv !== true) {
       return json({
         fehler: 'Dein Benutzerkonto wurde deaktiviert. Falls du glaubst, dass dies ein Fehler ist, wende dich bitte an den Administrator deines Vereins.'
       }, { status: 403 });
@@ -97,7 +97,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
     const erstellt = await client.withSession(async (session) => session.withTransaction(async () => {
       // Serialize session issuance with password changes on the same account.
       const guard = await db.collection('benutzer').updateOne(
-        { _id: benutzer._id, vereinId: benutzer.vereinId, aktiv: { $ne: false }, passwortHash: benutzer.passwortHash, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId ?? null, rollenprofilIds: benutzer.rollenprofilIds ?? null },
+        { _id: benutzer._id, vereinId: benutzer.vereinId, aktiv: true, passwortHash: benutzer.passwortHash, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId ?? null, rollenprofilIds: benutzer.rollenprofilIds ?? null },
         { $inc: { sessionVersion: 1 } }, { session }
       );
       if (guard.matchedCount !== 1) return false;
@@ -134,7 +134,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
         rolle: benutzer.rolle,
         vereinId: benutzer.vereinId
       }
-    });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Fehler bei der Anmeldung:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
