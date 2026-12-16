@@ -26,6 +26,13 @@ describe('Delegierte Einladungen',()=>{
   expect((await GET(event())).status).toBe(403);
   expect(m.collection).not.toHaveBeenCalled();
  });
+ it('verweigert einen ungültigen Vereinskontext vor Datenbankzugriff',async()=>{
+  const anfrage = event(daten);
+  anfrage.locals.benutzer!.vereinId = 'ungueltig';
+  expect((await POST(anfrage)).status).toBe(403);
+  expect(m.collection).not.toHaveBeenCalled();
+  expect(m.mail).not.toHaveBeenCalled();
+ });
  it('blockiert privilegierte Rollen und zusätzliche Felder',async()=>{
   for(const rolle of ['admin','leiter','kassier','materialverantwortlich']) expect((await POST(event({...daten,rolle}))).status).toBe(403);
   for(const feld of ['rollenprofilId','rollenprofilIds','aktiv','passwort']) expect((await POST(event({...daten,[feld]:profil}))).status).toBe(403);
