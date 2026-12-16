@@ -44,7 +44,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
         ? 'Dieser Beleg wurde bereits als in ClubDesk verbucht markiert.'
         : 'Beleg nicht gefunden.' }, { status: vorhanden ? 409 : 404 });
     }
-    return json({ erfolg: true, clubdeskVerbuchung: bestaetigung });
+    return json({ erfolg: true, clubdeskVerbuchung: bestaetigung }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
     console.error('ClubDesk-Abgleich:', e);
     return json({ fehler: 'Buchungsbestätigung konnte nicht gespeichert werden.' }, { status: 500 });
