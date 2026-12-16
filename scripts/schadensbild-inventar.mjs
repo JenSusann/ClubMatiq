@@ -97,7 +97,7 @@ export function inventarisiereSchadensbilder(meldungen, uploads, cloudName) {
           (reg.zustellung === undefined || reg.zustellung === 'upload')) {
         bericht.migrationsKandidaten++;
         referenzierteRegistrierungen.add(reg);
-      } else if (korrekt && referenz.typ === 'authenticated' &&
+      } else if (korrekt && referenz?.typ === 'authenticated' &&
           foto.zustellung === 'authenticated' && reg.zustellung === 'authenticated' &&
           typeof format === 'string' && FORMAT.test(format) && foto.format === format && reg.format === format) {
         bericht.authentifiziertKonsistent++;
