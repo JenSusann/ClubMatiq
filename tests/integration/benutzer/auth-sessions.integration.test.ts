@@ -127,4 +127,41 @@ describe('Anmeldung und Session', () => {
     }
   });
 
+  it.each(['fehlend', 'abgelaufen', 'inaktiv', 'absolut-abgelaufen', 'fremdes-konto', 'fremder-verein'] as const)(
+    'rollt Passwortwechsel bei ungültiger aktueller Sitzung zurück: %s', async grund => {
+      const sessionId = new ObjectId();
+      const weitere = new ObjectId();
+      const jetzt = Date.now();
+      const fristen = { erstelltAm: new Date(jetzt - 1000), letzteAktivitaet: new Date(jetzt - 1000), ablaufdatum: new Date(jetzt + 60000) };
+      const sessions = db.collection('sessions');
+      const konten = db.collection('benutzer');
+      const vorher = await konten.findOne({ _id: id, vereinId });
+      try {
+        await sessions.insertOne({ _id: weitere, benutzerId: id.toHexString(), vereinId, tokenHash: weitere.toHexString(), ...fristen });
+        if (grund !== 'fehlend') {
+          await sessions.insertOne({
+            _id: sessionId,
+            benutzerId: grund === 'fremdes-konto' ? new ObjectId().toHexString() : id.toHexString(),
+            vereinId: grund === 'fremder-verein' ? new ObjectId().toHexString() : vereinId,
+            tokenHash: sessionId.toHexString(), ...fristen,
+            ...(grund === 'abgelaufen' ? { ablaufdatum: new Date(jetzt - 1000) } : {}),
+            ...(grund === 'inaktiv' ? { letzteAktivitaet: new Date(jetzt - 31 * 60000) } : {}),
+            ...(grund === 'absolut-abgelaufen' ? { erstelltAm: new Date(jetzt - 121 * 60000) } : {})
+          });
+        }
+        const r = await passwortAendern({
+          locals: { benutzer: { id: id.toHexString(), vereinId }, sessionId: sessionId.toHexString() },
+          request: new Request('http://localhost/api/passwort-aendern', { method: 'POST', body: JSON.stringify({ bisher: 'Testpasswort!123', neu: 'NichtGespeichert!456' }) })
+        } as never);
+        expect(r.status).toBe(401);
+        expect(await konten.findOne({ _id: id, vereinId })).toEqual(vorher);
+        expect(await sessions.findOne({ _id: weitere })).not.toBeNull();
+      } finally {
+        await sessions.deleteMany({ _id: { $in: [sessionId, weitere] } });
+        // Schutz für nachfolgende Tests bei einer unerwartet erfolgreichen Mutation.
+        if (vorher) await konten.updateOne({ _id: id, vereinId }, { $set: { passwortHash: vorher.passwortHash } });
+      }
+    }
+  );
+
 });
