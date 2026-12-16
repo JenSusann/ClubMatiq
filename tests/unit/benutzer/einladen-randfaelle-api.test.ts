@@ -76,14 +76,15 @@ describe('Benutzereinladungen GET', () => {
   it('prüft die Berechtigung', async () => { m.permission.mockReturnValue(new Response(null, { status: 403 })); expect((await get()).status).toBe(403); });
   it('liefert offene, abgelaufene und angenommene Einladungen', async () => {
     const toArray = vi.fn().mockResolvedValue([
-      { _id: insertedId, vorname: 'A', nachname: 'B', email: 'a@b.ch', rolle: 'leiter', status: 'offen', erstelltAm: new Date('2020-01-01'), ablaufdatum: new Date('2999-01-01') },
+      { _id: insertedId, vorname: 'A', nachname: 'B', email: 'a@b.ch', rolle: 'leiter', status: 'offen', erstelltAm: new Date('2020-01-01'), ablaufdatum: new Date('2999-01-01'), tokenHash: 'testhash', resendId: 'testid' },
       { _id: insertedId, vorname: 'C', nachname: 'D', email: 'c@d.ch', rolle: 'mitglied', status: 'offen', erstelltAm: new Date('2020-01-01'), ablaufdatum: new Date('2020-01-01'), versendetAm: new Date('2020-01-01') },
       { _id: insertedId, vorname: 'E', nachname: 'F', email: 'e@f.ch', rolle: 'admin', status: 'angenommen', erstelltAm: new Date('2020-01-01'), ablaufdatum: new Date('2020-01-01') }
     ]);
     const sort = vi.fn().mockReturnValue({ toArray }); invites.find.mockReturnValue({ sort });
     const r = await get(); expect(r.status).toBe(200);
-    const data = await r.json(); expect(data.map((x: any) => x.status)).toEqual(['offen', 'abgelaufen', 'angenommen']); expect(data[0].versendet).toBe(false); expect(data[1].versendet).toBe(true); expect(data[0].versendetAm).toBeNull();
-    expect(invites.find).toHaveBeenCalledWith({ vereinId }); expect(sort).toHaveBeenCalledWith({ erstelltAm: -1 });
+    const data = await r.json(); expect(data.map((x: any) => x.status)).toEqual(['offen', 'abgelaufen', 'angenommen']); expect(data[0].versendet).toBe(false); expect(data[1].versendet).toBe(true); expect(data[0].versendetAm).toBeNull(); expect(data[0]).not.toHaveProperty('tokenHash'); expect(data[0]).not.toHaveProperty('resendId');
+    expect(invites.find).toHaveBeenCalledWith({ vereinId }, { projection: { vorname: 1, nachname: 1, email: 1, rolle: 1, rollenprofilId: 1, status: 1, erstelltAm: 1, ablaufdatum: 1, versendetAm: 1 } });
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store'); expect(sort).toHaveBeenCalledWith({ erstelltAm: -1 });
   });
   it('liefert leere Liste', async () => { invites.find.mockReturnValue({ sort: () => ({ toArray: async () => [] }) }); expect(await (await get()).json()).toEqual([]); });
   it('meldet Datenbankfehler mit 500', async () => { invites.find.mockImplementation(() => { throw new Error('db'); }); expect((await get()).status).toBe(500); });
