@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
-const { findOne } = vi.hoisted(() => ({ findOne: vi.fn() }));
+const { findOne, signieren } = vi.hoisted(() => ({ findOne: vi.fn(), signieren: vi.fn() }));
+vi.mock('cloudinary', () => ({ v2: { config: vi.fn(), utils: { private_download_url: signieren } } }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: () => ({ findOne }) } }));
 import { GET } from '../../../src/routes/api/meldungen/[id]/fotos/[index]/+server';
 import { MAX_BILDDATEI_BYTES } from '../../../src/lib/server/bild-upload';
@@ -16,6 +17,7 @@ const event = (user: unknown = benutzer, index = '0', meldungId = id, effektiveB
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test');
+  signieren.mockReturnValue('https://api.cloudinary.com/v1_1/test/image/download?signature=TEST');
   vi.stubGlobal('fetch', fetchMock);
   findOne.mockResolvedValue({ fotos: [{ url, publicId: 'clubmatiq/v1/schadensmeldungen/bild' }] });
   fetchMock.mockImplementation(async () => new Response(png, { headers: { 'Content-Type': 'image/png' } }));
@@ -23,6 +25,31 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe('Geschützte Schadensbild-Auslieferung', () => {
+  it('signiert authentifizierte Bilder nur serverseitig nach Rechteprüfung', async () => {
+    const publicId = 'clubmatiq/v1/schadensmeldungen/bild';
+    findOne.mockResolvedValue({ fotos: [{ url: 'https://res.cloudinary.com/test/image/authenticated/'+publicId+'.png', publicId, format: 'png', zustellung: 'authenticated' }] });
+    fetchMock.mockResolvedValue(new Response(png, { headers: { 'Content-Type': 'application/octet-stream' } }));
+    const result = await GET(event());
+    expect(result.status).toBe(200);
+    expect(signieren).toHaveBeenCalledWith(publicId, 'png', expect.objectContaining({ type: 'authenticated', resource_type: 'image', expires_at: expect.any(Number), attachment: false }));
+    expect(fetchMock).toHaveBeenCalledWith('https://api.cloudinary.com/v1_1/test/image/download?signature=TEST', expect.objectContaining({ redirect: 'error' }));
+    expect(result.headers.get('Location')).toBeNull();
+    expect(result.headers.get('Content-Type')).toBe('image/png');
+  });
+  it.each([{ publicId: 'clubmatiq/fremd/schadensmeldungen/bild' }, { format: 'svg' }, { url }])('signiert keine ungültige authentifizierte Referenz %#', async (abweichung) => {
+    const publicId = 'clubmatiq/v1/schadensmeldungen/bild';
+    findOne.mockResolvedValue({ fotos: [{ url: 'https://res.cloudinary.com/test/image/authenticated/'+publicId+'.png', publicId, format: 'png', zustellung: 'authenticated', ...abweichung }] });
+    expect((await GET(event())).status).toBe(404);
+    expect(signieren).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('verweigert signierte URL auf fremder Origin', async () => {
+    const publicId = 'clubmatiq/v1/schadensmeldungen/bild';
+    findOne.mockResolvedValue({ fotos: [{ url: 'https://res.cloudinary.com/test/image/authenticated/'+publicId+'.png', publicId, format: 'png', zustellung: 'authenticated' }] });
+    signieren.mockReturnValue('https://extern.example/v1_1/test/image/download?signature=TEST');
+    expect((await GET(event())).status).toBe(502);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
   it('verweigert fehlende Anmeldung und entzogenes Leserecht vor dem Datenbankzugriff', async () => {
     expect((await GET(event(null))).status).toBe(401);
     expect((await GET(event(benutzer, '0', id, []))).status).toBe(403);

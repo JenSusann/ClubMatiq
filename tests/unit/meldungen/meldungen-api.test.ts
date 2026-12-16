@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({
   collections: {} as Record<string, any>,
   session: { withTransaction: vi.fn(), endSession: vi.fn() }
@@ -14,11 +14,13 @@ const ctx = (body: unknown, rolle = 'admin') => ({ request: req(body), locals: {
 const read = (r: Response) => r.json();
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'demo');
   m.session.withTransaction.mockImplementation(async (fn: () => Promise<void>) => fn());
   m.session.endSession.mockResolvedValue(undefined);
   m.collections = {};
 });
 
+afterEach(() => vi.unstubAllEnvs());
 import { GET, POST } from '../../../src/routes/api/meldungen/+server';
 const foto = { url: 'https://res.cloudinary.com/demo/image/upload/x', publicId: 'clubmatiq/v1/schadensmeldungen/f1' };
 const setup = () => {
@@ -58,6 +60,20 @@ describe('Schadensmeldungen – POST',()=>{
   it('speichert Meldung ohne Foto mit korrektem Verein',async()=>{const {meld,artikel}=setup();const r=await POST(ctx({artikelId:oid,beschreibung:'  Kaputt  '}));expect(r.status).toBe(201);expect(artikel.findOne.mock.calls[0][0].vereinId).toBe('v1');expect(meld.insertOne.mock.calls[0][0]).toMatchObject({vereinId:'v1',beschreibung:'Kaputt',status:'offen',gemeldetVonId:'u1',fotos:[]});expect(m.session.endSession).toHaveBeenCalledOnce()});
   it('normalisiert Artikelreferenz und reserviert nur Schadensmeldungsuploads',async()=>{const {meld,uploads}=setup();const r=await POST(ctx({artikelId:oid.toUpperCase(),beschreibung:'x',fotos:[foto]}));expect(r.status).toBe(201);expect(meld.insertOne.mock.calls[0][0].artikelId).toBe(oid.toLowerCase());expect(uploads.updateMany.mock.calls[0][0]).toMatchObject({vereinId:'v1',benutzerId:'u1',verwendung:'schadensmeldung',status:'hochgeladen'})});
   it('speichert registrierte Fotos',async()=>{const {uploads,meld}=setup();expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[foto]}))).status).toBe(201);expect(uploads.updateMany).toHaveBeenCalledOnce();expect(meld.insertOne.mock.calls[0][0].fotos).toEqual([foto])});
+  it('übernimmt authentifizierte Metadaten nur aus der Upload-Registrierung',async()=>{
+    const {uploads,meld}=setup();
+    const privat={url:'https://res.cloudinary.com/demo/image/authenticated/'+foto.publicId+'.png',publicId:foto.publicId};
+    uploads.find.mockReturnValue({toArray:vi.fn().mockResolvedValue([{...privat,zustellung:'authenticated',format:'png'}])});
+    expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[{...privat,format:'svg',zustellung:'upload'}]}))).status).toBe(201);
+    expect(meld.insertOne.mock.calls[0][0].fotos).toEqual([{...privat,zustellung:'authenticated',format:'png'}]);
+  });
+  it('verwirft authentifiziertes Foto ohne verifizierte Metadaten',async()=>{
+    const {uploads,meld}=setup();
+    const privat={url:'https://res.cloudinary.com/demo/image/authenticated/'+foto.publicId+'.png',publicId:foto.publicId};
+    uploads.find.mockReturnValue({toArray:vi.fn().mockResolvedValue([privat])});
+    expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[privat]}))).status).toBe(400);
+    expect(meld.insertOne).not.toHaveBeenCalled();
+  });
   it('verwirft fehlende Upload-Registrierung',async()=>{const {uploads}=setup();uploads.find.mockReturnValue({toArray:vi.fn().mockResolvedValue([])});expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[foto]}))).status).toBe(400);expect(m.session.endSession).toHaveBeenCalledOnce()});
   it('verwirft abweichende Upload-URL',async()=>{const {uploads}=setup();uploads.find.mockReturnValue({toArray:vi.fn().mockResolvedValue([{...foto,url:'https://res.cloudinary.com/demo/other'}])});expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[foto]}))).status).toBe(400)});
   it('verwirft fehlgeschlagene Reservierung',async()=>{const {uploads}=setup();uploads.updateMany.mockResolvedValue({modifiedCount:0});expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[foto]}))).status).toBe(400)});

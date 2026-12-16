@@ -2,6 +2,7 @@
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../lib/server/mongodb';
+import { istCloudinaryBildUrl, istCloudinaryPublicId } from '../../../lib/server/bild-upload';
 import { rechteEnthalten } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
@@ -13,6 +14,8 @@ type Schadensstatus =
 type Schadensfoto = {
   url: string;
   publicId: string;
+  zustellung?: 'authenticated';
+  format?: 'jpg' | 'png' | 'webp';
 };
 
 // ========================================
@@ -248,6 +251,7 @@ export const POST: RequestHandler = async ({
         // Die Registrierung enthält Benutzer,
         // Verein und den Upload-Status.
 
+        const gespeicherteFotos: Schadensfoto[] = [];
         if (gueltigeFotos.length > 0) {
           const uploads = await db
             .collection('bildUploads')
@@ -285,6 +289,25 @@ export const POST: RequestHandler = async ({
               throw new Error(
                 'FOTO_NICHT_BERECHTIGT'
               );
+            }
+            if (registrierung.zustellung === 'authenticated') {
+              const format = registrierung.format;
+              if ((format !== 'jpg' && format !== 'png' && format !== 'webp') ||
+                  !istCloudinaryPublicId(foto.publicId) ||
+                  !istCloudinaryBildUrl(foto.url, process.env.CLOUDINARY_CLOUD_NAME, 'authenticated')) {
+                throw new Error('FOTO_NICHT_BERECHTIGT');
+              }
+              gespeicherteFotos.push({ ...foto, zustellung: 'authenticated', format });
+            } else {
+              // Historische Registrierungen bleiben kompatibel, dürfen aber
+              // kein authentifiziertes Asset ohne verifizierte Metadaten vortäuschen.
+              if (registrierung.zustellung !== undefined && registrierung.zustellung !== 'upload') {
+                throw new Error('FOTO_NICHT_BERECHTIGT');
+              }
+              if (istCloudinaryBildUrl(foto.url, process.env.CLOUDINARY_CLOUD_NAME, 'authenticated')) {
+                throw new Error('FOTO_NICHT_BERECHTIGT');
+              }
+              gespeicherteFotos.push(foto);
             }
           }
 
@@ -340,7 +363,7 @@ export const POST: RequestHandler = async ({
               artikelName: artikel.name,
               beschreibung: beschreibung.trim(),
 
-              fotos: gueltigeFotos,
+              fotos: gespeicherteFotos,
 
               gemeldetVonId: benutzer.id,
               gemeldetVonName:

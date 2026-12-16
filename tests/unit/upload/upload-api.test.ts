@@ -29,7 +29,7 @@ beforeEach(() => {
   m.insertOne.mockResolvedValue({ insertedId: '1' });
   m.destroy.mockResolvedValue({ result: 'ok' });
   m.upload_stream.mockImplementation((opts, cb) => {
-    m.end.mockImplementation(() => cb(null, { secure_url: 'https://res.cloudinary.com/test/image/upload/v1/clubmatiq/bild.jpg', public_id: 'clubmatiq/bild', format: opts.allowed_formats[0] }));
+    m.end.mockImplementation(() => cb(null, { secure_url: 'https://res.cloudinary.com/test/image/authenticated/s--signature--/v1/' + opts.public_id + '.' + opts.allowed_formats[0], public_id: opts.public_id, format: opts.allowed_formats[0], type: 'authenticated' }));
     return { on: vi.fn(), end: m.end };
   });
 });
@@ -58,11 +58,13 @@ describe('POST /api/upload', () => {
     { secure_url: 'https://extern.example/image.jpg' },
     { secure_url: 'https://res.cloudinary.com/fremd/image/upload/v1/bild.jpg' },
     { public_id: '../fremd' },
-    { format: 'svg' }
+    { format: 'svg' },
+    { type: 'upload' },
+    { secure_url: 'https://res.cloudinary.com/test/image/upload/v1/bild.jpg' }
   ])('verweigert ungültige Provider-Referenzen %#', async (abweichung) => {
-    m.upload_stream.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null, {
-      secure_url: 'https://res.cloudinary.com/test/image/upload/v1/clubmatiq/bild.jpg',
-      public_id: 'clubmatiq/bild', format: 'jpg', ...abweichung
+    m.upload_stream.mockImplementation((opts, cb) => ({ on: vi.fn(), end: () => cb(null, {
+      secure_url: 'https://res.cloudinary.com/test/image/authenticated/v1/' + opts.public_id + '.jpg',
+      public_id: opts.public_id, format: 'jpg', type: 'authenticated', ...abweichung
     }) }));
     expect((await POST(context(file(JPEG)))).status).toBe(500);
     expect(m.insertOne).not.toHaveBeenCalled();
@@ -94,9 +96,14 @@ describe('POST /api/upload', () => {
   ])('akzeptiert echtes %s', async (_label, bytes, type) => {
     const r = await POST(context(file(bytes as Buffer, type as string)));
     expect(r.status).toBe(201);
-    expect(await r.json()).toEqual({ erfolg: true, foto: { url: 'https://res.cloudinary.com/test/image/upload/v1/clubmatiq/bild.jpg', publicId: 'clubmatiq/bild' } });
-    expect(m.upload_stream).toHaveBeenCalledWith({ folder: 'clubmatiq/verein-1/schadensmeldungen', resource_type: 'image', overwrite: false, allowed_formats: [type === 'image/jpeg' ? 'jpg' : type === 'image/png' ? 'png' : 'webp'] }, expect.any(Function));
-    expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-1', benutzerId: 'user-1', publicId: 'clubmatiq/bild', status: 'hochgeladen', meldungId: null, erstelltAm: expect.any(Date) }));
+    const opts = m.upload_stream.mock.calls[0][0];
+    const publicId = opts.public_id;
+    const format = type === 'image/jpeg' ? 'jpg' : type === 'image/png' ? 'png' : 'webp';
+    const url = 'https://res.cloudinary.com/test/image/authenticated/' + publicId + '.' + format;
+    expect(publicId).toMatch(/^clubmatiq\/verein-1\/schadensmeldungen\/[a-f0-9-]{36}$/);
+    expect(await r.json()).toEqual({ erfolg: true, foto: { url, publicId } });
+    expect(m.upload_stream).toHaveBeenCalledWith({ public_id: publicId, type: 'authenticated', resource_type: 'image', overwrite: false, allowed_formats: [format] }, expect.any(Function));
+    expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-1', benutzerId: 'user-1', publicId, url, zustellung: 'authenticated', format, status: 'hochgeladen', meldungId: null, erstelltAm: expect.any(Date) }));
   });
   it.each([
     ['falsche JPEG-Signatur', Buffer.from('fake'), 'image/jpeg'],
@@ -110,7 +117,7 @@ describe('POST /api/upload', () => {
   ])('verweigert %s', async (_label, bytes, type) => { const r = await POST(context(file(bytes as Buffer, type as string))); expect(r.status).toBe(400); expect(m.upload_stream).not.toHaveBeenCalled(); });
   it('behandelt Cloudinary-Fehler', async () => { m.upload_stream.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(new Error('Cloudinary offline'), null) })); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.insertOne).not.toHaveBeenCalled(); expect(m.destroy).not.toHaveBeenCalled(); });
   it('behandelt fehlendes Cloudinary-Ergebnis', async () => { m.upload_stream.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null, null) })); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).not.toHaveBeenCalled(); });
-  it('entfernt hochgeladenes Bild nach Datenbankfehler', async () => { m.insertOne.mockRejectedValue(new Error('MongoDB offline')); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).toHaveBeenCalledWith('clubmatiq/bild', { resource_type: 'image' }); });
+  it('entfernt hochgeladenes Bild nach Datenbankfehler', async () => { m.insertOne.mockRejectedValue(new Error('MongoDB offline')); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).toHaveBeenCalledWith(m.upload_stream.mock.calls[0][0].public_id, { resource_type: 'image', type: 'authenticated' }); });
   it('fängt auch Fehler bei der Bildbereinigung ab', async () => { m.insertOne.mockRejectedValue(new Error('DB')); m.destroy.mockRejectedValue(new Error('delete')); const r = await POST(context(file(JPEG))); expect(r.status).toBe(500); expect(m.destroy).toHaveBeenCalledOnce(); });
   it('behandelt asynchronen Streamfehler ohne Registrierung', async () => {
     m.upload_stream.mockImplementation(() => ({ on: (_event: string, callback: (e: Error) => void) => callback(new Error('Streamfehler')), end: vi.fn() }));

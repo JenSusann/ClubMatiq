@@ -1,9 +1,17 @@
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
+import { v2 as cloudinary } from 'cloudinary';
 import { db } from '../../../../../../lib/server/mongodb';
 import { rechteEnthalten } from '../../../../../../lib/server/berechtigungen';
-import { istCloudinaryBildUrl, MAX_BILDDATEI_BYTES } from '../../../../../../lib/server/bild-upload';
+import { istCloudinaryBildUrl, istCloudinaryPublicId, MAX_BILDDATEI_BYTES } from '../../../../../../lib/server/bild-upload';
 import type { RequestHandler } from './$types';
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+  secure: true
+});
 
 const FEHLER = { fehler: 'Bild nicht gefunden.' };
 const MIME = ['image/jpeg', 'image/png', 'image/webp'] as const;
@@ -32,12 +40,41 @@ export const GET: RequestHandler = async ({ locals, params }) => {
     }, { projection: { fotos: 1 } });
     const foto: unknown = Array.isArray(meldung?.fotos) ? meldung.fotos[Number(params.index)] : undefined;
     const url = typeof foto === 'string' ? foto : foto && typeof foto === 'object' && 'url' in foto ? foto.url : undefined;
-    if (!istCloudinaryBildUrl(url, process.env.CLOUDINARY_CLOUD_NAME)) return json(FEHLER, { status: 404 });
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const metadata = foto && typeof foto === 'object' ? foto as Record<string, unknown> : {};
+    let abrufUrl: string;
+    let erwarteterTyp: string | undefined;
+    if (metadata.zustellung === 'authenticated') {
+      const format = metadata.format;
+      const publicId = metadata.publicId;
+      if (!istCloudinaryBildUrl(url, cloudName, 'authenticated') ||
+          !istCloudinaryPublicId(publicId) ||
+          !publicId.startsWith(`clubmatiq/${benutzer.vereinId}/schadensmeldungen/`) ||
+          (format !== 'jpg' && format !== 'png' && format !== 'webp')) {
+        return json(FEHLER, { status: 404 });
+      }
+      erwarteterTyp = format === 'jpg' ? 'image/jpeg' : 'image/' + format;
+      // Die signierte, kurzzeitig gültige URL verlässt den Server nie.
+      const signiert = new URL(cloudinary.utils.private_download_url(publicId, format, {
+        resource_type: 'image', type: 'authenticated', expires_at: Math.floor(Date.now() / 1000) + 60,
+        attachment: false
+      }));
+      if (signiert.origin !== 'https://api.cloudinary.com' || signiert.username || signiert.password ||
+          signiert.hash || signiert.pathname !== `/v1_1/${cloudName}/image/download`) {
+        return json({ fehler: 'Bild konnte nicht geladen werden.' }, { status: 502 });
+      }
+      abrufUrl = signiert.toString();
+    } else {
+      if (metadata.zustellung !== undefined && metadata.zustellung !== 'upload') return json(FEHLER, { status: 404 });
+      if (!istCloudinaryBildUrl(url, cloudName)) return json(FEHLER, { status: 404 });
+      abrufUrl = url;
+    }
 
-    const antwort = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(8000) });
-    const typ = antwort.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() ?? '';
+    const antwort = await fetch(abrufUrl, { redirect: 'error', signal: AbortSignal.timeout(8000) });
+    const providerTyp = antwort.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() ?? '';
+    const typ = erwarteterTyp && providerTyp === 'application/octet-stream' ? erwarteterTyp : providerTyp;
     const laenge = antwort.headers.get('content-length');
-    if (!antwort.ok || !antwort.body || !MIME.some(mime => mime === typ) ||
+    if (!antwort.ok || !antwort.body || !MIME.some(mime => mime === typ) || (erwarteterTyp !== undefined && erwarteterTyp !== typ) ||
         (laenge !== null && Number(laenge) > MAX_BILDDATEI_BYTES)) {
       if (antwort.body) void antwort.body.cancel().catch(() => {});
       return json({ fehler: 'Bild konnte nicht geladen werden.' }, { status: 502 });
