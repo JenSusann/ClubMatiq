@@ -2,13 +2,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   findOne: vi.fn(),
-  fetch: vi.fn()
+  fetch: vi.fn(),
+  darfLesen: true,
+  darfAlleLesen: false
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({
   db: { collection: () => ({ findOne: mocks.findOne }) }
 }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({
-  rechteEnthalten: (_rolle: string, recht: string) => recht === 'meldungen:lesen'
+  rechteEnthalten: (_rolle: string, recht: string) => recht === 'meldungen:lesen' ? mocks.darfLesen : recht === 'meldungen:alle_lesen' ? mocks.darfAlleLesen : false
 }));
 vi.mock('cloudinary', () => ({
   v2: { config: vi.fn(), utils: { private_download_url: vi.fn() } }
@@ -24,12 +26,30 @@ const aufruf = (user: typeof benutzer | null, id = meldungId, index = '0') =>
 describe('Schadensbilder: Mandantentrennung und Zugriffsschutz', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.darfLesen = true;
+    mocks.darfAlleLesen = false;
     mocks.findOne.mockResolvedValue(null);
     vi.stubGlobal('fetch', mocks.fetch);
   });
   it('verweigert anonymen Zugriff ohne Datenbank- oder Provider-Aufruf', async () => {
     expect((await aufruf(null)).status).toBe(401);
     expect(mocks.findOne).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+  it('verweigert Zugriff ohne Leserecht vor Datenbank- und Provider-Zugriff', async () => {
+    mocks.darfLesen = false;
+    expect((await aufruf(benutzer)).status).toBe(403);
+    expect(mocks.findOne).not.toHaveBeenCalled();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+  it('erlaubt Leserecht für alle Meldungen nur innerhalb des eigenen Vereins', async () => {
+    mocks.darfAlleLesen = true;
+    expect((await aufruf(benutzer)).status).toBe(404);
+    expect(mocks.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ vereinId: 'v1' }),
+      expect.anything()
+    );
+    expect(mocks.findOne.mock.calls[0][0]).not.toHaveProperty('gemeldetVonId');
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
   it('verweigert ungültige Meldungs-IDs und Bildindizes', async () => {
