@@ -7,13 +7,15 @@ const targets = {
   prod: { file: '.env.production.local', name: 'clubmatiq' }
 };
 
+/** @param {string[]} args */
 export function auditZiel(args) {
   if (args.length !== 1 || !args[0].startsWith('--environment=')) throw new Error('Genau eine Zielumgebung angeben.');
   const umgebung = args[0].slice('--environment='.length);
   if (!Object.hasOwn(targets, umgebung)) throw new Error('Unzulässige Zielumgebung.');
-  return targets[umgebung];
+  return targets[/** @type {keyof typeof targets} */ (umgebung)];
 }
 
+/** @param {unknown} wert @param {string} cloudName */
 function bildUrl(wert, cloudName) {
   if (typeof wert !== 'string' || wert.length > 2048) return null;
   try {
@@ -29,6 +31,7 @@ function bildUrl(wert, cloudName) {
   return null;
 }
 
+/** @param {ReturnType<typeof bildUrl>} referenz @param {unknown} publicId */
 function kanonischesFormat(referenz, publicId) {
   if (!referenz || referenz.query || typeof publicId !== 'string' || !PUBLIC_ID.test(publicId)) return null;
   const pfad = referenz.pfad.replace(/^v\d+\//, '');
@@ -36,6 +39,7 @@ function kanonischesFormat(referenz, publicId) {
   return null;
 }
 
+/** @param {any[]} meldungen @param {any[]} uploads @param {string} cloudName */
 export function inventarisiereSchadensbilder(meldungen, uploads, cloudName) {
   if (typeof cloudName !== 'string' || !/^[A-Za-z0-9_-]+$/.test(cloudName)) throw new Error('Cloudinary-Cloud-Name fehlt oder ist ungültig.');
   const bericht = {
@@ -44,8 +48,11 @@ export function inventarisiereSchadensbilder(meldungen, uploads, cloudName) {
     authentifiziertKonsistent: 0, manuellZuPruefen: 0, uploadRegistrierungen: 0,
     unbenutzteRegistrierungen: 0, inkonsistenteRegistrierungen: 0
   };
+  /** @type {Map<string, any[]>} */
   const registrierungen = new Map();
+  /** @type {Map<string, number>} */
   const bildNutzungen = new Map();
+  /** @type {Set<any>} */
   const referenzierteRegistrierungen = new Set();
   for (const upload of uploads) {
     if (upload.verwendung !== 'schadensmeldung') continue;
@@ -85,14 +92,14 @@ export function inventarisiereSchadensbilder(meldungen, uploads, cloudName) {
         Boolean(format) && zuordnungen.length === 1 && bildNutzungen.get(publicId) === 1 &&
         reg.vereinId === meldung.vereinId && reg.benutzerId === meldung.gemeldetVonId &&
         reg.status === 'verwendet' && reg.meldungId === String(meldung._id) && reg.url === url;
-      if (korrekt && referenz.typ === 'upload' &&
+      if (korrekt && referenz?.typ === 'upload' &&
           (foto.zustellung === undefined || foto.zustellung === 'upload') &&
           (reg.zustellung === undefined || reg.zustellung === 'upload')) {
         bericht.migrationsKandidaten++;
         referenzierteRegistrierungen.add(reg);
       } else if (korrekt && referenz.typ === 'authenticated' &&
           foto.zustellung === 'authenticated' && reg.zustellung === 'authenticated' &&
-          FORMAT.test(format) && foto.format === format && reg.format === format) {
+          typeof format === 'string' && FORMAT.test(format) && foto.format === format && reg.format === format) {
         bericht.authentifiziertKonsistent++;
         referenzierteRegistrierungen.add(reg);
       } else {
