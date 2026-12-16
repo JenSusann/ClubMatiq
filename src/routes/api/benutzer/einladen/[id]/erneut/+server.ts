@@ -85,7 +85,14 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
       }, { session });
     }, false);
     if (aktualisiert.matchedCount === 1) aktiveReservierung = null;
-    if (aktualisiert.matchedCount !== 1) return json({ fehler: 'Die Einladung wurde zwischenzeitlich geändert. Bitte prüfe ihren Status.' }, { status: 409 });
+    if (aktualisiert.matchedCount !== 1) {
+      // Eine inzwischen überholte Reservierung darf nicht länger blockieren.
+      await einladungen.updateOne(
+        { _id, vereinId, status: 'offen', versandReservierungId },
+        { $unset: { versandReserviertBis: '', versandReservierungId: '' } }
+      );
+      return json({ fehler: 'Die Einladung wurde zwischenzeitlich geändert. Bitte prüfe ihren Status.' }, { status: 409 });
+    }
     return json({ erfolg: true, nachricht: 'Einladung erneut versendet.' }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     // Nur die eigene noch offene Reservierung freigeben; nie einen neueren Versand überschreiben.
