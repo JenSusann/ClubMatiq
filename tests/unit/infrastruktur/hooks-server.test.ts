@@ -12,9 +12,9 @@ const uid = '507f1f77bcf86cd799439011';
 const sid = '507f1f77bcf86cd799439012';
 const user = { _id: new ObjectId(uid), vereinId: 'verein-a', vorname: 'Ada', nachname: 'Test', email: 'ada@example.test', rolle: 'admin' };
 const session = { _id: new ObjectId(sid), benutzerId: uid, vereinId: 'verein-a', erstelltAm: new Date(), ablaufdatum: new Date(Date.now() + 7200000), letzteAktivitaet: new Date() };
-function run(path: string, token?: string) {
+function run(path: string, token?: string, init?: RequestInit) {
   const cookies = { get: vi.fn(() => token), delete: vi.fn() };
-  const event = { url: new URL('http://localhost' + path), cookies, locals: { benutzer: { alt: true }, sessionId: 'alt', effektiveBerechtigungen: ['verein:verwalten'] as readonly string[] | undefined } };
+  const event = { url: new URL('http://localhost' + path), request: new Request('http://localhost' + path, init), cookies, locals: { benutzer: { alt: true }, sessionId: 'alt', effektiveBerechtigungen: ['verein:verwalten'] as readonly string[] | undefined } };
   const resolve = vi.fn(async () => new Response('OK', { status: 200 }));
   return { event, cookies, resolve, response: handle({ event, resolve } as never) };
 }
@@ -22,6 +22,39 @@ describe('Server-Hook – Authentifizierung und Routing', () => {
   beforeEach(() => { vi.clearAllMocks(); collection.mockReturnValue({ findOne, updateOne }); updateOne.mockResolvedValue({ matchedCount: 1 }); findOne.mockResolvedValue(null); });
   it.each(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung', '/docs', '/docs/api', '/api/anmelden', '/api/registrieren', '/api/einladung'])('erlaubt öffentliche Route %s', async (path) => {
     const x = run(path); expect((await x.response).status).toBe(200); expect(x.resolve).toHaveBeenCalledOnce(); expect(x.event.locals.benutzer).toBeNull(); expect(x.event.locals.sessionId).toBeNull();
+  });
+  it.each([
+    { method: 'POST', headers: { origin: 'https://fremd.example' } },
+    { method: 'PATCH', headers: { origin: 'null' } },
+    { method: 'DELETE', headers: { 'sec-fetch-site': 'cross-site' } },
+    { method: 'POST', headers: { 'sec-fetch-site': 'same-site' } }
+  ])('blockiert fremde Schreibanfrage vor Sessionzugriff %j', async init => {
+    const x = run('/api/artikel', 'token', init as RequestInit);
+    const r = await x.response;
+    expect(r.status).toBe(403);
+    expect(await r.json()).toMatchObject({ code: 'HERKUNFT_NICHT_ERLAUBT' });
+    expect(collection).not.toHaveBeenCalled();
+    expect(x.resolve).not.toHaveBeenCalled();
+  });
+  it('schützt auch öffentliche Login-API gegen fremde Schreibanfragen', async () => {
+    const x = run('/api/anmelden', undefined, { method: 'POST', headers: { origin: 'https://fremd.example' } });
+    expect((await x.response).status).toBe(403);
+    expect(x.resolve).not.toHaveBeenCalled();
+  });
+  it('erlaubt gleichartige Schreibanfrage aus derselben Origin', async () => {
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
+    const x = run('/api/artikel', 'token', { method: 'PATCH', headers: { origin: 'http://localhost', 'sec-fetch-site': 'same-origin' } });
+    expect((await x.response).status).toBe(200);
+    expect(x.resolve).toHaveBeenCalledOnce();
+  });
+  it('setzt Sicherheitsheader auch bei öffentlichen und abgelehnten APIs', async () => {
+    for (const path of ['/api/anmelden', '/api/artikel']) {
+      const r = await run(path).response;
+      expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(r.headers.get('X-Frame-Options')).toBe('SAMEORIGIN');
+      expect(r.headers.get('Referrer-Policy')).toBe('no-referrer');
+      expect(r.headers.get('Cache-Control')).toContain('no-store');
+    }
   });
   it.each(['/api/artikel', '/api/ausleihen', '/api/vereine'])('schützt API %s ohne Anmeldung', async path => {
     const x = run(path); const r = await x.response; expect(r.status).toBe(401); expect(await r.json()).toMatchObject({ code: 'NICHT_ANGEMELDET' }); expect(x.resolve).not.toHaveBeenCalled();

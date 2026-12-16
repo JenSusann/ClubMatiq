@@ -48,6 +48,15 @@ describe('Anmeldung',()=>{
     expect((await r.json()).fehler).toBe('E-Mail-Adresse oder Passwort ist falsch.');
   });
   it('legt Session an und setzt Cookie',async()=>{m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',email:'a@b.ch',vorname:'Ada',nachname:'Test',rolle:'admin'});const r=await run({email:'a@b.ch',passwort:'pass'});expect(r.status).toBe(200);expect((await r.json()).erfolg).toBe(true);expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId:id2,tokenHash:expect.stringMatching(/^[a-f0-9]{64}$/)}),{session:expect.any(Object)});expect(m.set).toHaveBeenCalledWith('clubmatiq_session',expect.stringMatching(/^[a-f0-9]{64}$/),expect.objectContaining({httpOnly:true,path:'/',sameSite:'lax'}))});
+  it('setzt Secure-Cookie auch bei HTTPS ausserhalb der Produktion',async()=>{
+    vi.stubEnv('NODE_ENV','development');
+    try {
+      m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',email:'a@b.ch',rolle:'admin'});
+      const r=await POST({request:new Request('https://localhost/api/anmelden',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'a@b.ch',passwort:'pass'})}),cookies} as any);
+      expect(r.status).toBe(200);
+      expect(m.set).toHaveBeenCalledWith('clubmatiq_session',expect.any(String),expect.objectContaining({secure:true,httpOnly:true,sameSite:'lax'}));
+    } finally { vi.unstubAllEnvs(); }
+  });
   it('verweigert Session bei konkurrierender Passwortänderung', async () => {
     m.findOne.mockResolvedValue({_id:{toString:()=>id},vereinId:id2,passwortHash:'hash',aktiv:true,rolle:'mitglied'});
     m.updateOne.mockResolvedValueOnce({matchedCount:0,modifiedCount:0});
@@ -183,7 +192,7 @@ describe('Passwort ändern', () => {
   });
 
   it.each([
-    { ...daten, bisher: '' }, { ...daten, bisher: 42 },
+    { ...daten, bisher: '' }, { ...daten, bisher: 42 }, { ...daten, bisher: 'x'.repeat(1025) },
     { ...daten, neu: 42 }, { ...daten, neu: 'x'.repeat(11) },
     { ...daten, neu: 'x'.repeat(1025) }, { ...daten, neu: daten.bisher }
   ])('weist ungültiges Passwort ab', async data => {
@@ -218,7 +227,7 @@ describe('Passwort ändern', () => {
       $set: { passwortHash: 'argon-hash', passwortwechselErforderlich: false, passwortGeaendertAm: expect.any(Date) },
       $unset: { passwortReset: '' }
     }, { session: expect.any(Object) });
-    expect(m.deleteMany).toHaveBeenCalledWith({ benutzerId: id, _id: { $ne: new ObjectId(sessionId) } }, { session: expect.any(Object) });
+    expect(m.deleteMany).toHaveBeenCalledWith({ benutzerId: id, vereinId: id2, _id: { $ne: new ObjectId(sessionId) } }, { session: expect.any(Object) });
     expect(m.withTransaction).toHaveBeenCalledTimes(1);
   });
 

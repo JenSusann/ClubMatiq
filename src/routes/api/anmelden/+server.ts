@@ -117,7 +117,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
     cookies.set('clubmatiq_session', sessionToken, {
       path: '/',
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.NODE_ENV === 'production' || new URL(request.url).protocol === 'https:',
       sameSite: 'lax',
       expires: ablaufdatum
     });
@@ -136,7 +136,7 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
       }
     });
   } catch (error) {
-    console.error('Fehler bei der Anmeldung:', error);
+    console.error('Fehler bei der Anmeldung:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       { fehler: 'Bei der Anmeldung ist ein Fehler aufgetreten.' },
