@@ -187,7 +187,7 @@ describe('Erneuerung abgelaufener Einladungen und Rollenprofilprüfung', () => {
     const sperre = blockiereErstenVersand();
     const alt = erneut(erneutEvent(id));
     try {
-      await Promise.race([sperre.wartet, alt.then(() => { throw new Error('Versand nicht gestartet'); })]);
+      await Promise.race([sperre.wartet, Promise.resolve(alt).then(() => { throw new Error('Versand nicht gestartet'); })]);
       expect((await einladen(event('einladen', basis(suffix)))).status).toBe(409);
       expect(m.mail).toHaveBeenCalledOnce();
       sperre.freigeben();
@@ -208,7 +208,7 @@ describe('Erneuerung abgelaufener Einladungen und Rollenprofilprüfung', () => {
     const sperre = blockiereErstenVersand();
     const alt = erneut(erneutEvent(id));
     try {
-      await Promise.race([sperre.wartet, alt.then(() => { throw new Error('Versand nicht gestartet'); })]);
+      await Promise.race([sperre.wartet, Promise.resolve(alt).then(() => { throw new Error('Versand nicht gestartet'); })]);
       await einladungen.updateOne({ _id: id }, { $set: { versandReserviertBis: new Date(0) } });
       expect((await einladen(event('einladen', basis(suffix)))).status).toBe(201);
       sperre.freigeben();
@@ -244,7 +244,7 @@ describe('Erneuerung abgelaufener Einladungen und Rollenprofilprüfung', () => {
     const sperre = blockiereErstenVersand();
     const alt = erneut(erneutEvent(id));
     try {
-      await Promise.race([sperre.wartet, alt.then(() => { throw new Error('Versand nicht gestartet'); })]);
+      await Promise.race([sperre.wartet, Promise.resolve(alt).then(() => { throw new Error('Versand nicht gestartet'); })]);
       expect((await manuell(event('manuell', { ...basis(suffix), passwort: 'Testpasswort123!' }))).status).toBe(201);
       sperre.freigeben();
       expect((await alt).status).toBe(409);
@@ -260,7 +260,7 @@ describe('Erneuerung abgelaufener Einladungen und Rollenprofilprüfung', () => {
     const sperre = blockiereErstenVersand();
     const alt = erneut(erneutEvent(id));
     try {
-      await Promise.race([sperre.wartet, alt.then(() => { throw new Error('Versand nicht gestartet'); })]);
+      await Promise.race([sperre.wartet, Promise.resolve(alt).then(() => { throw new Error('Versand nicht gestartet'); })]);
       await vereine.updateOne({ _id: new ObjectId(vereinId) }, { $set: { rollenSessionsFreigegeben: false }, $inc: { rollenRevision: 1 } });
       sperre.freigeben();
       expect((await alt).status).toBe(409);
