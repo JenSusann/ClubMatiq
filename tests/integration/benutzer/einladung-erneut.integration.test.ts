@@ -3,12 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
-  findOne: vi.fn(),
+  findOne: vi.fn(), findOneAndUpdate: vi.fn(),
   updateOne: vi.fn(),
   deleteOne: vi.fn(),
   countDocuments: vi.fn()
 }));
 vi.mock('../../../src/lib/server/mongodb', () => ({
+  client: { withSession: async (fn: (session: object) => unknown) => fn({ withTransaction: async (aktion: () => unknown) => aktion() }) },
   db: { collection: vi.fn(() => mocks) }
 }));
 const id = new ObjectId().toHexString();
@@ -27,6 +28,7 @@ const event = (method: string, body?: unknown, rolle = 'admin', targetId = id) =
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.findOne.mockResolvedValue(null);
+  mocks.findOneAndUpdate.mockResolvedValue({});
   mocks.updateOne.mockResolvedValue({ matchedCount: 1 });
   mocks.deleteOne.mockResolvedValue({ deletedCount: 1 });
   mocks.countDocuments.mockResolvedValue(0);
@@ -62,7 +64,7 @@ describe('Integration: Einladung erneut versenden', () => {
     expect((await route0.POST(event('POST') as never)).status).toBe(429);
   });
   it('versendet eine offene Einladung erneut', async () => {
-    mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test' }).mockResolvedValueOnce({ name: 'Testverein' });
+    mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test' }).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce({ name: 'Testverein' });
     mail.send.mockResolvedValueOnce({ id: 'mail-test' });
     const response = await route0.POST(event('POST') as never);
     expect(response.status).toBe(200);
@@ -70,7 +72,7 @@ describe('Integration: Einladung erneut versenden', () => {
     expect(mocks.updateOne).toHaveBeenCalledTimes(2);
   });
   it('meldet Mailversandfehler', async () => {
-    mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test' }).mockResolvedValueOnce({ name: 'Testverein' });
+    mocks.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), vereinId, status: 'offen', email: 'test@example.org', vorname: 'Test' }).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce({ name: 'Testverein' });
     mail.send.mockRejectedValueOnce(new Error('Mail nicht erreichbar'));
     expect((await route0.POST(event('POST') as never)).status).toBe(502);
   });
