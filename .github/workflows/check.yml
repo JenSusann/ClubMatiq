@@ -50,6 +50,33 @@ jobs:
           npm audit --json || echo "::warning::npm audit meldet Schwachstellen oder einen Prüfungsfehler. Details im Log."
           npm audit --omit=dev --json || echo "::warning::Produktionsabhängigkeiten: npm audit meldet Schwachstellen oder einen Prüfungsfehler."
 
+      - name: Gezielten Abhängigkeits-Update-Kandidaten erstellen (temporär)
+        shell: bash
+        run: |
+          set -euo pipefail
+          candidate="$(mktemp -d)"
+          cp package.json package-lock.json "$candidate/"
+          (
+            cd "$candidate"
+            for package in mongodb glob unzipper exceljs archiver; do
+              echo "NPM_VERSION $package"
+              npm view "$package" version --json
+            done
+            npm install --package-lock-only --ignore-scripts --no-audit 'mongodb@^7.9.0'
+            npm audit --omit=dev --json || true
+          )
+          node --input-type=module - "$candidate" <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const folder = process.argv[2];
+          const before = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+          const after = JSON.parse(readFileSync(folder + '/package-lock.json', 'utf8'));
+          const changed = Object.fromEntries(Object.entries(after.packages).filter(([key, value]) =>
+            JSON.stringify(before.packages[key]) !== JSON.stringify(value)));
+          const removed = Object.keys(before.packages).filter(key => !(key in after.packages));
+          console.log('AUDIT_LOCK_PATCH ' + JSON.stringify({ changed, removed }));
+          console.log('AUDIT_PACKAGE_JSON ' + JSON.stringify(JSON.parse(readFileSync(folder + '/package.json', 'utf8'))));
+          NODE
+
       - name: Softwareversion anzeigen
         run: npm pkg get name version
 
