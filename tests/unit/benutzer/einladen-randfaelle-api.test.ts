@@ -105,15 +105,16 @@ describe('Benutzereinladungen GET', () => {
 const againvereinId = '507f1f77bcf86cd799439011'; const againid = '507f1f77bcf86cd799439012';
 const againlocals = { benutzer: { id: locals.benutzer.id, vereinId: againvereinId, rolle: 'admin' } } as any;
 const againpost = (theId = againid) => erneutPOST({ locals: againlocals, params: { id: theId }, request: new Request('https://clubmatiq.test/api/benutzer/einladen/' + theId + '/erneut', { method: 'POST' }) } as any);
-let againinvites: any, againclubs: any, againinvitation: any;
+let againinvites: any, againclubs: any, againinvitation: any, againprofiles: any;
 describe('Einladungen – erneut versenden', () => {
  beforeEach(() => {
   vi.clearAllMocks(); vi.spyOn(console, 'error').mockImplementation(() => {});
   m.permission.mockReturnValue(null); m.send.mockResolvedValue({ id: 'resend-new' }); m.token.mockReturnValue({ token: 'new-token', tokenHash: 'new-hash' }); m.expiry.mockReturnValue(new Date('2030-01-01'));
-  againinvitation = { _id: new ObjectId(againid), vereinId: againvereinId, email: 'ada@example.ch', vorname: 'Ada', status: 'offen', tokenHash: 'old-hash' };
-  againinvites = { findOne: vi.fn().mockImplementation(async () => againinvitation), updateOne: vi.fn().mockResolvedValue({ matchedCount: 1, modifiedCount: 1 }) };
+  againinvitation = { _id: new ObjectId(againid), vereinId: againvereinId, email: 'ada@example.ch', vorname: 'Ada', status: 'offen', rolle: 'mitglied', tokenHash: 'old-hash' };
+  againinvites = { findOne: vi.fn().mockImplementation(async filter => filter._id instanceof ObjectId ? againinvitation : null), updateOne: vi.fn().mockResolvedValue({ matchedCount: 1, modifiedCount: 1 }) };
   againclubs = { findOne: vi.fn().mockResolvedValue({ name: 'Turnverein' }), findOneAndUpdate: vi.fn().mockResolvedValue({ name: 'Turnverein' }) };
-  m.collection.mockImplementation((name: string) => ({ einladungen: againinvites, vereine: againclubs, benutzer: users } as any)[name]);
+  againprofiles = { findOne: vi.fn().mockResolvedValue({ berechtigungen: ['inventar:lesen'] }) };
+  m.collection.mockImplementation((name: string) => ({ einladungen: againinvites, vereine: againclubs, benutzer: users, rollenprofile: againprofiles } as any)[name]);
   delete process.env.PUBLIC_APP_URL;
 });
 describe('Einladung erneut versenden', () => {
@@ -124,7 +125,7 @@ describe('Einladung erneut versenden', () => {
   it('versendet ohne früheres Versanddatum', async () => {
     const r = await againpost(); expect(r.status).toBe(200); expect(await r.json()).toMatchObject({ erfolg: true });
     expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ email: 'ada@example.ch', vorname: 'Ada', verein: 'Turnverein', link: 'https://clubmatiq.test/einladung#new-token' }));
-    expect(againinvites.updateOne).toHaveBeenCalledWith({ _id: againinvitation._id, vereinId: againvereinId, status: 'offen', tokenHash: 'old-hash', versandReservierungId: expect.any(String) }, { $set: expect.objectContaining({ tokenHash: 'new-hash', resendId: 'resend-new', versendetAm: expect.any(Date) }) });
+    expect(againinvites.updateOne).toHaveBeenCalledWith({ _id: againinvitation._id, vereinId: againvereinId, status: 'offen', tokenHash: 'old-hash', versandReservierungId: expect.any(String) }, { $set: expect.objectContaining({ tokenHash: 'new-hash', resendId: 'resend-new', versendetAm: expect.any(Date) }) }, { session: expect.any(Object) });
   });
   it('reserviert nur mit aktueller Adminberechtigung und eindeutiger Versand-ID', async () => {
     expect((await againpost()).status).toBe(200);
@@ -146,6 +147,51 @@ describe('Einladung erneut versenden', () => {
   });
   it('erlaubt Versand nach mehr als einer Minute', async () => { againinvitation.versendetAm = new Date(Date.now() - 61_000); expect((await againpost()).status).toBe(200); });
   it('verwendet konfigurierte URL und Vereinsersatzname', async () => { process.env.PUBLIC_APP_URL = 'https://app.example/'; againclubs.findOne.mockResolvedValue(null); expect((await againpost()).status).toBe(200); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ verein: 'deinem Verein', link: 'https://app.example/einladung#new-token' })); });
+  it('blockiert ein inzwischen im eigenen Verein registriertes Konto', async () => {
+    users.findOne.mockImplementation(async filter => filter._id ? { rolle: 'admin' } : { email: againinvitation.email });
+    expect((await againpost()).status).toBe(409);
+    expect(users.findOne).toHaveBeenCalledWith({ vereinId: againvereinId, email: againinvitation.email }, { session: expect.any(Object) });
+    expect(againinvites.updateOne).not.toHaveBeenCalled(); expect(m.send).not.toHaveBeenCalled();
+  });
+  it('blockiert eine andere gültige oder reservierte Einladung im eigenen Verein', async () => {
+    againinvites.findOne.mockImplementation(async filter => filter._id instanceof ObjectId ? againinvitation : { status: 'offen' });
+    expect((await againpost()).status).toBe(409);
+    expect(againinvites.findOne).toHaveBeenCalledWith({
+      _id: { $ne: againinvitation._id }, vereinId: againvereinId, email: againinvitation.email, status: 'offen',
+      $or: [{ ablaufdatum: { $gt: expect.any(Date) } }, { versandReserviertBis: { $gt: expect.any(Date) } }]
+    }, { session: expect.any(Object) });
+    expect(m.send).not.toHaveBeenCalled();
+  });
+  it('blockiert nicht freigegebene Profileinladungen', async () => {
+    againinvitation.rollenprofilId = new ObjectId().toHexString();
+    againclubs.findOne.mockResolvedValue(null);
+    expect((await againpost()).status).toBe(409); expect(m.send).not.toHaveBeenCalled();
+  });
+  it('blockiert entfernte oder fremde Rollenprofile', async () => {
+    againinvitation.rollenprofilId = new ObjectId().toHexString();
+    againprofiles.findOne.mockResolvedValue(null);
+    expect((await againpost()).status).toBe(409);
+    expect(againprofiles.findOne).toHaveBeenCalledWith({ _id: new ObjectId(againinvitation.rollenprofilId), vereinId: againvereinId }, { session: expect.any(Object) });
+    expect(m.send).not.toHaveBeenCalled();
+  });
+  it.each([{ rolle: 'unbekannt' }, { rollenprofilIds: [] }, { rolle: 'admin', rollenprofilId: '507f1f77bcf86cd799439012' }])('verweigert ungültige gespeicherte Rollenfelder %j', async patch => {
+    Object.assign(againinvitation, patch);
+    expect((await againpost()).status).toBe(409); expect(m.send).not.toHaveBeenCalled();
+  });
+  it('prüft freigegebenes Rollenprofil vor Reservierung und Tokenersetzung', async () => {
+    againinvitation.rollenprofilId = new ObjectId().toHexString();
+    againclubs.findOne.mockImplementation(async filter => filter.eigeneRollenAktiv ? { eigeneRollenAktiv: true, rollenSessionsFreigegeben: true } : { name: 'Turnverein' });
+    expect((await againpost()).status).toBe(200);
+    expect(againprofiles.findOne).toHaveBeenCalledTimes(2);
+  });
+  it('ersetzt den Token nicht, wenn während des Versands ein Konto angelegt wurde', async () => {
+    m.send.mockImplementationOnce(async () => {
+      users.findOne.mockImplementation(async filter => filter._id ? { rolle: 'admin' } : { email: againinvitation.email });
+      return { id: 'resend-new' };
+    });
+    expect((await againpost()).status).toBe(409);
+    expect(againinvites.updateOne).toHaveBeenCalledTimes(1);
+  });
   it('liefert 502 bei Versandfehler', async () => { m.send.mockRejectedValue(new Error('mail')); expect((await againpost()).status).toBe(502); expect(againinvites.updateOne).toHaveBeenCalledTimes(1); });
   it('sendet nicht, wenn eine andere Anfrage bereits reserviert hat', async () => {
     againinvites.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
