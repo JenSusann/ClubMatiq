@@ -41,6 +41,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const _id = new ObjectId(verkaufId);
       const verkauf = await verkaeufe.findOne({ _id, vereinId }, { session });
       if (!verkauf) throw new TrancheFehler('Bestellung nicht gefunden.', 404);
+      if (verkauf.status === 'storniert') throw new TrancheFehler('Dieser Verkauf wurde vollständig storniert.');
       if (verkauf.rechnungId) throw new TrancheFehler('Für diese Bestellung existiert bereits ein vollständiger Beleg.');
       if (!Array.isArray(verkauf.positionen) || !verkauf.positionen.length) {
         throw new TrancheFehler('Ungültige Bestellpositionen.');
@@ -244,7 +245,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         clubdeskExportStatus: 'nicht_exportiert' as const
       };
       const beansprucht = await verkaeufe.updateOne(
-        { _id, vereinId, rechnungId: { $exists: false }, aktualisiertAm: verkauf.aktualisiertAm },
+        { _id, vereinId, status: { $ne: 'storniert' }, rechnungId: { $exists: false }, aktualisiertAm: verkauf.aktualisiertAm },
         { $addToSet: { trancheRechnungIds: rechnungId.toString() },
           $set: { aktualisiertAm: jetzt,
             ...(transfer.auftragIds.length ? { preiskorrekturen: (verkauf.preiskorrekturen as Document[]).map(k =>

@@ -93,6 +93,18 @@ describe('Issue #70 – Gutschriften abschliessen', () => {
     expect((await send('erledigt')).status).toBe(409);
     expect(m.updates).toHaveLength(0);
   });
+  it.each([
+    { aktion: ['rueckerstattet'] },
+    { aktion: { toString: 'rueckerstattet' } },
+    { zahlungsart: ['bank'] },
+    { zahlungsart: { toString: 'bank' } }
+  ])('verweigert manipulierte Eingabetypen ohne Finanzbuchung: %j', async (extra) => {
+    const response = await send('rueckerstattet', {
+      betrag: 20, datum: '2026-11-21', zahlungsart: 'bank', bemerkung: '', ...extra
+    });
+    expect(response.status).toBe(400);
+    expect(m.updates).toHaveLength(0);
+  });
   it('verweigert zu hohe Rückerstattung', async () => {
     expect((await send('rueckerstattet', {
       betrag: 21, datum: '2026-11-21', zahlungsart: 'bar', bemerkung: ''

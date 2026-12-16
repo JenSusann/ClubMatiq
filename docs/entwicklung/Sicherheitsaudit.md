@@ -21,6 +21,11 @@ Stand: 16.12.2026 · Branch: `fix/v2-security-audit` · PR #283 · Issue #41
 - Delegierte Vereinsstammdaten: Rollen- und Profilrevision werden erst mit dem autorisierten Vereinsupdate gemeinsam erhöht; Konflikte und abgelehnte Änderungen getestet (Commits `df0f6a6`, `71f530e`).
 - CSV-Exporte für Gutschriften und Rechnungsabgleich: formelartige Zellen neutralisiert; reguläre Kennungen bleiben unverändert (Commits `7775216`, `6abb287`, `f2965a5`, `a7edb1b`, `17af072`).
 
+- Rechnungsbeträge: sicherer Ganzzahlbereich in Rappen für Voll- und Teilrechnungen geprüft (Commits `b95fa3b4`, `6b8a2925`, `ce0da54a`; CI [#2016](https://github.com/JenSusann/ClubMatiq/actions/runs/49681095733) erfolgreich).
+- Teilrechnungen: vollständig stornierte Verkäufe bei Lese- und Schreibprüfung ausgeschlossen; Negativtests für Storno, atomaren Filter und unsichere Rappenbeträge ergänzt.
+- Gutschriftenstatus: Aktion und Zahlungsart werden ohne automatische Typumwandlung als Zeichenketten validiert; vier Negativfälle prüfen HTTP 400 ohne Finanzbuchung.
+- Arbeitsnachweis: Projektanleitung `docs/agent-skills/security-review/SKILL.md` angewendet. Für das neue Paket stehen CI und manuelle Abnahme noch aus.
+
 ## Exportprüfung (Stichprobe)
 - `api/vereinskleider/bestellungen/excel`: serverseitiges Exportrecht, höchstens 5000 Positionen, Dubletten- und Indexprüfung; Verkäufe, Rechnungen, Gutschriften und Grössen sind auf `locals.benutzer.vereinId` eingeschränkt.
 - `api/vereinskleider/export`: Exportrecht und Filterweitergabe an die Historien-API, Vollständigkeits- und Dublettenprüfung; interne Excel-POST-Route prüft Rechte und Mandanten erneut.
