@@ -65,6 +65,40 @@ describe('Anmeldung und Session', () => {
       token = undefined;
     }
   });
+  it('verweigert Login ohne Verein und bestehende Sitzung nach Entfernung des Vereins', async () => {
+    const ziel = new ObjectId();
+    const verein = new ObjectId();
+    const verwaisteVereinsId = verein.toHexString();
+    const adresse = `verwaist-${ziel}@example.invalid`;
+    const passwort = 'Testpasswort!123';
+    try {
+      await db.collection('benutzer').insertOne({ _id: ziel, vereinId: verwaisteVereinsId, email: adresse, vorname: 'Test', nachname: 'Verwaist', rolle: 'admin', aktiv: true, passwortHash: await hash(passwort) });
+      token = undefined;
+      expect((await login(loginEvent(passwort, adresse) as never)).status).toBe(401);
+      expect(token).toBeUndefined();
+      expect(await db.collection('sessions').countDocuments({ benutzerId: ziel.toHexString() })).toBe(0);
+      await db.collection('vereine').insertOne({ _id: verein, name: 'Testverein Verwaist', rollenRevision: 0 });
+      expect((await login(loginEvent(passwort, adresse) as never)).status).toBe(200);
+      const alt = token!;
+      expect((await geschuetzterZugriff(alt)).response.status).toBe(200);
+      const filter = { benutzerId: ziel.toHexString(), vereinId: verwaisteVereinsId };
+      const vorher = await db.collection('sessions').findOne(filter);
+      expect(vorher).not.toBeNull();
+      await db.collection('vereine').deleteOne({ _id: verein });
+      const result = await geschuetzterZugriff(alt);
+      expect(result.response.status).toBe(401);
+      expect(result.resolve).not.toHaveBeenCalled(); expect(result.cookies.delete).toHaveBeenCalled();
+      expect(await db.collection('sessions').findOne(filter)).toEqual(vorher);
+      expect((await login(loginEvent(passwort, adresse) as never)).status).toBe(401);
+      expect(await db.collection('sessions').countDocuments(filter)).toBe(1);
+      expect(await db.collection('benutzer').countDocuments({ _id: ziel, vereinId: verwaisteVereinsId })).toBe(1);
+    } finally {
+      await db.collection('sessions').deleteMany({ vereinId: verwaisteVereinsId, benutzerId: ziel.toHexString() });
+      await db.collection('benutzer').deleteOne({ _id: ziel, vereinId: verwaisteVereinsId });
+      await db.collection('vereine').deleteOne({ _id: verein });
+      token = undefined;
+    }
+  });
   it('verweigert wiederverwendete Tokens nach Abmeldung', async () => {
     expect((await login(loginEvent('Testpasswort!123') as never)).status).toBe(200);
     const old = token!;

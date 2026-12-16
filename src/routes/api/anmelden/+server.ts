@@ -7,6 +7,7 @@ import { oeffentlicheAnfrageErlaubt } from '../../../lib/server/auth-limit';
 // Argon2id-Vergleichswert ohne zugehöriges Benutzerkonto, mit Standardkosten.
 const DUMMY_HASH = '$argon2id$v=19$m=65536,t=3,p=4$ImspLR91omZijSgvMb5pSg$k4qV0RgYx9Jry52UKT+f+twlhQ9ehLL8A+ZvHtj1v1E';
 import { randomBytes, createHash } from 'node:crypto';
+import { ObjectId } from 'mongodb';
 import { client, db } from '../../../lib/server/mongodb';
 import { profilSessionRechte } from '../../../lib/server/rollenaufloesung';
 
@@ -75,6 +76,11 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
 
     if (!['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(benutzer.rolle)) return json({ fehler: 'Deine Benutzerrolle ist nicht verfügbar.' }, { status: 403 });
 
+    if (typeof benutzer.vereinId !== 'string' || !/^[a-f0-9]{24}$/.test(benutzer.vereinId)) {
+      return json({ fehler: 'E-Mail-Adresse oder Passwort ist falsch.' }, { status: 401 });
+    }
+    const vereinId = new ObjectId(benutzer.vereinId);
+
     if (benutzer.rollenprofilId != null || benutzer.rollenprofilIds != null) {
       const rechte = await profilSessionRechte(db, { vereinId: benutzer.vereinId, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId, rollenprofilIds: benutzer.rollenprofilIds });
       if (rechte === null) return json({ fehler: 'Dein Rollenprofil ist nicht verfügbar. Bitte wende dich an die Vereinsadministration.' }, { status: 403 });
@@ -100,6 +106,9 @@ export const POST: RequestHandler = async ({ request, cookies, getClientAddress 
 
     // Session in MongoDB speichern
     const erstellt = await client.withSession(async (session) => session.withTransaction(async () => {
+      // Eine gültige Vereinsreferenz allein genügt nicht: Der Verein muss existieren.
+      const verein = await db.collection('vereine').findOne({ _id: vereinId }, { session, projection: { _id: 1 } });
+      if (!verein) return false;
       // Serialize session issuance with password changes on the same account.
       const guard = await db.collection('benutzer').updateOne(
         { _id: benutzer._id, vereinId: benutzer.vereinId, aktiv: true, passwortHash: benutzer.passwortHash, rolle: benutzer.rolle, rollenprofilId: benutzer.rollenprofilId ?? null, rollenprofilIds: benutzer.rollenprofilIds ?? null },
