@@ -135,12 +135,12 @@ export const POST: RequestHandler = async ({
       nachricht: 'Verein erstellt und automatisch angemeldet.',
       vereinId,
       benutzerId
-    }, { status: 201 });
+    }, { status: 201, headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
       return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
     }
-    console.error('Registrierungsfehler:', error);
+    console.error('Registrierungsfehler.');
 
     return json(
       {
