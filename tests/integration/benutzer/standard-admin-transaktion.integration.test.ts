@@ -216,6 +216,18 @@ describe('Erneuerung abgelaufener Einladungen und Rollenprofilprüfung', () => {
       expect((await einladungen.findOne({ _id: id }))!.ablaufdatum).toEqual(new Date(0));
     } finally { sperre.freigeben(); await alt; }
   });
+  it('berücksichtigt keine konkurrierende Einladung eines fremden Vereins', async () => {
+    const suffix = 'abgelaufen-fremdverein';
+    const id = await offeneEinladung(suffix, abgelaufen);
+    const fremdVerein = new ObjectId().toHexString();
+    const fremdId = await offeneEinladung(suffix, { vereinId: fremdVerein });
+    try {
+      const vorher = await einladungen.findOne({ _id: fremdId, vereinId: fremdVerein });
+      expect((await erneut(erneutEvent(id))).status).toBe(200);
+      expect(await einladungen.findOne({ _id: fremdId, vereinId: fremdVerein })).toEqual(vorher);
+      expect(m.mail).toHaveBeenCalledOnce();
+    } finally { await einladungen.deleteOne({ _id: fremdId, vereinId: fremdVerein }); }
+  });
   it('verweigert erneuten Versand nach Anlage eines Kontos im eigenen Verein', async () => {
     const suffix = 'konto-vor-versand';
     const id = await offeneEinladung(suffix, abgelaufen);
