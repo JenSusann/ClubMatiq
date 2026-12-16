@@ -530,3 +530,25 @@ describe('26-export-vollstaendiger-verkauf', () => {
 
 
 });
+
+// Security-Audit #41: tatsächliche Rollenprüfung vor dem internen Datenabruf.
+describe('Historienexport – Finanzberechtigung', () => {
+  const event = (profilrechte: string[] | undefined, fetchMock: ReturnType<typeof vi.fn>) => ({
+    locals: { benutzer: { id: 'test', vereinId: 'verein', rolle: 'mitgliederrolle', profilrechte } },
+    url: new URL('http://localhost/api/vereinskleider/export'), fetch: fetchMock
+  });
+
+  it.each([['kleiderhistorie:exportieren'], ['finanzen:lesen']])('verweigert ein isoliertes Recht (%s)', async (recht) => {
+    const fetchMock = vi.fn();
+    const antwort = await suite0_route0.GET(event([recht], fetchMock) as never);
+    expect(antwort.status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('erlaubt den Historienabruf bei beiden Profilrechten', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ gesamt: 0, seiten: 0, verkaeufe: [] })));
+    const antwort = await suite0_route0.GET(event(['kleiderhistorie:exportieren', 'finanzen:lesen'], fetchMock) as never);
+    expect(antwort.status).toBe(400); // Keine Verkaufspositionen vorhanden.
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+});
