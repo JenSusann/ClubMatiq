@@ -125,7 +125,7 @@ export const POST: RequestHandler = async ({
     cookies.set('clubmatiq_session', token, {
       path: '/',
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.NODE_ENV === 'production' || new URL(request.url).protocol === 'https:',
       sameSite: 'lax',
       expires: ablaufdatum
     });
