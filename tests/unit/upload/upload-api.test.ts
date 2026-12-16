@@ -58,7 +58,7 @@ describe('POST /api/upload', () => {
   });
   it('begrenzt den tatsächlichen Body ohne Content-Length', async () => {
     const form = new FormData();
-    form.set('foto', file(JPEG));
+    form.set('foto', new File([Uint8Array.from(JPEG)], 'foto.jpg', { type: 'image/jpeg' }));
     form.set('zusatz', 'x'.repeat(6 * 1024 * 1024));
     const request = new Request('http://localhost/api/upload', { method: 'POST', body: form });
     expect((await POST({ locals: { benutzer }, request } as never)).status).toBe(413);
