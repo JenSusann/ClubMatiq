@@ -67,7 +67,7 @@ export const GET: RequestHandler = async ({ locals }) => {
           ? { url: verein.logo.url }
           : null
       }
-    ]);
+    ], { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error('Verein laden:', error);
 
