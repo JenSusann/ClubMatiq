@@ -45,7 +45,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 describe('Ausleihen – zusätzliche Rückgabezweige', () => {
-  it.each([null, undefined, 0, -1, 1.5, '2', true, {}, []])(
+  it.each([null, undefined, 0, -1, 1.5, Number.MAX_SAFE_INTEGER+1, '2', true, {}, []])(
     'weist ungültige Rückgabemenge %s zurück', async (menge) => {
       const response = await request(menge);
       expect(response.status).toBe(400);
@@ -83,6 +83,13 @@ describe('Ausleihen – zusätzliche Rückgabezweige', () => {
     expect(response.status).toBe(400);
     expect((await response.json()).fehler).toContain(message);
   });
+  it.each([{ menge: Number.MAX_SAFE_INTEGER+1 }, { zurueckgegeben: -1 }, { menge: 1.5 }, { zurueckgegeben: '1' }])(
+    'verweigert inkonsistente gespeicherte Mengen %j', async patch => {
+      m.findOne.mockResolvedValue(loan(patch));
+      const response = await request(1);
+      expect(response.status).toBe(400);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    });
   it('führt eine Teilrückgabe ohne Grösse durch', async () => {
     const response = await request(2);
     expect(response.status).toBe(200);
@@ -90,6 +97,7 @@ describe('Ausleihen – zusätzliche Rückgabezweige', () => {
       erfolg: true, status: 'teilweise', zurueckgegeben: 2, offen: 3
     });
     expect(m.updateOne).toHaveBeenCalledTimes(2);
+    expect(m.updateOne.mock.calls[1][1]).toMatchObject({ menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - 2 } });
     expect(m.insertOne).toHaveBeenCalledWith('lagerbewegungen', expect.objectContaining({ art: 'rueckgabe', mengeDelta: 2 }), expect.objectContaining({ session: expect.anything() }));
     expect(m.endSession).toHaveBeenCalledOnce();
   });
@@ -104,6 +112,7 @@ describe('Ausleihen – zusätzliche Rückgabezweige', () => {
   it('behandelt fehlendes Feld zurueckgegeben als 0', async () => {
     m.findOne.mockResolvedValue(loan({ zurueckgegeben: undefined }));
     expect((await request(1)).status).toBe(200);
+    expect(m.updateOne.mock.calls[0][1]).toMatchObject({ zurueckgegeben: { $exists: false } });
   });
   it('bucht Rückgabe mit Grösse in Variante und Artikel zurück', async () => {
     m.findOne.mockResolvedValue(loan({ groesseId: id(3) }));
@@ -139,7 +148,7 @@ describe('Ausleihen – zusätzliche Rückgabezweige', () => {
   it('behandelt unbekannten Transaktionsfehler', async () => {
     m.withTransaction.mockRejectedValue('unerwartet');
     const response = await request(1);
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(500);
     expect((await response.json()).fehler).toContain('konnte nicht gespeichert werden');
     expect(m.endSession).toHaveBeenCalledOnce();
   });

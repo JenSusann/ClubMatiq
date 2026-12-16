@@ -256,7 +256,8 @@ describe('ClubMatiq Ausleihverwaltung', () => {
       expect.objectContaining({
         artikelId,
         groesseId,
-        vereinId
+        vereinId,
+        aktiv: { $ne: false }
       }),
       { $inc: { menge: -3 } },
       expect.anything()
@@ -440,9 +441,9 @@ describe('ClubMatiq Ausleihverwaltung', () => {
     try {
       const response = await POST(kontext());
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(500);
       expect((await response.json()).fehler).toBe(
-        'Speichern fehlgeschlagen'
+        'Ausleihe konnte nicht gespeichert werden.'
       );
       expect(mocks.endSession).toHaveBeenCalledOnce();
     } finally {

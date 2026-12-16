@@ -23,7 +23,7 @@ describe('Ausleihen zusätzliche Fälle',()=>{
  it('GET Fehler',async()=>{m.toArray.mockRejectedValueOnce(new Error('DB'));expect((await GET(ctx('GET'))).status).toBe(500)});
  it('GET serialisiert ID',async()=>{m.toArray.mockResolvedValueOnce([{_id:new ObjectId(id)}]);expect((await (await GET(ctx('GET'))).json())[0]._id).toBe(id)});
  it.each([null,[],4])('POST ungültiges Objekt %j',async d=>{expect((await post(d)).status).toBe(400)});
- it.each([{artikelId:'x'},{person:' '},{menge:0},{menge:1.5},{ausleihdatum:'2026-02-30'},{rueckgabedatum:'2026-10-01'},{bemerkung:123}])('POST ungültige Felder %j',async d=>{expect((await post({...good,...d})).status).toBe(400)});
+ it.each([{artikelId:'x'},{person:' '},{menge:0},{menge:1.5},{menge:Number.MAX_SAFE_INTEGER+1},{ausleihdatum:'2026-02-30'},{rueckgabedatum:'2026-10-01'},{bemerkung:123}])('POST ungültige Felder %j',async d=>{expect((await post({...good,...d})).status).toBe(400)});
  it('POST Artikel fehlt',async()=>{const r=await post(good);expect(r.status).toBe(400);expect((await r.json()).fehler).toContain('Artikel nicht gefunden');expect(m.endSession).toHaveBeenCalled()});
  it('POST Artikel mit Grössen braucht gültige Grösse',async()=>{m.findOne.mockResolvedValueOnce({hatGroessen:true});expect((await post(good)).status).toBe(400)});
  it('POST normaler Artikel darf keine Grösse haben',async()=>{m.findOne.mockResolvedValueOnce({hatGroessen:false});expect((await post({...good,groesseId:id2})).status).toBe(400)});
@@ -31,5 +31,5 @@ describe('Ausleihen zusätzliche Fälle',()=>{
  it('POST erfolgreich ohne Grössen',async()=>{m.findOne.mockResolvedValueOnce({hatGroessen:false});const r=await post(good);expect(r.status).toBe(201);expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({person:'Test',groesseId:null}),expect.anything())});
  it('POST erfolgreich mit Grössen',async()=>{m.findOne.mockResolvedValueOnce({hatGroessen:true});expect((await post({...good,groesseId:id2})).status).toBe(201)});
  it('POST Gesamtbestand kann nicht reduziert werden',async()=>{m.findOne.mockResolvedValueOnce({hatGroessen:true});m.updateOne.mockResolvedValueOnce({modifiedCount:1}).mockResolvedValueOnce({modifiedCount:0});expect((await post({...good,groesseId:id2})).status).toBe(400)});
- it('POST Transaktion fehlgeschlagen',async()=>{m.startSession.mockImplementationOnce(()=>{throw new Error('DB')});expect((await post(good)).status).toBe(400)});
+ it('POST Transaktion fehlgeschlagen',async()=>{m.startSession.mockImplementationOnce(()=>{throw new Error('DB')});const r=await post(good);expect(r.status).toBe(500);expect((await r.json()).fehler).toBe('Ausleihe konnte nicht gespeichert werden.')});
 });

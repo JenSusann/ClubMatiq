@@ -6,6 +6,8 @@ import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 import { protokolliereLagerbewegung } from '../../../lib/server/lagerbewegungen';
 
+class Ausleihfehler extends Error {}
+
 // ========================================
 // GET: Materialausleihen des Vereins laden
 // ========================================
@@ -131,7 +133,7 @@ export const POST: RequestHandler = async ({
 
   if (
     typeof menge !== 'number' ||
-    !Number.isInteger(menge) ||
+    !Number.isSafeInteger(menge) ||
     menge <= 0
   ) {
     return json(
@@ -196,13 +198,13 @@ export const POST: RequestHandler = async ({
           );
 
         if (!artikel) {
-          throw new Error(
+          throw new Ausleihfehler(
             'Artikel nicht gefunden oder nicht verfügbar.'
           );
         }
 
         if (artikel.archiviert === true) {
-          throw new Error('Dieser Artikel ist archiviert und kann nicht ausgeliehen werden.');
+          throw new Ausleihfehler('Dieser Artikel ist archiviert und kann nicht ausgeliehen werden.');
         }
 
         const hatGroessen =
@@ -216,13 +218,13 @@ export const POST: RequestHandler = async ({
             !ObjectId.isValid(groesseId)
           )
         ) {
-          throw new Error(
+          throw new Ausleihfehler(
             'Bitte eine gültige Grösse auswählen.'
           );
         }
 
         if (!hatGroessen && groesseId) {
-          throw new Error(
+          throw new Ausleihfehler(
             'Dieser Artikel hat keine Grössen.'
           );
         }
@@ -235,7 +237,8 @@ export const POST: RequestHandler = async ({
           ? {
               artikelId,
               groesseId,
-              vereinId
+              vereinId,
+              aktiv: { $ne: false }
             }
           : {
               _id: new ObjectId(artikelId),
@@ -259,7 +262,7 @@ export const POST: RequestHandler = async ({
           );
 
         if (aktualisierung.modifiedCount !== 1) {
-          throw new Error(
+          throw new Ausleihfehler(
             'Nicht genügend Bestand für diese Ausleihe vorhanden.'
           );
         }
@@ -283,7 +286,7 @@ export const POST: RequestHandler = async ({
           if (
             gesamtAktualisierung.modifiedCount !== 1
           ) {
-            throw new Error(
+            throw new Ausleihfehler(
               'Gesamtbestand konnte nicht aktualisiert werden.'
             );
           }
@@ -332,16 +335,8 @@ export const POST: RequestHandler = async ({
       await session.endSession();
     }
   } catch (error) {
-    console.error('Ausleihe erfassen:', error);
-
-    return json(
-      {
-        fehler:
-          error instanceof Error
-            ? error.message
-            : 'Ausleihe konnte nicht gespeichert werden.'
-      },
-      { status: 400 }
-    );
+    if (error instanceof Ausleihfehler) return json({ fehler: error.message }, { status: 400 });
+    console.error('Ausleihe erfassen:', error instanceof Error ? error.name : 'Unbekannter Fehler');
+    return json({ fehler: 'Ausleihe konnte nicht gespeichert werden.' }, { status: 500 });
   }
 };
