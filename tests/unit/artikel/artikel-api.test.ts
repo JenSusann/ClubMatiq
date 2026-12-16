@@ -102,6 +102,22 @@ describe('ClubMatiq Inventarverwaltung', () => {
   });
 
 
+  it('ignoriert manipulierte Systemfelder in Grössenvarianten', async () => {
+    const response = await POST(kontext(admin, { ...gueltigerArtikel(), hatGroessen: true,
+      varianten: [{ groesseId: groesseId.toUpperCase(), menge: 2, einzelwert: 1, mindestbestand: 0,
+        vereinId: 'fremder-verein', artikelId: new ObjectId().toString(), aktiv: false, _id: new ObjectId().toString(), geheim: 'unerlaubt' }] }));
+    expect(response.status).toBe(201);
+    expect(mocks.insertMany).toHaveBeenCalledWith([{ vereinId, artikelId, groesseId, menge: 2, einzelwert: 1, mindestbestand: 0 }], expect.anything());
+  });
+  it('verhindert doppelte Grössen mit unterschiedlicher Schreibweise', async () => {
+    const id = 'abcdef0123456789abcdef01';
+    const response = await POST(kontext(admin, { ...gueltigerArtikel(), hatGroessen: true,
+      varianten: [id, id.toUpperCase()].map(groesseId => ({ groesseId, menge: 2, einzelwert: 1, mindestbestand: 0 })) }));
+    expect(response.status).toBe(400);
+    expect(mocks.insertMany).not.toHaveBeenCalled();
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+
   it('legt Nullbestand ohne Journalbuchung an', async () => {
     expect((await POST(kontext(admin, { ...gueltigerArtikel(), menge: 0 }))).status).toBe(201);
     expect(mocks.journal).not.toHaveBeenCalled();

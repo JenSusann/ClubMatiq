@@ -121,7 +121,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
     }
 
-    gepruefteVarianten = varianten as Variante[];
+    gepruefteVarianten = varianten.map(({ groesseId, menge, einzelwert, mindestbestand }) => ({
+      groesseId: new ObjectId(groesseId).toHexString(), menge, einzelwert, mindestbestand
+    }));
     const groessenIds = gepruefteVarianten.map((variante) => variante.groesseId);
     if (new Set(groessenIds).size !== groessenIds.length) {
       return json({ fehler: 'Eine Grösse wurde mehrfach angegeben.' }, { status: 400 });
@@ -173,9 +175,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const ergebnis = await db.collection('artikel').insertOne({
       vereinId,
       name: name.trim(),
-      kategorieId,
-      lagerortId,
-      lieferantId: normalisierteLieferantId,
+      kategorieId: new ObjectId(kategorieId).toHexString(),
+      lagerortId: new ObjectId(lagerortId).toHexString(),
+      lieferantId: normalisierteLieferantId === null ? null : new ObjectId(normalisierteLieferantId as string).toHexString(),
       menge: gesamtmenge,
       mindestbestand: hatGroessen ? 0 : mindestbestand,
       einzelwert: hatGroessen ? 0 : einzelwert,
@@ -189,7 +191,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const id = ergebnis.insertedId.toString();
         if (hatGroessen) {
           await db.collection('artikelvarianten').insertMany(
-            gepruefteVarianten.map(v => ({ vereinId, artikelId: id, ...v })), { session }
+            gepruefteVarianten.map(v => ({
+              vereinId, artikelId: id, groesseId: v.groesseId, menge: v.menge,
+              einzelwert: v.einzelwert, mindestbestand: v.mindestbestand
+            })), { session }
           );
         }
         for (const v of hatGroessen ? gepruefteVarianten : [{ groesseId: null, menge: gesamtmenge }]) {

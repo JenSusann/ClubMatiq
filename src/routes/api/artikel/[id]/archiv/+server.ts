@@ -15,7 +15,7 @@ export const PATCH: RequestHandler = async ({ params, locals, request }) => {
   }
   const archivieren = (daten as { archiviert: boolean }).archiviert;
   const vereinId = locals.benutzer!.vereinId;
-  const artikelId = params.id;
+  const artikelId = new ObjectId(params.id).toHexString();
   try {
     const artikel = await db.collection('artikel').findOne({ _id: new ObjectId(artikelId), vereinId });
     if (!artikel) return json({ fehler: 'Artikel nicht gefunden.' }, { status: 404 });

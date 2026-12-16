@@ -132,11 +132,11 @@ export const DELETE: RequestHandler = async ({ request, locals }) => {
   try {
     const vereinId = locals.benutzer!.vereinId;
     const referenziert = await db.collection('artikel').findOne({
-      vereinId, $or: [{ lieferantId: id }, { lieferantId: new ObjectId(id) }]
+      vereinId, $or: [{ lieferantId: new ObjectId(id).toHexString() }, { lieferantId: new ObjectId(id) }]
     });
     if (referenziert) return json({ fehler: 'Lieferant ist einem Artikel zugeordnet und kann nicht gelöscht werden.' }, { status: 409 });
     const sammel = await db.collection('vereinskleider_sammelbestellungen').findOne({
-      vereinId, $or: [{ lieferantId: id }, { lieferantId: new ObjectId(id) }]
+      vereinId, $or: [{ lieferantId: new ObjectId(id).toHexString() }, { lieferantId: new ObjectId(id) }]
     });
     if (sammel) return json({ fehler: 'Lieferant wird in einer Sammelbestellung verwendet und kann nicht gelöscht werden.' }, { status: 409 });
     const ergebnis = await db.collection<Lieferant>('lieferanten').deleteOne({

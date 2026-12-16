@@ -74,6 +74,15 @@ describe('Artikel löschen – Bestell- und Verkaufsschutz (#60)', () => {
     }
   );
 
+  it('verhindert Umgehung der Löschsperre durch Grossschreibung', async () => {
+    mocks.findOne.mockImplementation(async (collection: string, filter: { artikelId?: string }) =>
+      collection === 'artikel' ? { _id: new ObjectId(artikelId), vereinId } :
+      collection === 'ausleihen' && filter.artikelId === artikelId ? { artikelId } : null
+    );
+    expect((await DELETE({ ...event(), params: { id: artikelId.toUpperCase() } })).status).toBe(409);
+    expect(mocks.deleteOne).not.toHaveBeenCalled();
+  });
+
   it('löscht einen Artikel ohne abhängige Referenzen', async () => {
     const response = await DELETE(event());
     expect(response.status).toBe(200);

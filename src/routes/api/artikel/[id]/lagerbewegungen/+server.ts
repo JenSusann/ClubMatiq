@@ -22,9 +22,9 @@ export const GET: RequestHandler = async ({ params, url, locals }) => {
   try {
     const artikel = await db.collection('artikel').findOne({ _id: new ObjectId(params.id), vereinId }, { projection: { _id: 1 } });
     if (!artikel) return json({ fehler: 'Artikel nicht gefunden.' }, { status: 404 });
-    const filter: Record<string, unknown> = { vereinId, artikelId: params.id };
+    const filter: Record<string, unknown> = { vereinId, artikelId: new ObjectId(params.id).toHexString() };
     if (art) filter.art = art;
-    if (groesseId) filter.groesseId = groesseId;
+    if (groesseId) filter.groesseId = new ObjectId(groesseId).toHexString();
     if (von || bis) filter.zeitpunkt = { ...(von ? { $gte: new Date(von + 'T00:00:00.000Z') } : {}), ...(bis ? { $lt: new Date(new Date(bis + 'T00:00:00.000Z').getTime() + 86400000) } : {}) };
     const bewegungen = await db.collection('lagerbewegungen').find(filter).sort({ zeitpunkt: -1, _id: -1 }).limit(200).toArray();
     const benutzerIds = [...new Set(bewegungen.map((bewegung) => bewegung.benutzerId).filter((id): id is string => typeof id === 'string' && ObjectId.isValid(id)))];

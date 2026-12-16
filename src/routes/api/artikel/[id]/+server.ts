@@ -35,7 +35,7 @@ export const GET: RequestHandler = async ({
 
   const werteSichtbar = inventarWerteSichtbar(locals.benutzer);
   const vereinId = locals.benutzer!.vereinId;
-  const artikelId = params.id;
+  const artikelId = params.id.toLowerCase();
 
   if (!ObjectId.isValid(artikelId)) {
     return json(
@@ -120,7 +120,7 @@ export const PATCH: RequestHandler = async ({
   }
 
   const vereinId = locals.benutzer!.vereinId;
-  const artikelId = params.id;
+  const artikelId = params.id.toLowerCase();
 
   if (!ObjectId.isValid(artikelId)) {
     return json(
@@ -252,7 +252,9 @@ export const PATCH: RequestHandler = async ({
       }
     }
 
-    gepruefteVarianten = varianten as Variante[];
+    gepruefteVarianten = varianten.map(({ groesseId, menge, einzelwert, mindestbestand }: Variante) => ({
+      groesseId: new ObjectId(groesseId).toHexString(), menge, einzelwert, mindestbestand
+    }));
 
     const ids = gepruefteVarianten.map(
       (v) => v.groesseId
@@ -428,12 +430,12 @@ export const PATCH: RequestHandler = async ({
             {
               $set: {
                 name: name.trim(),
-                kategorieId,
+                kategorieId: new ObjectId(kategorieId).toHexString(),
                 ...(istVereinskleidung !== undefined ? { istVereinskleidung } : {}),
-                lagerortId,
+                lagerortId: new ObjectId(lagerortId).toHexString(),
                 // Bei älteren Clients ohne Feld bleibt die Zuordnung unverändert.
                 ...(lieferantId !== undefined
-                  ? { lieferantId: lieferantIdNeu || null }
+                  ? { lieferantId: lieferantIdNeu ? new ObjectId(lieferantIdNeu).toHexString() : null }
                   : {}),
                 menge: gesamtmenge,
                 mindestbestand: hatGroessen ? 0 : mindestbestand,
@@ -575,7 +577,7 @@ export const DELETE: RequestHandler = async ({
   }
 
   const vereinId = locals.benutzer!.vereinId;
-  const artikelId = params.id;
+  const artikelId = params.id.toLowerCase();
 
   if (!ObjectId.isValid(artikelId)) {
     return json(
