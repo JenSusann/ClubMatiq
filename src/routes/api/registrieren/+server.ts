@@ -76,6 +76,10 @@ export const POST: RequestHandler = async ({
       return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
     }
 
+    // Bei erfolgreicher Registrierung die bisherige Browser-Sitzung ersetzen.
+    const alterToken = cookies.get?.('clubmatiq_session');
+    const alterTokenHash = alterToken && /^[a-f0-9]{64}$/.test(alterToken)
+      ? createHash('sha256').update(alterToken).digest('hex') : null;
     const passwortHash = await hash(passwort, { type: argon2id });
     const jetzt = new Date();
     const token = randomBytes(32).toString('hex');
@@ -117,6 +121,7 @@ export const POST: RequestHandler = async ({
           letzteAktivitaet: jetzt,
           ablaufdatum
         }, { session });
+        if (alterTokenHash) await db.collection('sessions').deleteOne({ tokenHash: alterTokenHash }, { session });
       });
     } finally {
       await session.endSession();
