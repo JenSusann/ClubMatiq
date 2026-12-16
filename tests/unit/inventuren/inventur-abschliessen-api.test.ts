@@ -330,7 +330,7 @@ describe('ClubMatiq Inventur abschliessen', () => {
       new Error('Transaktion fehlgeschlagen')
     );
 
-    await fehlerErwarten('Transaktion fehlgeschlagen');
+    await fehlerErwarten('Inventur konnte nicht abgeschlossen werden.');
     expect(mocks.endSession).toHaveBeenCalledOnce();
   });
 
@@ -447,6 +447,12 @@ describe('ClubMatiq Inventur abschliessen', () => {
     expect(mocks.bulkWrite).toHaveBeenCalledOnce();
     expect(mocks.insertMany).toHaveBeenCalledOnce();
     expect(mocks.insertMany.mock.calls[0][1]).toHaveLength(anzahl);
+  });
+
+  it.each([-1, 1.25, Number.MAX_SAFE_INTEGER + 1])('verwirft ungültige Zählwerte %s', async (istBestand) => {
+    positionen = [position({ istBestand })];
+    await fehlerErwarten('Ungültiger Soll- oder Ist-Bestand');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
   });
 
   it('verhindert doppelte Inventurpositionen vor Schreibzugriffen', async () => {

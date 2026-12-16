@@ -28,8 +28,9 @@ describe('Inventur stornieren',()=>{
  it('storniert offene Inventur ohne Bestandsänderung',async()=>{const c=setup('offen');const r=await run();expect(r.status).toBe(200);expect((await r.json()).anzahlRueckbuchungen).toBe(0);expect(c.artikel.updateOne).not.toHaveBeenCalled();expect(c.inventurprotokoll.insertOne.mock.calls[0][0]).toMatchObject({aktion:'storniert',statusVorher:'offen',versionVorher:2,versionNachher:3});expect(m.session.endSession).toHaveBeenCalledOnce()});
  it('bucht abgeschlossene Inventur zurück',async()=>{const c=setup();const r=await run();expect(r.status).toBe(200);expect((await r.json()).anzahlRueckbuchungen).toBe(1);expect(c.artikel.updateOne.mock.calls[0][1]).toEqual({$inc:{menge:3}});expect(c.lagerbewegungen.insertOne).toHaveBeenCalledWith(expect.objectContaining({art:'storno',mengeDelta:3,groesseId:null,referenzId:id,artikelName:'Testartikel'}),{session:m.session})});
  it('überspringt Null-Deltas',async()=>{const c=setup('abgeschlossen',[pos({istBestand:10})]);expect((await run()).status).toBe(200);expect(c.artikel.updateOne).not.toHaveBeenCalled()});
- it('bucht negative Deltas nur bei genügend Bestand',async()=>{const c=setup('abgeschlossen',[pos({sollBestand:4,istBestand:7})]);expect((await run()).status).toBe(200);expect(c.artikel.updateOne.mock.calls[0][0].menge).toEqual({$gte:3})});
+ it('bucht negative Deltas nur bei genügend Bestand',async()=>{const c=setup('abgeschlossen',[pos({sollBestand:4,istBestand:7})]);expect((await run()).status).toBe(200);expect(c.artikel.updateOne.mock.calls[0][0].menge).toEqual({$gte:3,$lte:Number.MAX_SAFE_INTEGER})});
  it('bucht Grössenvarianten und Artikel zurück',async()=>{const c=setup('abgeschlossen',[pos({groesseId:size})]);expect((await run()).status).toBe(200);expect(c.artikelvarianten.updateOne).toHaveBeenCalledOnce();expect(c.artikel.updateOne).toHaveBeenCalledOnce()});
+ it('verhindert unsichere aggregierte Deltas',async()=>{const c=setup('abgeschlossen',[pos({sollBestand:Number.MAX_SAFE_INTEGER,istBestand:0}),pos({_id:new ObjectId(),sollBestand:2,istBestand:0})]);await fail('Bestandsdifferenz zu gross');expect(c.artikel.updateOne).not.toHaveBeenCalled()});
  it('summiert Deltas derselben Variante',async()=>{const c=setup('abgeschlossen',[pos({groesseId:size}),pos({_id:new ObjectId(),groesseId:size,sollBestand:8,istBestand:6})]);expect((await run()).status).toBe(200);expect(c.artikelvarianten.updateOne).toHaveBeenCalledOnce();expect(c.artikelvarianten.updateOne.mock.calls[0][1].$inc.menge).toBe(5);expect(c.lagerbewegungen.insertOne).toHaveBeenCalledOnce();expect(c.lagerbewegungen.insertOne).toHaveBeenCalledWith(expect.objectContaining({groesseId:size,mengeDelta:5,groesseName:'M'}),{session:m.session})});
  it('storniert nachträglich korrigierte Inventur',async()=>{const correction={positionId:positionId.toString(),alterIstBestand:8,neuerIstBestand:7,differenz:-1};const c=setup('abgeschlossen',[pos()],[correction]);expect((await run()).status).toBe(200);expect(c.inventurprotokoll.insertOne).toHaveBeenCalledOnce()});
  it('meldet fehlende Inventur',async()=>{const c=setup();c.inventuren.findOne.mockResolvedValue(null);await fail('nicht gefunden')});
@@ -47,7 +48,7 @@ describe('Inventur stornieren',()=>{
  it('meldet gemischte Grössenstruktur',async()=>{setup('abgeschlossen',[pos(),pos({_id:new ObjectId(),groesseId:size})]);await fail('Inkonsistente')});
  it('meldet fehlende Variante',async()=>{const c=setup('abgeschlossen',[pos({groesseId:size})]);c.artikelvarianten.updateOne.mockResolvedValue({matchedCount:0});await fail('Artikelvariante')});
  it('meldet fehlenden Artikel',async()=>{const c=setup();c.artikel.updateOne.mockResolvedValue({matchedCount:0});await fail('Ein Artikel fehlt')});
- it('meldet Protokollierungsfehler',async()=>{const c=setup('offen');c.inventurprotokoll.insertOne.mockRejectedValue(Error('Protokoll fehlgeschlagen'));await fail('Protokoll fehlgeschlagen')});
+ it('meldet Protokollierungsfehler',async()=>{const c=setup('offen');c.inventurprotokoll.insertOne.mockRejectedValue(Error('Protokoll fehlgeschlagen'));await fail('Inventur konnte nicht storniert werden')});
  it('behandelt unbekannte Transaktionsfehler',async()=>{setup();m.session.withTransaction.mockRejectedValue('unknown');await fail('Inventur konnte nicht storniert werden')});
 });
 
@@ -125,7 +126,7 @@ describe('Inventur-Stornierung – historische Daten und Varianten',()=>{
  it('sichert negative Varianten-Deltas gegen ungenügenden Bestand ab',async()=>{
   const c=setup('abgeschlossen',[pos({groesseId:size,sollBestand:4,istBestand:7})]);
   expect((await run()).status).toBe(200);
-  expect(c.artikelvarianten.updateOne).toHaveBeenCalledWith({vereinId:'v1',artikelId:article,groesseId:size,menge:{$gte:3}},{$inc:{menge:-3}},{session:m.session});
+  expect(c.artikelvarianten.updateOne).toHaveBeenCalledWith({vereinId:'v1',artikelId:article,groesseId:size,menge:{$gte:3,$lte:Number.MAX_SAFE_INTEGER}},{$inc:{menge:-3}},{session:m.session});
  });
  it('akzeptiert eine lückenlose mehrstufige Korrekturhistorie',async()=>{
   const c=setup('abgeschlossen',[pos()],[{positionId:positionId.toString(),alterIstBestand:9,neuerIstBestand:8,differenz:-1},{positionId:positionId.toString(),alterIstBestand:8,neuerIstBestand:7,differenz:-1}]);

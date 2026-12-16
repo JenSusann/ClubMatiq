@@ -204,7 +204,7 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
       'artikel',
       expect.objectContaining({
         vereinId,
-        menge: { $gte: 3 }
+        menge: { $gte: 3, $lte: Number.MAX_SAFE_INTEGER }
       }),
       { $inc: { menge: -3 } },
       expect.anything()
@@ -427,7 +427,7 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
       'artikel',
       expect.objectContaining({
         vereinId,
-        menge: { $gte: 10 }
+        menge: { $gte: 10, $lte: Number.MAX_SAFE_INTEGER }
       }),
       { $inc: { menge: -10 } },
       expect.anything()
@@ -438,7 +438,7 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
 
   it('behandelt unerwartete Transaktionsfehler', async () => {
     mocks.withTransaction.mockRejectedValue(
-      'Unbekannter Transaktionsfehler'
+      new Error('Interner Datenbankfehler')
     );
 
     const daten = await fehler(eingabe(), 409);

@@ -33,7 +33,9 @@ Stand: 16.12.2026 · Branch: `fix/v2-security-audit` · PR #283 · Issue #41
 - Retourenpaket inklusive Testkorrektur: CI [#2021](https://github.com/JenSusann/ClubMatiq/actions/runs/49767904259) auf Commit `0950a415` erfolgreich.
 - Ausleihen und Rückgaben: unerwartete Datenbankfehler werden mit generischem HTTP 500 statt interner Fehlermeldung beantwortet; fachliche Fehler bleiben HTTP 400. Unsichere Ganzzahlmengen und inkonsistente gespeicherte Rückgabemengen werden abgelehnt; Rückbuchungen begrenzen den Bestand auf den sicheren Ganzzahlbereich. Deaktivierte Grössenvarianten sind von Neuausleihen ausgeschlossen; fehlende historische Rückgabefelder werden beim Konkurrenzfilter korrekt behandelt. Negativtests ergänzt.
 - Artikel- und Inventur-Endpunkte hinsichtlich Vereinsfilter und Mengenvalidierung stichprobenartig eingesehen; weitere Prüfung der Bestands- und Konfliktpfade offen.
-- Arbeitsnachweis: Projektanleitung `docs/agent-skills/security-review/SKILL.md` angewendet. Für das neue Ausleihpaket stehen CI und manuelle Abnahme noch aus.
+- Ausleihpaket: CI [#2022](https://github.com/JenSusann/ClubMatiq/actions/runs/49768604715) auf Commit `9af411ea` erfolgreich.
+- Inventurabschluss, Korrektur und Storno: ungültige gespeicherte Zählwerte und unsichere Bestandsdifferenzen werden abgewiesen; atomare Bestandsfilter verhindern Unter- und Überläufe. Unerwartete Fehler werden ohne interne Datenbankdetails beantwortet (bestehender HTTP-409-Vertrag bleibt erhalten). Unit- und Integrationsnegativtests ergänzt; CI und manuelle Abnahme ausstehend.
+- Arbeitsnachweis: Projektanleitung `docs/agent-skills/security-review/SKILL.md` angewendet.
 
 ## Exportprüfung (Stichprobe)
 - `api/vereinskleider/bestellungen/excel`: serverseitiges Exportrecht, höchstens 5000 Positionen, Dubletten- und Indexprüfung; Verkäufe, Rechnungen, Gutschriften und Grössen sind auf `locals.benutzer.vereinId` eingeschränkt.
