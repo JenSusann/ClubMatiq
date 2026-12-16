@@ -146,3 +146,10 @@ Abgleich mit «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» 
 | Gegebenenfalls Verbesserungen mit Commit/Nachprüfung in README Kapitel 4 | nach empirischen Befunden (#26); keine Umsetzung behauptet |
 
 Das Bewertungskriterium A Evaluation (10 Punkte) und die Bestehensvoraussetzung bleiben bis zur tatsächlichen Durchführung und Auswertung offen. Keine Selbstbenotung.
+
+
+## Bestätigter Evaluationsstand – 16.12.2026
+
+Der qualitative Usability-Test wurde gemäss Projektleitung auf dem Netlify-DEMO-Stand [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) (Branch `develop/v2.0.0`, `clubmatiq-demo.netlify.app`, publiziert 16.12.2026 um 12:28 Uhr, Builds gestoppt) durchgeführt. Der vollständige Commit lautet `4c05d579754a20e8e55206bed9d3755b7c00818d`. Quelle: von der Projektleitung bereitgestellter Netlify-Screenshot und Bestätigung. Der technische Abnahmenachweis des Vortags wird nicht auf diesen Commit übertragen.
+
+[Auswertung und Verbesserungsmassnahmen](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag) sowie [README 3.5](../../README.md#35-validate) enthalten die qualitativen Ergebnisse. Zwei Testpersonen führten die drei Szenarien durch; 24 verfügbare Springseile und ausreichender Bestand für drei Stück wurden korrekt gemeldet, Ausleihe und T-Shirt-Abgabe erfolgreich gespeichert, Preis CHF 0.00. Teilweise war Hilfe erforderlich. Individuelle Protokolle, Messwerte und Deployment-ID bleiben offen; keine Selbstbenotung. Historische Planungsstände oben bleiben erhalten.
