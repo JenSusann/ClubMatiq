@@ -208,7 +208,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const rollenprofilId = await pruefeProfilzuweisung(db, session, vereinId, eingabe.rollenprofilId);
         return einladungen.insertOne({ ...einladung, rollenprofilId }, { session });
       })
-      : await einladungen.insertOne(einladung);
+      : await mitRollenTransaktion(client, db, vereinId, locals.benutzer!.id, async session => {
+        // Dieselbe Vereinsrevision serialisiert auch parallelen Rechteentzug.
+        if (await db.collection('benutzer').findOne({ vereinId, email }, { session }) ||
+            await einladungen.findOne({ vereinId, email, status: 'offen', ablaufdatum: { $gt: new Date() } }, { session })) throw new Error('EINLADUNG_KONFLIKT');
+        return einladungen.insertOne(einladung, { session });
+      }, false);
     let versendet = false;
     let versandFehler = false;
     try {
@@ -243,6 +248,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       { status: 201, headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (error) {
+    if (!('rollenprofilId' in eingabe) && error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH'].includes(error.message)) return json({ fehler: 'Keine Berechtigung.' }, { status: 403 });
     if (error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH', 'ROLLEN_REFERENZ_UNGUELTIG'].includes(error.message)) return json({ fehler: 'Rollenprofil nicht verfügbar.' }, { status: 400 });
     if (error instanceof Error && error.message === 'EINLADUNG_VEREIN_KONFLIKT') return json({fehler:'Verein wurde zwischenzeitlich geändert. Bitte erneut versuchen.'},{status:409});
     if (error instanceof Error && error.message === 'EINLADUNG_RECHT_ENTZOGEN') return json({fehler:'Keine Berechtigung.'},{status:403});
