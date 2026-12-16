@@ -240,17 +240,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         },
         versandFehler
       },
-      { status: 201 }
+      { status: 201, headers: { 'Cache-Control': 'private, no-store' } }
     );
   } catch (error) {
     if (error instanceof Error && ['ROLLEN_DEAKTIVIERT', 'ROLLEN_ADMIN_ERFORDERLICH', 'ROLLEN_REFERENZ_UNGUELTIG'].includes(error.message)) return json({ fehler: 'Rollenprofil nicht verfügbar.' }, { status: 400 });
     if (error instanceof Error && error.message === 'EINLADUNG_VEREIN_KONFLIKT') return json({fehler:'Verein wurde zwischenzeitlich geändert. Bitte erneut versuchen.'},{status:409});
     if (error instanceof Error && error.message === 'EINLADUNG_RECHT_ENTZOGEN') return json({fehler:'Keine Berechtigung.'},{status:403});
     if (error instanceof Error && error.message === 'EINLADUNG_KONFLIKT') return json({ fehler: 'Benutzer oder gültige Einladung bereits vorhanden.' }, { status: 409 });
-    console.error(
-      'Fehler beim Erstellen der Einladung:',
-      error
-    );
+    console.error('Fehler beim Erstellen der Einladung.');
 
     return json(
       {
@@ -278,7 +275,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   try {
     const einladungen = await db
       .collection<Einladung>('einladungen')
-      .find({ vereinId })
+      .find({ vereinId }, { projection: { vorname: 1, nachname: 1, email: 1, rolle: 1, rollenprofilId: 1, status: 1, erstelltAm: 1, ablaufdatum: 1, versendetAm: 1 } })
       .sort({ erstelltAm: -1 })
       .toArray();
 
@@ -302,12 +299,9 @@ export const GET: RequestHandler = async ({ locals }) => {
       versendetAm: einladung.versendetAm ?? null
     }));
 
-    return json(ergebnis);
-  } catch (error) {
-    console.error(
-      'Fehler beim Laden der Einladungen:',
-      error
-    );
+    return json(ergebnis, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Fehler beim Laden der Einladungen.');
 
     return json(
       {
