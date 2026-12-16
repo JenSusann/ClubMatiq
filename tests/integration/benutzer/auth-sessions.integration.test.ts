@@ -36,6 +36,35 @@ describe('Anmeldung und Session', () => {
   it('verweigert falsches Passwort', async () => { expect((await login(loginEvent('falsch') as never)).status).toBe(401); });
   it('erstellt Session mit gehashtem Token', async () => { const r = await login(loginEvent('Testpasswort!123') as never); expect(r.status).toBe(200); expect(token).toBeTruthy(); const s = await db.collection('sessions').findOne({ tokenHash: createHash('sha256').update(token!).digest('hex') }); expect(s?.vereinId).toBe(vereinId); expect(s?.tokenHash).not.toBe(token); });
   it('löscht Session beim Abmelden', async () => { const old = token!; const r = await logout({ cookies: cookie }); expect(r.status).toBe(200); expect(token).toBeUndefined(); expect(await db.collection('sessions').countDocuments({ tokenHash: createHash('sha256').update(old).digest('hex') })).toBe(0); });
+  it('ersetzt bei erneuter Anmeldung nur die Sitzung desselben Browsers', async () => {
+    const ziel = new ObjectId();
+    const adresse = `rotation-${ziel}@example.invalid`;
+    const passwort = 'Testpasswort!123';
+    try {
+      await db.collection('benutzer').insertOne({ _id: ziel, vereinId, email: adresse, vorname: 'Test', nachname: 'Rotation', rolle: 'admin', aktiv: true, passwortHash: await hash(passwort) });
+      token = undefined;
+      expect((await login(loginEvent(passwort, adresse) as never)).status).toBe(200);
+      const alt = token!;
+      token = undefined;
+      expect((await login(loginEvent(passwort, adresse) as never)).status).toBe(200);
+      const anderesGeraet = token!;
+      token = alt;
+      expect((await login(loginEvent('falsch', adresse) as never)).status).toBe(401);
+      expect(token).toBe(alt);
+      expect((await geschuetzterZugriff(alt)).response.status).toBe(200);
+      expect((await login(loginEvent(passwort, adresse) as never)).status).toBe(200);
+      const neu = token!;
+      expect(neu).not.toBe(alt);
+      expect(await db.collection('sessions').countDocuments({ tokenHash: createHash('sha256').update(alt).digest('hex') })).toBe(0);
+      expect((await geschuetzterZugriff(alt)).response.status).toBe(401);
+      expect((await geschuetzterZugriff(anderesGeraet)).response.status).toBe(200);
+      expect((await geschuetzterZugriff(neu)).response.status).toBe(200);
+    } finally {
+      await db.collection('sessions').deleteMany({ vereinId, benutzerId: ziel.toString() });
+      await db.collection('benutzer').deleteOne({ _id: ziel, vereinId });
+      token = undefined;
+    }
+  });
   it('verweigert wiederverwendete Tokens nach Abmeldung', async () => {
     expect((await login(loginEvent('Testpasswort!123') as never)).status).toBe(200);
     const old = token!;
@@ -104,6 +133,7 @@ describe('Anmeldung und Session', () => {
     try {
       expect((await login(loginEvent(bisher) as never)).status).toBe(200);
       const erster = token!;
+      token = undefined; // Zweites Gerät ohne bisheriges Browser-Cookie.
       expect((await login(loginEvent(bisher) as never)).status).toBe(200);
       const zweiter = token!;
       const aktuell = await db.collection('sessions').findOne({ tokenHash: createHash('sha256').update(erster).digest('hex') });
