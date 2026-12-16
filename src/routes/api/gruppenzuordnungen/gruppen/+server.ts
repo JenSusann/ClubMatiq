@@ -13,7 +13,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     .find({ vereinId: locals.benutzer!.vereinId, aktiv: true }, { projection: { clubdeskHauptgruppe: 1, clubdeskGruppen: 1, clubdeskGruppendetails: 1 } }).toArray();
   const gruppen = new Map<string, Gruppe>();
   function hinzufuegen(g: Gruppe) {
-    if (g.gruppe.trim()) gruppen.set(JSON.stringify([g.gruppe, g.funktion]), g);
+    if (g.gruppe.trim()) gruppen.set(JSON.stringify([g.gruppe, g.funktion]), { gruppe: g.gruppe, funktion: g.funktion });
   }
   for (const m of mitglieder) {
     if (m.clubdeskHauptgruppe) hinzufuegen({ gruppe: m.clubdeskHauptgruppe, funktion: null });
