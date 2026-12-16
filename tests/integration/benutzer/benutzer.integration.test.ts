@@ -160,7 +160,7 @@ import * as route19 from '../../../src/routes/api/inventuren/[id]/abschliessen/+
 
 // Ursprüngliche Datei: 28-inventur-artikelid-ungueltig.integration.test.ts
 describe('28-inventur-artikelid-ungueltig', () => { it('prüft den Handler', async () => {
-m.collection.mockImplementation((name:string)=>({...m,findOne:vi.fn().mockResolvedValue({status:'offen'}),find:()=>({toArray:async()=>[{artikelId:'abc',artikelName:'Jacke',istBestand:2}]})}));const response=await route19.POST(event() as never);expect(response.status).toBe(409);expect((await response.json()).fehler).toContain('Ungültige Artikel-ID');
+m.collection.mockImplementation((name:string)=>({...m,findOne:vi.fn().mockResolvedValue({status:'offen'}),find:()=>({toArray:async()=>[{artikelId:'abc',artikelName:'Jacke',sollBestand:5,istBestand:2}]})}));const response=await route19.POST(event() as never);expect(response.status).toBe(409);expect((await response.json()).fehler).toContain('Ungültige Artikel-ID');
 }); });
 
 import * as route20 from '../../../src/routes/api/inventuren/[id]/abschliessen/+server';

@@ -35,6 +35,7 @@ Stand: 16.12.2026 · Branch: `fix/v2-security-audit` · PR #283 · Issue #41
 - Artikel- und Inventur-Endpunkte hinsichtlich Vereinsfilter und Mengenvalidierung stichprobenartig eingesehen; weitere Prüfung der Bestands- und Konfliktpfade offen.
 - Ausleihpaket: CI [#2022](https://github.com/JenSusann/ClubMatiq/actions/runs/49768604715) auf Commit `9af411ea` erfolgreich.
 - Inventurabschluss, Korrektur und Storno: ungültige gespeicherte Zählwerte und unsichere Bestandsdifferenzen werden abgewiesen; atomare Bestandsfilter verhindern Unter- und Überläufe. Unerwartete Fehler werden ohne interne Datenbankdetails beantwortet (bestehender HTTP-409-Vertrag bleibt erhalten). Unit- und Integrationsnegativtests ergänzt; CI und manuelle Abnahme ausstehend.
+- Inventurpaket: CI [#2023](https://github.com/JenSusann/ClubMatiq/actions/runs/49769675352): Codequalität/Unit-Tests und DEV-Seed-Sicherheit erfolgreich; 3333 Integrationstests bestanden, einer fehlgeschlagen (Testfixture für ungültige Artikel-ID ohne Soll-Bestand). Fixture ergänzt, Sicherheitsvalidierung unverändert. Neuer CI-Lauf ausstehend.
 - Arbeitsnachweis: Projektanleitung `docs/agent-skills/security-review/SKILL.md` angewendet.
 
 ## Exportprüfung (Stichprobe)
