@@ -243,3 +243,37 @@ describe('Mitglieder PATCH Zugriffsgrenzen', () => {
     expect(m.collection.createIndex).not.toHaveBeenCalled();
   });
 });
+
+describe('Security-Audit – gesamtes CSV-Formular', () => {
+  const max = 5_000_000 + 128 * 1024;
+  it('verweigert übergrossen Content-Length vor dem Import', async () => {
+    const req = new Request('http://localhost/api/mitglieder', { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=test', 'content-length': String(max + 1) }, body: 'x' });
+    await thrown(req, 413);
+    expect(m.collection.bulkWrite).not.toHaveBeenCalled();
+  });
+  it.each([undefined, '1'])('verweigert übergrossen tatsächlichen Body bei Content-Length %s', async (laenge) => {
+    const headers = new Headers({ 'content-type': 'multipart/form-data; boundary=test' });
+    if (laenge !== undefined) headers.set('content-length', laenge);
+    const req = new Request('http://localhost/api/mitglieder', { method: 'POST', headers, body: new Uint8Array(max + 1) });
+    await thrown(req, 413);
+    expect(m.collection.bulkWrite).not.toHaveBeenCalled();
+  });
+  it('verweigert auch übergrosse Zusatzfelder neben einer kleinen CSV', async () => {
+    const form = new FormData();
+    form.set('datei', new File([csv], 'mitglieder.csv', { type: 'text/csv' }));
+    form.set('zusatz', 'x'.repeat(max));
+    await thrown(new Request('http://localhost/api/mitglieder', { method: 'POST', body: form }), 413);
+    expect(m.collection.bulkWrite).not.toHaveBeenCalled();
+  });
+  it('verwirft ungültiges Multipart ohne internen Fehlertext', async () => {
+    const req = new Request('http://localhost/api/mitglieder', { method: 'POST', headers: { 'content-type': 'multipart/form-data; boundary=test' }, body: 'ungültig' });
+    await thrown(req, 400, 'Ungültiges CSV-Formular.');
+    expect(m.collection.bulkWrite).not.toHaveBeenCalled();
+  });
+  it('gibt keine zusätzlichen verschachtelten ClubDesk-Felder aus', async () => {
+    m.collection.find.mockReturnValue({ sort: () => ({ limit: () => ({ toArray: async () => [{ ...member(1), clubdeskGruppendetails: [{ gruppe: 'Aktive', funktion: null, intern: 'Testwert' }] }] }) }) });
+    const r = await GET({ locals, url: url() } as never);
+    expect(r.headers.get('Cache-Control')).toBe('no-store');
+    expect((await r.json())[0].clubdeskGruppendetails).toEqual([{ gruppe: 'Aktive', funktion: null }]);
+  });
+});
