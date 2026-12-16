@@ -66,10 +66,9 @@ export const GET: RequestHandler = async ({ locals }) => {
     hatBerechtigung(locals.benutzer, 'kleiderbestand:preise_bearbeiten');
 
   try {
-    const collection = await preisCollectionVorbereiten();
-
-    const preise = await collection
+    const preise = await db.collection('vereinskleider_preise')
       .find({ vereinId })
+      .project({ artikelId: 1, groesseId: 1, preistyp: 1, ...(kostenSichtbar ? { druckkosten: 1 } : {}), verkaufspreis: 1, preisOffen: 1 })
       .toArray();
 
     return json(
