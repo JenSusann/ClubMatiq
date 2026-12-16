@@ -116,6 +116,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   }
 
   const vereinId = locals.benutzer!.vereinId;
+  if (typeof vereinId !== 'string' || !/^[a-f0-9]{24}$/i.test(vereinId)) {
+    return json({ fehler: 'Ungültiger Vereinskontext.' }, { status: 403 });
+  }
 
   try {
     const bestehenderBenutzer = await db
