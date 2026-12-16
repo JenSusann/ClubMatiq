@@ -148,7 +148,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         vereinId,
         email,
         status: 'offen',
-        ablaufdatum: { $gt: new Date() }
+        $or: [{ ablaufdatum: { $gt: new Date() } }, { versandReserviertBis: { $gt: new Date() } }]
       });
 
     if (bestehendeEinladung) {
@@ -195,7 +195,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         let rechte;
         try { rechte = validiereRollenrechte(profil?.berechtigungen); } catch { throw new Error('EINLADUNG_RECHT_ENTZOGEN'); }
         if (!rechte.includes('benutzer:einladen')) throw new Error('EINLADUNG_RECHT_ENTZOGEN');
-        if (await db.collection('benutzer').findOne({email},{session}) || await einladungen.findOne({vereinId,email,status:'offen',ablaufdatum:{$gt:new Date()}},{session})) throw new Error('EINLADUNG_KONFLIKT');
+        if (await db.collection('benutzer').findOne({email},{session}) || await einladungen.findOne({vereinId,email,status:'offen',$or:[{ablaufdatum:{$gt:new Date()}},{versandReserviertBis:{$gt:new Date()}}]},{session})) throw new Error('EINLADUNG_KONFLIKT');
         const result = await einladungen.insertOne(einladung,{session});
         const revision = await db.collection('vereine').updateOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true},{$inc:{rollenRevision:1}},{session});
         if (revision.matchedCount !== 1) throw new Error('EINLADUNG_VEREIN_KONFLIKT');
@@ -206,14 +206,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const freigabe = await db.collection('vereine').findOne({ _id: new ObjectId(vereinId), eigeneRollenAktiv: true, rollenSessionsFreigegeben: true }, { session });
         if (!freigabe) throw new Error('ROLLEN_DEAKTIVIERT');
         if (await db.collection('benutzer').findOne({ email }, { session })) throw new Error('EINLADUNG_KONFLIKT');
-        if (await einladungen.findOne({ vereinId, email, status: 'offen', ablaufdatum: { $gt: new Date() } }, { session })) throw new Error('EINLADUNG_KONFLIKT');
+        if (await einladungen.findOne({ vereinId, email, status: 'offen', $or: [{ ablaufdatum: { $gt: new Date() } }, { versandReserviertBis: { $gt: new Date() } }] }, { session })) throw new Error('EINLADUNG_KONFLIKT');
         const rollenprofilId = await pruefeProfilzuweisung(db, session, vereinId, eingabe.rollenprofilId);
         return einladungen.insertOne({ ...einladung, rollenprofilId }, { session });
       })
       : await mitRollenTransaktion(client, db, vereinId, locals.benutzer!.id, async session => {
         // Dieselbe Vereinsrevision serialisiert auch parallelen Rechteentzug.
         if (await db.collection('benutzer').findOne({ vereinId, email }, { session }) ||
-            await einladungen.findOne({ vereinId, email, status: 'offen', ablaufdatum: { $gt: new Date() } }, { session })) throw new Error('EINLADUNG_KONFLIKT');
+            await einladungen.findOne({ vereinId, email, status: 'offen', $or: [{ ablaufdatum: { $gt: new Date() } }, { versandReserviertBis: { $gt: new Date() } }] }, { session })) throw new Error('EINLADUNG_KONFLIKT');
         return einladungen.insertOne(einladung, { session });
       }, false);
     let versendet = false;
