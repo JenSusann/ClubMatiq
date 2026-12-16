@@ -20,6 +20,7 @@ vi.mock('../../../src/lib/server/lagerbewegungen', () => ({
   protokolliereLagerbewegung: mock.movement
 }));
 import { GET, POST } from '../../../src/routes/api/vereinskleider/retouren/+server';
+import { GET as GETHistorie } from '../../../src/routes/api/vereinskleider/retouren/historie/+server';
 const id = '507f1f77bcf86cd799439011';
 const request = (body: Record<string, unknown>) => ({
   locals: { benutzer: { vereinId: 'verein-1', id: 'user-1' } },
@@ -38,6 +39,7 @@ describe('Issue #69 – Retouren API', () => {
   it('verweigert ungültige Mengen und Daten vor Datenbankzugriff', async () => {
     for (const body of [
       { menge: 0 }, { menge: 1.5 }, { grund: 'unbekannt' },
+      { grund: ['falsche_groesse'] }, { grund: { toString: 'defekt' } },
       { datum: '2026-02-30' }, { wiederverkaufbar: 'ja' },
       { positionsIndex: -1 }
     ]) {
@@ -45,6 +47,13 @@ describe('Issue #69 – Retouren API', () => {
       expect(response.status).toBe(400);
     }
     expect(mock.findOne).not.toHaveBeenCalled();
+  });
+  it.each(['10001', '9007199254740991'])('verweigert übergrosse Historienseite %s', async seite => {
+    const response = await GETHistorie({
+      locals: { benutzer: { vereinId: 'verein-1' } },
+      url: new URL('http://localhost/api/vereinskleider/retouren/historie?seite=' + seite)
+    } as never);
+    expect(response.status).toBe(400);
   });
   it('verweigert fehlende Verkäufe mandantengetrennt', async () => {
     mock.findOne.mockResolvedValue(null);
@@ -246,7 +255,8 @@ describe('Issue #159 – Retouren: Belegkonsistenz und Übersicht', () => {
   });
   it.each([{ gesamtbetrag: -1 }, { bezahltBetrag: -1 }, { bezahltBetrag: 57 },
     { gutgeschriebenBetrag: -1 }, { gesamtbetrag: 20 }, { rueckerstattungOffen: 1 },
-    { gesamtbetrag: NaN }])('verweigert inkonsistente Belegbeträge %j', async change => {
+    { gesamtbetrag: NaN }, { gesamtbetrag: '56' }, { bezahltBetrag: 0.001 },
+    { gutgeschriebenBetrag: 0.001 }, { rueckerstattungOffen: 0.001 }])('verweigert inkonsistente Belegbeträge %j', async change => {
     mock.find.mockImplementation((filter: { rechnungId?: string }) => ({
       toArray: async () => filter.rechnungId ? [] : [{ ...invoice, ...change }]
     }));
@@ -255,10 +265,18 @@ describe('Issue #159 – Retouren: Belegkonsistenz und Übersicht', () => {
     expect(mock.insertOne).not.toHaveBeenCalled();
   });
   it.each([{ menge: '2' }, { menge: 1.5 }, { menge: 0 }, { einzelpreis: '28' },
-    { einzelpreis: Infinity }, { einzelpreis: 29 }])('verweigert inkonsistente Rechnungsposition %j', async change => {
+    { einzelpreis: Infinity }, { einzelpreis: 29 }, { einzelpreis: 28.001 },
+    { artikelId: 'aaaaaaaaaaaaaaaaaaaaaaaa' }, { groesseId: id }, { positionsIndex: 1 }])('verweigert inkonsistente Rechnungsposition %j', async change => {
     mock.find.mockReturnValue({ toArray: async () => [{ ...invoice, positionen: [{ ...invoice.positionen[0], ...change }] }] });
     expect((await POST(request({}))).status).toBe(409);
     expect(mock.updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert Retouren für vollständig stornierte Verkäufe', async () => {
+    mock.findOne.mockResolvedValue({ ...sale, status: 'storniert' });
+    expect((await POST(request({}))).status).toBe(409);
+    expect(mock.updateOne).not.toHaveBeenCalled();
+    expect(mock.insertOne).not.toHaveBeenCalled();
+    expect(mock.movement).not.toHaveBeenCalled();
   });
   it.each([0, 10, 28])('setzt Rechnungsstatus bei Zahlung CHF %s korrekt', async bezahltBetrag => {
     mock.find.mockImplementation((filter: { rechnungId?: string }) => ({
