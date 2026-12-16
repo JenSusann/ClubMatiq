@@ -8,7 +8,7 @@ Historischer Stand 02.12.2026: geplante Evaluation, damals keine erhobenen Resul
 
 **Status 15.12.2026 (historisch):** Vorbereitung abgeschlossen, Durchführung und empirische Ergebnisse ausstehend.
 
-**Stand 16.12.2026:** Usability-Test gemäss Rückmeldung der Projektleitung durchgeführt; qualitatives Gesamtfeedback liegt vor. Teilnehmerzahl, einzelne Aufgabenresultate, tatsächlich verwendeter Publish-Commit, Rolle, Gerät und Messwerte sind noch nicht übermittelt. Der geplante Ablauf ist kein Nachweis seiner vollständigen Durchführung. Grundlage: ZHAW-Unterlagen «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (insbesondere Übung S. 4–7, 9–12, 16–20). Bezug: [#24](https://github.com/JenSusann/ClubMatiq/issues/24), [#25](https://github.com/JenSusann/ClubMatiq/issues/25), [#26](https://github.com/JenSusann/ClubMatiq/issues/26). Die drei folgenden Szenarien konkretisieren U01–U03 aus dem bestehenden Katalog; sie stellen keine zusätzlichen unabhängigen Testresultate dar.
+**Stand 16.12.2026:** Usability-Test gemäss Rückmeldung der Projektleitung durchgeführt; qualitatives Gesamtfeedback liegt vor. Zwei Testpersonen und die Durchführung aller drei Aufgaben sind durch die Projektleitung bestätigt. Gemeldete Aufgabenresultate siehe unten; individuelle Zuordnung, Rolle, Gerät, Bearbeitungszeiten und genaue Hilfestellungen sind noch nicht übermittelt. Der tatsächliche Publish-Commit ist durch die Projektleitung und deren Netlify-Screenshot bestätigt: [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) (`4c05d579754a20e8e55206bed9d3755b7c00818d`), Branch `develop/v2.0.0`, DEMO unter https://clubmatiq-demo.netlify.app, veröffentlicht am 16.12.2026 um 12:28 Uhr; automatische Builds gestoppt. Deployment-ID und Datenstand bleiben offen. Der geplante Ablauf ist kein Nachweis seiner vollständigen Durchführung. Grundlage: ZHAW-Unterlagen «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (insbesondere Übung S. 4–7, 9–12, 16–20). Bezug: [#24](https://github.com/JenSusann/ClubMatiq/issues/24), [#25](https://github.com/JenSusann/ClubMatiq/issues/25), [#26](https://github.com/JenSusann/ClubMatiq/issues/26). Die drei folgenden Szenarien konkretisieren U01–U03 aus dem bestehenden Katalog; sie stellen keine zusätzlichen unabhängigen Testresultate dar.
 
 ### Ziel, Methode und Stichprobe
 
@@ -25,7 +25,7 @@ Historischer Stand 02.12.2026: geplante Evaluation, damals keine erhobenen Resul
 **20 Minuten Vorbereitung:**
 
 - [ ] DEMO unter https://clubmatiq-demo.netlify.app öffnen; Demo-Banner und Turnverein Musterhausen prüfen. Netlify-Publish-Commit und gegebenenfalls Deployment-ID notieren, automatische Builds gestoppt lassen. Kein PROD-Zugriff, kein Deployment während der Evaluation.
-- [ ] Ausgewiesener DEMO-Publish-Stand gemäss Projektleitung am 15.12.: [`8613c28`](https://github.com/JenSusann/ClubMatiq/commit/8613c285d92fe591b12dbb6a9f6951c103939216), technischer Reset und 15/15 Abnahmen gemäss Projektleitung. Spätere [Seed-Namenskorrektur `3805663`](https://github.com/JenSusann/ClubMatiq/commit/38056630267c166fb2292904a7c4d845451d0994) ist gemergt, aber kein Nachweis eines neuen Publish oder der Änderung im laufenden Datenbestand. Aktuellen tatsächlichen Stand erneut prüfen.
+- [ ] Ausgewiesener DEMO-Publish-Stand gemäss Projektleitung am 15.12.: [`8613c28`](https://github.com/JenSusann/ClubMatiq/commit/8613c285d92fe591b12dbb6a9f6951c103939216), technischer Reset und 15/15 Abnahmen gemäss Projektleitung. Spätere [Seed-Namenskorrektur `3805663`](https://github.com/JenSusann/ClubMatiq/commit/38056630267c166fb2292904a7c4d845451d0994) ist gemergt, aber kein Nachweis eines neuen Publish oder der Änderung im laufenden Datenbestand. Historische Vorbereitungsangabe; tatsächlicher Teststand vom 16.12.2026 siehe oben.
 - [ ] Für beide Personen dasselbe berechtigte DEMO-Konto vorbereiten (vorgesehen: Demo Admin, da kombinierter Material- und Kleiderprozess); auf der Startseite eingeloggt. Keine Zugangsdaten im Protokoll. Prüfen, ob alle drei Aufgaben mit diesem Konto möglich sind. Kein Rückschluss auf eingeschränkte Rollen.
 - [ ] Ausgangsdaten im Moderatorenteil prüfen: Springseil, zwei unbenutzte Erstbezugsansprüche, genügend T-Shirts M für zwei einzelne Ausgaben unter Berücksichtigung der Reserve. Falls nötig vor beiden Durchläufen eine andere gleichermassen verfügbare Grösse bzw. gleichberechtigte Mitglieder einsetzen und auf den Aufgabenblättern anpassen. Kein Probeverkauf an die vorgesehenen Personen.
 - [ ] Schriftliche Aufgabenblätter (nur Teilnehmerteil) und Protokoll vorbereiten; Zeitmesser bereitstellen. Beobachtungsnotizen anonymisieren. Screenshots freiwillig, ohne Zugangsdaten, Namen der Testpersonen oder echte Vereinsdaten; Aufnahmen nur nach gesonderter Zustimmung.
@@ -73,7 +73,7 @@ Die Sollwerte stammen aus dem [Seed-Quellstand](https://github.com/JenSusann/Clu
 
 | Vorabprüfung | P01 | P02 |
 |---|---|---|
-| Demo-URL / Publish-Commit / Deployment-ID | offen | offen |
+| Demo-URL / Publish-Commit / Deployment-ID | Gemeinsamer bestätigter Teststand: [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d); Deployment-ID offen | Gemeinsamer bestätigter Teststand: [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d); Deployment-ID offen |
 | Konto/Rolle, Browser, Gerät, Datum | offen | offen |
 | Springseil: Lagerort und effektiver Bestand vor Z14-01 | offen | offen |
 | Ausleihname / Rückgabetermin | offen | offen |
@@ -86,8 +86,8 @@ Nur tatsächlich erhobene Angaben eintragen. P01/P02 sind Kürzel, keine Namen d
 
 | Person | Noch nie ClubMatiq genutzt? | Vereins-/IT-Erfahrung (grob) | Einwilligung Notizen / Screenshot | Durchlauf tatsächlich erfolgt? |
 |---|---|---|---|---|
-| P01 | offen | offen | offen | offen |
-| P02 | offen | offen | offen | offen |
+| P01 | offen | offen | offen | ja, gemäss Projektleitung |
+| P02 | offen | offen | offen | ja, gemäss Projektleitung |
 
 Bewertung: **S** = vollständig selbstständig gelöst, **H** = vollständig mit Hilfe gelöst, **N** = begonnen, aber nicht vollständig gelöst (Teilfortschritt separat), **T** = technisch nicht testbar, **X** = nicht begonnen. S/H/N zählen zu den begonnenen technisch testbaren Aufgaben, T/X werden separat ausgewiesen. Zeit ab Aufgabenfreigabe bis Zielerreichung oder Abbruch; beobachtete Fehlklicks, Rückfragen und Hilfestellungen getrennt erfassen. Nicht beobachtete Kennzahlen nicht schätzen.
 
@@ -106,6 +106,18 @@ Gesamtfeedback je Person (nach den Aufgaben): Welche Aufgabe war am einfachsten/
 |---|---|---|---|
 | P01 | offen | offen | offen |
 | P02 | offen | offen | offen |
+
+### Gemeldete Aufgabenresultate (16.12.2026)
+
+Die Projektleitung bestätigt zwei Testpersonen, die Durchführung der drei Szenarien sowie teilweise notwendige Hilfe. Die folgenden Ergebnisse wurden als gemeinsame Rückmeldung übermittelt; es liegen keine personenbezogenen Einzelprotokolle vor. «Lina Beispiel» ist der fiktive Name im Testdatensatz, nicht die Testperson.
+
+| Aufgabe | Gemeldetes Ergebnis | Beurteilung der nachgewiesenen Teilschritte |
+|---|---|---|
+| Z14-01 – Material fürs Training | 24 Springseile verfügbar; mindestens 3 benötigt, Bestand reicht aus. | Verfügbarkeit und Bedarfsprüfung korrekt gemeldet. Der ermittelte Lagerort wurde nicht übermittelt. |
+| Z14-02 – Material mitnehmen | Drei Springseile auf Lina Beispiel für eine Woche ausgeliehen; Speicherung erfolgreich bestätigt. | Ausleihvorgang erfolgreich gespeichert; genaue Rückgabedatumsanzeige und Bestandsabnahme nicht separat belegt. |
+| Z14-03 – Vereinskleidung | Lina Beispiel, erstes T-Shirt Grösse M, CHF 0.00; Rabatt erkannt («Lina hat viel Rabatt»); Abgabe erfolgreich gespeichert. | Preis und Speicherung der Abgabe bestätigt; konkreter Rabattregel-/Erstbezugsstatus nach Buchung nicht separat belegt. |
+
+Die Hilfe wurde teilweise benötigt, jedoch nicht einzelnen Aufgaben oder Personen zugeordnet. Deshalb werden die Einzelstatus S/H/N/T/X, Häufigkeiten, Zeiten und die 80-%-Selbstständigkeitsquote nicht geschätzt. Die qualitative Zusammenfassung und bestätigten fachlichen Teilergebnisse sind von der technischen Abnahme zu unterscheiden.
 
 ### Auswertung nach dem Testtag
 
@@ -142,11 +154,13 @@ Schweregrad gemäss Übung: 0 = kein Problem, 1 = kosmetisches Problem, 2 = geri
 
 | Beleg-ID | Person / Aufgabe | Beschreibung | Tatsächliche Datei/Link oder Notiz |
 |---|---|---|---|
-| FB-16-01 | Gesamtfeedback, keine individuelle Zuordnung | Schriftliche Zusammenfassung der Projektleitung vom 16.12.2026 | Feedback Grid in diesem Dokument; keine separaten Screenshots übermittelt |
+| FB-16-01 | Gesamtfeedback, keine individuelle Zuordnung | Schriftliche Zusammenfassung der Projektleitung vom 16.12.2026 | Feedback Grid in diesem Dokument; keine individuellen Aufgabenscreenshots übermittelt |
+| TASK-16-01 | Z14-01 bis Z14-03, zwei Testpersonen | Zusammengefasste Aufgabenresultate und bestätigte Speicherung der Ausleihe und Abgabe; teilweise Hilfe | Schriftliche Rückmeldung der Projektleitung vom 16.12.2026; gemeldete Aufgabenresultate in diesem Dokument |
+| DEP-16-01 | Gemeinsamer Evaluationsstand | Netlify-Screenshot und Bestätigung der Projektleitung: `clubmatiq-demo`, publiziert 12:28 Uhr, Builds gestoppt | [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d); Screenshot durch Projektleitung bereitgestellt, nicht separat im Repository abgelegt |
 
-**Fazit (qualitative Teilauswertung):** ClubMatiq wurde als zweckmässig, grundsätzlich übersichtlich und verständlich wahrgenommen; der Funktionsumfang wurde positiv hervorgehoben. Verbesserungspotenzial besteht bei Lesbarkeit, Navigation, Auffindbarkeit des Verkaufs sowie der Verständlichkeit vereinsspezifischer Abläufe. Neue fachliche Funktionen wurden nicht verlangt. Das Feedback spricht für die Weiterentwicklung der bestehenden Bedienung, erlaubt aber mangels individueller Protokolle keine Aussage zur Aufgabenerfolgsquote, zum 80-%-Ziel oder zur Repräsentativität.
+**Fazit (qualitative Teilauswertung):** ClubMatiq wurde als zweckmässig, grundsätzlich übersichtlich und verständlich wahrgenommen; der Funktionsumfang wurde positiv hervorgehoben. Verbesserungspotenzial besteht bei Lesbarkeit, Navigation, Auffindbarkeit des Verkaufs sowie der Verständlichkeit vereinsspezifischer Abläufe. Neue fachliche Funktionen wurden nicht verlangt. Zwei Testpersonen führten die drei Aufgaben durch; Bestand und Preis wurden gemeldet, Ausleihe und Abgabe erfolgreich gespeichert. Teilweise war Hilfe nötig. Ohne individuelle Protokolle sind keine Aufgabenerfolgsquote, kein Nachweis des 80-%-Ziels und keine repräsentative Aussage möglich.
 
-**Weiteres Vorgehen:** UI-Massnahmen sind V2.1.0 zugeordnet; Onboarding und Begriffserklärungen V3.0.0. Die Prioritäten sind fachliche Vorschläge, keine gemessenen Schweregrade. #24–#26 bleiben bis zum vollständigen Nachweis bzw. zur späteren Umsetzung und Nachprüfung offen. Keine Codeänderung oder erneute Abnahme in dieser Dokumentationsrunde. Den evaluierten Deployment-Commit bei Vorliegen nachtragen und nicht mit einem späteren Stand verwechseln.
+**Weiteres Vorgehen:** UI-Massnahmen sind V2.1.0 zugeordnet; Onboarding und Begriffserklärungen V3.0.0. Die Prioritäten sind fachliche Vorschläge, keine gemessenen Schweregrade. #24–#26 bleiben bis zum vollständigen Nachweis bzw. zur späteren Umsetzung und Nachprüfung offen. Keine Codeänderung oder erneute Abnahme in dieser Dokumentationsrunde. Der evaluierte Deployment-Commit [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) ist bestätigt und darf nicht mit einem späteren Stand verwechselt werden.
 
 **Arbeitsnachweis:** Projektinterne Anleitungen `dokumentation-pflegen` und `issue-bearbeiten` angewendet; bestehende Dokumentation fortgeführt, historische Nachweise beibehalten, neue Rückmeldungen und geplante Massnahmen getrennt erfasst.
 
