@@ -4,7 +4,7 @@
   const vorschau = verwendeRollenVorschau();
   const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
   const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
-  const darfExport = $derived(profil !== null ? profil.includes('kleiderhistorie:exportieren') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? ''));
+  const darfExport = $derived(profil !== null ? profil.includes('kleiderhistorie:exportieren') && profil.includes('finanzen:lesen') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? ''));
   const darfPdf = $derived(profil !== null ? profil.includes('kleiderhistorie:pdf') || profil.includes('finanzen:lesen') : ['admin','materialverantwortlich','kassier'].includes(rolle ?? ''));
 
   import { onMount } from 'svelte';
