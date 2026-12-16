@@ -1,6 +1,6 @@
 # ClubMatiq – Produkt-Roadmap
 
-Stand: 15.12.2026 (v1.0.1 veröffentlicht; v2.0.0 in Release-Vorbereitung). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
+Stand: 16.12.2026 (v1.0.1 veröffentlicht; v2.0.0 in Release-Vorbereitung). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
 
 ## Evaluation und Abgabe
 
@@ -20,12 +20,12 @@ Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Rei
 
 ## Priorisierte Zielversionen
 
-Stand 15.12.2026: V2.0.0 vollständig geschlossen; spätere Versionen gemäss aktuell offenen GitHub-Issues und deren Meilensteinen. Die Reihenfolge innerhalb eines Meilensteins ist keine neue Priorisierung. Geschlossene spätere Issues sind in dieser offenen Planung nicht enthalten.
+Stand 15.12.2026: V2.0.0 vollständig geschlossen; spätere Versionen gemäss aktuell offenen GitHub-Issues und deren Meilensteinen. Ergänzung 16.12.2026: drei UI-Folgeissues in V2.1.0 und konkretisierte Kurzhilfe in #216 (V3.0.0) aus der [Usability-Evaluation](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag); übrige Planungszahlen gemäss Stand 15.12.2026. Die Reihenfolge innerhalb eines Meilensteins ist keine neue Priorisierung. Geschlossene spätere Issues sind in dieser offenen Planung nicht enthalten.
 
 | Zielversion | Schwerpunkt | Offene Issues |
 |---|---|---:|
 | v2.0.0 | Vereins- und Benutzerverwaltung | 0 |
-| v2.1.0 | Inventarverwaltung | 10 |
+| v2.1.0 | Inventarverwaltung und UI-Optimierungen | 13 |
 | v2.2.0 | Ausleihen und QR-Codes | 6 |
 | v2.3.0 | Vereinskleider und Finanzen | 10 |
 | v3.0.0 | Plattform und Kundenbeteiligung | 16 |
@@ -55,7 +55,7 @@ Stand 15.12.2026: V2.0.0 vollständig geschlossen; spätere Versionen gemäss ak
 
 Alle 11 Issues geschlossen, keine offenen Entwicklungsissues im Meilenstein. #99: DEV-Abnahme 28/28 bestätigt, PR #218 gemergt, [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich. Hilfe-Center, Dokumentation, vollständiger Sicherheits-Audit, Release-Regression sowie DEMO- und Produktivabnahme bleiben vor Veröffentlichung offen. #101 ist V3.0.0 zugeordnet.
 
-## v2.1.0 – Inventarverwaltung
+## v2.1.0 – Inventarverwaltung und UI-Optimierungen
 
 | Issue | Funktion | Status |
 |---|---|---|
@@ -69,6 +69,9 @@ Alle 11 Issues geschlossen, keine offenen Entwicklungsissues im Meilenstein. #99
 | [#103](https://github.com/JenSusann/ClubMatiq/issues/103) | Optionale Funktionserweiterung: Verbrauchsmaterialverwaltung und Verbrauchsbuchungen | Offen |
 | [#108](https://github.com/JenSusann/ClubMatiq/issues/108) | Optionale Funktionserweiterung: Anschaffungsdatum, Materialalter und Garantieverwaltung | Offen |
 | [#109](https://github.com/JenSusann/ClubMatiq/issues/109) | Optionale Funktionserweiterung: Persönliche Favoriten für Inventarartikel | Offen |
+| [#285](https://github.com/JenSusann/ClubMatiq/issues/285) | Usability: Verkaufsfunktion und Untermenüs | Offen |
+| [#286](https://github.com/JenSusann/ClubMatiq/issues/286) | Usability: Komplexe Benutzeroberflächen vereinfachen | Offen |
+| [#287](https://github.com/JenSusann/ClubMatiq/issues/287) | Usability: Lesbarkeit und Schriftgrössen nach Evaluation verbessern | Offen |
 
 ## v2.2.0 – Ausleihen und QR-Codes
 
@@ -114,7 +117,7 @@ Alle 11 Issues geschlossen, keine offenen Entwicklungsissues im Meilenstein. #99
 | [#113](https://github.com/JenSusann/ClubMatiq/issues/113) | Optionale Funktionserweiterung: Vereinsindividuelles PDF-Design und Dokumentvorlagen | Offen |
 | [#114](https://github.com/JenSusann/ClubMatiq/issues/114) | Optionale Funktionserweiterung: Vereinsübergreifendes Feedback- und Ideenforum mit Feature-Wünschen | Offen |
 | [#139](https://github.com/JenSusann/ClubMatiq/issues/139) | Optionale Funktionserweiterung: Release-Roadmap und Changelog innerhalb von ClubMatiq | Offen |
-| [#216](https://github.com/JenSusann/ClubMatiq/issues/216) | Usability: Interaktives Onboarding, geführte Seitentouren und kontextbezogene Kurzhilfe | Offen |
+| [#216](https://github.com/JenSusann/ClubMatiq/issues/216) | Usability: Interaktives Onboarding, geführte Seitentouren, Kurzhilfe und Begriffserklärungen (z. B. Erstbezug) | Offen |
 | [#219](https://github.com/JenSusann/ClubMatiq/issues/219) | Zentrale Mitglieder- und Benutzerverwaltung mit gruppenweisen Einladungen | Offen |
 
 ## v3.1.0 – Intelligente Inventarverwaltung und Plattformoptimierung
