@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 
@@ -20,6 +20,27 @@ function run(path: string, token?: string, init?: RequestInit) {
 }
 describe('Server-Hook – Authentifizierung und Routing', () => {
   beforeEach(() => { vi.clearAllMocks(); collection.mockReturnValue({ findOne, updateOne }); updateOne.mockResolvedValue({ matchedCount: 1 }); findOne.mockResolvedValue(null); });
+  afterEach(() => vi.unstubAllEnvs());
+  it('lässt den Demo-Admin die Seite für die Mailvorschau öffnen', async () => {
+    vi.stubEnv('MONGODB_DB_NAME', 'clubmatiq_demo');
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
+    const x = run('/mail-einstellungen', 'token');
+    expect((await x.response).status).toBe(200);
+    expect(x.resolve).toHaveBeenCalledOnce();
+  });
+  it.each([
+    ['/api/mail-einstellungen', 'GET'],
+    ['/api/mail-einstellungen', 'PUT'],
+    ['/api/mail-einstellungen/test', 'POST']
+  ])('blockiert Demo-Mail-API %s (%s) selbst für Administratoren', async (path, method) => {
+    vi.stubEnv('MONGODB_DB_NAME', 'clubmatiq_demo');
+    findOne.mockResolvedValueOnce(session).mockResolvedValueOnce(user);
+    const x = run(path, 'token', { method });
+    const r = await x.response;
+    expect(r.status).toBe(403);
+    expect(await r.json()).toMatchObject({ code: 'DEMO_INTEGRATION_DEAKTIVIERT' });
+    expect(x.resolve).not.toHaveBeenCalled();
+  });
   it.each(['/', '/anmelden', '/registrieren', '/funktionen', '/einladung', '/docs', '/docs/api', '/api/anmelden', '/api/registrieren', '/api/einladung'])('erlaubt öffentliche Route %s', async (path) => {
     const x = run(path); expect((await x.response).status).toBe(200); expect(x.resolve).toHaveBeenCalledOnce(); expect(x.event.locals.benutzer).toBeNull(); expect(x.event.locals.sessionId).toBeNull();
   });

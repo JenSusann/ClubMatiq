@@ -32,9 +32,17 @@
 
   async function ladeMailEinstellungen() {
     try {
-      const antwort = await fetch('/api/mail-einstellungen');
-      const daten = await antwort.json();
-      if (!antwort.ok) throw new Error(daten.fehler ?? 'E-Mail-Einstellungen konnten nicht geladen werden.');
+      // Im Demo-Modus ausschliesslich die fiktiven Seitendaten verwenden.
+      // Kein GET gegen die gesperrte API und kein Zugriff auf Vereinskonfigurationen.
+      let daten;
+      if (page.data.demo) {
+        daten = page.data.demoMailKonfiguration;
+        if (!daten) throw new Error('Demo-Vorschau konnte nicht geladen werden.');
+      } else {
+        const antwort = await fetch('/api/mail-einstellungen');
+        daten = await antwort.json();
+        if (!antwort.ok) throw new Error(daten.fehler ?? 'E-Mail-Einstellungen konnten nicht geladen werden.');
+      }
       mailMethode = daten.methode;
       konfigurationGeschuetzt = daten.konfigurationGeschuetzt === true;
       geladen = true;
@@ -59,7 +67,7 @@
 
   async function speichereMailEinstellungen(event: SubmitEvent) {
     event.preventDefault();
-    if (!geladen || konfigurationGeschuetzt || !darfKonfigurieren) return;
+    if (page.data.demo || !geladen || konfigurationGeschuetzt || !darfKonfigurieren) return;
     mailSpeichern = true;
     mailFehler = '';
     mailErfolg = '';
@@ -95,7 +103,7 @@
   }
 
   async function testeMailEinstellungen() {
-    if (!geladen || mailTesten || !darfTesten) return;
+    if (page.data.demo || !geladen || mailTesten || !darfTesten) return;
     mailTesten = true;
     mailFehler = '';
     mailErfolg = '';
@@ -118,6 +126,9 @@
 <div class="seite">
   <a href="/administration" class="zurueck">← Zurück zur Administration</a>
 <header class="kopf"><div><p class="untertitel">Administration</p><h1>E-Mail-Einstellungen</h1><p>Versandmethode des Vereins konfigurieren und testen entsprechend deiner Berechtigung.</p></div></header><p style="margin-bottom:20px"><a href="/docs/e-mail-einstellungen">Ausführliche Einrichtungsanleitung →</a></p>
+  {#if page.data.demo}
+    <p class="demo-hinweis" role="status"><strong>Demo-Vorschau:</strong> Die Versandmethoden können mit fiktiven Daten angesehen werden. Speichern, externe Verbindungen und Testversand sind deaktiviert.</p>
+  {/if}
   <section class="karte">
     <div class="abschnitt-titel">
       <h2>Versandmethode des Vereins</h2>
@@ -126,7 +137,7 @@
     
     
     {#if !geladen}<p>Konfiguration noch nicht geladen.</p>
-    {:else if konfigurationGeschuetzt}<p>Aktive Versandmethode: {mailMethode}</p><p class="beschreibung">Du kannst den gespeicherten Versand testen. Zugangsdaten und Änderungen der Versandkonfiguration bleiben Administratoren vorbehalten.</p>
+    {:else if konfigurationGeschuetzt || (page.data.demo && !darfKonfigurieren)}<p>{page.data.demo ? 'Beispiel-Versandmethode' : 'Aktive Versandmethode'}: {mailMethode}</p><p class="beschreibung">{page.data.demo ? 'Der Testversand ist in der Demo deaktiviert.' : 'Du kannst den gespeicherten Versand testen. Zugangsdaten und Änderungen der Versandkonfiguration bleiben Administratoren vorbehalten.'}</p>
     {:else if darfKonfigurieren}<form onsubmit={speichereMailEinstellungen}>
       <div class="formular-raster">
         <label>Versandmethode
@@ -137,22 +148,22 @@
           </select>
         </label>
         {#if mailMethode === 'microsoft365'}
-          <label>Tenant-ID (Entra)<input bind:value={m365TenantId} required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></label>
-          <label>Client-ID (App-Registrierung)<input bind:value={m365ClientId} required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></label>
-          <label>Absender-E-Mail<input type="email" bind:value={m365Absender} required /></label>
+          <label>Tenant-ID (Entra)<input bind:value={m365TenantId} disabled={page.data.demo} required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></label>
+          <label>Client-ID (App-Registrierung)<input bind:value={m365ClientId} disabled={page.data.demo} required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" /></label>
+          <label>Absender-E-Mail<input type="email" bind:value={m365Absender} disabled={page.data.demo} required /></label>
           <p class="beschreibung">Zertifikat für diesen Verein: {m365ZertifikatServerseitig ? 'Verschlüsselt hinterlegt' : 'Noch nicht hinterlegt'}. Zertifikat und privater Schlüssel werden verschlüsselt pro Verein gespeichert und niemals wieder im Browser angezeigt.</p>
-          <label>Öffentliches Zertifikat (PEM, bei Neueinrichtung oder Erneuerung)<textarea bind:value={m365ZertifikatPem} rows="5" placeholder="-----BEGIN CERTIFICATE-----" autocomplete="off"></textarea></label>
-          <label>Privater Schlüssel (PEM, gemeinsam mit Zertifikat einfügen)<textarea bind:value={m365PrivaterSchluesselPem} rows="5" placeholder="-----BEGIN PRIVATE KEY-----" autocomplete="off"></textarea></label>
+          <label>Öffentliches Zertifikat (PEM, bei Neueinrichtung oder Erneuerung)<textarea bind:value={m365ZertifikatPem} disabled={page.data.demo} rows="5" placeholder="-----BEGIN CERTIFICATE-----" autocomplete="off"></textarea></label>
+          <label>Privater Schlüssel (PEM, gemeinsam mit Zertifikat einfügen)<textarea bind:value={m365PrivaterSchluesselPem} disabled={page.data.demo} rows="5" placeholder="-----BEGIN PRIVATE KEY-----" autocomplete="off"></textarea></label>
           <p class="beschreibung">Beide PEM-Inhalte nur bei Neueinrichtung oder Erneuerung eingeben; zum Beibehalten leer lassen. Nur über HTTPS verwenden. Nicht in Git oder Screenshots veröffentlichen.</p>
         {/if}
         {#if mailMethode === 'smtp'}
-          <label>SMTP-Server<input bind:value={smtpHost} placeholder="smtp.beispiel.ch" required /></label>
-          <label>Port<input type="number" bind:value={smtpPort} min="1" max="65535" required /></label>
-          <label>Benutzername<input bind:value={smtpBenutzername} required /></label>
-          <label>Absender-E-Mail<input type="email" bind:value={smtpAbsender} required /></label>
-          <label>SMTP-Passwort<input type="password" bind:value={smtpPasswort} autocomplete="new-password" placeholder={smtpPasswortHinterlegt ? 'Nur bei unverändertem Server und Benutzer leer lassen' : 'SMTP-Passwort eingeben'} required={!smtpPasswortHinterlegt} /></label>
+          <label>SMTP-Server<input bind:value={smtpHost} disabled={page.data.demo} placeholder="smtp.beispiel.ch" required /></label>
+          <label>Port<input type="number" bind:value={smtpPort} disabled={page.data.demo} min="1" max="65535" required /></label>
+          <label>Benutzername<input bind:value={smtpBenutzername} disabled={page.data.demo} required /></label>
+          <label>Absender-E-Mail<input type="email" bind:value={smtpAbsender} disabled={page.data.demo} required /></label>
+          <label>SMTP-Passwort<input type="password" bind:value={smtpPasswort} disabled={page.data.demo} autocomplete="new-password" placeholder={smtpPasswortHinterlegt ? 'Nur bei unverändertem Server und Benutzer leer lassen' : 'SMTP-Passwort eingeben'} required={!smtpPasswortHinterlegt} /></label>
           <label><span>SSL/TLS direkt beim Verbindungsaufbau (typisch Port 465)</span>
-            <input type="checkbox" bind:checked={smtpSecure} />
+            <input type="checkbox" bind:checked={smtpSecure} disabled={page.data.demo} />
           </label>
         {/if}
       </div>
@@ -163,16 +174,16 @@
         <p class="beschreibung">Erlaubt sind Port 465 mit direktem TLS sowie Port 587 oder 2525 mit STARTTLS. Der Server muss öffentlich erreichbar sein. Bei Änderung von Server, Port, TLS oder Benutzername ist das Passwort erneut einzugeben. Microsoft 365 kann OAuth2 erfordern; die Passwort-Anmeldung funktioniert nicht in jedem Tenant.</p>
       {/if}
       <div class="formular-aktionen">
-        <button class="primaer cm-aktion-primaer" type="submit" disabled={mailSpeichern}>{mailSpeichern ? 'Speichert …' : 'E-Mail-Einstellungen speichern'}</button>
+        <button class="primaer cm-aktion-primaer" type="submit" disabled={page.data.demo || mailSpeichern}>{mailSpeichern ? 'Speichert …' : 'E-Mail-Einstellungen speichern'}</button>
       </div>
     </form>{/if}
     {#if geladen && (mailMethode === 'smtp' || mailMethode === 'microsoft365')}
       <div class="formular-aktionen" style="margin-top: 12px">
-        {#if darfTesten}<button type="button" class="sekundaer" onclick={testeMailEinstellungen} disabled={mailTesten || mailSpeichern}>
+        {#if darfTesten}<button type="button" class="sekundaer" onclick={testeMailEinstellungen} disabled={page.data.demo || mailTesten || mailSpeichern}>
           {mailTesten ? 'Test läuft …' : mailMethode === 'microsoft365' ? 'Microsoft-365-Testmail senden' : 'Gespeicherte SMTP-Einstellungen testen'}
         </button>{/if}
       </div>
-      <p class="beschreibung" style="margin-top: 8px">Der Test versendet eine E-Mail an deine eigene Benutzeradresse. Änderungen vorher speichern.</p>
+      <p class="beschreibung" style="margin-top: 8px">{page.data.demo ? 'Testversand ist in der Demo nicht verfügbar.' : 'Der Test versendet eine E-Mail an deine eigene Benutzeradresse. Änderungen vorher speichern.'}</p>
     {/if}
   </section>
 
@@ -232,6 +243,16 @@
     border-radius: 14px;
     padding: 26px;
     margin-bottom: 24px;
+  }
+
+  .demo-hinweis {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    color: #1e40af;
+    line-height: 1.5;
   }
 
   .abschnitt-titel {

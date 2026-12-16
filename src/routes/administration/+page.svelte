@@ -9,7 +9,7 @@
     { titel: 'E-Mail-Einstellungen', beschreibung: 'Versandmethode des Vereins konfigurieren und testen.', symbol: '✉️', link: '/mail-einstellungen' }
   ];
   const profil = $derived(page.data.benutzer?.rolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
-  const sichtbar = $derived(profil !== null ? ([...(profil.includes('benutzer:lesen') ? [{titel:'Benutzerübersicht',beschreibung:'Benutzer des eigenen Vereins einsehen.',symbol:'👥',link:'/administration/benutzeruebersicht'}] : []), ...eintraege.filter(e=>(e.link==='/vereinseinstellungen' && profil.includes('verein:bearbeiten')) || (e.link==='/mail-einstellungen' && (profil.includes('mail:lesen') || profil.includes('mail:verwalten')) && !page.data.demo))]) : page.data.benutzer?.rolle === 'admin' && rollenVorschau.rolle === 'admin' ? eintraege.filter(e => !page.data.demo || e.link !== '/mail-einstellungen') : []);
+  const sichtbar = $derived(profil !== null ? ([...(profil.includes('benutzer:lesen') ? [{titel:'Benutzerübersicht',beschreibung:'Benutzer des eigenen Vereins einsehen.',symbol:'👥',link:'/administration/benutzeruebersicht'}] : []), ...eintraege.filter(e=>(e.link==='/vereinseinstellungen' && profil.includes('verein:bearbeiten')) || (e.link==='/mail-einstellungen' && (profil.includes('mail:lesen') || profil.includes('mail:verwalten'))))]) : page.data.benutzer?.rolle === 'admin' && rollenVorschau.rolle === 'admin' ? eintraege : []);
 </script>
 <svelte:head><title>Administration – ClubMatiq</title></svelte:head>
 <main>
@@ -18,7 +18,7 @@
     <div class="karten">
       {#each sichtbar as eintrag (eintrag.link)}
         <a href={eintrag.link} class="karte">
-          <span class="symbol">{eintrag.symbol}</span><h2>{eintrag.titel}</h2><p>{eintrag.beschreibung}</p><span class="weiter">Verwalten →</span>
+          <span class="symbol">{eintrag.symbol}</span><h2>{eintrag.titel}</h2><p>{page.data.demo && eintrag.link === '/mail-einstellungen' ? 'Versandmethoden mit fiktiven Daten ansehen.' : eintrag.beschreibung}</p><span class="weiter">{page.data.demo && eintrag.link === '/mail-einstellungen' ? 'Ansehen →' : 'Verwalten →'}</span>
         </a>
       {/each}
     </div>

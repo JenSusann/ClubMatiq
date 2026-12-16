@@ -61,3 +61,10 @@ Vor dem bestätigten Reset Demo-Backup erstellen und Schreibzugriffe unterbinden
 - V2-Stand [`8613c28`](https://github.com/JenSusann/ClubMatiq/commit/8613c285d92fe591b12dbb6a9f6951c103939216) laut Projektleitung im separaten Netlify-DEMO-Projekt publiziert, automatische Builds gestoppt. 15/15 technische Demo-Abnahmen laut Projektleitung bestanden; Anzeigeanzahlen hängen von Statusfiltern ab. Keine erneute unabhängige Live-Prüfung; Backup-Erstellung nicht separat bestätigt.
 - [`3805663`](https://github.com/JenSusann/ClubMatiq/commit/38056630267c166fb2292904a7c4d845451d0994) korrigiert die fiktiven Namen im Seed; Merge-CI [49653669400](https://github.com/JenSusann/ClubMatiq/actions/runs/49653669400) erfolgreich. Die Namenskorrektur im laufenden DEMO-Datenbestand ist noch zu prüfen; kein automatischer Reset oder Publish erforderlich.
 - Für den Testtag gelten der [Testtagsleitfaden, die getrennten Testdaten und das anonymisierte Protokoll](../testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand). Vor Beginn aktuellen Publish-Commit, Ausgangsbestände und verfügbare Erstbezugsansprüche prüfen. Keine Datenbank- oder Deployment-Änderung während der Evaluation. Die technischen Abnahmen ersetzen keine externe Nutzerevaluation.
+
+
+## V2 – Vorschau der E-Mail-Einstellungen (16.12.2026)
+
+Die Kachel E-Mail-Einstellungen ist für Administratoren in der Demo sichtbar. Resend, SMTP und Microsoft 365 können ohne externe Verbindung anhand fester Beispieldaten angesehen werden. Die Eingabefelder, Speicherung und der Testversand sind deaktiviert; die Mail-API bleibt vollständig gesperrt. Es werden keine gespeicherten Vereinszugangsdaten geladen. Keine echten Zugangsdaten in der Demo hinterlegen.
+
+Manuelle Nachprüfung nach einem freigegebenen Demo-Publish: Als Demo-Admin unter Administration die Kachel öffnen, alle drei Versandmethoden auswählen, fiktive Felder und deaktivierte Aktionen prüfen. Als Standardmitglied Direktzugriff prüfen. Automatisierte Negativtests sichern die serverseitige API-Sperre ab. Der neue Stand ersetzt nicht den historischen Abnahmenachweis; Live-Publish und manuelle Abnahme sind offen.
