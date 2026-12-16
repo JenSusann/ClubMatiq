@@ -22,7 +22,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       .collection('benutzer')
       .find({ vereinId })
       .project({
-        passwortHash: 0
+        vorname: 1, nachname: 1, email: 1, rolle: 1, aktiv: 1, rollenprofilId: 1
       })
       .sort({
         nachname: 1,
@@ -42,11 +42,8 @@ export const GET: RequestHandler = async ({ locals }) => {
     }));
 
     return json(ergebnis, { headers: { 'Cache-Control': 'private, no-store' } });
-  } catch (error) {
-    console.error(
-      'Fehler beim Laden der Benutzer:',
-      error
-    );
+  } catch {
+    console.error('Fehler beim Laden der Benutzer.');
 
     return json(
       {
