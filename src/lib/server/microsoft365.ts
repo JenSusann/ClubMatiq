@@ -42,6 +42,7 @@ export async function versendeMicrosoft365Mail(
   const assertion = `${unsigned}.${sign('RSA-SHA256', Buffer.from(unsigned), privateKey).toString('base64url')}`;
   const tokenAntwort = await fetch(`https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/token`, {
     method: 'POST',
+    redirect: 'error',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
       client_id: clientId, client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
@@ -64,10 +65,11 @@ export async function versendeMicrosoft365Mail(
   }
   const tokenDaten: unknown = await tokenAntwort.json();
   if (!tokenDaten || typeof tokenDaten !== 'object' || !('access_token' in tokenDaten) ||
-      typeof tokenDaten.access_token !== 'string') throw new Error('Microsoft-365-Token fehlt.');
+      typeof tokenDaten.access_token !== 'string' || !tokenDaten.access_token.trim()) throw new Error('Microsoft-365-Token fehlt.');
 
   const antwort = await fetch(`https://graph.microsoft.com/v1.0/users/${encodeURIComponent(absender)}/sendMail`, {
     method: 'POST',
+    redirect: 'error',
     headers: { Authorization: `Bearer ${tokenDaten.access_token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       message: {

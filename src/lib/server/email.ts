@@ -36,12 +36,16 @@ export async function versendeEinladung(daten: {
       const smtp = mail.smtp;
       if (!smtp?.geheimnis) throw new Error('SMTP-Konfiguration unvollständig.');
       const transport = await erstelleSmtpTransport(smtp);
-      const ergebnis = await transport.sendMail({
-        from: smtp.absender, to: daten.email,
-        subject: `Einladung zu ${daten.verein} auf ClubMatiq`,
-        text: textInhalt, html: htmlInhalt
-      });
-      return { id: ergebnis.messageId };
+      try {
+        const ergebnis = await transport.sendMail({
+          from: smtp.absender, to: daten.email,
+          subject: `Einladung zu ${daten.verein} auf ClubMatiq`,
+          text: textInhalt, html: htmlInhalt
+        });
+        return { id: ergebnis.messageId };
+      } finally {
+        transport.close();
+      }
     }
   }
   const apiKey = process.env.RESEND_API_KEY;
@@ -52,6 +56,7 @@ export async function versendeEinladung(daten: {
 
   const antwort = await fetch('https://api.resend.com/emails', {
     method: 'POST',
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
@@ -99,8 +104,12 @@ export async function versendePasswortResetMail(daten: {
   if (mail.methode === 'smtp' && mail.smtp?.geheimnis) {
     const smtp = mail.smtp;
     const transport = await erstelleSmtpTransport(smtp);
-    await transport.sendMail({ from: smtp.absender, to: daten.email, subject: betreff, text, html });
-    return;
+    try {
+      await transport.sendMail({ from: smtp.absender, to: daten.email, subject: betreff, text, html });
+      return;
+    } finally {
+      transport.close();
+    }
   }
   // Resend is allowed only when explicitly selected by this club.
   if (mail.methode === 'resend') {
@@ -111,6 +120,7 @@ export async function versendePasswortResetMail(daten: {
       if (!apiKey || !absender) throw new Error('Resend-Konfiguration unvollständig.');
       const antwort = await fetch('https://api.resend.com/emails', {
         method: 'POST',
+        redirect: 'error',
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: absender, to: [daten.email], subject: betreff, text, html }),
         signal: AbortSignal.timeout(15000)

@@ -67,6 +67,7 @@ describe('Microsoft 365 – Token und Versand',()=>{
     expect(fetchMock).toHaveBeenCalledTimes(2);
     const [url,options]=fetchMock.mock.calls[0];
     expect(url).toBe('https://login.microsoftonline.com/'+config.tenantId+'/oauth2/v2.0/token');
+    expect(options?.redirect).toBe('error');
     const body=options?.body as URLSearchParams;
     expect(body.get('client_id')).toBe(config.clientId);
     expect(body.get('grant_type')).toBe('client_credentials');
@@ -75,6 +76,7 @@ describe('Microsoft 365 – Token und Versand',()=>{
     expect(payload).toMatchObject({aud:url,iss:config.clientId,sub:config.clientId});
     const [graph,send]=fetchMock.mock.calls[1];
     expect(graph).toBe('https://graph.microsoft.com/v1.0/users/'+encodeURIComponent(config.absender)+'/sendMail');
+    expect(send?.redirect).toBe('error');
     expect(send?.headers).toMatchObject({Authorization:'Bearer test-token'});
     expect(JSON.parse(send?.body as string)).toMatchObject({message:{subject:nachricht.betreff,body:{contentType:html?'HTML':'Text',content:html?'<p>Test</p>':nachricht.text},toRecipients:[{emailAddress:{address:nachricht.an}}]},saveToSentItems:true});
   });
@@ -90,7 +92,7 @@ describe('Microsoft 365 – Token und Versand',()=>{
     await expect(versendeMicrosoft365Mail(config,nachricht)).rejects.toThrow('passen nicht zusammen');
     expect(f).not.toHaveBeenCalled();
   });
-  it.each([null,42,{}, {access_token:42}])('verweigert ungültige Token-Antwort',async token=>{
+  it.each([null,42,{}, {access_token:42}, {access_token:''}, {access_token:' '}])('verweigert ungültige Token-Antwort',async token=>{
     const f=setup();f.mockReset().mockResolvedValueOnce(new Response(JSON.stringify(token)));
     await expect(versendeMicrosoft365Mail(config,nachricht)).rejects.toThrow('Token fehlt');
     expect(f).toHaveBeenCalledTimes(1);

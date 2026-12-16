@@ -44,6 +44,12 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
+      - name: Abhängigkeits-Sicherheitsbericht (vorläufig informativ)
+        shell: bash
+        run: |
+          npm audit --json || echo "::warning::npm audit meldet Schwachstellen oder einen Prüfungsfehler. Details im Log."
+          npm audit --omit=dev --json || echo "::warning::Produktionsabhängigkeiten: npm audit meldet Schwachstellen oder einen Prüfungsfehler."
+
       - name: Softwareversion anzeigen
         run: npm pkg get name version
 
