@@ -3,7 +3,7 @@ import { MongoServerError } from 'mongodb';
 import { db } from './mongodb';
 
 export async function resetLimitErlaubt(
-  zweck: 'anfrage' | 'einloesen' | 'anmeldung' | 'registrierung' | 'einladung-lesen' | 'einladung-annehmen' | 'einladung-versand',
+  zweck: 'anfrage' | 'einloesen' | 'anmeldung' | 'registrierung' | 'einladung-lesen' | 'einladung-annehmen' | 'einladung-versand' | 'bild-upload' | 'logo-upload',
   schluessel: string,
   maximum: number,
   fensterMs: number,

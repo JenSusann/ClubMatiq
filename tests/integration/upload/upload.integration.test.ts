@@ -17,6 +17,7 @@ beforeEach(() => { vi.clearAllMocks(); vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test
  m.destroy.mockResolvedValue({ result:'ok' });
 });
 afterEach(() => vi.unstubAllEnvs());
+vi.mock('../../../src/lib/server/bild-upload-limit', () => ({ reserviereBildUpload: async () => true, BILD_UPLOAD_FENSTER_MS: 900000 }));
 import * as route0 from '../../../src/routes/api/upload/+server';
 
 // Ursprüngliche Datei: 22-upload-cloudinary-error.integration.test.ts

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
-const m = vi.hoisted(() => ({ findOne: vi.fn(), updateOne: vi.fn(), upload: vi.fn(), config: vi.fn() }));
+const m = vi.hoisted(() => ({ findOne: vi.fn(), updateOne: vi.fn(), upload: vi.fn(), limit: vi.fn(), config: vi.fn() }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: () => m } }));
 vi.mock('cloudinary', () => ({ v2: { config: m.config, uploader: { upload_stream: m.upload } } }));
+vi.mock('../../../src/lib/server/bild-upload-limit', () => ({ reserviereBildUpload: m.limit, BILD_UPLOAD_FENSTER_MS: 900000 }));
 import { POST, DELETE } from '../../../src/routes/api/vereine/logo/+server';
 
 const id = new ObjectId();
@@ -23,6 +24,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv('MONGODB_DB_NAME', 'clubmatiq_test');
   vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test');
+  m.limit.mockResolvedValue(true);
   m.findOne.mockResolvedValue(original);
   m.updateOne.mockResolvedValue({ matchedCount: 1 });
   m.upload.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null, neu) }));
@@ -30,6 +32,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('Vereinslogo API', () => {
+  it('begrenzt Logo-Uploads vor dem Lesen des Formulars', async () => {
+    m.limit.mockResolvedValueOnce(false);
+    const formData = vi.fn();
+    const result = await POST({ locals: { benutzer: admin }, request: { formData } } as never);
+    expect(result.status).toBe(429);
+    expect(result.headers.get('Retry-After')).toBe('900');
+    expect(m.limit).toHaveBeenCalledWith('logo', admin.vereinId, admin.id);
+    expect(formData).not.toHaveBeenCalled();
+    expect(m.upload).not.toHaveBeenCalled();
+  });
+  it('verweigert Logo-Upload bei ausgefallenem Rate-Limiter, nicht aber die Entfernung', async () => {
+    m.limit.mockRejectedValueOnce(new Error('DB offline'));
+    expect((await post()).status).toBe(503);
+    expect(m.upload).not.toHaveBeenCalled();
+    expect((await entfernen()).status).toBe(200);
+    expect(m.limit).toHaveBeenCalledTimes(1);
+  });
   it.each([{ secure_url: 'https://extern.example/neu.png' }, { public_id: '../fremd' }])('verwirft ungültige Provider-Referenz %#', async abweichung => {
     m.upload.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null, { ...neu, ...abweichung }) }));
     expect((await post()).status).toBe(500);

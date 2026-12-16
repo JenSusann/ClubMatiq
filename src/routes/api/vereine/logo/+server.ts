@@ -5,6 +5,7 @@ import { env } from 'node:process';
 import { db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { BildUploadZuGross, leseBildformular, istCloudinaryBildUrl, istCloudinaryPublicId, MAX_BILDDATEI_BYTES } from '../../../../lib/server/bild-upload';
+import { reserviereBildUpload, BILD_UPLOAD_FENSTER_MS } from '../../../../lib/server/bild-upload-limit';
 import { erstelleAusstellerdaten } from '../../../../lib/server/vereinseinstellungen';
 import type { RequestHandler } from './$types';
 
@@ -32,6 +33,13 @@ async function aendereLogo(locals: App.Locals, request?: Request) {
   let puffer: Buffer | undefined;
   let typ = '';
   if (request) {
+    try {
+      if (!await reserviereBildUpload('logo', benutzer.vereinId, benutzer.id)) {
+        return json({ fehler: 'Zu viele Bild-Uploads. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': String(BILD_UPLOAD_FENSTER_MS / 1000) } });
+      }
+    } catch {
+      return json({ fehler: 'Bild-Upload momentan nicht verfügbar.' }, { status: 503 });
+    }
     try {
       const datei = (await leseBildformular(request)).get('logo');
       if (!(datei instanceof File) || !Object.hasOwn(formate, datei.type) || !datei.size || datei.size > MAX)

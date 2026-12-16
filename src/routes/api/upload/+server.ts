@@ -4,6 +4,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import { env } from 'node:process';
 import { db } from '../../../lib/server/mongodb';
 import { BildUploadZuGross, leseBildformular, istCloudinaryBildUrl, istCloudinaryPublicId, MAX_BILDDATEI_BYTES } from '../../../lib/server/bild-upload';
+import { reserviereBildUpload, BILD_UPLOAD_FENSTER_MS } from '../../../lib/server/bild-upload-limit';
 import { rechteEnthalten } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
@@ -56,6 +57,13 @@ export const POST: RequestHandler = async ({
   }
 
   if (env.MONGODB_DB_NAME === 'clubmatiq_demo') return json({ fehler: 'Foto-Uploads sind in der Demo deaktiviert.' }, { status: 403 });
+  try {
+    if (!await reserviereBildUpload('foto', benutzer.vereinId, benutzer.id)) {
+      return json({ fehler: 'Zu viele Bild-Uploads. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': String(BILD_UPLOAD_FENSTER_MS / 1000) } });
+    }
+  } catch {
+    return json({ fehler: 'Bild-Upload momentan nicht verfügbar.' }, { status: 503 });
+  }
   let formular: FormData;
 
   try {

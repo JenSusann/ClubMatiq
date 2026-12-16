@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { File as NodeFile } from 'node:buffer';
 
-const m = vi.hoisted(() => ({ config: vi.fn(), upload_stream: vi.fn(), destroy: vi.fn(), insertOne: vi.fn(), end: vi.fn() }));
+const m = vi.hoisted(() => ({ config: vi.fn(), upload_stream: vi.fn(), destroy: vi.fn(), limit: vi.fn(), insertOne: vi.fn(), end: vi.fn() }));
 vi.mock('cloudinary', () => ({ v2: { config: m.config, uploader: { upload_stream: m.upload_stream, destroy: m.destroy } } }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: vi.fn(() => ({ insertOne: m.insertOne })) } }));
+vi.mock('../../../src/lib/server/bild-upload-limit', () => ({ reserviereBildUpload: m.limit, BILD_UPLOAD_FENSTER_MS: 900000 }));
 import { POST } from '../../../src/routes/api/upload/+server';
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0x01]);
@@ -24,6 +25,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal('File', NodeFile);
   vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test');
+  m.limit.mockReset().mockResolvedValue(true);
   m.insertOne.mockResolvedValue({ insertedId: '1' });
   m.destroy.mockResolvedValue({ result: 'ok' });
   m.upload_stream.mockImplementation((opts, cb) => {
@@ -35,6 +37,23 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('POST /api/upload', () => {
+  it('begrenzt Anfragen vor dem Lesen des Formulars', async () => {
+    m.limit.mockResolvedValueOnce(false);
+    const e = context(file(JPEG));
+    const result = await POST(e);
+    expect(result.status).toBe(429);
+    expect(result.headers.get('Retry-After')).toBe('900');
+    expect(m.limit).toHaveBeenCalledWith('foto', benutzer.vereinId, benutzer.id);
+    expect(e.request.formData).not.toHaveBeenCalled();
+    expect(m.upload_stream).not.toHaveBeenCalled();
+  });
+  it('verweigert Upload bei ausgefallenem Rate-Limiter', async () => {
+    m.limit.mockRejectedValueOnce(new Error('DB offline'));
+    const e = context(file(JPEG));
+    expect((await POST(e)).status).toBe(503);
+    expect(e.request.formData).not.toHaveBeenCalled();
+    expect(m.upload_stream).not.toHaveBeenCalled();
+  });
   it.each([
     { secure_url: 'https://extern.example/image.jpg' },
     { secure_url: 'https://res.cloudinary.com/fremd/image/upload/v1/bild.jpg' },
