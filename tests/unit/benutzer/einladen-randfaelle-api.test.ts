@@ -24,7 +24,7 @@ beforeEach(() => {
   m.token.mockReturnValue({ token: 'my-token', tokenHash: 'my-hash' });
   m.expiry.mockReturnValue(new Date('2030-01-01'));
   m.send.mockResolvedValue({ id: 'resend-123' });
-  users = { findOne: vi.fn().mockImplementation(async filter => filter._id ? { rolle: 'admin', aktiv: true } : null) };
+  users = { findOne: vi.fn().mockImplementation(async (filter: { _id?: unknown }) => filter._id ? { rolle: 'admin', aktiv: true } : null) };
   invites = { findOne: vi.fn().mockResolvedValue(null), insertOne: vi.fn().mockResolvedValue({ insertedId }), updateOne: vi.fn().mockResolvedValue({ modifiedCount: 1 }), find: vi.fn() };
   clubs = { findOne: vi.fn().mockResolvedValue({ name: 'Turnverein' }), findOneAndUpdate: vi.fn().mockResolvedValue({ name: 'Turnverein' }) };
   m.collection.mockImplementation((name: string) => ({ benutzer: users, einladungen: invites, vereine: clubs } as any)[name]);
@@ -111,7 +111,7 @@ describe('Einladungen – erneut versenden', () => {
   vi.clearAllMocks(); vi.spyOn(console, 'error').mockImplementation(() => {});
   m.permission.mockReturnValue(null); m.send.mockResolvedValue({ id: 'resend-new' }); m.token.mockReturnValue({ token: 'new-token', tokenHash: 'new-hash' }); m.expiry.mockReturnValue(new Date('2030-01-01'));
   againinvitation = { _id: new ObjectId(againid), vereinId: againvereinId, email: 'ada@example.ch', vorname: 'Ada', status: 'offen', rolle: 'mitglied', tokenHash: 'old-hash' };
-  againinvites = { findOne: vi.fn().mockImplementation(async filter => filter._id instanceof ObjectId ? againinvitation : null), updateOne: vi.fn().mockResolvedValue({ matchedCount: 1, modifiedCount: 1 }) };
+  againinvites = { findOne: vi.fn().mockImplementation(async (filter: { _id?: unknown }) => filter._id instanceof ObjectId ? againinvitation : null), updateOne: vi.fn().mockResolvedValue({ matchedCount: 1, modifiedCount: 1 }) };
   againclubs = { findOne: vi.fn().mockResolvedValue({ name: 'Turnverein' }), findOneAndUpdate: vi.fn().mockResolvedValue({ name: 'Turnverein' }) };
   againprofiles = { findOne: vi.fn().mockResolvedValue({ berechtigungen: ['inventar:lesen'] }) };
   m.collection.mockImplementation((name: string) => ({ einladungen: againinvites, vereine: againclubs, benutzer: users, rollenprofile: againprofiles } as any)[name]);
@@ -148,13 +148,13 @@ describe('Einladung erneut versenden', () => {
   it('erlaubt Versand nach mehr als einer Minute', async () => { againinvitation.versendetAm = new Date(Date.now() - 61_000); expect((await againpost()).status).toBe(200); });
   it('verwendet konfigurierte URL und Vereinsersatzname', async () => { process.env.PUBLIC_APP_URL = 'https://app.example/'; againclubs.findOne.mockResolvedValue(null); expect((await againpost()).status).toBe(200); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ verein: 'deinem Verein', link: 'https://app.example/einladung#new-token' })); });
   it('blockiert ein inzwischen im eigenen Verein registriertes Konto', async () => {
-    users.findOne.mockImplementation(async filter => filter._id ? { rolle: 'admin' } : { email: againinvitation.email });
+    users.findOne.mockImplementation(async (filter: { _id?: unknown }) => filter._id ? { rolle: 'admin' } : { email: againinvitation.email });
     expect((await againpost()).status).toBe(409);
     expect(users.findOne).toHaveBeenCalledWith({ vereinId: againvereinId, email: againinvitation.email }, { session: expect.any(Object) });
     expect(againinvites.updateOne).not.toHaveBeenCalled(); expect(m.send).not.toHaveBeenCalled();
   });
   it('blockiert eine andere gültige oder reservierte Einladung im eigenen Verein', async () => {
-    againinvites.findOne.mockImplementation(async filter => filter._id instanceof ObjectId ? againinvitation : { status: 'offen' });
+    againinvites.findOne.mockImplementation(async (filter: { _id?: unknown }) => filter._id instanceof ObjectId ? againinvitation : { status: 'offen' });
     expect((await againpost()).status).toBe(409);
     expect(againinvites.findOne).toHaveBeenCalledWith({
       _id: { $ne: againinvitation._id }, vereinId: againvereinId, email: againinvitation.email, status: 'offen',
@@ -180,13 +180,13 @@ describe('Einladung erneut versenden', () => {
   });
   it('prüft freigegebenes Rollenprofil vor Reservierung und Tokenersetzung', async () => {
     againinvitation.rollenprofilId = new ObjectId().toHexString();
-    againclubs.findOne.mockImplementation(async filter => filter.eigeneRollenAktiv ? { eigeneRollenAktiv: true, rollenSessionsFreigegeben: true } : { name: 'Turnverein' });
+    againclubs.findOne.mockImplementation(async (filter: { eigeneRollenAktiv?: boolean }) => filter.eigeneRollenAktiv ? { eigeneRollenAktiv: true, rollenSessionsFreigegeben: true } : { name: 'Turnverein' });
     expect((await againpost()).status).toBe(200);
     expect(againprofiles.findOne).toHaveBeenCalledTimes(2);
   });
   it('ersetzt den Token nicht, wenn während des Versands ein Konto angelegt wurde', async () => {
     m.send.mockImplementationOnce(async () => {
-      users.findOne.mockImplementation(async filter => filter._id ? { rolle: 'admin' } : { email: againinvitation.email });
+      users.findOne.mockImplementation(async (filter: { _id?: unknown }) => filter._id ? { rolle: 'admin' } : { email: againinvitation.email });
       return { id: 'resend-new' };
     });
     expect((await againpost()).status).toBe(409);
