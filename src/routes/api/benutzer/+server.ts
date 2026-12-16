@@ -41,7 +41,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       ...(typeof person.rollenprofilId === 'string' ? { rollenprofilId: person.rollenprofilId } : {})
     }));
 
-    return json(ergebnis);
+    return json(ergebnis, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
     console.error(
       'Fehler beim Laden der Benutzer:',
