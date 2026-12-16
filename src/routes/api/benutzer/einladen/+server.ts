@@ -218,6 +218,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }, false);
     let versendet = false;
     let versandFehler = false;
+    let versandKonflikt = false;
     try {
       const versand = await versendeEinladung({
         email, vorname, verein: vereinsname, link: einladungsLink,
@@ -231,6 +232,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       );
       versendet = aktualisiert.modifiedCount === 1;
       versandFehler = !versendet;
+      versandKonflikt = !versendet;
     } catch {
       versandFehler = true;
       console.error('Einladungs-E-Mail fehlgeschlagen.');
@@ -240,7 +242,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       {
         erfolg: true,
         nachricht:
-          versendet ? 'Die Einladung wurde per E-Mail versendet.' : 'Die Einladung wurde gespeichert, aber die E-Mail konnte nicht versendet werden.',
+          versendet ? 'Die Einladung wurde per E-Mail versendet.' : versandKonflikt ? 'Der Versandstatus der Einladung wurde zwischenzeitlich geändert. Bitte prüfe die Einladungsübersicht.' : 'Die Einladung wurde gespeichert, aber die E-Mail konnte nicht versendet werden.',
         einladung: {
           id: ergebnis.insertedId.toString(),
           email,
