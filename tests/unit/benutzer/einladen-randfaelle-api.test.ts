@@ -190,9 +190,19 @@ describe('Einladung erneut versenden', () => {
       return { id: 'resend-new' };
     });
     expect((await againpost()).status).toBe(409);
-    expect(againinvites.updateOne).toHaveBeenCalledTimes(1);
+    expect(againinvites.updateOne).toHaveBeenCalledTimes(2);
+    expect(againinvites.updateOne.mock.calls[1][0]).toMatchObject({ _id: againinvitation._id, vereinId: againvereinId, status: 'offen', versandReservierungId: expect.any(String) });
+    expect(againinvites.updateOne.mock.calls[1][1]).toEqual({ $unset: { versandReserviertBis: '', versandReservierungId: '' } });
+    expect(againinvites.updateOne.mock.calls[1][0].versandReservierungId).toBe(againinvites.updateOne.mock.calls[0][1].$set.versandReservierungId);
   });
-  it('liefert 502 bei Versandfehler', async () => { m.send.mockRejectedValue(new Error('mail')); expect((await againpost()).status).toBe(502); expect(againinvites.updateOne).toHaveBeenCalledTimes(1); });
+  it('liefert 502 bei Versandfehler und gibt nur die eigene Reservierung frei', async () => {
+    m.send.mockRejectedValue(new Error('mail'));
+    expect((await againpost()).status).toBe(502);
+    expect(againinvites.updateOne).toHaveBeenCalledTimes(2);
+    const reservierungId = againinvites.updateOne.mock.calls[0][1].$set.versandReservierungId;
+    expect(againinvites.updateOne.mock.calls[1][0]).toMatchObject({ _id: againinvitation._id, vereinId: againvereinId, status: 'offen', versandReservierungId: reservierungId });
+    expect(againinvites.updateOne.mock.calls[1][1]).toEqual({ $unset: { versandReserviertBis: '', versandReservierungId: '' } });
+  });
   it('sendet nicht, wenn eine andere Anfrage bereits reserviert hat', async () => {
     againinvites.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
     expect((await againpost()).status).toBe(429);
