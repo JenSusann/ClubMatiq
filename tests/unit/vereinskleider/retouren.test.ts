@@ -132,7 +132,7 @@ describe('Retouren-API – Validierung und Finanzkonsistenz (#38)',()=>{
  const input={verkaufId:id,positionsIndex:0,menge:1,grund:'defekt',wiederverkaufbar:false,bemerkung:' Test ',datum:'2026-11-26'};
  const p={artikelId:id,groesseId:null,menge:2,einzelpreis:28,verkaufsart:'direkt'};
  const sale={positionen:[p],retouren:[],uebergaben:[]};
- const invoice={_id:new ObjectId(rid),positionen:[{positionsIndex:0,menge:2,einzelpreis:28}],gesamtbetrag:56,bezahltBetrag:0,rechnungsnummer:'R1'};
+ const invoice={_id:new ObjectId(rid),positionen:[{positionsIndex:0,artikelId:id,groesseId:null as string | null,menge:2,einzelpreis:28}],gesamtbetrag:56,bezahltBetrag:0,rechnungsnummer:'R1'};
  const event=(body:unknown=input,query='verkaufId='+id)=>({locals:{benutzer:{id,vereinId:'verein-a'}},url:new URL('http://localhost/?'+query),request:new Request('http://localhost',{method:'POST',body:JSON.stringify(body)})}) as never;
  beforeEach(()=>{
   vi.resetAllMocks();m.permission.mockReturnValue(null);m.collection.mockReturnValue(m);m.find.mockReturnValue(m);
@@ -153,12 +153,12 @@ describe('Retouren-API – Validierung und Finanzkonsistenz (#38)',()=>{
  it.each([{menge:'2'},{menge:1.5},{menge:0},{einzelpreis:'28'},{einzelpreis:Infinity},{einzelpreis:29}])('verweigert abweichende Rechnungsposition %j',async patch=>{m.toArray.mockReset().mockResolvedValueOnce([{...invoice,positionen:[{...invoice.positionen[0],...patch}]}]);expect((await RetourenPOST(event())).status).toBe(409);expect(m.updateOne).not.toHaveBeenCalled();});
  it.each([{gesamtbetrag:-1},{gesamtbetrag:NaN},{bezahltBetrag:-1},{bezahltBetrag:57},{gutgeschriebenBetrag:-1},{gutgeschriebenBetrag:1},{gesamtbetrag:10},{rueckerstattungOffen:1}])('verweigert inkonsistente Rechnung %j',async patch=>{m.toArray.mockReset().mockResolvedValueOnce([{...invoice,...patch}]).mockResolvedValue([]);expect((await RetourenPOST(event())).status).toBe(409);expect(m.updateOne).not.toHaveBeenCalled();});
  it.each([{bezahltBetrag:0,status:'offen'},{bezahltBetrag:10,status:'teilweise_bezahlt'},{bezahltBetrag:56,status:'bezahlt'}])('berechnet Rechnungsstatus %j',async({bezahltBetrag,status})=>{m.toArray.mockReset().mockResolvedValueOnce([{...invoice,bezahltBetrag}]).mockResolvedValue([]);expect((await RetourenPOST(event())).status).toBe(201);expect(m.updateOne.mock.calls[0][1].$set).toMatchObject({status,gutgeschriebenBetrag:28,rueckerstattungOffen:Math.max(0,bezahltBetrag-28)});expect(m.lager).not.toHaveBeenCalled();});
- it.each([1,2,3,4])('verhindert konkurrierende Änderung bei Update %s',async n=>{m.findOne.mockResolvedValue({...sale,positionen:[{...p,groesseId:id}]});for(let i=1;i<n;i++)m.updateOne.mockResolvedValueOnce({modifiedCount:1});m.updateOne.mockResolvedValueOnce({modifiedCount:0});expect((await RetourenPOST(event({...input,wiederverkaufbar:true}))).status).toBe(409);expect(m.insertOne).not.toHaveBeenCalled();expect(m.endSession).toHaveBeenCalled();});
+ it.each([1,2,3,4])('verhindert konkurrierende Änderung bei Update %s',async n=>{m.findOne.mockResolvedValue({...sale,positionen:[{...p,groesseId:id}]});m.toArray.mockReset().mockResolvedValueOnce([{...invoice,positionen:[{...invoice.positionen[0],groesseId:id}]}]).mockResolvedValue([]);for(let i=1;i<n;i++)m.updateOne.mockResolvedValueOnce({modifiedCount:1});m.updateOne.mockResolvedValueOnce({modifiedCount:0});expect((await RetourenPOST(event({...input,wiederverkaufbar:true}))).status).toBe(409);expect(m.insertOne).not.toHaveBeenCalled();expect(m.endSession).toHaveBeenCalled();});
 
  it('übernimmt historischen Rechnungsaussteller und bucht wiederverkaufbare Variante',async()=>{
   const aussteller={name:'Historischer TV',kuerzel:'HTV'};
   m.findOne.mockResolvedValue({...sale,positionen:[{...p,groesseId:id,artikelname:'Shirt'}]});
-  m.toArray.mockReset().mockResolvedValueOnce([{...invoice,aussteller}]).mockResolvedValue([]);
+  m.toArray.mockReset().mockResolvedValueOnce([{...invoice,aussteller,positionen:[{...invoice.positionen[0],groesseId:id}]}]).mockResolvedValue([]);
   expect((await RetourenPOST(event({...input,wiederverkaufbar:true}))).status).toBe(201);
   expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({aussteller,artikelname:'Shirt',betrag:28}),expect.anything());
   expect(m.lager).toHaveBeenCalledWith(expect.objectContaining({mengeDelta:1,groesseId:id,referenzTyp:'vereinskleider-retoure'}),expect.anything());
