@@ -534,7 +534,7 @@ describe('26-export-vollstaendiger-verkauf', () => {
 // Security-Audit #41: tatsächliche Rollenprüfung vor dem internen Datenabruf.
 describe('Historienexport – Finanzberechtigung', () => {
   const event = (profilrechte: string[] | undefined, fetchMock: ReturnType<typeof vi.fn>) => ({
-    locals: { benutzer: { id: 'test', vereinId: 'verein', rolle: 'mitgliederrolle', profilrechte } },
+    locals: { benutzer: { id: 'test', vereinId: 'verein', rolle: 'mitglied', profilrechte } },
     url: new URL('http://localhost/api/vereinskleider/export'), fetch: fetchMock
   });
 
