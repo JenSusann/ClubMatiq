@@ -49,7 +49,7 @@ describe('Delegierte Einladungen',()=>{
   expect(m.insertOne).not.toHaveBeenCalled();
  });
  it.each([true,false])('blockiert Konflikt innerhalb der Transaktion: Benutzer=%s',async benutzer=>{
-  m.findOne.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValueOnce(benutzer?{}:null).mockResolvedValueOnce({});
+  m.findOne.mockReset().mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'Verein'}).mockResolvedValueOnce({eigeneRollenAktiv:true}).mockResolvedValueOnce({rollenprofilId:profil}).mockResolvedValueOnce({berechtigungen:rechte}).mockResolvedValueOnce(benutzer?{}:null).mockResolvedValueOnce({});
   expect((await POST(event())).status).toBe(409);
   expect(m.insertOne).not.toHaveBeenCalled();
  });
