@@ -50,7 +50,7 @@ jobs:
           npm audit --json || echo "::warning::npm audit meldet Schwachstellen oder einen Prüfungsfehler. Details im Log."
           npm audit --omit=dev --json || echo "::warning::Produktionsabhängigkeiten: npm audit meldet Schwachstellen oder einen Prüfungsfehler."
 
-      - name: Gezielten Abhängigkeits-Update-Kandidaten erstellen (temporär)
+      - name: ExcelJS-Sicherheitsupdate-Kandidaten erstellen (temporär)
         shell: bash
         run: |
           set -euo pipefail
@@ -58,11 +58,12 @@ jobs:
           cp package.json package-lock.json "$candidate/"
           (
             cd "$candidate"
-            for package in mongodb glob unzipper exceljs archiver; do
-              echo "NPM_VERSION $package"
-              npm view "$package" version --json
+            for package in unzipper@0.12.5 glob archiver archiver-utils zip-stream rimraf; do
+              echo "NPM_METADATA $package"
+              npm view "$package" version dependencies engines --json
             done
-            npm install --package-lock-only --ignore-scripts --no-audit 'mongodb@^7.9.0'
+            npm pkg set 'overrides.exceljs.unzipper=^0.12.5'
+            npm install --package-lock-only --ignore-scripts --no-audit
             npm audit --omit=dev --json || true
           )
           node --input-type=module - "$candidate" <<'NODE'
