@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
-const mocks = vi.hoisted(() => ({ profilAnlage: vi.fn(), vereinUpdate: vi.fn(), permission: vi.fn(), collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn(), insertOne: vi.fn(), hash: vi.fn(), listCollections: vi.fn(), deleteOne: vi.fn() }));
-vi.mock('../../../src/lib/server/mongodb', () => ({ client: { withSession: async (cb: (session: { withTransaction: (fn: () => Promise<void>) => Promise<void> }) => Promise<void>) => cb({ withTransaction: async (fn) => fn() }) }, db: { collection: (...args: unknown[]) => args[0] === 'vereine' ? { updateOne: mocks.vereinUpdate } : mocks.collection(...args), listCollections: mocks.listCollections } }));
+const mocks = vi.hoisted(() => ({ profilAnlage: vi.fn(), vereinUpdate: vi.fn(), vereinFindUpdate: vi.fn(), permission: vi.fn(), collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn(), insertOne: vi.fn(), hash: vi.fn(), listCollections: vi.fn(), deleteOne: vi.fn() }));
+vi.mock('../../../src/lib/server/mongodb', () => ({ client: { withSession: async (cb: (session: { withTransaction: (fn: () => Promise<void>) => Promise<void> }) => Promise<void>) => cb({ withTransaction: async (fn) => fn() }) }, db: { collection: (...args: unknown[]) => args[0] === 'vereine' ? { updateOne: mocks.vereinUpdate, findOneAndUpdate: mocks.vereinFindUpdate } : mocks.collection(...args), listCollections: mocks.listCollections } }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args) }));
 vi.mock('../../../src/lib/server/rollenzuweisung', () => ({ erstelleProfilBenutzer: mocks.profilAnlage }));
 import { GET } from '../../../src/routes/api/benutzer/+server';
 import { PATCH } from '../../../src/routes/api/benutzer/[id]/+server';
-const benutzer = { vereinId: 'verein-a', rolle: 'admin' };
+const benutzer = { id: '507f1f77bcf86cd799439012', vereinId: '507f191e810c19729de860ea', rolle: 'admin' };
 const event = () => ({ locals: { benutzer } } as any);
 beforeEach(() => {
   vi.clearAllMocks();
@@ -31,7 +31,7 @@ describe('GET /api/benutzer', () => {
     const response = await GET(event());
     expect(response.status).toBe(200);
     expect(mocks.collection).toHaveBeenCalledWith('benutzer');
-    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a' });
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: benutzer.vereinId });
     expect(mocks.project).toHaveBeenCalledWith({ vorname: 1, nachname: 1, email: 1, rolle: 1, aktiv: 1, rollenprofilId: 1 });
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(mocks.sort).toHaveBeenCalledWith({ nachname: 1, vorname: 1 });
@@ -170,7 +170,8 @@ describe('Manuelle Benutzeranlage', () => {
 
   beforeEach(() => {
     mocks.collection.mockReturnValue({ findOne: mocks.findOne, insertOne: mocks.insertOne });
-    mocks.findOne.mockResolvedValue(null);
+    mocks.findOne.mockImplementation(async filter => filter._id ? { rolle: 'admin', aktiv: true } : null);
+    mocks.vereinFindUpdate.mockResolvedValue({});
     mocks.insertOne.mockResolvedValue({ insertedId: new ObjectId(id) });
     mocks.hash.mockResolvedValue('start-hash');
   });
@@ -229,7 +230,9 @@ describe('Manuelle Benutzeranlage', () => {
     expect(mocks.insertOne).toHaveBeenCalledWith({
       vereinId: benutzer.vereinId, vorname: 'Ada', nachname: 'Test', email: 'ada@example.ch',
       rolle, passwortHash: 'start-hash', aktiv: true, passwortwechselErforderlich: true, erstelltAm: expect.any(Date)
-    });
+    }, { session: expect.any(Object) });
+    expect(mocks.vereinFindUpdate).toHaveBeenCalledWith({ _id: new ObjectId(benutzer.vereinId) }, { $inc: { rollenRevision: 1 } }, { session: expect.any(Object), returnDocument: 'after' });
+    expect(mocks.findOne).toHaveBeenCalledWith({ _id: new ObjectId(benutzer.id), vereinId: benutzer.vereinId, aktiv: true, rolle: 'admin' }, { session: expect.any(Object) });
   });
 
   it('verhindert global doppelte E-Mail-Adressen', async () => {
@@ -239,6 +242,21 @@ describe('Manuelle Benutzeranlage', () => {
     expect(mocks.insertOne).not.toHaveBeenCalled();
   });
 
+  it('verweigert Standardanlage bei zwischenzeitlich entzogenen Adminrechten', async () => {
+    mocks.findOne.mockResolvedValue(null);
+    expect((await run()).status).toBe(403);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert Standardanlage bei zwischenzeitlich entferntem Verein', async () => {
+    mocks.vereinFindUpdate.mockResolvedValueOnce(null);
+    expect((await run()).status).toBe(403);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert zwischenzeitlich belegte E-Mail-Adresse in der Transaktion', async () => {
+    mocks.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce({ email: 'ada@example.ch' });
+    expect((await run()).status).toBe(409);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
   it('behandelt konkurrierende Anlage mit Duplicate Key', async () => {
     mocks.insertOne.mockRejectedValueOnce({ code: 11000 });
     expect((await run()).status).toBe(409);
