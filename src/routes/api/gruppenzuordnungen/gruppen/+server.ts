@@ -23,5 +23,5 @@ export const GET: RequestHandler = async ({ locals }) => {
     });
     for (const g of details) hinzufuegen(g);
   }
-  return json([...gruppen.values()].sort((a, b) => a.gruppe.localeCompare(b.gruppe, 'de-CH') || (a.funktion ?? '').localeCompare(b.funktion ?? '', 'de-CH')));
+  return json([...gruppen.values()].sort((a, b) => a.gruppe.localeCompare(b.gruppe, 'de-CH') || (a.funktion ?? '').localeCompare(b.funktion ?? '', 'de-CH')), { headers: { 'Cache-Control': 'private, no-store' } });
 };
