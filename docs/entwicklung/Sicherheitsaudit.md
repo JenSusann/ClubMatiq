@@ -106,3 +106,9 @@ Die genannten CI-/Testnachweise gelten jeweils nur für die tatsächlich ausgef�
 - Stichprobe PDF: `vereinskleider/bestellformulare/[id]/pdf` prüft Rechte vor der Abfrage, Vorlagen und gespeicherte PDF-Stände mit `vereinId` und Vorlagen-ID; GET sendet private No-Store. Die POST-Antwort für gespeicherte Stände erhält ebenfalls private No-Store (Commit `04c3aff`, CI noch offen).
 - Stichprobe PDF: `vereinskleider/sammelbestellungen/[id]/pdf`, `vereinskleider/verrechnung/[id]/pdf` und `inventuren/[id]/pdf` haben vorgelagerte Berechtigungsprüfungen und mandantengebundene Primärabfragen. Das ist kein vollständiger Nachweis sämtlicher Hilfsabfragen oder PDF-Inhalte.
 - **Offener Prüffall:** `vereinskleider/bestellungen/excel` akzeptiert `kleiderhistorie:exportieren` oder `kleiderbestellungen:exportieren`, lädt danach aber auch Rechnungen und Gutschriften. Vor Freigabe prüfen, ob das beabsichtigte Exportrecht diese Finanzdaten umfasst, oder Finanzdetails bei fehlendem `finanzen:lesen` getrennt schützen. Kein ungeprüfter Rechtewechsel vorgenommen.
+
+## 16.12.2026 – Excel-Finanzdaten-Grenze
+- CI [#2069](https://github.com/JenSusann/ClubMatiq/actions/runs/49815468883) auf `b434592` erfolgreich.
+- Der vollständige Vereinskleiderbestellungen-Excel-Export enthält finanzielle Informationen aus Verkäufen, Rechnungen, Zahlungen und Gutschriften. Deshalb wird **zusätzlich** zu einem der beiden bestehenden Exportrechte `finanzen:lesen` vor dem Lesen der Anfrage und vor jeder Datenbankabfrage verlangt (Commit `22f8a5d`).
+- Zwei neue Unit-Tests prüfen Finanzrecht und Ablehnung ohne Datenbankzugriff (Commit `37e19cf`). **CI für diese Änderungen noch nicht bestätigt.**
+- Konsequenz: Rollen ohne `finanzen:lesen` können den bisherigen vollständigen Excel-Export nicht mehr verwenden. Ein eigener finanzdatenfreier Bestellexport wäre bei Bedarf als separates Feature umzusetzen.
