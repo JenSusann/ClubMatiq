@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
 const mock = vi.hoisted(() => ({
-  findOne: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn(),
+  findOne: vi.fn(), findOneAndUpdate: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn(),
   countDocuments: vi.fn(), deleteMany: vi.fn(), listCollections: vi.fn(),
   find: vi.fn()
 }));
@@ -12,7 +12,7 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
   db: {
     collection: vi.fn((name: string) => ({
       findOne: name === 'einladungen' ? mock.findOne : mock.findOne,
-      updateOne: mock.updateOne, deleteOne: mock.deleteOne,
+      findOneAndUpdate: mock.findOneAndUpdate, updateOne: mock.updateOne, deleteOne: mock.deleteOne,
       countDocuments: mock.countDocuments, deleteMany: mock.deleteMany,
       find: mock.find
     })),
@@ -32,6 +32,7 @@ describe('Einladungen widerrufen und Benutzer sicher löschen', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mock.findOne.mockResolvedValue({ status: 'offen', rolle: 'mitglied', aktiv: true });
+    mock.findOneAndUpdate.mockResolvedValue({});
     mock.updateOne.mockResolvedValue({ modifiedCount: 1 });
     mock.deleteOne.mockResolvedValue({ deletedCount: 1 });
     mock.deleteMany.mockResolvedValue({ deletedCount: 0 });
