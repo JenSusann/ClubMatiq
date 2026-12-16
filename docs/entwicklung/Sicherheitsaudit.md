@@ -91,3 +91,12 @@ Die genannten CI-/Testnachweise gelten jeweils nur für die tatsächlich ausgef�
 4. Rate-Limits unter mehreren Instanzen, Fehlerverhalten, Proxy-IP und Einladungsversand prüfen.
 5. Geheimnisse, Logging, Cloudinary-Assets, CORS/CSRF und Session-Cookies prüfen.
 6. Ergebnisse mit Test-IDs und Commit-Referenzen dokumentieren. **Keine Sicherheitsfreigabe**, bevor Blocker behoben und Tests bestätigt sind.
+
+## Audit-Fortschritt 16.12.2026 – Finanzdaten, Vereinskleider und personenbezogene Daten
+- CI [#2059](https://github.com/JenSusann/ClubMatiq/actions/runs/49795282663) auf Commit `9faf465` erfolgreich; der vorangegangene Lauf #2058 hatte einen fehlschlagenden neuen Unit-Test (1 von 5022), danach wurde die API-Ausgabe zusätzlich abgesichert.
+- Rechnungsabgleich und Gutschriftenexport: zusätzliche Regressionstests für Berechtigungsprüfung vor Datenbankzugriff und vereinsgebundene Abfragen (Commits `4f1b139`, CI #2053 erfolgreich).
+- Inventarexport: Tests für Profilrollen ohne Exportrecht, fehlende Finanzrechte und unzulässigen Bewertungsmodus (Commit `e3797d1`, CI #2052 erfolgreich).
+- Benutzerliste und ClubDesk-Gruppenzuordnungen: personenbezogene bzw. vereinsbezogene Antworten mit No-Store; ebenso Vereinskleiderpreise, Bestellbedarf, Retourenhistorie und Buchungsabgleich (Commits `42b85bd`, `6e0fab4`, `39af158`, `97fece6`, `b3a67d`, `21cd194`).
+- Vereinskleiderbestand: Einkaufspreise und Druckkosten ohne ausdrückliches Kostenleserecht nicht in MongoDB-Projektionen aufnehmen; Druckkosten zusätzlich aus API-Antwort entfernen. Drei Regressionstests für Rechte, Projektion und Antwort (Commits `72195ad`, `c151771`, `9faf465`; CI #2059 erfolgreich).
+- Vereinskleiderpreis-GET: MongoDB-Projektion auf benötigte Felder beschränkt; Druckkosten nur bei Berechtigung laden. GET führt nicht mehr nebenbei eine Indexerstellung aus (Commit `c390dfc`; **CI hierfür noch nicht bestätigt**).
+- Der aktuelle Nachweis bleibt eine **Stichprobenprüfung**; ein vollständiger Audit aller API-Endpunkte, ein Live-Cloudinary-Test, Deployment-Header-Prüfungen und eine abschliessende Sicherheitsfreigabe stehen weiterhin aus. Änderungen an PROD-Daten wurden nicht vorgenommen.
