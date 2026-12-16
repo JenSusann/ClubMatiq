@@ -262,7 +262,7 @@ export const POST: RequestHandler = async ({
           publicId: hochgeladenesBild.public_id
         }
       },
-      { status: 201 }
+      { status: 201, headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
     console.error('Cloudinary-Upload:', error instanceof Error ? error.name : 'Unbekannter Fehler');
