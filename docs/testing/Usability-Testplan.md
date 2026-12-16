@@ -2,11 +2,13 @@
 
 Historischer Ausgangsstand: V1.0.0 (02.12.2026). Versionsbezogene Nachweise bleiben erhalten; spätere Stände werden in diesem Dokument ergänzt.
 
-Stand 02.12.2026. Geplante Evaluation, keine erhobenen Resultate. Grundlage README 3.5, Issues #23–26 und [Persona-Journeys](../konzeption/Nutzerzentrierung-Journeys.md).
+Historischer Stand 02.12.2026: geplante Evaluation, damals keine erhobenen Resultate. Grundlage README 3.5, Issues #23–26 und [Persona-Journeys](../konzeption/Nutzerzentrierung-Journeys.md).
 
 ## Durchführung am 16.12.2026 – ZHAW Usability-Evaluation (V2-Teststand)
 
-**Status 15.12.2026:** Vorbereitung abgeschlossen, Durchführung und empirische Ergebnisse ausstehend. Grundlage: ZHAW-Unterlagen «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (insbesondere Übung S. 4–7, 9–12, 16–20). Bezug: [#24](https://github.com/JenSusann/ClubMatiq/issues/24), [#25](https://github.com/JenSusann/ClubMatiq/issues/25), [#26](https://github.com/JenSusann/ClubMatiq/issues/26). Die drei folgenden Szenarien konkretisieren U01–U03 aus dem bestehenden Katalog; sie stellen keine zusätzlichen unabhängigen Testresultate dar.
+**Status 15.12.2026 (historisch):** Vorbereitung abgeschlossen, Durchführung und empirische Ergebnisse ausstehend.
+
+**Stand 16.12.2026:** Usability-Test gemäss Rückmeldung der Projektleitung durchgeführt; qualitatives Gesamtfeedback liegt vor. Teilnehmerzahl, einzelne Aufgabenresultate, tatsächlich verwendeter Publish-Commit, Rolle, Gerät und Messwerte sind noch nicht übermittelt. Der geplante Ablauf ist kein Nachweis seiner vollständigen Durchführung. Grundlage: ZHAW-Unterlagen «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (insbesondere Übung S. 4–7, 9–12, 16–20). Bezug: [#24](https://github.com/JenSusann/ClubMatiq/issues/24), [#25](https://github.com/JenSusann/ClubMatiq/issues/25), [#26](https://github.com/JenSusann/ClubMatiq/issues/26). Die drei folgenden Szenarien konkretisieren U01–U03 aus dem bestehenden Katalog; sie stellen keine zusätzlichen unabhängigen Testresultate dar.
 
 ### Ziel, Methode und Stichprobe
 
@@ -120,13 +122,19 @@ Gesamtfeedback je Person (nach den Aufgaben): Welche Aufgabe war am einfachsten/
 
 | Positiv | Negativ / fehlt | Neue Ideen | Unklar / Fragen |
 |---|---|---|---|
-| offen | offen | offen | offen |
+| Erfüllt den vorgesehenen Zweck; übersichtlich; verständlich; grosser Funktionsumfang | Ohne Vereinskenntnisse teilweise schwierig (z. B. Erstbezug); kleine Schrift; einfachere Gestaltung und mehr Untermenüs gewünscht | Keine neuen Ideen oder funktionalen Anforderungen genannt | «Wo ist Verkauf?» – Verkaufsfunktion nicht unmittelbar auffindbar |
+
+Quelle: zusammengefasstes qualitatives Feedback der Projektleitung vom 16.12.2026; nicht einzelnen Personen zugeordnet.
 
 **Issue Map:** Aufgabenphasen Einstieg / Suche / Ergebnis, Ausleihe / Erfassung / Bestätigung, Kleidung / Mitglied / Artikel und Grösse / Preis / Abgabe. Pro Befund den tatsächlich beobachteten Schritt sowie einen optionalen anonymisierten Screenshot zuordnen, gleichartige Befunde bündeln und Anzahl betroffener Personen bezogen auf die jeweilige Aufgabe ausweisen.
 
 | Befund-ID | Workflow / Schritt | Beobachtung und Auswirkung | Person(en) / Häufigkeit | Beleg-ID / Screenshot | Schwere 0–4 | Empfehlung / Prioritätsbegründung | Issue / Nachprüfung |
 |---|---|---|---|---|---|---|---|
-| offen | offen | offen | offen | offen | offen | offen | offen |
+| UE-01 | Systemweit; konkrete Maske offen | Schrift als zu klein empfunden; Lesbarkeit beeinträchtigt | Anzahl offen | FB-16-01 | offen | Hoch (vorläufig; bereits im Pilotbetrieb #158 thematisiert) | [#287](https://github.com/JenSusann/ClubMatiq/issues/287), erneuter Lesbarkeitstest V2.1.0 |
+| UE-02 | Vereinskleider / Einstieg in Verkauf (Bezug zum geplanten Z14-03; individueller Aufgabenverlauf offen) | Frage «Wo ist Verkauf?»; Orientierung erschwert | Anzahl offen | FB-16-01 | offen | Hoch (vorläufig; Kernfunktion) | [#285](https://github.com/JenSusann/ClubMatiq/issues/285), erneuter Navigationstest V2.1.0 |
+| UE-03 | Navigation / Funktionsbereiche | Mehr Untermenüs für Übersicht und Bedienbarkeit gewünscht | Anzahl offen | FB-16-01 | offen | Mittel (vorläufig) | [#285](https://github.com/JenSusann/ClubMatiq/issues/285), Menüstruktur prüfen V2.1.0 |
+| UE-04 | Oberflächen; betroffene Masken offen | Einfachere Gestaltung gewünscht | Anzahl offen | FB-16-01 | offen | Mittel (vorläufig) | [#286](https://github.com/JenSusann/ClubMatiq/issues/286), priorisierte Masken erneut testen V2.1.0 |
+| UE-05 | Vereinskleider / Erstbezug (Bezug zum geplanten Z14-03) | Ohne Vereinskenntnisse teilweise schwierige Bedienung | Anzahl offen | FB-16-01 | offen | Mittel (vorläufig; fachliches Verständnis) | [#216](https://github.com/JenSusann/ClubMatiq/issues/216), Einführung und Begriffserklärung V3.0.0 |
 
 Schweregrad gemäss Übung: 0 = kein Problem, 1 = kosmetisches Problem, 2 = geringes Problem (niedrige Priorität), 3 = erhebliches Usability-Problem (hohe Priorität), 4 = blockierendes Problem (vor Freigabe beheben). Die Skala gilt für diesen Testtag; die S1–S4-Skala früherer Planungsstände bleibt historisch erhalten. Schweregrad und Häufigkeit getrennt bewerten. Sicherheits- und technische Defekte separat zuordnen. Zuerst 4/3 bearbeiten; Abweichungen begründen.
 
@@ -134,9 +142,13 @@ Schweregrad gemäss Übung: 0 = kein Problem, 1 = kosmetisches Problem, 2 = geri
 
 | Beleg-ID | Person / Aufgabe | Beschreibung | Tatsächliche Datei/Link oder Notiz |
 |---|---|---|---|
-| offen | offen | offen | offen |
+| FB-16-01 | Gesamtfeedback, keine individuelle Zuordnung | Schriftliche Zusammenfassung der Projektleitung vom 16.12.2026 | Feedback Grid in diesem Dokument; keine separaten Screenshots übermittelt |
 
-**Fazit (2–4 Sätze, erst nach Auswertung):** tatsächliche Aufgabenerfolge, wichtigste positive und negative Beobachtung, vorsichtige Einschätzung, ob das Konzept auf dem richtigen Weg ist, und Einschränkung der Stichprobe. Priorisierte Empfehlungen aus der Issue Map in #25 und README 3.5 aufnehmen. Umgesetzte Optimierungen separat in #26 und README Kapitel 4 mit Commit und Nachprüfung dokumentieren. Den evaluierten Deployment-Commit erhalten; Änderungen nicht rückwirkend als getesteten Stand ausgeben.
+**Fazit (qualitative Teilauswertung):** ClubMatiq wurde als zweckmässig, grundsätzlich übersichtlich und verständlich wahrgenommen; der Funktionsumfang wurde positiv hervorgehoben. Verbesserungspotenzial besteht bei Lesbarkeit, Navigation, Auffindbarkeit des Verkaufs sowie der Verständlichkeit vereinsspezifischer Abläufe. Neue fachliche Funktionen wurden nicht verlangt. Das Feedback spricht für die Weiterentwicklung der bestehenden Bedienung, erlaubt aber mangels individueller Protokolle keine Aussage zur Aufgabenerfolgsquote, zum 80-%-Ziel oder zur Repräsentativität.
+
+**Weiteres Vorgehen:** UI-Massnahmen sind V2.1.0 zugeordnet; Onboarding und Begriffserklärungen V3.0.0. Die Prioritäten sind fachliche Vorschläge, keine gemessenen Schweregrade. #24–#26 bleiben bis zum vollständigen Nachweis bzw. zur späteren Umsetzung und Nachprüfung offen. Keine Codeänderung oder erneute Abnahme in dieser Dokumentationsrunde. Den evaluierten Deployment-Commit bei Vorliegen nachtragen und nicht mit einem späteren Stand verwechseln.
+
+**Arbeitsnachweis:** Projektinterne Anleitungen `dokumentation-pflegen` und `issue-bearbeiten` angewendet; bestehende Dokumentation fortgeführt, historische Nachweise beibehalten, neue Rückmeldungen und geplante Massnahmen getrennt erfasst.
 
 
 ---
