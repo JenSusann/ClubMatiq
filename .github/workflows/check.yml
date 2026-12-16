@@ -44,95 +44,15 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
-      - name: Abhängigkeits-Sicherheitsprüfung (blockiert hohe und kritische Befunde)
+      - name: Abhängigkeits-Sicherheitsprüfung (blockierend)
         shell: bash
         run: |
-          npm audit --audit-level=high --json
-          npm audit --omit=dev --audit-level=high --json
+          npm audit --audit-level=low --json
+          npm audit --omit=dev --audit-level=low --json
 
-      - name: ExcelJS-glob-Kompatibilitätskandidat (temporär)
-        continue-on-error: true
-        shell: bash
-        run: |
-          set -euo pipefail
-          candidate="$(mktemp -d)"
-          cp package.json package-lock.json "$candidate/"
-          (
-            cd "$candidate"
-            npm pkg set 'overrides.archiver-utils.glob=^15.0.5'
-            npm install --package-lock-only --ignore-scripts --no-audit
-            npm audit --omit=dev --json
-          )
-          node --input-type=module - "$candidate" <<'NODE'
-          import { readFileSync } from 'node:fs';
-          const folder = process.argv[2];
-          const before = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-          const after = JSON.parse(readFileSync(folder + '/package-lock.json', 'utf8'));
-          const changed = Object.fromEntries(Object.entries(after.packages).filter(([key, value]) =>
-            JSON.stringify(before.packages[key]) !== JSON.stringify(value)));
-          const removed = Object.keys(before.packages).filter(key => !(key in after.packages));
-          console.log('AUDIT_LOCK_PATCH ' + JSON.stringify({ changed, removed }));
-          console.log('AUDIT_PACKAGE_JSON ' + JSON.stringify(JSON.parse(readFileSync(folder + '/package.json', 'utf8'))));
-          NODE
-          (
-            cd "$candidate"
-            npm ci --omit=dev --ignore-scripts --no-audit
-            node --input-type=commonjs <<'NODE'
-          const assert = require('node:assert/strict');
-          const { createRequire } = require('node:module');
-          const { PassThrough } = require('node:stream');
-          const { once } = require('node:events');
-          const { mkdtemp, writeFile, rm } = require('node:fs/promises');
-          const { tmpdir } = require('node:os');
-          const { join } = require('node:path');
-          const ExcelJS = require('exceljs');
-          const fromExcel = createRequire(require.resolve('exceljs'));
-          const archiver = fromExcel('archiver');
-          const unzipper = fromExcel('unzipper');
-          const fromArchiver = createRequire(fromExcel.resolve('archiver'));
-          const fromZipStream = createRequire(fromArchiver.resolve('zip-stream'));
-          const archiverUtils = fromArchiver('archiver-utils');
-          const zipUtils = fromZipStream('archiver-utils');
-          async function main() {
-            const workbook = new ExcelJS.Workbook();
-            workbook.addWorksheet('Test').addRow(['ClubMatiq', 12]);
-            const read = new ExcelJS.Workbook();
-            await read.xlsx.load(await workbook.xlsx.writeBuffer());
-            assert.equal(read.getWorksheet('Test').getCell('A1').value, 'ClubMatiq');
-            const stream = new PassThrough();
-            const chunks = [];
-            stream.on('data', chunk => chunks.push(chunk));
-            const writer = new ExcelJS.stream.xlsx.WorkbookWriter({ stream });
-            writer.addWorksheet('Stream').addRow(['ClubMatiq']).commit();
-            await writer.commit();
-            const readStream = new ExcelJS.Workbook();
-            await readStream.xlsx.load(Buffer.concat(chunks));
-            assert.equal(readStream.getWorksheet('Stream').getCell('A1').value, 'ClubMatiq');
-            const dir = await mkdtemp(join(tmpdir(), 'clubmatiq-audit-'));
-            try {
-              await writeFile(join(dir, 'export.txt'), 'test');
-              await writeFile(join(dir, 'ignore.txt'), 'test');
-              for (const utils of [archiverUtils, zipUtils]) {
-                assert.deepEqual(utils.file.expand({ cwd: dir, ignore: ['ignore.txt'] }, '*.txt'), ['export.txt']);
-              }
-              const archive = archiver('zip');
-              const output = new PassThrough();
-              const zipChunks = [];
-              output.on('data', chunk => zipChunks.push(chunk));
-              archive.on('error', error => output.destroy(error));
-              archive.pipe(output);
-              const finished = once(output, 'end');
-              archive.glob('*.txt', { cwd: dir, ignore: ['ignore.txt'] });
-              await archive.finalize();
-              await finished;
-              const zip = await unzipper.Open.buffer(Buffer.concat(zipChunks));
-              assert.deepEqual(zip.files.map(file => file.path), ['export.txt']);
-            } finally { await rm(dir, { recursive: true, force: true }); }
-            console.log('AUDIT_EXCELJS_SMOKE_OK');
-          }
-          main().catch(error => { console.error(error); process.exitCode = 1; });
-          NODE
-          )
+      - name: ExcelJS-Kompatibilität prüfen
+        timeout-minutes: 2
+        run: node scripts/check-exceljs-compatibility.cjs
 
       - name: Softwareversion anzeigen
         run: npm pkg get name version
