@@ -222,9 +222,13 @@ describe('Einladung erneut versenden', () => {
     expect((await againpost()).status).toBe(429);
     expect(m.send).not.toHaveBeenCalled();
   });
-  it('überschreibt keine zwischenzeitlich geänderte Einladung', async () => {
+  it('überschreibt keine zwischenzeitlich geänderte Einladung und bereinigt nur eigene Reservierung', async () => {
     againinvites.updateOne.mockResolvedValueOnce({ matchedCount: 1 }).mockResolvedValueOnce({ matchedCount: 0 });
     expect((await againpost()).status).toBe(409);
+    expect(againinvites.updateOne).toHaveBeenCalledTimes(3);
+    const reservierungId = againinvites.updateOne.mock.calls[0][1].$set.versandReservierungId;
+    expect(againinvites.updateOne.mock.calls[2][0]).toMatchObject({ _id: againinvitation._id, vereinId: againvereinId, status: 'offen', versandReservierungId: reservierungId });
+    expect(againinvites.updateOne.mock.calls[2][1]).toEqual({ $unset: { versandReserviertBis: '', versandReservierungId: '' } });
   });
   it('liefert 502 bei Updatefehler', async () => { againinvites.updateOne.mockRejectedValue(new Error('db')); expect((await againpost()).status).toBe(502); });
 });
