@@ -1,3 +1,5 @@
+import { leseBegrenztesFormular } from './multipart-formular';
+
 // Begrenzung des gesamten Multipart-Bodys zusätzlich zur Bilddateigrösse.
 export const MAX_BILDDATEI_BYTES = 5 * 1024 * 1024;
 export const MAX_BILDFORMULAR_BYTES = MAX_BILDDATEI_BYTES + 128 * 1024;
@@ -5,37 +7,7 @@ export const MAX_BILDFORMULAR_BYTES = MAX_BILDDATEI_BYTES + 128 * 1024;
 export class BildUploadZuGross extends Error {}
 
 export async function leseBildformular(request: Request): Promise<FormData> {
-  const laenge = request.headers?.get('content-length');
-  if (laenge && /^\d+$/.test(laenge) && Number(laenge) > MAX_BILDFORMULAR_BYTES) {
-    throw new BildUploadZuGross('Bildformular zu gross.');
-  }
-  if (!request.body) return request.formData();
-  const reader = request.body.getReader();
-  const teile: Uint8Array[] = [];
-  let gesamt = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      gesamt += value.length;
-      if (gesamt > MAX_BILDFORMULAR_BYTES) {
-        void reader.cancel().catch(() => {});
-        throw new BildUploadZuGross('Bildformular zu gross.');
-      }
-      teile.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(gesamt);
-  let offset = 0;
-  for (const teil of teile) {
-    bytes.set(teil, offset);
-    offset += teil.length;
-  }
-  const contentType = request.headers.get('content-type');
-  if (!contentType) throw new Error('Content-Type fehlt.');
-  return new Response(bytes, { headers: { 'Content-Type': contentType } }).formData();
+  return leseBegrenztesFormular(request, MAX_BILDFORMULAR_BYTES, new BildUploadZuGross('Bildformular zu gross.'));
 }
 
 // Nur die erwartete Cloudinary-Delivery-Origin und den eigenen Cloud-Namen akzeptieren.
