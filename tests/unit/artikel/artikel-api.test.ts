@@ -162,17 +162,21 @@ describe('ClubMatiq Inventarverwaltung', () => {
     const daten = await response.json();
 
     expect(response.status).toBe(200);
-    expect(mocks.find).toHaveBeenCalledWith({ vereinId });
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId }, { projection: expect.objectContaining({ einzelwert: 1, name: 1 }) });
     expect(sort).toHaveBeenCalledWith({ name: 1 });
     expect(daten[0]._id).toBe(artikelId);
     expect(daten[0].lieferantId).toBeNull();
   });
 
   it('versteckt Einzelwerte für reine Inventar-Leseprofile', async () => {
-    mocks.find.mockReturnValue({ sort: () => ({ toArray: async () => [{ _id: new ObjectId(artikelId), name: 'Ball', einzelwert: 25 }] }) });
+    mocks.find.mockReturnValue({ sort: () => ({ toArray: async () => [{ _id: new ObjectId(artikelId), name: 'Ball', einzelwert: 25, intern: 'nicht freigegeben' }] }) });
     const r = await GET({ locals: { benutzer: { ...mitglied, profilrechte: ['inventar:lesen'] } } } as never);
     expect(r.status).toBe(200);
-    expect((await r.json())[0]).not.toHaveProperty('einzelwert');
+    const [a] = await r.json();
+    expect(a).not.toHaveProperty('einzelwert');
+    expect(a).not.toHaveProperty('intern');
+    expect(mocks.find.mock.calls[0][1].projection).not.toHaveProperty('einzelwert');
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store');
   });
   it('erstellt einen gültigen Inventarartikel', async () => {
     const response = await POST(

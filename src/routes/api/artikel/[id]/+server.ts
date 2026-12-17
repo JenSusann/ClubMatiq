@@ -5,6 +5,7 @@ import { db, client } from '../../../../lib/server/mongodb';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { inventarWerteSichtbar } from '../../../../lib/server/inventarwert-sichtbarkeit';
+import { artikelLesefelder, artikelLeseantwort } from '../../../../lib/server/artikel-lesefelder';
 import type { RequestHandler } from './$types';
 
 class InventurVariantensperre extends Error {}
@@ -48,7 +49,7 @@ export const GET: RequestHandler = async ({
     const artikel = await db.collection('artikel').findOne({
       _id: new ObjectId(artikelId),
       vereinId
-    });
+    }, { projection: artikelLesefelder(werteSichtbar) });
 
     if (!artikel) {
       return json(
@@ -62,12 +63,13 @@ export const GET: RequestHandler = async ({
           .find({
             artikelId,
             vereinId
-          })
+          }, { projection: { _id: 1, artikelId: 1, groesseId: 1, menge: 1, mindestbestand: 1, aktiv: 1,
+            ...(werteSichtbar ? { einzelwert: 1 } : {}) } })
           .toArray()
       : [];
 
     const offeneInventuren = artikel.hatGroessen
-      ? await db.collection('inventuren').find({ vereinId, status: 'offen' }).toArray()
+      ? await db.collection('inventuren').find({ vereinId, status: 'offen' }, { projection: { _id: 1 } }).toArray()
       : [];
     const gesperrteGroessen = new Set(offeneInventuren.length
       ? await db.collection('inventurpositionen').distinct('groesseId', {
@@ -77,9 +79,7 @@ export const GET: RequestHandler = async ({
       : []);
 
     return json({
-      ...artikel,
-      ...(!werteSichtbar ? { einzelwert: undefined } : {}),
-      _id: artikel._id.toString(),
+      ...artikelLeseantwort(artikel, werteSichtbar),
       varianten: varianten.map((variante) => ({
         _id: variante._id.toString(),
         artikelId: variante.artikelId,
@@ -90,9 +90,9 @@ export const GET: RequestHandler = async ({
         inventurGesperrt: gesperrteGroessen.has(variante.groesseId),
         aktiv: variante.aktiv !== false
       }))
-    });
-  } catch (error) {
-    console.error('Fehler beim Laden:', error);
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Fehler beim Laden des Inventarartikels.');
 
     return json(
       { fehler: 'Artikel konnte nicht geladen werden.' },

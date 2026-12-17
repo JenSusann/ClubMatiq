@@ -4,6 +4,7 @@ import { db, client } from '../../../lib/server/mongodb';
 import { protokolliereLagerbewegung } from '../../../lib/server/lagerbewegungen';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import { inventarWerteSichtbar } from '../../../lib/server/inventarwert-sichtbarkeit';
+import { artikelLesefelder, artikelLeseantwort } from '../../../lib/server/artikel-lesefelder';
 import type { RequestHandler } from './$types';
 
 type Variante = {
@@ -24,19 +25,17 @@ export const GET: RequestHandler = async ({ locals }) => {
   const vereinId = locals.benutzer!.vereinId;
   try {
     const artikel = await db.collection('artikel')
-      .find({ vereinId })
+      .find({ vereinId }, { projection: artikelLesefelder(werteSichtbar) })
       .sort({ name: 1 })
       .toArray();
 
     return json(artikel.map((eintrag) => ({
-      ...eintrag,
-      ...(!werteSichtbar ? { einzelwert: undefined } : {}),
-      _id: eintrag._id.toString(),
+      ...artikelLeseantwort(eintrag, werteSichtbar),
       // Alte Artikel ohne Lieferanten bleiben kompatibel.
       lieferantId: typeof eintrag.lieferantId === 'string' ? eintrag.lieferantId : null
-    })));
-  } catch (error) {
-    console.error('Fehler beim Laden:', error);
+    })), { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Fehler beim Laden der Inventarartikel.');
     return json({ fehler: 'Inventarartikel konnten nicht geladen werden.' }, { status: 500 });
   }
 };
