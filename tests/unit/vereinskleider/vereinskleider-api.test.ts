@@ -168,7 +168,7 @@ describe('ClubMatiq Vereinskleider – Verkauf', () => {
     expect(body.verkauf.zahlungen).toHaveLength(1);
     expect(mocks.updateOne).toHaveBeenCalledWith(
       'artikel',
-      expect.objectContaining({ vereinId, menge: { $gte: 3 } }),
+      expect.objectContaining({ vereinId, menge: { $gte: 3, $lte: Number.MAX_SAFE_INTEGER } }),
       expect.objectContaining({ $inc: { menge: -2 } }),
       expect.anything()
     );
@@ -205,6 +205,35 @@ describe('ClubMatiq Vereinskleider – Verkauf', () => {
     artikel.menge = 2;
     await verkaufsfehler(eingabe(), 409, 'Anprobierreserve');
     expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+
+  it('schützt Kundenreservierungen auch bei historischen Grossbuchstaben-IDs', async () => {
+    artikel.menge = 5;
+    mocks.find.mockImplementation((name: string) => ({ toArray: async () => name === 'vereinskleider_verkaeufe' ?
+      [{ positionen: [{ artikelId: artikelId.toUpperCase(), groesseId: null, verkaufsart: 'bestellung',
+        menge: 3, reserviertMenge: 3, uebergebenMenge: 0 }] }] : [] }));
+    await verkaufsfehler(eingabe(), 409, 'Kundenreservierungen');
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+    const response = await verkaufen(eingabe({ verkaufsart: 'automatisch' }));
+    expect(response.status).toBe(201);
+    expect((await response.json()).verkauf).toMatchObject({ direktMenge: 1, bestellMenge: 1 });
+    expect(mocks.updateOne).toHaveBeenCalledWith('artikel',
+      expect.objectContaining({ vereinId, menge: { $gte: 5, $lte: Number.MAX_SAFE_INTEGER }, $expr: expect.anything() }),
+      expect.objectContaining({ $inc: { menge: -1 } }), expect.anything());
+  });
+
+  it('verweigert einen Verkauf bei inkonsistenter relevanter Kundenreservierung', async () => {
+    mocks.find.mockImplementation((name: string) => ({ toArray: async () => name === 'vereinskleider_verkaeufe' ?
+      [{ positionen: [{ artikelId, groesseId: null, verkaufsart: 'bestellung', menge: 2, reserviertMenge: 3 }] }] : [] }));
+    await verkaufsfehler(eingabe(), 409, 'inkonsistent');
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+
+  it.each([1.5, -1, '10', [10], Number.MAX_SAFE_INTEGER + 1])('verweigert ungültigen Lagerbestand %j', async (menge) => {
+    artikel.menge = menge;
+    await verkaufsfehler(eingabe({ verkaufsart: 'automatisch' }), 409, 'Lagerbestand ist ungültig');
+    expect(mocks.updateOne).not.toHaveBeenCalled();
   });
 
   it('verhindert Verkäufe unbekannter Artikel', async () => {
@@ -255,11 +284,11 @@ describe('ClubMatiq Vereinskleider – Verkauf', () => {
     const response = await verkaufen(eingabe({ positionen: [{ artikelId, groesseId, menge: 2 }] }));
     expect(response.status).toBe(201);
     expect(mocks.updateOne).toHaveBeenCalledWith(
-      'artikelvarianten', expect.objectContaining({ artikelId, groesseId, menge: { $gte: 3 } }),
+      'artikelvarianten', expect.objectContaining({ artikelId, groesseId, menge: { $gte: 3, $lte: Number.MAX_SAFE_INTEGER } }),
       { $inc: { menge: -2 } }, expect.anything()
     );
     expect(mocks.updateOne).toHaveBeenCalledWith(
-      'artikel', expect.objectContaining({ vereinId, menge: { $gte: 2 } }),
+      'artikel', expect.objectContaining({ vereinId, menge: { $gte: 2, $lte: Number.MAX_SAFE_INTEGER } }),
       expect.objectContaining({ $inc: { menge: -2 } }), expect.anything()
     );
   });
@@ -533,7 +562,7 @@ describe('ClubMatiq Vereinskleider – Bestellübergabe', () => {
     const daten = await response.json();
     expect(daten.erfolg).toBe(true);
     expect(daten.uebergabe).toMatchObject({ vorgangId, positionsIndex: 0, uebergeben: 2, reserviert: 0, offen: 3, status: 'offen' });
-    expect(mocks.updateOne).toHaveBeenCalledWith('artikel', expect.objectContaining({ vereinId, menge: { $gte: 2 } }), expect.objectContaining({ $inc: { menge: -2 } }), expect.anything());
+    expect(mocks.updateOne).toHaveBeenCalledWith('artikel', expect.objectContaining({ vereinId, menge: { $gte: 2, $lte: Number.MAX_SAFE_INTEGER } }), expect.objectContaining({ $inc: { menge: -2 } }), expect.anything());
     expect(mocks.updateOne).toHaveBeenCalledWith('vereinskleider_verkaeufe', expect.anything(), expect.objectContaining({ $set: expect.objectContaining({ 'positionen.0.uebergebenMenge': 2, status: 'offen' }) }), expect.anything());
     expect(mocks.insertOne).toHaveBeenCalledWith('lagerbewegungen', expect.objectContaining({ art: 'verkauf', mengeDelta: -2, benutzerId: admin.id }), expect.objectContaining({ session: expect.anything() }));
     expect(mocks.endSession).toHaveBeenCalledOnce();
@@ -544,7 +573,7 @@ describe('ClubMatiq Vereinskleider – Bestellübergabe', () => {
     const response = await ausfuehren(eingabe({ menge: 1 }));
     expect(response.status).toBe(200);
     expect((await response.json()).uebergabe).toMatchObject({ uebergeben: 1, offen: 0, status: 'abgeschlossen' });
-    expect(mocks.updateOne).toHaveBeenCalledWith('artikel', expect.objectContaining({ vereinId, menge: { $gte: 1 } }), expect.objectContaining({ $inc: { menge: -1 } }), expect.anything());
+    expect(mocks.updateOne).toHaveBeenCalledWith('artikel', expect.objectContaining({ vereinId, menge: { $gte: 1, $lte: Number.MAX_SAFE_INTEGER } }), expect.objectContaining({ $inc: { menge: -1 } }), expect.anything());
   });
   it('Issue #65: sperrt Übergabe bei Bestand null', async () => {
     artikel!.menge = 0;
@@ -593,7 +622,7 @@ describe('ClubMatiq Vereinskleider – Bestellübergabe', () => {
     artikel!.hatGroessen = true;
     const response = await ausfuehren();
     expect(response.status).toBe(200);
-    expect(mocks.updateOne).toHaveBeenCalledWith('artikelvarianten', expect.objectContaining({ groesseId, menge: { $gte: 2 } }), { $inc: { menge: -2 } }, expect.anything());
+    expect(mocks.updateOne).toHaveBeenCalledWith('artikelvarianten', expect.objectContaining({ groesseId, menge: { $gte: 2, $lte: Number.MAX_SAFE_INTEGER } }), { $inc: { menge: -2 } }, expect.anything());
     expect(mocks.updateOne).toHaveBeenCalledWith('artikel', expect.anything(), expect.objectContaining({ $inc: { menge: -2 } }), expect.anything());
   });
   it('meldet einen fehlenden Vorgang', async () => {

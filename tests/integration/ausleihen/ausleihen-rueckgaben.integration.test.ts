@@ -66,6 +66,8 @@ describe('ClubMatiq API – Ausleihen und Rückgaben', () => {
   afterAll(async () => {
     try {
       await db.collection('ausleihen').deleteMany({ vereinId });
+      await db.collection('vereinskleider_verkaeufe').deleteMany({ vereinId });
+      await db.collection('lagerbewegungen').deleteMany({ vereinId });
       await db.collection('artikel').deleteMany({ _id: { $in: [artikelId, fremderArtikelId] } });
     } finally {
       
@@ -153,6 +155,49 @@ describe('ClubMatiq API – Ausleihen und Rückgaben', () => {
     const ausleihe = await db.collection('ausleihen').findOne({ _id: new ObjectId(ausleiheId) });
     expect(ausleihe?.rueckgaben).toHaveLength(2);
     expect(ausleihe?.abgeschlossenAm).toBeInstanceOf(Date);
+  });
+
+  it.each([5.5, '10', [10], Number.MAX_SAFE_INTEGER + 1])('lehnt ungültigen gespeicherten Bestand %j atomar ab', async (menge) => {
+    await db.collection('artikel').updateOne({ _id: artikelId, vereinId }, { $set: { menge } });
+    try {
+      expect((await ausleihen(event(admin, ausleihdaten(1)) as never)).status).toBe(400);
+      expect(await bestand()).toEqual(menge);
+    } finally {
+      await db.collection('artikel').updateOne({ _id: artikelId, vereinId }, { $set: { menge: 10 } });
+    }
+  });
+
+  it('schützt reservierte Vereinskleider bei einer Ausleihe', async () => {
+    const sale = new ObjectId();
+    await db.collection('artikel').updateOne({ _id: artikelId, vereinId }, { $set: { istVereinskleidung: true } });
+    await db.collection('vereinskleider_verkaeufe').insertOne({ _id: sale, vereinId, positionen: [
+      { artikelId: artikelId.toString().toUpperCase(), groesseId: null, verkaufsart: 'bestellung',
+        menge: 9, reserviertMenge: 9, uebergebenMenge: 0 }
+    ] });
+    try {
+      const count = await db.collection('ausleihen').countDocuments({ vereinId });
+      expect((await ausleihen(event(admin, ausleihdaten(2)) as never)).status).toBe(400);
+      expect(await bestand()).toBe(10);
+      expect(await db.collection('ausleihen').countDocuments({ vereinId })).toBe(count);
+    } finally {
+      await db.collection('vereinskleider_verkaeufe').deleteOne({ _id: sale, vereinId });
+      await db.collection('artikel').updateOne({ _id: artikelId, vereinId }, { $unset: { istVereinskleidung: '' } });
+    }
+  });
+
+  it('verhindert Rückgabe bei ungültigem Bestand und rollt den Rückgabestand zurück', async () => {
+    const res = await ausleihen(event(admin, ausleihdaten(1)) as never);
+    expect(res.status).toBe(201);
+    const { ausleiheId: id } = await res.json();
+    await db.collection('artikel').updateOne({ _id: artikelId, vereinId }, { $set: { menge: 9.5 } });
+    try {
+      expect((await rueckgeben(event(admin, { menge: 1 }, id) as never)).status).toBe(400);
+      expect(await bestand()).toBe(9.5);
+      expect((await db.collection('ausleihen').findOne({ _id: new ObjectId(id), vereinId }))?.zurueckgegeben ?? 0).toBe(0);
+    } finally {
+      await db.collection('artikel').updateOne({ _id: artikelId, vereinId }, { $set: { menge: 9 } });
+      expect((await rueckgeben(event(admin, { menge: 1 }, id) as never)).status).toBe(200);
+    }
   });
 
   it('verhindert doppelte Rückgabe nach Abschluss', async () => {

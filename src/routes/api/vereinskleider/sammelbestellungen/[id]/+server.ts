@@ -1,3 +1,4 @@
+import { sichererBestandsfilter } from '../../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId, type ClientSession } from 'mongodb';
 import { client, db } from '../../../../../lib/server/mongodb';
@@ -50,13 +51,7 @@ const schluessel = (artikelId: string, groesseId: string | null): string => `${a
 // Die Obergrenze und ganzzahlige Bestandsprüfung sind Teil des atomaren Updates.
 // $cond schützt die numerische Operation auch bei beschädigten historischen Feldern.
 function buchbarerBestand(zugang: number) {
-  return {
-    menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - zugang },
-    $expr: { $cond: [
-      { $in: [{ $type: '$menge' }, ['int', 'long', 'double']] },
-      { $eq: ['$menge', { $trunc: '$menge' }] }, false
-    ] }
-  };
+  return sichererBestandsfilter(0, Number.MAX_SAFE_INTEGER - zugang);
 }
 
 function kundenSchluessel(p: Kundenposition): string | null {

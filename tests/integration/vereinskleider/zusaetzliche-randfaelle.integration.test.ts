@@ -185,6 +185,7 @@ describe('Paket 18 – weitere Übergabezweige',()=>{
   it('übergibt Varianten mit eigener Reservierung und vollständigem Abschluss',async()=>{
     initUebergabe();h.docs.vereinskleider_verkaeufe.positionen[0].groesseId=id3;
     h.docs.vereinskleider_verkaeufe.positionen[0].reserviertMenge=3;
+    h.rows.vereinskleider_verkaeufe=[h.docs.vereinskleider_verkaeufe];
     h.docs.artikel.hatGroessen=true;h.docs.artikelvarianten={menge:10};
     const r=await postUebergabe({...uebergabe(),menge:5});
     expect(r.status).toBe(200);expect((await r.json()).uebergabe.reserviert).toBe(0);

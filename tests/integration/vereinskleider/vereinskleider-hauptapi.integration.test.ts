@@ -38,6 +38,7 @@ beforeEach(() => {
     vereinskleider_preise: { findOne: vi.fn(async () => ({ preistyp: 'fix', verkaufspreis: 20 })) },
     rabattregeln: { find: vi.fn(() => ({ toArray: vi.fn(async () => []) })) },
     vereinskleider_verkaeufe: {
+      find: vi.fn(() => ({ toArray: async () => [] })),
       insertOne: vi.fn(async () => ({ insertedId: id() })),
       aggregate: vi.fn(() => ({ toArray: vi.fn(async () => [{ eintraege: [], zaehler: [] }]) }))
     },

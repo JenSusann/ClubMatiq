@@ -1,3 +1,4 @@
+import { sichererBestandsfilter } from '../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../../lib/server/mongodb';
@@ -300,12 +301,13 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       }
       if (wiederverkaufbar) {
         const artikelUpdate = await db.collection('artikel').updateOne({
-          _id: new ObjectId(p.artikelId), vereinId
+          _id: new ObjectId(p.artikelId), vereinId, ...sichererBestandsfilter(0, Number.MAX_SAFE_INTEGER - menge)
         }, { $inc: { menge }, $set: { aktualisiertAm: jetzt } }, { session });
         if (artikelUpdate.modifiedCount !== 1) throw new Retourenfehler('Artikelbestand konnte nicht erhöht werden.');
         if (p.groesseId !== null) {
           const varianteUpdate = await db.collection('artikelvarianten').updateOne({
-            artikelId: p.artikelId, groesseId: p.groesseId, vereinId, aktiv: { $ne: false }
+            artikelId: p.artikelId, groesseId: p.groesseId, vereinId, aktiv: { $ne: false },
+             ...sichererBestandsfilter(0, Number.MAX_SAFE_INTEGER - menge)
           }, { $inc: { menge } }, { session });
           if (varianteUpdate.modifiedCount !== 1) throw new Retourenfehler('Grössenbestand konnte nicht erhöht werden.');
         }
@@ -368,7 +370,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     return json({ erfolg: true, ...ergebnis }, { status: 201 });
   } catch (e) {
     if (e instanceof Retourenfehler) return json({ fehler: e.message }, { status: e.status });
-    console.error('Retoure erfassen:', e);
+    console.error('Retoure erfassen:', e instanceof Error ? e.name : 'Unbekannter Fehler');
     return json({ fehler: 'Retoure konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();

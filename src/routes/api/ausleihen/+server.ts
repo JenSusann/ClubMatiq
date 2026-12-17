@@ -1,3 +1,5 @@
+import { ladeKleiderreservierungen, reservierungsschluessel, Reservierungsfehler } from '../../../lib/server/kleiderreservierungen';
+import { sichererBestandsfilter } from '../../../lib/server/lagerbestand';
 
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
@@ -28,7 +30,8 @@ export const GET: RequestHandler = async ({ locals }) => {
   try {
     const ausleihen = await db
       .collection('ausleihen')
-      .find({ vereinId })
+      .find({ vereinId }, { projection: { artikelId: 1, groesseId: 1, vereinId: 1, person: 1,
+        menge: 1, ausleihdatum: 1, rueckgabedatum: 1, bemerkung: 1, status: 1, zurueckgegeben: 1, erstelltAm: 1 } })
       .sort({ erstelltAm: -1 })
       .toArray();
 
@@ -49,9 +52,9 @@ export const GET: RequestHandler = async ({ locals }) => {
       erstelltAm: a.erstelltAm,
       artikelName: artikelNamen.get(a.artikelId) ?? null,
       groesseName: groessenNamen.get(a.groesseId) ?? null
-    })));
+    })), { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
-    console.error('Ausleihen laden:', error);
+    console.error('Ausleihen laden:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       {
@@ -96,8 +99,8 @@ export const POST: RequestHandler = async ({
   }
 
   const {
-    artikelId,
-    groesseId,
+    artikelId: artikelIdEingabe,
+    groesseId: groesseIdEingabe,
     person,
     menge,
     ausleihdatum,
@@ -110,14 +113,18 @@ export const POST: RequestHandler = async ({
   // ========================================
 
   if (
-    typeof artikelId !== 'string' ||
-    !ObjectId.isValid(artikelId)
+    typeof artikelIdEingabe !== 'string' ||
+    !ObjectId.isValid(artikelIdEingabe)
   ) {
     return json(
       { fehler: 'Ungültiger Artikel.' },
       { status: 400 }
     );
   }
+
+  const artikelId = new ObjectId(artikelIdEingabe).toHexString();
+  const groesseId = typeof groesseIdEingabe === 'string' && ObjectId.isValid(groesseIdEingabe)
+    ? new ObjectId(groesseIdEingabe).toHexString() : groesseIdEingabe;
 
   if (
     typeof person !== 'string' ||
@@ -233,6 +240,14 @@ export const POST: RequestHandler = async ({
         // Bestand des Vereins reduzieren
         // ========================================
 
+        let reserviert = 0;
+        if (artikel.istVereinskleidung === true) {
+          const key = reservierungsschluessel(artikelId, hatGroessen ? groesseId : null);
+          const reservierungen = await ladeKleiderreservierungen(vereinId, session, new Set([key]));
+          reserviert = reservierungen.get(key) ?? 0;
+        }
+        if (!Number.isSafeInteger(menge + reserviert)) throw new Ausleihfehler('Nicht genügend freier Bestand für diese Ausleihe vorhanden.');
+
         const bestandFilter = hatGroessen
           ? {
               artikelId,
@@ -253,7 +268,7 @@ export const POST: RequestHandler = async ({
           await bestandCollection.updateOne(
             {
               ...bestandFilter,
-              menge: { $gte: menge }
+              ...sichererBestandsfilter(menge + reserviert)
             },
             {
               $inc: { menge: -menge }
@@ -275,7 +290,7 @@ export const POST: RequestHandler = async ({
               {
                 _id: new ObjectId(artikelId),
                 vereinId,
-                menge: { $gte: menge }
+                ...sichererBestandsfilter(menge)
               },
               {
                 $inc: { menge: -menge }
@@ -335,7 +350,7 @@ export const POST: RequestHandler = async ({
       await session.endSession();
     }
   } catch (error) {
-    if (error instanceof Ausleihfehler) return json({ fehler: error.message }, { status: 400 });
+    if (error instanceof Ausleihfehler || error instanceof Reservierungsfehler) return json({ fehler: error.message }, { status: 400 });
     console.error('Ausleihe erfassen:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json({ fehler: 'Ausleihe konnte nicht gespeichert werden.' }, { status: 500 });
   }

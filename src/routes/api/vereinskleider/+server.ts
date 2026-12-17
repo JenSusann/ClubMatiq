@@ -1,3 +1,5 @@
+import { ladeKleiderreservierungen, Reservierungsfehler } from '../../../lib/server/kleiderreservierungen';
+import { sichererBestandsfilter } from '../../../lib/server/lagerbestand';
 import { erstellePositionsRabatte, verteileRegelRabatt } from '../../../lib/rabattzuordnung';
 import { verteileRabatte, type RabattAbschnitt } from '../../../lib/rabattverteilung';
 import { json } from '@sveltejs/kit';
@@ -91,7 +93,7 @@ function pruefeEingabe(daten: unknown) {
         (p.preisOffen !== undefined && typeof p.preisOffen !== 'boolean')) {
       throw new Verkaufsfehler('Eine Warenkorbposition ist ungültig.');
     }
-    positionen.push({ artikelId: p.artikelId, groesseId: p.groesseId, menge: p.menge, einzelpreis: p.einzelpreis, preisOffen: p.preisOffen === true });
+    positionen.push({ artikelId: p.artikelId.toLowerCase(), groesseId: p.groesseId?.toLowerCase() ?? null, menge: p.menge, einzelpreis: p.einzelpreis, preisOffen: p.preisOffen === true });
   }
   if (d.mitgliedId != null && !gueltigeId(d.mitgliedId)) throw new Verkaufsfehler('Ungültige Mitglieder-ID.');
   const rabattIds = d.rabattIds ?? [];
@@ -373,11 +375,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
 
        // Pro Artikel und Grösse wird nur der tatsächlich verfügbare Bestand
-       // (abzüglich eines Stücks Anprobierreserve) direkt verkauft.
+       // (abzüglich Kundenreservierungen und eines Stücks Anprobierreserve) direkt verkauft.
        const direkteMengen = new Map<string, number>();
        const offeneVarianten = new Set(geprueft.filter((p) => p.preisOffen).map((p) => `${p.artikelId}:${p.groesseId ?? ''}`));
+       const reservierungen = await ladeKleiderreservierungen(vereinId, session,
+         new Set(eingabe.verkaufsart === 'bestellung' ? [] : [...mengen.keys()].filter(key => !offeneVarianten.has(key))));
        for (const [schluessel, eintrag] of mengen) {
          let direkt = 0;
+         const reserviert = reservierungen.get(schluessel) ?? 0;
          if (eingabe.verkaufsart !== 'bestellung' && !offeneVarianten.has(schluessel)) {
            const bestandDokument = eintrag.groesseId !== null
              ? await variantenCollection.findOne({
@@ -388,12 +393,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
                  _id: new ObjectId(eintrag.artikelId), vereinId
                }, { session });
            if (!bestandDokument) throw new Verkaufsfehler('Lagerbestand nicht gefunden.', 409);
-           const verfuegbar = Math.max(0, (Number(bestandDokument.menge) || 0) - 1);
+           if (!Number.isSafeInteger(bestandDokument.menge) || bestandDokument.menge < 0) {
+             throw new Verkaufsfehler('Lagerbestand ist ungültig.', 409);
+           }
+           const verfuegbar = Math.max(0, bestandDokument.menge - reserviert - 1);
            direkt = eingabe.verkaufsart === 'direkt'
              ? eintrag.menge
              : Math.min(eintrag.menge, verfuegbar);
            if (eingabe.verkaufsart === 'direkt' && direkt > verfuegbar) {
-             throw new Verkaufsfehler('Nicht genügend Lagerbestand nach Abzug der Anprobierreserve.', 409);
+             throw new Verkaufsfehler('Nicht genügend Lagerbestand nach Abzug der Anprobierreserve und Kundenreservierungen.', 409);
            }
          }
          direkteMengen.set(schluessel, direkt);
@@ -403,16 +411,16 @@ export const POST: RequestHandler = async ({ request, locals }) => {
          if (eintrag.groesseId !== null) {
            const aktualisiert = await variantenCollection.updateOne({
              vereinId, artikelId: eintrag.artikelId, groesseId: eintrag.groesseId,
-             aktiv: { $ne: false }, menge: { $gte: direkt + 1 }
+             aktiv: { $ne: false }, ...sichererBestandsfilter(direkt + reserviert + 1)
            }, { $inc: { menge: -direkt } }, { session });
            if (aktualisiert.modifiedCount !== 1) throw new Verkaufsfehler('Bestand der Grösse wurde zwischenzeitlich geändert.', 409);
            const artikelAktualisiert = await artikelCollection.updateOne({
-             _id: new ObjectId(eintrag.artikelId), vereinId, menge: { $gte: direkt }
+             _id: new ObjectId(eintrag.artikelId), vereinId, ...sichererBestandsfilter(direkt)
            }, { $inc: { menge: -direkt }, $set: { aktualisiertAm: new Date() } }, { session });
            if (artikelAktualisiert.modifiedCount !== 1) throw new Verkaufsfehler('Artikelbestand konnte nicht aktualisiert werden.', 409);
          } else {
            const aktualisiert = await artikelCollection.updateOne({
-             _id: new ObjectId(eintrag.artikelId), vereinId, menge: { $gte: direkt + 1 }
+             _id: new ObjectId(eintrag.artikelId), vereinId, ...sichererBestandsfilter(direkt + reserviert + 1)
            }, { $inc: { menge: -direkt }, $set: { aktualisiertAm: new Date() } }, { session });
            if (aktualisiert.modifiedCount !== 1) throw new Verkaufsfehler('Lagerbestand wurde zwischenzeitlich geändert.', 409);
          }
@@ -573,7 +581,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, verkauf: ergebnis }, { status: 201 });
   } catch (error) {
     if (error instanceof Verkaufsfehler) return json({ fehler: error.message }, { status: error.status });
-    console.error('Fehler beim Speichern des Verkaufs:', error);
+    if (error instanceof Reservierungsfehler) return json({ fehler: error.message }, { status: 409 });
+    console.error('Fehler beim Speichern des Verkaufs:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json({ fehler: 'Verkauf konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();

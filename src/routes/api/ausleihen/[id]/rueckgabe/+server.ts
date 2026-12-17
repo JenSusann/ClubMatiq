@@ -1,3 +1,4 @@
+import { sichererBestandsfilter } from '../../../../../lib/server/lagerbestand';
 
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
@@ -110,6 +111,12 @@ export const POST: RequestHandler = async ({
           );
         }
 
+        if (typeof ausleihe.artikelId !== 'string' || !ObjectId.isValid(ausleihe.artikelId) ||
+            (ausleihe.groesseId != null && (typeof ausleihe.groesseId !== 'string' || !ObjectId.isValid(ausleihe.groesseId)))) {
+          throw new Rueckgabefehler('Gespeicherte Artikel- oder Grössenreferenz ist ungültig.');
+        }
+        const artikelId = new ObjectId(ausleihe.artikelId).toHexString();
+        const groesseId = ausleihe.groesseId == null ? null : new ObjectId(ausleihe.groesseId).toHexString();
         const bereitsZurueckgegeben =
           ausleihe.zurueckgegeben ?? 0;
 
@@ -189,16 +196,16 @@ export const POST: RequestHandler = async ({
         // Lagerbestand des Vereins erhöhen
         // ========================================
 
-        if (ausleihe.groesseId) {
+        if (groesseId) {
           // Bestand der Grössenvariante erhöhen
           const variante = await db
             .collection('artikelvarianten')
             .updateOne(
               {
-                artikelId: ausleihe.artikelId,
-                groesseId: ausleihe.groesseId,
+                artikelId,
+                groesseId,
                 vereinId,
-                menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - menge }
+                ...sichererBestandsfilter(0, Number.MAX_SAFE_INTEGER - menge)
               },
               {
                 $inc: { menge }
@@ -217,9 +224,9 @@ export const POST: RequestHandler = async ({
             .collection('artikel')
             .updateOne(
               {
-                _id: new ObjectId(ausleihe.artikelId),
+                _id: new ObjectId(artikelId),
                 vereinId,
-                menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - menge }
+                ...sichererBestandsfilter(0, Number.MAX_SAFE_INTEGER - menge)
               },
               {
                 $inc: { menge }
@@ -238,9 +245,9 @@ export const POST: RequestHandler = async ({
             .collection('artikel')
             .updateOne(
               {
-                _id: new ObjectId(ausleihe.artikelId),
+                _id: new ObjectId(artikelId),
                 vereinId,
-                menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - menge }
+                ...sichererBestandsfilter(0, Number.MAX_SAFE_INTEGER - menge)
               },
               {
                 $inc: { menge }
@@ -255,7 +262,7 @@ export const POST: RequestHandler = async ({
           }
         }
 
-        await protokolliereLagerbewegung({ vereinId, artikelId: ausleihe.artikelId, groesseId: ausleihe.groesseId ?? null, art: 'rueckgabe', mengeDelta: menge, benutzerId: locals.benutzer!.id, referenzId: ausleiheId, referenzTyp: 'ausleihe' }, session);
+        await protokolliereLagerbewegung({ vereinId, artikelId, groesseId, art: 'rueckgabe', mengeDelta: menge, benutzerId: locals.benutzer!.id, referenzId: new ObjectId(ausleiheId).toHexString(), referenzTyp: 'ausleihe' }, session);
 
         // ========================================
         // Ergebnis zurückgeben

@@ -97,9 +97,10 @@ describe('ClubMatiq Ausleihverwaltung', () => {
   it('lädt die Ausleihen des eigenen Vereins', async () => {
     const response = await GET(kontext());
     expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(mocks.find).toHaveBeenCalledWith(
       'ausleihen',
-      { vereinId }
+      { vereinId }, expect.objectContaining({ projection: expect.objectContaining({ person: 1, menge: 1 }) })
     );
   });
 
@@ -147,7 +148,8 @@ describe('ClubMatiq Ausleihverwaltung', () => {
       'artikel',
       expect.objectContaining({
         vereinId,
-        menge: { $gte: 3 }
+        menge: { $gte: 3, $lte: Number.MAX_SAFE_INTEGER },
+        $expr: expect.anything()
       }),
       { $inc: { menge: -3 } },
       expect.anything()
