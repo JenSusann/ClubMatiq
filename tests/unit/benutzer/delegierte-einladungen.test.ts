@@ -74,6 +74,8 @@ describe('Delegierte Einladungen',()=>{
   expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId,rolle:'mitglied',email:daten.email}),expect.anything());
   expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({vereinId,akteur:id,aktion:'mitglied_eingeladen'}),expect.anything());
   expect(m.updateOne).toHaveBeenCalledWith(expect.objectContaining({eigeneRollenAktiv:true,rollenSessionsFreigegeben:true}),{$inc:{rollenRevision:1}},expect.anything());
+  expect(m.findOne).toHaveBeenCalledWith({vereinId,email:daten.email},{session:expect.anything()});
+  expect(m.findOne.mock.calls.some(([filter]) => JSON.stringify(filter) === JSON.stringify({email:daten.email}))).toBe(false);
   expect(m.mail).toHaveBeenCalledWith(expect.objectContaining({vereinId,email:daten.email}));
  });
 });

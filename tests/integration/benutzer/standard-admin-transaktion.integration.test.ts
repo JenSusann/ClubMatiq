@@ -81,6 +81,47 @@ describe('Standard-Admin-Mutationen mit aktueller Rollenprüfung', () => {
   });
 });
 
+describe('Einladungsanlage – Mandantentrennung mit MongoDB', () => {
+  it.each(['standard', 'profil', 'delegiert'] as const)('meldet ein fremdes Konto nicht als Einladungskonflikt (%s)', async variante => {
+    const daten = basis('fremdkonto-' + variante);
+    const fremdVerein = new ObjectId();
+    const fremdId = new ObjectId();
+    const profilId = new ObjectId();
+    const delegiertId = new ObjectId();
+    const rechte = ['benutzer:lesen', 'benutzer:einladen'];
+    const vereine = db.collection('vereine');
+    const benutzer = db.collection('benutzer');
+    const profile = db.collection('rollenprofile');
+    try {
+      await vereine.insertOne({ _id: fremdVerein, name: 'Fremder Testverein' });
+      await benutzer.insertOne({ _id: fremdId, vereinId: fremdVerein.toHexString(), ...daten, aktiv: true });
+      const vorher = await benutzer.findOne({ _id: fremdId });
+      await vereine.updateOne({ _id: new ObjectId(vereinId) }, { $set: { eigeneRollenAktiv: true, rollenSessionsFreigegeben: true } });
+      await profile.insertOne({ _id: profilId, vereinId, namensschluessel: 'security-einladen-' + profilId, berechtigungen: rechte });
+      const delegiert = { id: delegiertId.toHexString(), vereinId, rolle: 'mitglied', profilrechte: rechte };
+      await benutzer.insertOne({ _id: delegiertId, vereinId, rolle: 'mitglied', aktiv: true, rollenprofilId: profilId.toHexString(), email: email('delegiert-' + variante) });
+      const eingabe = variante === 'profil' ? { ...daten, rollenprofilId: profilId.toHexString() } : daten;
+      const r = await einladen(event('einladen', eingabe, variante === 'delegiert' ? delegiert : admin));
+      expect(r.status).toBe(201);
+      expect(await db.collection('einladungen').countDocuments({ vereinId, email: daten.email, status: 'offen' })).toBe(1);
+      expect(await benutzer.findOne({ _id: fremdId })).toEqual(vorher);
+      expect(m.mail).toHaveBeenCalledOnce();
+      expect(m.mail).toHaveBeenCalledWith(expect.objectContaining({ vereinId, email: daten.email }));
+      // Eine zweite Einladung im eigenen Verein bleibt weiterhin gesperrt.
+      expect((await einladen(event('einladen', eingabe, variante === 'delegiert' ? delegiert : admin))).status).toBe(409);
+      expect(m.mail).toHaveBeenCalledOnce();
+    } finally {
+      await db.collection('rollenhistorie').deleteMany({ vereinId, akteur: delegiertId.toHexString() });
+      await db.collection('einladungen').deleteMany({ vereinId, email: daten.email });
+      await profile.deleteOne({ _id: profilId, vereinId });
+      await benutzer.deleteOne({ _id: delegiertId, vereinId });
+      await benutzer.deleteOne({ _id: fremdId, vereinId: fremdVerein.toHexString() });
+      await vereine.deleteOne({ _id: fremdVerein });
+      await vereine.updateOne({ _id: new ObjectId(vereinId) }, { $unset: { eigeneRollenAktiv: '', rollenSessionsFreigegeben: '' } });
+    }
+  });
+});
+
 const einladungen = db.collection('einladungen');
 async function offeneEinladung(suffix: string, weitereFelder: Record<string, unknown> = {}) {
   const { insertedId } = await einladungen.insertOne({
@@ -130,6 +171,19 @@ describe('Einladungsreservierung und Widerruf mit MongoDB', () => {
       expect((await alt).status).toBe(409);
       expect(await einladungen.findOne({ _id: id })).toEqual(neuerStand);
     } finally { sperre.freigeben(); await alt; }
+  });
+  it('gibt die Reservierung nach fehlgeschlagenem Erstversand frei und lässt erneuten Versand zu', async () => {
+    const daten = basis('erstversand-fehler');
+    m.mail.mockRejectedValueOnce(new Error('Testversand fehlgeschlagen'));
+    const r = await einladen(event('einladen', daten));
+    expect(r.status).toBe(201);
+    expect(await r.json()).toMatchObject({ versandFehler: true, einladung: { versendet: false } });
+    const doc = await einladungen.findOne({ vereinId, email: daten.email });
+    expect(doc).toMatchObject({ status: 'offen' });
+    expect(doc).not.toHaveProperty('versandReservierungId');
+    expect(doc).not.toHaveProperty('versandReserviertBis');
+    expect((await erneut(erneutEvent(doc!._id))).status).toBe(200);
+    expect((await einladungen.findOne({ _id: doc!._id }))!.tokenHash).not.toBe(doc!.tokenHash);
   });
   it('überschreibt nach verzögertem Erstversand keine neuere Versandbestätigung', async () => {
     const daten = basis('erstversand-verspaetet');

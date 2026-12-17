@@ -68,11 +68,31 @@ describe('Benutzereinladungen POST – Datenbank und Versand', () => {
   it('verwendet PUBLIC_APP_URL ohne abschliessenden Slash', async () => { process.env.PUBLIC_APP_URL = 'https://clubmatiq.example/'; await post(valid); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ link: 'https://clubmatiq.example/einladung#my-token' })); });
   it('verwendet Ersatzname, falls Vereinsname fehlt', async () => { clubs.findOne.mockResolvedValue({ name: 123 }); await post(valid); expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ verein: 'deinem Verein' })); });
   it('meldet Versandfehler, bewahrt aber die gespeicherte Einladung', async () => { m.send.mockRejectedValue(new Error('mail')); const r = await post(valid); expect(r.status).toBe(201); expect(await r.json()).toMatchObject({ versandFehler: true, einladung: { versendet: false } }); expect(invites.insertOne).toHaveBeenCalled(); });
+  it('gibt nach fehlgeschlagenem Erstversand ausschliesslich die eigene offene Reservierung frei', async () => {
+    m.send.mockRejectedValue(new Error('mail'));
+    expect((await post(valid)).status).toBe(201);
+    const versandReservierungId = invites.insertOne.mock.calls[0][0].versandReservierungId;
+    expect(invites.updateOne).toHaveBeenCalledOnce();
+    expect(invites.updateOne).toHaveBeenCalledWith(
+      { _id: insertedId, vereinId, status: 'offen', tokenHash: 'my-hash', versandReservierungId },
+      { $unset: { versandReserviertBis: '', versandReservierungId: '' } }
+    );
+  });
+  it('bewahrt Einladung und generischen Versandfehler bei fehlgeschlagener Bereinigung', async () => {
+    m.send.mockRejectedValue(new Error('mail intern'));
+    invites.updateOne.mockRejectedValueOnce(new Error('db intern'));
+    const antwort = await post(valid);
+    expect(antwort.status).toBe(201);
+    const ergebnis = await antwort.json();
+    expect(ergebnis).toMatchObject({ erfolg: true, versandFehler: true, einladung: { versendet: false } });
+    expect(JSON.stringify(ergebnis)).not.toContain('intern');
+  });
   it('meldet keine erfolgreiche Versandbestätigung nach Verlust der Reservierung', async () => {
     invites.updateOne.mockResolvedValueOnce({ modifiedCount: 0 });
     expect(await (await post(valid)).json()).toMatchObject({ versandFehler: true, einladung: { versendet: false } });
     const reservierung = invites.insertOne.mock.calls[0][0].versandReservierungId;
     expect(invites.updateOne.mock.calls[0][0]).toMatchObject({ versandReservierungId: reservierung, tokenHash: 'my-hash' });
+    expect(invites.updateOne.mock.calls[1]).toEqual([{ _id: insertedId, vereinId, status: 'offen', tokenHash: 'my-hash', versandReservierungId: reservierung }, { $unset: { versandReserviertBis: '', versandReservierungId: '' } }]);
   });
   it('meldet Updatefehler als Versandfehler', async () => { invites.updateOne.mockRejectedValue(new Error('update')); const r = await post(valid); expect(r.status).toBe(201); expect((await r.json()).versandFehler).toBe(true); });
   it('meldet Datenbankfehler mit 500', async () => { users.findOne.mockRejectedValue(new Error('db')); expect((await post(valid)).status).toBe(500); });

@@ -29,6 +29,8 @@ describe('Profil-Einladungen', () => {
     m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({ name: 'TV' }).mockResolvedValueOnce({});
     expect((await create()).status).toBe(201);
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ rollenprofilId: id, rolle: 'mitglied', vereinId: id }), expect.any(Object));
+    expect(m.findOne).toHaveBeenCalledWith({ vereinId: id, email: body.email }, { session: expect.any(Object) });
+    expect(m.findOne).not.toHaveBeenCalledWith({ email: body.email }, { session: expect.any(Object) });
     expect(m.send).toHaveBeenCalledOnce();
   });
   it.each([0, 1])('verweigert parallelen Konflikt innerhalb der Transaktion %s', async position => {
