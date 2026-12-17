@@ -223,7 +223,8 @@ describe('Issue #159 – Preisfestlegung mit Rabattzuordnung', () => {
 
 
 describe('Issue #159 – zusätzliche Preisfestlegungsgrenzen', () => {
-  it.each([{ einzelpreis: -1 }, { einzelpreis: 1.001 }, { einzelpreis: '48' },
+  it.each([{ einzelpreis: -1 }, { einzelpreis: 1.001 }, { einzelpreis: '48' }, { einzelpreis: Number.MAX_SAFE_INTEGER },
+    { zahlung: { betrag: Number.MAX_SAFE_INTEGER, zahlungsart: 'bar' } }, { zahlung: { betrag: 0.000000001, zahlungsart: 'bar' } },
     { positionsIndex: 1.5 }, { positionsIndex: -1 }, { verkaufId: 'x' },
     { zahlung: null }, { zahlung: [] }, { zahlung: { betrag: 0, zahlungsart: 'bar' } },
     { zahlung: { betrag: 1, zahlungsart: 'karte' } }])('verweigert ungültige Eingabe %j', async change => {
@@ -238,6 +239,29 @@ describe('Issue #159 – zusätzliche Preisfestlegungsgrenzen', () => {
     m.findOne.mockResolvedValue({ ...bestellung(), ...change });
     const res = await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
     expect(res.status).toBe('positionen' in change ? 404 : 409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert einen Positionsbetrag ausserhalb des sicheren Rappenbereichs', async () => {
+    const b = bestellung();
+    b.positionen[2].menge = Number.MAX_SAFE_INTEGER;
+    m.findOne.mockResolvedValue(b);
+    const res = await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 48 }) as never);
+    expect(res.status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert ein zu grosses Bruttototal auch bei sicherem rabattiertem Endbetrag', async () => {
+    const b = bestellung();
+    const brutto = 40_000_000_000_000;
+    b.positionen[0].einzelpreis = brutto;
+    b.positionen[0].positionsbetrag = brutto;
+    b.rabattTotal = brutto;
+    m.findOne.mockResolvedValue({ ...b, zahlungen: [], positionsRabatte: [
+      { bruttoRappen: brutto * 100, regelRabattRappen: 0, manuellerRabattRappen: brutto * 100 },
+      { bruttoRappen: 3000, regelRabattRappen: 0, manuellerRabattRappen: 0 },
+      { bruttoRappen: null, regelRabattRappen: 0, manuellerRabattRappen: 0 }
+    ] });
+    const res = await POST(event({ verkaufId: id, positionsIndex: 2, einzelpreis: 60_000_000_000_000 }) as never);
+    expect(res.status).toBe(409);
     expect(m.updateOne).not.toHaveBeenCalled();
   });
   it('erkennt konkurrierende Preisfestlegung', async () => {
@@ -321,8 +345,11 @@ describe('Issue #159 – weitere Preisfestlegungs- und Zugriffsgrenzen', () => {
   it('beendet die Session auch bei unerwartetem Datenbankfehler', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      m.findOne.mockRejectedValueOnce(new Error('DB unavailable'));
-      expect((await festlegen()).status).toBe(500);
+      m.findOne.mockRejectedValueOnce(new Error('Preis: interne DB-Information'));
+      const res = await festlegen();
+      expect(res.status).toBe(500);
+      expect(await res.json()).toEqual({ fehler: 'Preisfestlegung konnte nicht gespeichert werden.' });
+      expect(log).toHaveBeenCalledWith('Preisfestlegung fehlgeschlagen.');
       expect(m.endSession).toHaveBeenCalledTimes(1);
       expect(m.updateOne).not.toHaveBeenCalled();
     } finally { log.mockRestore(); }

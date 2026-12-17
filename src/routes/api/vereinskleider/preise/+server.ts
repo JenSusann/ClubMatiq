@@ -21,6 +21,7 @@ function gueltigerBetrag(wert: unknown): wert is number {
     typeof wert === 'number' &&
     Number.isFinite(wert) &&
     wert >= 0 &&
+    Number.isSafeInteger(Math.round(wert * 100)) &&
     Math.abs(Math.round(wert * 100) - wert * 100) < 0.000001
   );
 }
@@ -69,7 +70,10 @@ export const GET: RequestHandler = async ({ locals }) => {
     const collection = await preisCollectionVorbereiten();
 
     const preise = await collection
-      .find({ vereinId })
+      .find({ vereinId }, { projection: {
+        _id: 1, artikelId: 1, groesseId: 1, preistyp: 1, verkaufspreis: 1, preisOffen: 1,
+        ...(kostenSichtbar ? { druckkosten: 1 } : {})
+      } })
       .toArray();
 
     return json(
@@ -83,11 +87,8 @@ export const GET: RequestHandler = async ({ locals }) => {
         preisOffen: preis.preisOffen === true || (preis.preistyp === 'variabel' && preis.verkaufspreis == null)
       })), { headers: { 'Cache-Control': 'private, no-store' } }
     );
-  } catch (error) {
-    console.error(
-      'Fehler beim Laden der Vereinskleiderpreise:',
-      error
-    );
+  } catch {
+    console.error('Fehler beim Laden der Vereinskleiderpreise.');
 
     return json(
       { fehler: 'Preise konnten nicht geladen werden.' },
@@ -131,8 +132,8 @@ export const PUT: RequestHandler = async ({
   }
 
   const {
-    artikelId,
-    groesseId = null,
+    artikelId: rohArtikelId,
+    groesseId: rohGroesseId = null,
     preistyp,
     druckkosten,
     verkaufspreis,
@@ -140,8 +141,8 @@ export const PUT: RequestHandler = async ({
   } = daten;
 
   if (
-    typeof artikelId !== 'string' ||
-    !ObjectId.isValid(artikelId)
+    typeof rohArtikelId !== 'string' ||
+    !ObjectId.isValid(rohArtikelId)
   ) {
     return json(
       { fehler: 'Ungültige Artikel-ID.' },
@@ -150,15 +151,18 @@ export const PUT: RequestHandler = async ({
   }
 
   if (
-    groesseId !== null &&
-    (typeof groesseId !== 'string' ||
-      !ObjectId.isValid(groesseId))
+    rohGroesseId !== null &&
+    (typeof rohGroesseId !== 'string' ||
+      !ObjectId.isValid(rohGroesseId))
   ) {
     return json(
       { fehler: 'Ungültige Grössen-ID.' },
       { status: 400 }
     );
   }
+
+  const artikelId = new ObjectId(rohArtikelId).toHexString();
+  const groesseId = rohGroesseId === null ? null : new ObjectId(rohGroesseId).toHexString();
 
   if (typeof preisOffen !== 'boolean') {
     return json({ fehler: 'Ungültige Preis-offen-Einstellung.' }, { status: 400 });
@@ -302,10 +306,7 @@ export const PUT: RequestHandler = async ({
       meldung: 'Vereinskleiderpreis gespeichert.'
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Speichern des Vereinskleiderpreises:',
-      error
-    );
+    console.error('Fehler beim Speichern des Vereinskleiderpreises.');
 
     if (
       typeof error === 'object' &&
@@ -342,34 +343,39 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       (d.druckkosten !== undefined && !gueltigerBetrag(d.druckkosten))) {
     return json({ fehler: 'Ungültige gemeinsame Preisdaten.' }, { status: 400 });
   }
+  const artikelId = new ObjectId(d.artikelId).toHexString();
   try {
     const collection = await preisCollectionVorbereiten();
     const session = client.startSession();
     try {
       return await session.withTransaction(async () => {
         const artikel = await db.collection('artikel').findOne({
-          _id: new ObjectId(d.artikelId), vereinId, istVereinskleidung: true, hatGroessen: true, archiviert: { $ne: true }
+          _id: new ObjectId(artikelId), vereinId, istVereinskleidung: true, hatGroessen: true, archiviert: { $ne: true }
         }, { session });
         if (!artikel) return json({ fehler: 'Kleiderartikel mit Grössen nicht gefunden.' }, { status: 404 });
         const varianten = await db.collection('artikelvarianten').find({
-          artikelId: d.artikelId, vereinId, aktiv: { $ne: false }
+          artikelId, vereinId, aktiv: { $ne: false }
         }, { session }).toArray();
-        const ids = [...new Set(varianten.map(v => String(v.groesseId)))];
+        const groessen = varianten.map(v => String(v.groesseId));
+        if (groessen.some(id => !ObjectId.isValid(id))) {
+          return json({ fehler: 'Ungültige Grössenreferenz.' }, { status: 409 });
+        }
+        const ids = [...new Set(groessen.map(id => new ObjectId(id).toHexString()))];
         if (!ids.length) return json({ fehler: 'Keine aktiven Grössen vorhanden.' }, { status: 409 });
         const jetzt = new Date();
         for (const groesseId of ids) {
-          await collection.updateOne({ vereinId, artikelId: d.artikelId, groesseId }, {
+          await collection.updateOne({ vereinId, artikelId, groesseId }, {
             $set: { preistyp: d.preistyp, verkaufspreis: d.verkaufspreis, preisOffen: false, aktualisiertAm: jetzt,
               ...(d.druckkosten !== undefined ? { druckkosten: d.druckkosten } : {}) },
-            $setOnInsert: { vereinId, artikelId: d.artikelId, groesseId, erstelltAm: jetzt,
+            $setOnInsert: { vereinId, artikelId, groesseId, erstelltAm: jetzt,
               ...(d.druckkosten === undefined ? { druckkosten: 0 } : {}) }
           }, { upsert: true, session });
         }
         return json({ erfolg: true, anzahl: ids.length });
       });
     } finally { await session.endSession(); }
-  } catch (error) {
-    console.error('Gemeinsame Preiserfassung fehlgeschlagen:', error);
+  } catch {
+    console.error('Gemeinsame Preiserfassung fehlgeschlagen.');
     return json({ fehler: 'Preise konnten nicht gemeinsam gespeichert werden.' }, { status: 500 });
   }
 };

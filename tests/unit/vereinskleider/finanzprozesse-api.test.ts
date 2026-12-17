@@ -441,7 +441,7 @@ describe('Preisfestlegung – offene Bestellpositionen', () => {
     setup();m.collections.vereinskleider_verkaeufe.updateOne.mockResolvedValue({modifiedCount:0});
     expect((await call(postPreisfestlegung,input)).status).toBe(409);
   });
-  it.each([[Error('Ungültiger Preis'),400],[Error('DB'),500],['DB',500]])('behandelt Transaktionsfehler',async(error,status)=>{
+  it.each([[Error('Ungültiger Preis'),500],[Error('DB'),500],['DB',500]])('behandelt Transaktionsfehler',async(error,status)=>{
     m.session.withTransaction.mockRejectedValueOnce(error);expect((await call(postPreisfestlegung,input)).status).toBe(status);expect(m.session.endSession).toHaveBeenCalled();
   });
 });
