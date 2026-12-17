@@ -23,5 +23,23 @@ describe('Rabattregeln', () => {
   it('verweigert fremde Artikelzuordnung', async () => { expect((await route0.POST(ev(admin, { ...basis, geltungsbereich: 'artikel', artikelIds: [new ObjectId().toString()] }) as never)).status).toBe(400); });
   it('erstellt Rabatt und listet ihn', async () => { const r = await route0.POST(ev(admin, basis) as never); expect(r.status).toBe(201); const list = await (await route0.GET(ev(admin) as never)).json(); expect(list.some((x: { name: string }) => x.name === basis.name)).toBe(true); });
   it('aktualisiert Rabatt', async () => { const x = await db.collection('rabattregeln').findOne({ vereinId }); expect(x).not.toBeNull(); const r = await route0.PUT(ev(admin, { ...basis, _id: x!._id.toString(), wert: 15 }) as never); expect(r.status).toBe(200); expect((await db.collection('rabattregeln').findOne({ _id: x!._id }))?.wert).toBe(15); });
+  it('speichert nur kanonische eigene Artikelreferenzen und verweigert unsichere Rabattbeträge', async () => {
+    const artikel = await db.collection('artikel').insertOne({ vereinId, name: 'Sicherheits-Testartikel' });
+    try {
+      const artikelId = artikel.insertedId.toHexString();
+      const rabatt = { ...basis, name: 'Kanonische Referenz', rabattart: 'betrag', wert: 5, geltungsbereich: 'artikel', artikelIds: [artikelId.toUpperCase(), artikelId] };
+      const r = await route0.POST(ev(admin, rabatt) as never);
+      expect(r.status).toBe(201);
+      const json = await r.json();
+      expect(json.artikelIds).toEqual([artikelId]);
+      const filter = { vereinId, _id: new ObjectId(json._id) };
+      const vorher = await db.collection('rabattregeln').findOne(filter);
+      expect(vorher?.artikelIds).toEqual([artikelId]);
+      expect((await route0.PUT(ev(admin, { ...rabatt, _id: json._id, wert: Number.MAX_SAFE_INTEGER }) as never)).status).toBe(400);
+      expect(await db.collection('rabattregeln').findOne(filter)).toEqual(vorher);
+    } finally {
+      await db.collection('artikel').deleteOne({ _id: artikel.insertedId, vereinId });
+    }
+  });
 });
 

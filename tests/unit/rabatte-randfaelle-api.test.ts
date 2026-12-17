@@ -15,6 +15,22 @@ describe('Rabatte – Randfälle',()=>{
   expect((await POST(event('POST',{...basis,...patch}))).status).toBe(400);
   expect(m.collection).not.toHaveBeenCalled();
  });
+ it.each(['betrag', 'fixpreis'])('verweigert unsichere Geldwerte bei POST und PUT (%s)', async rabattart => {
+  const daten = { ...basis, rabattart, wert: Number.MAX_SAFE_INTEGER };
+  expect((await POST(event('POST', daten))).status).toBe(400);
+  expect((await PUT(event('PUT', { ...daten, _id: id }))).status).toBe(400);
+  expect(m.collection).not.toHaveBeenCalled();
+ });
+ it.each(['artikel', 'kategorie'])('kanonisiert und dedupliziert Referenzen unabhängig von Grossschreibung (%s)', async geltungsbereich => {
+  const feld = geltungsbereich === 'artikel' ? 'artikelIds' : 'kategorieIds';
+  const referenz = 'abcdef0123456789abcdef01';
+  const daten = { ...basis, geltungsbereich, [feld]: [referenz.toUpperCase(), referenz] };
+  const response = await POST(event('POST', daten));
+  expect(response.status).toBe(201);
+  expect(m.countDocuments).toHaveBeenCalledWith({ vereinId: 'verein-a', _id: { $in: [new ObjectId(referenz)] } });
+  expect((await response.json())[feld]).toEqual([referenz]);
+  expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ [feld]: [referenz] }));
+ });
  it('akzeptiert gültigen Schalttag, Dezimalbetrag und dedupliziert Zuordnungen',async()=>{
   const res=await POST(event('POST',{...basis,wert:0.29,geltungsbereich:'artikel',artikelIds:[id,id],riegen:[' TV ','TV'],gueltigAb:'2028-02-29',gueltigBis:'2028-02-29'}));
   expect(res.status).toBe(201);
@@ -40,5 +56,6 @@ describe('Rabatte – Randfälle',()=>{
   const res=await PUT(event('PUT',{...basis,_id:id}));
   expect(res.status).toBe(500);
   expect(await res.json()).toEqual({fehler:'Rabattregel konnte nicht aktualisiert werden.'});
+  expect(console.error).toHaveBeenCalledWith('Rabatt bearbeiten fehlgeschlagen.');
  });
 });

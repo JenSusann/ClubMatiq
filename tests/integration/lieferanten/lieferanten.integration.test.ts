@@ -49,7 +49,7 @@ describe('Kassier – eingeschränkte Lieferantensicht (#79)', () => {
    const response = await GET(kassier('GET'));
    expect(response.status).toBe(200);
    expect(await response.json()).toEqual([{_id:id,name:'Testlieferant'}]);
-   expect(m.find).toHaveBeenCalledWith({vereinId});
+   expect(m.find).toHaveBeenCalledWith({vereinId}, { projection: { _id: 1, name: 1 } });
  });
  it.each([['POST',POST],['PATCH',PATCH],['DELETE',DELETE]] as const)('verweigert %s vor Datenbankzugriff', async (method, handler) => {
    expect((await handler(kassier(method))).status).toBe(403);

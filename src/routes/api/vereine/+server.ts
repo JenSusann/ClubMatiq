@@ -36,7 +36,11 @@ export const GET: RequestHandler = async ({ locals }) => {
       .collection('vereine')
       .findOne({
         _id: new ObjectId(vereinId)
-      });
+      }, { projection: {
+        _id: 1, name: 1, kuerzel: 1, erstelltAm: 1,
+        'adresse.strasse': 1, 'adresse.plz': 1, 'adresse.ort': 1,
+        'kontakt.email': 1, 'kontakt.telefon': 1, 'kontakt.website': 1, 'logo.url': 1
+      } });
 
     if (!verein) {
       return json(
@@ -68,8 +72,8 @@ export const GET: RequestHandler = async ({ locals }) => {
           : null
       }
     ], { headers: { 'Cache-Control': 'private, no-store' } });
-  } catch (error) {
-    console.error('Verein laden:', error);
+  } catch {
+    console.error('Verein laden fehlgeschlagen.');
 
     return json(
       { fehler: 'Verein konnte nicht geladen werden.' },
@@ -150,8 +154,8 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
     });
     if (update.matchedCount !== 1) return json({ fehler: 'Verein wurde zwischenzeitlich geändert. Bitte neu laden.' }, { status: 409 });
     return json({ erfolg: true });
-  } catch (error) {
-    console.error('Verein aktualisieren:', error);
+  } catch {
+    console.error('Verein aktualisieren fehlgeschlagen.');
     return json({ fehler: 'Verein konnte nicht gespeichert werden.' }, { status: 500 });
   }
 };
