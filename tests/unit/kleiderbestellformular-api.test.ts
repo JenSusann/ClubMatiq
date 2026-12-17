@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
-const m = vi.hoisted(() => ({ permission: vi.fn(), collection: vi.fn(), find: vi.fn(), sort: vi.fn(), limit: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), insertOne: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn(), referenzen: vi.fn() }));
-vi.mock('../../src/lib/server/mongodb', () => ({ db: { collection: m.collection } }));
+const m = vi.hoisted(() => ({ permission: vi.fn(), collection: vi.fn(), find: vi.fn(), sort: vi.fn(), limit: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), insertOne: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn(), referenzen: vi.fn(), withSession: vi.fn(), withTransaction: vi.fn() }));
+vi.mock('../../src/lib/server/mongodb', () => ({ db: { collection: m.collection }, client: { withSession: m.withSession } }));
 vi.mock('../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: m.permission }));
 vi.mock('../../src/lib/server/kleiderbestellformular-referenzen', () => ({ pruefeFormularReferenzen: m.referenzen }));
 import { GET, POST, PATCH } from '../../src/routes/api/vereinskleider/bestellformulare/+server';
 const id = new ObjectId();
+const session = { withTransaction: m.withTransaction };
 const vorlage = { titel: 'Bestellung', abschnitte: [] };
 const alt = { ...vorlage, _id: id, vereinId: 'a', revision: 1, archiviert: false };
 const event = (body: unknown = {}) => ({ locals: { benutzer: { id: 'u', vereinId: 'a' } }, request: new Request('http://localhost', { method: 'POST', body: JSON.stringify(body) }) }) as unknown as Parameters<typeof POST>[0];
@@ -13,6 +14,8 @@ const patch = (aktion: string, extra = {}) => event({ id: id.toString(), revisio
 beforeEach(() => {
   vi.resetAllMocks();
   m.permission.mockReturnValue(null);
+  m.withSession.mockImplementation(async (fn: (s: typeof session) => Promise<unknown>) => fn(session));
+  m.withTransaction.mockImplementation(async (fn: () => Promise<unknown>) => fn());
   m.collection.mockReturnValue({ find: m.find, findOne: m.findOne, insertOne: m.insertOne, updateOne: m.updateOne, deleteOne: m.deleteOne });
   m.find.mockReturnValue({ sort: m.sort });
   m.sort.mockReturnValue({ limit: m.limit });
@@ -126,8 +129,17 @@ describe('Bestellformular API', () => {
     const response = await PATCH(patch('loeschen'));
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');
-    expect(m.findOne).toHaveBeenCalledWith({ vereinId: 'a', vorlageId: String(id) }, { projection: { _id: 1 } });
-    expect(m.deleteOne).toHaveBeenCalledWith({ _id: id, vereinId: 'a', revision: 1, archiviert: true });
+    expect(m.findOne).toHaveBeenCalledWith({ vereinId: 'a', vorlageId: String(id) }, { session, projection: { _id: 1 } });
+    expect(m.deleteOne).toHaveBeenCalledWith({ _id: id, vereinId: 'a', revision: 1, archiviert: true }, { session });
+    expect(m.withTransaction).toHaveBeenCalledTimes(3);
+  });
+  it('gibt bei fehlgeschlagener Löschtransaktion keine internen Fehler preis', async () => {
+    m.findOne.mockResolvedValue({ ...alt, archiviert: true });
+    m.withTransaction.mockRejectedValueOnce(new Error('interne Datenbankdetails'));
+    const response = await PATCH(patch('loeschen'));
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ fehler: 'Vorlage konnte nicht gelöscht werden.' });
+    expect(m.deleteOne).not.toHaveBeenCalled();
   });
   it('erkennt konkurrierende Änderung atomar', async () => {
     m.updateOne.mockResolvedValue({ matchedCount: 0 });

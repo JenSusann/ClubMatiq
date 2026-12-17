@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { ObjectId } from 'mongodb';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Collection, ObjectId } from 'mongodb';
 import { PDFDocument } from 'pdf-lib';
 import { db } from '../../src/lib/server/mongodb';
 import { validiereFormularVorlage } from '../../src/lib/server/kleiderbestellformular';
 import { ladeDruckdaten, druckpreis } from '../../src/lib/server/kleiderbestellformular-druckdaten';
 import { erstelleBestellformularPdf } from '../../src/lib/server/kleiderbestellformular-pdf';
+import * as pdfModul from '../../src/lib/server/kleiderbestellformular-pdf';
+import { PATCH } from '../../src/routes/api/vereinskleider/bestellformulare/+server';
 import { GET, POST } from '../../src/routes/api/vereinskleider/bestellformulare/[id]/pdf/+server';
 const ids: string[] = [];
 afterEach(async () => {
@@ -28,6 +30,12 @@ async function fixture() {
   const { insertedId }=await db.collection('vereinskleider_bestellformulare').insertOne({...vorlage,vereinId,revision:1,archiviert:false});
   const call=(query='',rolle='admin',verein=vereinId,id=String(insertedId))=>GET({locals:{benutzer:{id:'test',rolle,vereinId:verein}},params:{id},url:new URL('http://localhost/?'+query)} as never);
   return {vereinId,fremd,a,b,g,v,vorlage,insertedId,call};
+}
+function speichere(f: Awaited<ReturnType<typeof fixture>>, revision = 1) {
+  return POST({ locals: { benutzer: { id: 'test', rolle: 'admin', vereinId: f.vereinId } }, params: { id: String(f.insertedId) }, request: new Request('http://localhost/', { method: 'POST', body: JSON.stringify({ revision }) }) } as never);
+}
+function aendere(f: Awaited<ReturnType<typeof fixture>>, aktion: string, revision: number, extra = {}) {
+  return PATCH({ locals: { benutzer: { id: 'test', rolle: 'admin', vereinId: f.vereinId } }, request: new Request('http://localhost/', { method: 'PATCH', body: JSON.stringify({ id: String(f.insertedId), aktion, revision, ...extra }) }) } as never);
 }
 describe('Bestellformular PDF',()=>{
   it('löst Preise und Grössen auf und liefert Vorschau sowie Download',async()=>{
@@ -148,6 +156,59 @@ describe('Bestellformular PDF',()=>{
     await expect(f.call('stand='+new ObjectId())).rejects.toMatchObject({status:404});
     await expect(f.call('stand='+id,'admin',f.fremd)).rejects.toMatchObject({status:404});
     expect((await f.call('stand='+id,'mitglied')).status).toBe(403);
+  });
+  it.each(['bearbeiten', 'archivieren', 'loeschen'])('speichert keinen veralteten Stand nach zwischenzeitlicher Aktion %s', async aktion => {
+    const f = await fixture();
+    const pdfOriginal = erstelleBestellformularPdf;
+    // Die Vorlage wurde bereits gelesen, die PDF-Daten sind fertig. Die
+    // konkurrierende Mutation geschieht gezielt vor der Snapshot-Transaktion.
+    const spy = vi.spyOn(pdfModul, 'erstelleBestellformularPdf').mockImplementationOnce(async daten => {
+      const bytes = await pdfOriginal(daten);
+      if (aktion === 'loeschen') {
+        expect((await aendere(f, 'archivieren', 1)).status).toBe(200);
+        expect((await aendere(f, 'loeschen', 2)).status).toBe(200);
+      } else {
+        expect((await aendere(f, aktion, 1, { vorlage: { ...f.vorlage, titel: 'Neu' } })).status).toBe(200);
+      }
+      return bytes;
+    });
+    try {
+      await expect(speichere(f)).rejects.toMatchObject({ status: 409 });
+      expect(spy).toHaveBeenCalledOnce();
+      expect(await db.collection('vereinskleider_bestellformular_staende').countDocuments({ vereinId: f.vereinId })).toBe(0);
+      const vorlage = await db.collection('vereinskleider_bestellformulare').findOne({ _id: f.insertedId });
+      if (aktion === 'loeschen') expect(vorlage).toBeNull();
+      else {
+        expect(vorlage).toMatchObject({ revision: 2, archiviert: aktion === 'archivieren' });
+        expect(vorlage).not.toHaveProperty('letzterFormularstandId');
+      }
+    } finally { spy.mockRestore(); }
+  });
+  it('serialisiert parallele Snapshot-Speicherungen ohne Änderung der fachlichen Revision', async () => {
+    const f = await fixture();
+    const antworten = await Promise.all([speichere(f), speichere(f)]);
+    expect(antworten.map(r => r.status)).toEqual([201, 201]);
+    const staende = await Promise.all(antworten.map(r => r.json()));
+    expect(new Set(staende.map(r => r.id)).size).toBe(2);
+    expect(await db.collection('vereinskleider_bestellformular_staende').countDocuments({ vereinId: f.vereinId, vorlageId: String(f.insertedId), revision: 1 })).toBe(2);
+    const vorlage = await db.collection('vereinskleider_bestellformulare').findOne({ _id: f.insertedId });
+    expect(vorlage).toMatchObject({ revision: 1, archiviert: false });
+    expect(staende.map(s => s.id)).toContain(vorlage?.letzterFormularstandId);
+    expect((await aendere(f, 'archivieren', 1)).status).toBe(200);
+    expect((await aendere(f, 'loeschen', 2)).status).toBe(409);
+    expect(await db.collection('vereinskleider_bestellformulare').findOne({ _id: f.insertedId })).toMatchObject({ revision: 2, archiviert: true });
+    for (const stand of staende) expect((await f.call('stand=' + stand.id)).status).toBe(200);
+  });
+  it('nimmt die interne Standmarkierung bei fehlgeschlagenem Snapshot-Insert zurück', async () => {
+    const f = await fixture();
+    const spy = vi.spyOn(Collection.prototype, 'insertOne').mockRejectedValueOnce(new Error('interner Testfehler'));
+    try {
+      await expect(speichere(f)).rejects.toMatchObject({ status: 500, body: { message: 'Formularstand konnte nicht gespeichert werden.' } });
+      expect(spy).toHaveBeenCalledOnce();
+    } finally { spy.mockRestore(); }
+    expect(await db.collection('vereinskleider_bestellformular_staende').countDocuments({ vereinId: f.vereinId })).toBe(0);
+    expect(await db.collection('vereinskleider_bestellformulare').findOne({ _id: f.insertedId })).not.toHaveProperty('letzterFormularstandId');
+    expect((await speichere(f)).status).toBe(201);
   });
   it('speichert kanonische Mitglieder- und Riegen-IDs im Formularstand', async () => {
     const f = await fixture();

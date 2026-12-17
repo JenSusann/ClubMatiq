@@ -1,6 +1,6 @@
 import { error, json, type RequestHandler } from '@sveltejs/kit';
 import { Binary, ObjectId } from 'mongodb';
-import { db } from '../../../../../../lib/server/mongodb';
+import { client, db } from '../../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../../lib/server/berechtigungen';
 import { formularProjektion, type FormularVorlage } from '../../../../../../lib/server/kleiderbestellformular';
 import { ladeDruckdaten } from '../../../../../../lib/server/kleiderbestellformular-druckdaten';
@@ -62,6 +62,27 @@ export const POST: RequestHandler = async ({locals,params,request}) => {
   catch { error(409,'Formulardaten nicht verfügbar.'); }
   const bytes=await erstelleBestellformularPdf(daten);
   if(bytes.byteLength>10*1024*1024) error(413,'Formularstand zu gross.');
-  const result=await db.collection('vereinskleider_bestellformular_staende').insertOne({vereinId:benutzer.vereinId,vorlageId:new ObjectId(params.id).toHexString(),revision:vorlage.revision,mitgliedId:mitgliedId ?? '',riegenId:riegenId ?? '',pdf:new Binary(bytes),erstelltAm:new Date(),erstelltVon:benutzer.id});
-  return json({id:String(result.insertedId),revision:vorlage.revision},{status:201,headers:{'Cache-Control':'private, no-store'}});
+  // PDF-Erstellung ausserhalb der Transaktion halten. Unmittelbar vor dem Insert
+  // muss die gelesene Revision noch aktiv sein. Der Schreibkonfliktpunkt liegt
+  // auf der Vorlage selbst und wird zusammen mit dem unveränderlichen Stand committed.
+  const vorlageId = new ObjectId(params.id);
+  const standId = new ObjectId();
+  const stand = { _id: standId, vereinId: benutzer.vereinId, vorlageId: vorlageId.toHexString(), revision: vorlage.revision, mitgliedId: mitgliedId ?? '', riegenId: riegenId ?? '', pdf: new Binary(bytes), erstelltAm: new Date(), erstelltVon: benutzer.id };
+  let gespeichert: boolean;
+  try {
+    gespeichert = await client.withSession(session => session.withTransaction(async () => {
+      const result = await db.collection('vereinskleider_bestellformulare').updateOne(
+        { _id: vorlageId, vereinId: benutzer.vereinId, revision: vorlage.revision, archiviert: { $ne: true } },
+        { $set: { letzterFormularstandId: standId.toHexString() } },
+        { session }
+      );
+      if (!result.matchedCount) return false;
+      await db.collection('vereinskleider_bestellformular_staende').insertOne(stand, { session });
+      return true;
+    }));
+  } catch {
+    error(500, 'Formularstand konnte nicht gespeichert werden.');
+  }
+  if (!gespeichert) error(409, 'Vorlage wurde zwischenzeitlich geändert, archiviert oder gelöscht.');
+  return json({ id: standId.toHexString(), revision: vorlage.revision }, { status: 201, headers: { 'Cache-Control': 'private, no-store' } });
 };

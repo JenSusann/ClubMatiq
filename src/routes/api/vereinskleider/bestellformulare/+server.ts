@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
-import { db } from '../../../../lib/server/mongodb';
+import { client, db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { formularLesedaten, formularProjektion, validiereFormularVorlage, type FormularVorlage } from '../../../../lib/server/kleiderbestellformular';
 import { pruefeFormularReferenzen } from '../../../../lib/server/kleiderbestellformular-referenzen';
@@ -57,11 +57,23 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
   if (!alt) return fehler('Vorlage nicht gefunden.', 404);
   if (alt.revision !== roh.revision) return fehler('Vorlage wurde zwischenzeitlich geändert.', 409);
   if (roh.aktion === 'loeschen') {
-    const stand = await db.collection('vereinskleider_bestellformular_staende').findOne({vereinId:benutzer.vereinId,vorlageId:String(alt._id)}, { projection: { _id: 1 } });
-    if (stand) return fehler('Vorlagen mit gespeicherten Formularständen können nur archiviert werden.',409);
-    const result = await sammlung().deleteOne({...filter,revision:alt.revision,archiviert:true});
-    if (!result.deletedCount) return fehler('Vorlage zuerst archivieren oder aktualisieren.',409);
-    return json({erfolg:true}, { headers });
+    try {
+      const zustand = await client.withSession(session => session.withTransaction(async () => {
+        const stand = await db.collection('vereinskleider_bestellformular_staende').findOne(
+          { vereinId: benutzer.vereinId, vorlageId: String(alt._id) }, { session, projection: { _id: 1 } }
+        );
+        if (stand) return 'stand';
+        // Die Snapshot-Speicherung schreibt dieselbe Vorlage innerhalb ihrer Transaktion.
+        // Bei einem konkurrierenden Snapshot wird dieser Löschversuch wiederholt bzw. abgebrochen.
+        const result = await sammlung().deleteOne({ ...filter, revision: alt.revision, archiviert: true }, { session });
+        return result.deletedCount === 1 ? 'geloescht' : 'konflikt';
+      }));
+      if (zustand === 'stand') return fehler('Vorlagen mit gespeicherten Formularständen können nur archiviert werden.', 409);
+      if (zustand !== 'geloescht') return fehler('Vorlage zuerst archivieren oder aktualisieren.', 409);
+      return json({ erfolg: true }, { headers });
+    } catch {
+      return fehler('Vorlage konnte nicht gelöscht werden.', 500);
+    }
   }
   const jetzt = new Date();
   if (roh.aktion === 'duplizieren') {
