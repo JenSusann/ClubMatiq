@@ -9,6 +9,11 @@ describe('Bestellformularvalidierung', () => {
   it('übernimmt optionale Felder und entfernt doppelte IDs', () => {
     expect(validiere({ ...vorlage(), aktion: '2027', hinweise: 'Info', bestellfrist: 'Mai', zahlungshinweise: 'Bar', felder: { datum: true, unterschrift: true, bemerkungen: true, gesamtbetrag: true, erstbezug: true }, abschnitte: [{ titel: 'Aktive', riegenIds: ['r','r'], artikel: [{ ...artikel, variantenIds: ['v','v'], hinweis: 'Text', obligatorisch: true }] }] })).toMatchObject({ aktion: '2027', abschnitte: [{ riegenIds: ['r'], artikel: [{ variantenIds: ['v'], obligatorisch: true }] }], felder: { datum: true } });
   });
+  it('kanonisiert und dedupliziert ObjectIds vor der Referenzprüfung', () => {
+    const id = 'abcdef0123456789abcdef01';
+    const v = validiere({ titel: 'Test', abschnitte: [{ titel: 'TI', riegenIds: [id, id.toUpperCase()], artikel: [{ artikelId: id.toUpperCase(), variantenIds: [id.toUpperCase(), id], preisart: 'aktuell' }] }] });
+    expect(v.abschnitte[0]).toMatchObject({ riegenIds: [id], artikel: [{ artikelId: id, variantenIds: [id] }] });
+  });
   it.each(['fix','richtpreis'])('übernimmt Preisart %s', preisart => {
     expect(validiere(vorlage({ ...artikel, preisart, preis: 12.5 })).abschnitte[0].artikel[0].preis).toBe(12.5);
   });
@@ -21,7 +26,7 @@ describe('Bestellformularvalidierung', () => {
   it.each([undefined, '', ' ', 5, 'x'.repeat(151)])('weist ungültigen Titel ab', titel => {
     expect(() => validiere({ ...vorlage(), titel })).toThrow();
   });
-  it.each([undefined, '12', -1, Infinity, NaN, 1000001])('weist ungültigen Fixpreis ab', preis => {
+  it.each([undefined, '12', -1, Infinity, NaN, 1000001, 12.345])('weist ungültigen Fixpreis ab', preis => {
     expect(() => validiere(vorlage({ ...artikel, preisart: 'fix', preis }))).toThrow();
   });
   it('weist unbekannte Preisart ab', () => {

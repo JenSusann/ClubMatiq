@@ -38,8 +38,12 @@ function liste(wert: unknown, max: number): unknown[] {
   if (!Array.isArray(wert) || wert.length > max) throw new Error('Ungültige Liste.');
   return wert;
 }
+function referenzId(wert: unknown): string {
+  const id = text(wert, 100, true);
+  return /^[0-9a-f]{24}$/i.test(id) ? id.toLowerCase() : id;
+}
 function ids(wert: unknown): string[] {
-  return [...new Set(liste(wert, 100).map(id => text(id, 100, true)))];
+  return [...new Set(liste(wert, 100).map(referenzId))];
 }
 function bool(wert: unknown): boolean {
   if (wert === undefined) return false;
@@ -60,10 +64,10 @@ export function validiereFormularVorlage(eingabe: unknown): FormularVorlage {
         const preisart = p.preisart;
         if (preisart !== 'aktuell' && preisart !== 'fix' && preisart !== 'richtpreis' && preisart !== 'offen') throw new Error('Ungültige Preisart.');
         const preis = p.preis;
-        if ((preisart === 'fix' || preisart === 'richtpreis') && (typeof preis !== 'number' || !Number.isFinite(preis) || preis < 0 || preis > 1000000)) throw new Error('Ungültiger Preis.');
+        if ((preisart === 'fix' || preisart === 'richtpreis') && (typeof preis !== 'number' || !Number.isFinite(preis) || preis < 0 || preis > 1000000 || Math.abs(preis * 100 - Math.round(preis * 100)) > 1e-6)) throw new Error('Ungültiger Preis.');
         const k = p.groessenkategorie;
         if (k !== undefined && k !== '' && k !== 'Kinder' && k !== 'Damen' && k !== 'Herren' && k !== 'Unisex') throw new Error('Ungültige Grössenkategorie.');
-        return { ...(k ? {groessenkategorie:k as FormularArtikel['groessenkategorie']} : {}), artikelId: text(p.artikelId, 100, true), variantenIds: ids(p.variantenIds ?? []), preisart, ...(preisart === 'fix' || preisart === 'richtpreis' ? { preis: preis as number } : {}), hinweis: text(p.hinweis, 1000), obligatorisch: bool(p.obligatorisch) };
+        return { ...(k ? {groessenkategorie:k as FormularArtikel['groessenkategorie']} : {}), artikelId: referenzId(p.artikelId), variantenIds: ids(p.variantenIds ?? []), preisart, ...(preisart === 'fix' || preisart === 'richtpreis' ? { preis: preis as number } : {}), hinweis: text(p.hinweis, 1000), obligatorisch: bool(p.obligatorisch) };
       })
     };
   });
@@ -79,3 +83,33 @@ export function validiereFormularVorlage(eingabe: unknown): FormularVorlage {
   if (iban && !/^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$/.test(iban)) throw new Error('Ungültiges IBAN-Format.');
   return { twintQr, ...(z ? {zahlung:{empfaenger:text(z.empfaenger,150),iban,zweck:text(z.zweck,150),frist:text(z.frist,100)}} : {}), titel: text(v.titel, 150, true), aktion: text(v.aktion, 150), hinweise: text(v.hinweise, 4000), abschnitte, felder: { datum: bool(f.datum), unterschrift: bool(f.unterschrift), bemerkungen: bool(f.bemerkungen), gesamtbetrag: bool(f.gesamtbetrag), erstbezug: bool(f.erstbezug) }, bestellfrist: text(v.bestellfrist, 100), zahlungshinweise: text(v.zahlungshinweise, 2000) };
 }
+
+/** Positive Ausgabefelder (auch bei historischen Dokumenten mit Zusatzfeldern). */
+export function formularLesedaten(v: FormularVorlage): FormularVorlage {
+  return {
+    titel: v.titel, aktion: v.aktion, hinweise: v.hinweise,
+    abschnitte: v.abschnitte.map(a => ({
+      titel: a.titel, riegenIds: a.riegenIds, auswahloptionen: a.auswahloptionen,
+      artikel: a.artikel.map(p => ({
+        artikelId: p.artikelId, variantenIds: p.variantenIds, preisart: p.preisart,
+        preis: p.preis, groessenkategorie: p.groessenkategorie,
+        hinweis: p.hinweis, obligatorisch: p.obligatorisch
+      }))
+    })),
+    felder: v.felder && {
+      datum: v.felder.datum, unterschrift: v.felder.unterschrift,
+      bemerkungen: v.felder.bemerkungen, gesamtbetrag: v.felder.gesamtbetrag,
+      erstbezug: v.felder.erstbezug
+    },
+    bestellfrist: v.bestellfrist, zahlungshinweise: v.zahlungshinweise, twintQr: v.twintQr,
+    zahlung: v.zahlung && {
+      empfaenger: v.zahlung.empfaenger, iban: v.zahlung.iban,
+      zweck: v.zahlung.zweck, frist: v.zahlung.frist
+    }
+  };
+}
+
+export const formularProjektion = {
+  titel: 1, aktion: 1, hinweise: 1, abschnitte: 1, felder: 1,
+  bestellfrist: 1, zahlungshinweise: 1, twintQr: 1, zahlung: 1
+};

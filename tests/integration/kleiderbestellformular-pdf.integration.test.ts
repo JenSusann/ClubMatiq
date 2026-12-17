@@ -36,6 +36,8 @@ describe('Bestellformular PDF',()=>{
     expect(d.abschnitte[0].positionen.map(p=>p.groessen)).toEqual([[{name:'M',preis:'CHF 25.00'}],[{name:'Standard',preis:'Preis offen'}]]);
     const r=await f.call();
     expect(r.headers.get('Content-Type')).toBe('application/pdf');
+    expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store');
     expect(r.headers.get('Content-Disposition')).toContain('inline');
     expect((await PDFDocument.load(await r.arrayBuffer())).getPageCount()).toBeGreaterThan(0);
     expect((await f.call('download=1')).headers.get('Content-Disposition')).toContain('attachment');
@@ -70,6 +72,7 @@ describe('Bestellformular PDF',()=>{
     expect(d.riegen).toBe('TI');
     expect(d.abschnitte).toHaveLength(1);
     expect((await f.call('mitgliedId='+m)).status).toBe(200);
+    expect((await f.call('mitgliedId='+String(m).toUpperCase()+'&riegenId='+String(r).toUpperCase())).status).toBe(200);
     await expect(f.call('mitgliedId=x')).rejects.toMatchObject({status:400});
     await expect(f.call('mitgliedId='+new ObjectId())).rejects.toMatchObject({status:409});
     await db.collection('clubdesk_mitglieder').updateOne({_id:m},{$set:{vereinId:f.fremd}});
@@ -124,10 +127,14 @@ describe('Bestellformular PDF',()=>{
     expect(response.status).toBe(201);
     const {id,revision}=await response.json();
     expect(revision).toBe(1);
-    const historie=await (await f.call('historie=1')).json();
+    await db.collection('vereinskleider_bestellformular_staende').updateOne({ _id: new ObjectId(id) }, { $set: { intern: 'vertraulich' } });
+    const historieResponse = await f.call('historie=1');
+    expect(historieResponse.headers.get('Cache-Control')).toBe('private, no-store');
+    const historie=await historieResponse.json();
     expect(historie).toHaveLength(1);
     expect(historie[0]).toMatchObject({_id:id,revision:1,mitgliedId:'',erstelltVon:'test'});
     expect(historie[0]).not.toHaveProperty('pdf');
+    expect(historie[0]).not.toHaveProperty('intern');
     expect((await f.call('historie=1','mitglied')).status).toBe(403);
     await expect(f.call('historie=1','admin',f.fremd)).rejects.toMatchObject({status:404});
     const original=await (await f.call('stand='+id)).arrayBuffer();
@@ -141,6 +148,17 @@ describe('Bestellformular PDF',()=>{
     await expect(f.call('stand='+new ObjectId())).rejects.toMatchObject({status:404});
     await expect(f.call('stand='+id,'admin',f.fremd)).rejects.toMatchObject({status:404});
     expect((await f.call('stand='+id,'mitglied')).status).toBe(403);
+  });
+  it('speichert kanonische Mitglieder- und Riegen-IDs im Formularstand', async () => {
+    const f = await fixture();
+    const m = new ObjectId(), r = new ObjectId();
+    await db.collection('riegen').insertOne({ _id: r, vereinId: f.vereinId, name: 'TI', aktiv: true });
+    await db.collection('clubdesk_mitglieder').insertOne({ _id: m, vereinId: f.vereinId, aktiv: true, vorname: 'Anna', nachname: 'Test', riegen: ['TI'] });
+    const response = await POST({ locals: { benutzer: { id: 'test', rolle: 'admin', vereinId: f.vereinId } }, params: { id: String(f.insertedId) }, request: new Request('http://localhost/', { method: 'POST', body: JSON.stringify({ revision: 1, mitgliedId: String(m).toUpperCase(), riegenId: String(r).toUpperCase() }) }) } as never);
+    expect(response.status).toBe(201);
+    const { id } = await response.json();
+    expect(await db.collection('vereinskleider_bestellformular_staende').findOne({ _id: new ObjectId(id) })).toMatchObject({ mitgliedId: String(m), riegenId: String(r) });
+    expect(await (await f.call('historie=1')).json()).toMatchObject([{ _id: id, mitgliedId: String(m), riegenId: String(r) }]);
   });
   it('validiert und bettet ein bereitgestelltes PNG ein',async()=>{
     const f=await fixture();

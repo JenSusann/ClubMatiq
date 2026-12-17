@@ -39,6 +39,27 @@ describe('Bestellformulare MongoDB', () => {
     expect(await (await GET(f.event({}, f.fremd))).json()).toEqual([]);
     expect((await PATCH(f.event({ id, revision: 4, aktion: 'archivieren' }, f.fremd))).status).toBe(404);
   });
+  it('blendet zusätzliche Daten aus und übernimmt sie nicht beim Duplizieren', async () => {
+    const f = await fixture();
+    const { _id: id } = await (await POST(f.event(f.vorlage))).json();
+    await db.collection('vereinskleider_bestellformulare').updateOne({ _id: new ObjectId(id) }, { $set: {
+      intern: 'vertraulich', 'abschnitte.0.intern': 'vertraulich', 'abschnitte.0.artikel.0.intern': 'vertraulich',
+      'felder.intern': 'vertraulich', zahlung: { empfaenger: 'Verein', iban: '', zweck: '', frist: '', intern: 'vertraulich' }
+    } });
+    const liste = await GET(f.event());
+    expect(liste.headers.get('Cache-Control')).toBe('private, no-store');
+    const daten = await liste.json();
+    expect(daten[0]).toMatchObject({ titel: 'Test', zahlung: { empfaenger: 'Verein' } });
+    expect(JSON.stringify(daten)).not.toContain('vertraulich');
+    const kopie = await PATCH(f.event({ id, revision: 1, aktion: 'duplizieren' }));
+    expect(kopie.status).toBe(201);
+    const neueId = (await kopie.json())._id;
+    const dokument = await db.collection('vereinskleider_bestellformulare').findOne({ _id: new ObjectId(neueId) });
+    expect(dokument).toMatchObject({ vereinId: f.vereinId, titel: 'Test (Kopie)' });
+    expect(JSON.stringify(dokument)).not.toContain('vertraulich');
+    await db.collection('artikel').updateOne({ _id: f.a }, { $set: { archiviert: true } });
+    expect((await PATCH(f.event({ id, revision: 1, aktion: 'duplizieren' }))).status).toBe(400);
+  });
   it('verweigert fremde Referenzen und fehlende Rechte', async () => {
     const f = await fixture();
     expect((await POST(f.event(f.vorlage, f.fremd))).status).toBe(400);
