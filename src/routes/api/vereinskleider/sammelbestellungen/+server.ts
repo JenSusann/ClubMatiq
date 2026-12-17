@@ -42,10 +42,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     if (!gueltigeId(p.artikelId) || (p.groesseId !== null && !gueltigeId(p.groesseId)) ||
         !Number.isSafeInteger(p.menge) || (p.menge as number) < 1 || (p.menge as number) > 10000)
       return json({ fehler: 'Artikel, Grösse oder Menge ungültig.' }, { status: 400 });
-    const key = schluessel(p.artikelId, p.groesseId as string | null);
+    const artikelId = p.artikelId.toLowerCase();
+    const groesseId = p.groesseId === null ? null : (p.groesseId as string).toLowerCase();
+    const key = schluessel(artikelId, groesseId);
     if (verwendet.has(key)) return json({ fehler: 'Eine Position wurde doppelt angegeben.' }, { status: 400 });
     verwendet.add(key);
-    positionen.push({ artikelId: p.artikelId, groesseId: p.groesseId as string | null,
+    positionen.push({ artikelId, groesseId,
       artikelname: '', menge: p.menge as number });
   }
 
@@ -81,7 +83,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
     if (!lieferantId) return json({ fehler: 'Kein gültiger Lieferant ermittelt.' }, { status: 400 });
     if (typeof daten.lieferantId === 'string') {
-      if (daten.nurBestellbedarf !== true && daten.lieferantId !== lieferantId)
+      if (daten.nurBestellbedarf !== true && daten.lieferantId.toLowerCase() !== lieferantId)
         return json({ fehler: 'Lieferant stimmt nicht mit dem Standardlieferanten der Artikel überein.' }, { status: 400 });
       const alternativ = await db.collection('lieferanten').findOne({ vereinId, _id: new ObjectId(daten.lieferantId) }, { session });
       if (!alternativ) return json({ fehler: 'Lieferant nicht gefunden.' }, { status: 409 });
@@ -97,7 +99,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, id: ergebnis.insertedId.toString(), status: 'entwurf', lieferantId }, { status: 201 });
     });
   } catch (fehler) {
-    console.error('Lieferantenbestellung erstellen:', fehler);
+    console.error('Lieferantenbestellung konnte nicht erstellt werden.');
     return json({ fehler: 'Lieferantenbestellung konnte nicht erstellt werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };

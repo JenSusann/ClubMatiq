@@ -104,7 +104,7 @@ export async function ladeUebersicht(vereinId: string, session?: ClientSession) 
 
   const artikelMap = new Map(artikel.map((a) => [a._id.toString(), a]));
   const variantenMap = new Map(varianten.map((v) =>
-    [schluessel(String(v.artikelId), String(v.groesseId)), Number(v.menge)]));
+    [schluessel(String(v.artikelId), String(v.groesseId)), typeof v.menge === 'number' ? v.menge : null]));
   const unterwegs = new Map<string, number>();
   const entwuerfe = new Map<string, number>();
   for (const sammel of sammelDokumente) {
@@ -148,7 +148,7 @@ export async function ladeUebersicht(vereinId: string, session?: ClientSession) 
     const lieferantId = typeof rohLieferantId === 'string' && lieferantenMap.has(rohLieferantId)
       ? rohLieferantId : null;
     const bestand = !a || Boolean(a.hatGroessen) !== (p.groesseId !== null) ? null : p.groesseId === null
-      ? Number(a.menge) : (variantenMap.get(schluessel(p.artikelId, p.groesseId)) ?? null);
+      ? (typeof a.menge === 'number' ? a.menge : null) : (variantenMap.get(schluessel(p.artikelId, p.groesseId)) ?? null);
     const sichererBestand = bestand !== null && Number.isSafeInteger(bestand) && bestand >= 0 ? bestand : null;
     const key = schluessel(p.artikelId, p.groesseId);
     const ausstehend = unterwegs.get(key) ?? 0;

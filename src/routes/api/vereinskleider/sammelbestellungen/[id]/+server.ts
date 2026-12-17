@@ -45,27 +45,44 @@ class Fachfehler extends Error {
   constructor(message: string, readonly statusCode = 409) { super(message); }
 }
 const gueltigeId = (wert: unknown): wert is string => typeof wert === 'string' && /^[0-9a-fA-F]{24}$/.test(wert);
-const schluessel = (artikelId: string, groesseId: string | null): string => `${artikelId}:${groesseId ?? ''}`;
+const schluessel = (artikelId: string, groesseId: string | null): string => `${artikelId.toLowerCase()}:${groesseId?.toLowerCase() ?? ''}`;
+
+// Die Obergrenze und ganzzahlige Bestandsprüfung sind Teil des atomaren Updates.
+// $cond schützt die numerische Operation auch bei beschädigten historischen Feldern.
+function buchbarerBestand(zugang: number) {
+  return {
+    menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - zugang },
+    $expr: { $cond: [
+      { $in: [{ $type: '$menge' }, ['int', 'long', 'double']] },
+      { $eq: ['$menge', { $trunc: '$menge' }] }, false
+    ] }
+  };
+}
+
+function kundenSchluessel(p: Kundenposition): string | null {
+  if (!gueltigeId(p.artikelId) || (p.groesseId != null && !gueltigeId(p.groesseId))) return null;
+  return schluessel(p.artikelId, p.groesseId);
+}
 
 async function lagerZubuchen(vereinId: string, position: WareneingangsPosition, session: ClientSession): Promise<void> {
   if (position.groesseId === null) {
     const ergebnis = await db.collection('artikel').updateOne(
-      { _id: new ObjectId(position.artikelId), vereinId, hatGroessen: false },
+      { _id: new ObjectId(position.artikelId), vereinId, hatGroessen: false, ...buchbarerBestand(position.menge) },
       { $inc: { menge: position.menge } }, { session }
     );
-    if (ergebnis.matchedCount !== 1) throw new Fachfehler('Artikel ohne Grösse nicht gefunden oder inzwischen geändert.');
+    if (ergebnis.matchedCount !== 1) throw new Fachfehler('Artikel ohne Grösse nicht gefunden, inzwischen geändert oder Lagerbestand ungültig.');
     return;
   }
   const variante = await db.collection('artikelvarianten').updateOne(
-    { vereinId, artikelId: position.artikelId, groesseId: position.groesseId, aktiv: { $ne: false } },
+    { vereinId, artikelId: position.artikelId, groesseId: position.groesseId, aktiv: { $ne: false }, ...buchbarerBestand(position.menge) },
     { $inc: { menge: position.menge } }, { session }
   );
-  if (variante.matchedCount !== 1) throw new Fachfehler('Artikelvariante nicht gefunden oder nicht mehr aktiv.');
+  if (variante.matchedCount !== 1) throw new Fachfehler('Artikelvariante nicht gefunden, nicht mehr aktiv oder Lagerbestand ungültig.');
   const artikel = await db.collection('artikel').updateOne(
-    { _id: new ObjectId(position.artikelId), vereinId, hatGroessen: true },
+    { _id: new ObjectId(position.artikelId), vereinId, hatGroessen: true, ...buchbarerBestand(position.menge) },
     { $inc: { menge: position.menge } }, { session }
   );
-  if (artikel.matchedCount !== 1) throw new Fachfehler('Zugehöriger Artikel nicht gefunden oder inzwischen geändert.');
+  if (artikel.matchedCount !== 1) throw new Fachfehler('Zugehöriger Artikel nicht gefunden, inzwischen geändert oder Lagerbestand ungültig.');
 }
 
 async function reservierungenZuteilen(
@@ -74,20 +91,29 @@ async function reservierungenZuteilen(
   const verkaeufe = db.collection<Kundenbestellung>('vereinskleider_verkaeufe');
   // Alle Vorgänge laden, nicht nur die ersten 1000: auch ältere Reservierungen schützen.
   const vorgaenge = await verkaeufe.find(
-    { vereinId, 'positionen.verkaufsart': 'bestellung' }, { session }
+    { vereinId, 'positionen.verkaufsart': 'bestellung' }, { session, projection: {
+      _id: 1, 'positionen.artikelId': 1, 'positionen.groesseId': 1, 'positionen.verkaufsart': 1,
+      'positionen.menge': 1, 'positionen.uebergebenMenge': 1, 'positionen.reserviertMenge': 1
+    } }
   ).sort({ erstelltAm: 1, _id: 1 }).toArray();
+  const lieferSchluessel = new Set(lieferung.map(p => schluessel(p.artikelId, p.groesseId)));
   const reserviertGesamt = new Map<string, number>();
   for (const vorgang of vorgaenge) {
     for (const p of vorgang.positionen ?? []) {
       if (p.verkaufsart !== 'bestellung') continue;
-      const offen = p.menge - (p.uebergebenMenge ?? 0);
+      const key = kundenSchluessel(p);
+      if (key === null || !lieferSchluessel.has(key)) continue;
+      const uebergeben = p.uebergebenMenge ?? 0;
       const reserviert = p.reserviertMenge ?? 0;
-      if (!Number.isSafeInteger(p.menge) || p.menge < 1 || !Number.isSafeInteger(offen) || offen < 0 ||
-          !Number.isSafeInteger(reserviert) || reserviert < 0 || reserviert > offen) {
+      // Vollständig stornierte Positionen (alle drei Mengen 0) sind gültig.
+      if (!Number.isSafeInteger(p.menge) || p.menge < 0 ||
+          !Number.isSafeInteger(uebergeben) || uebergeben < 0 || uebergeben > p.menge ||
+          !Number.isSafeInteger(reserviert) || reserviert < 0 || reserviert > p.menge - uebergeben) {
         throw new Fachfehler('Kundenbestellmengen oder Reservierungen sind inkonsistent.');
       }
-      const key = schluessel(p.artikelId, p.groesseId);
-      reserviertGesamt.set(key, (reserviertGesamt.get(key) ?? 0) + reserviert);
+      const gesamt = (reserviertGesamt.get(key) ?? 0) + reserviert;
+      if (!Number.isSafeInteger(gesamt)) throw new Fachfehler('Kundenreservierungen überschreiten den gültigen Mengenbereich.');
+      reserviertGesamt.set(key, gesamt);
     }
   }
 
@@ -106,26 +132,28 @@ async function reservierungenZuteilen(
         );
     const bestand = bestandDokument?.menge;
     if (typeof bestand !== 'number' || !Number.isSafeInteger(bestand) || bestand < 0) throw new Fachfehler('Lagerbestand ist ungültig.');
-    const frei = Math.max(0, bestand - 1 - (reserviertGesamt.get(key) ?? 0));
+    const frei = Math.max(0, Math.max(0, bestand - 1) - (reserviertGesamt.get(key) ?? 0));
     let verbleibend = Math.min(geliefert.menge, frei);
     for (const vorgang of vorgaenge) {
       if (verbleibend === 0) break;
       for (const [index, p] of (vorgang.positionen ?? []).entries()) {
         if (verbleibend === 0) break;
-        if (p.verkaufsart !== 'bestellung' || schluessel(p.artikelId, p.groesseId) !== key) continue;
+        if (p.verkaufsart !== 'bestellung' || kundenSchluessel(p) !== key) continue;
         const nochNichtReserviert = p.menge - (p.uebergebenMenge ?? 0) - (p.reserviertMenge ?? 0);
         if (nochNichtReserviert <= 0) continue;
         const menge = Math.min(verbleibend, nochNichtReserviert);
+
+        const neueReserve = (p.reserviertMenge ?? 0) + menge;
         const ergebnis = await verkaeufe.updateOne(
           { _id: vorgang._id, vereinId },
-          { $inc: { [`positionen.${index}.reserviertMenge`]: menge } },
+          { $set: { [`positionen.${index}.reserviertMenge`]: neueReserve } },
           { session }
         );
         if (ergebnis.modifiedCount !== 1) throw new Fachfehler('Kundenreservierung konnte nicht gespeichert werden.');
-        p.reserviertMenge = (p.reserviertMenge ?? 0) + menge;
+        p.reserviertMenge = neueReserve;
         verbleibend -= menge;
         zuordnungen.push({ vorgangId: vorgang._id.toString(), positionsIndex: index,
-          artikelId: p.artikelId, groesseId: p.groesseId, menge });
+          artikelId: geliefert.artikelId, groesseId: geliefert.groesseId, menge });
       }
     }
     reserviertGesamt.set(key, (reserviertGesamt.get(key) ?? 0) + (Math.min(geliefert.menge, frei) - verbleibend));
@@ -161,7 +189,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
       const key = schluessel(p.artikelId, p.groesseId as string | null);
       if (gesehen.has(key)) return json({ fehler: 'Doppelte Wareneingangsposition.' }, { status: 400 });
       gesehen.add(key);
-      lieferung.push({ artikelId: p.artikelId, groesseId: p.groesseId as string | null, menge: p.menge as number });
+      lieferung.push({ artikelId: p.artikelId.toLowerCase(), groesseId: p.groesseId === null ? null : (p.groesseId as string).toLowerCase(), menge: p.menge as number });
     }
   }
 
@@ -188,13 +216,24 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
       }
       if (bestellung.status !== 'bestellt')
         throw new Fachfehler('Wareneingänge sind nur für bestellte, noch nicht abgeschlossene Bestellungen möglich.');
+      if (!Array.isArray(bestellung.positionen) || bestellung.positionen.length === 0)
+        throw new Fachfehler('Bestellung enthält keine gültigen Positionen.');
       const positionen = bestellung.positionen.map((p) => ({ ...p }));
+      const positionsMap = new Map<string, Position>();
+      for (const p of positionen) {
+        const bisher = p.geliefertMenge ?? 0;
+        if (!gueltigeId(p.artikelId) || !(p.groesseId === null || gueltigeId(p.groesseId)) ||
+            !Number.isSafeInteger(p.menge) || p.menge < 1 || !Number.isSafeInteger(bisher) || bisher < 0 || bisher > p.menge)
+          throw new Fachfehler('Bestellmenge oder bisher gelieferte Menge ist ungültig oder überschreitet die Bestellmenge.');
+        const key = schluessel(p.artikelId, p.groesseId);
+        if (positionsMap.has(key)) throw new Fachfehler('Bestellung enthält doppelte Positionen.');
+        positionsMap.set(key, p);
+      }
       for (const geliefert of lieferung) {
-        const position = positionen.find((p) => p.artikelId === geliefert.artikelId && p.groesseId === geliefert.groesseId);
+        const position = positionsMap.get(schluessel(geliefert.artikelId, geliefert.groesseId));
         if (!position) throw new Fachfehler('Eine gelieferte Position gehört nicht zu dieser Bestellung.');
         const bisher = position.geliefertMenge ?? 0;
-        if (!Number.isSafeInteger(bisher) || bisher < 0 || bisher > position.menge ||
-            bisher + geliefert.menge > position.menge)
+        if (geliefert.menge > position.menge - bisher)
           throw new Fachfehler(`Gelieferte Menge für "${position.artikelname}" überschreitet die offene Bestellmenge.`);
         position.geliefertMenge = bisher + geliefert.menge;
       }
@@ -203,7 +242,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
         await protokolliereLagerbewegung({
           vereinId, artikelId: geliefert.artikelId, groesseId: geliefert.groesseId,
           art: 'wareneingang', mengeDelta: geliefert.menge,
-          benutzerId: locals.benutzer!.id, referenzId: params.id,
+          benutzerId: locals.benutzer!.id, referenzId: bestellId.toHexString(),
           referenzTyp: 'sammelbestellung'
         }, session);
       }
@@ -221,7 +260,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
     return json(rueckgabe);
   } catch (fehler) {
     if (fehler instanceof Fachfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
-    console.error('Lieferantenbestellung aktualisieren:', fehler);
+    console.error('Lieferantenbestellung konnte nicht aktualisiert werden.');
     return json({ fehler: 'Änderung konnte nicht gespeichert werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };
@@ -248,7 +287,7 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
     });
   } catch (fehler) {
     if (fehler instanceof Fachfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
-    console.error('Lieferantenbestellung löschen:', fehler);
+    console.error('Lieferantenbestellung konnte nicht gelöscht werden.');
     return json({ fehler: 'Entwurf konnte nicht gelöscht werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };
@@ -300,7 +339,7 @@ export const PUT: RequestHandler = async ({ params, request, locals }) => {
     });
   } catch (fehler) {
     if (fehler instanceof Fachfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
-    console.error('Entwurf bearbeiten:', fehler);
+    console.error('Entwurf konnte nicht bearbeitet werden.');
     return json({ fehler: 'Entwurf konnte nicht gespeichert werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };

@@ -365,3 +365,23 @@ describe('Hotfix V1.0.1 – Lieferantenauswahl im Entwurf', () => {
   });
 });
 
+
+describe('Kanonische Bestellreferenzen und tatsächliche Bestandswerte', () => {
+  it('erstellt mit kanonischen IDs und erkennt Duplikate vor der Transaktion', async () => {
+    expect((await POST(postEvent({ positionen: [validPosition(), validPosition({ artikelId: artikelId.toUpperCase() })] }))).status).toBe(400);
+    expect(mocks.lock).not.toHaveBeenCalled();
+    mocks.alternative.mockResolvedValue({ _id: new ObjectId(lieferantId), name: 'Lieferant A' });
+    expect((await POST(postEvent({ positionen: [validPosition({ artikelId: artikelId.toUpperCase() })], lieferantId: lieferantId.toUpperCase() }))).status).toBe(201);
+    expect(insertOne).toHaveBeenCalledWith(expect.objectContaining({ lieferantId, positionen: [expect.objectContaining({ artikelId })] }), expect.anything());
+  });
+  it.each([null, '5', true, [], 1.5].map(wert => [wert] as const))('behandelt ungültigen gespeicherten Bestandswert %j als unbekannt', async menge => {
+    setup({ artikel: [{ _id: new ObjectId(artikelId), name: 'T-Shirt', menge, hatGroessen: false, lieferantId }] });
+    expect((await json(await GET(getEvent()))).bedarf[0]).toMatchObject({ bestand: null, verfuegbar: 0 });
+    expect((await POST(postEvent({ positionen: [validPosition()] }))).status).toBe(409);
+    expect(insertOne).not.toHaveBeenCalled();
+  });
+  it('behandelt gespeicherte Variantenbestände als unbekannt statt sie zu konvertieren', async () => {
+    setup({ artikel: [{ _id: new ObjectId(artikelId), name: 'T-Shirt', hatGroessen: true, lieferantId }], artikelvarianten: [{ artikelId, groesseId, menge: '5' }] });
+    expect((await json(await GET(getEvent()))).bedarf[0]).toMatchObject({ groesseId, bestand: null, verfuegbar: 0 });
+  });
+});

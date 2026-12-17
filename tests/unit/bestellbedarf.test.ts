@@ -23,7 +23,7 @@ describe('Bestellbedarf', () => {
   it('kennzeichnet unbekannten Bestand', () => {
     expect(berechneBestellbedarf({ ...basis, bestand: null }).bestandUnbekannt).toBe(true);
   });
-  it.each([{ offen: -1 }, { bestand: 1.5 }, { reserviert: 6 }, { ausstehend: NaN }])('weist ungültige Mengen ab', (daten) => {
+  it.each([{ offen: -1 }, { bestand: 1.5 }, { reserviert: 6 }, { ausstehend: NaN }, { ausstehend: Number.MAX_SAFE_INTEGER, entwurf: 1 }])('weist ungültige Mengen ab', (daten) => {
     expect(() => berechneBestellbedarf({ ...basis, ...daten })).toThrow(RangeError);
   });
 });
