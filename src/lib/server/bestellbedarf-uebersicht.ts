@@ -64,13 +64,21 @@ export function gueltigeId(wert: unknown): wert is string {
 export async function ladeUebersicht(vereinId: string, session?: ClientSession) {
   const vorgaenge = await db.collection('vereinskleider_verkaeufe')
       .find({ vereinId, 'positionen.verkaufsart': 'bestellung' }, { session })
-      .project({ positionen: 1 }).toArray();
+      .project({ 'positionen.artikelId': 1, 'positionen.groesseId': 1, 'positionen.artikelname': 1,
+        'positionen.menge': 1, 'positionen.verkaufsart': 1, 'positionen.uebergebenMenge': 1,
+        'positionen.reserviertMenge': 1 }).toArray();
   const artikel = await db.collection('artikel').find({ vereinId }, { session })
       .project({ _id: 1, name: 1, menge: 1, hatGroessen: 1, lieferantId: 1, kategorieId: 1 }).toArray();
   const varianten = await db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { session })
       .project({ artikelId: 1, groesseId: 1, menge: 1 }).toArray();
   const sammelDokumente = await db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen')
-      .find({ vereinId }, { session }).sort({ erstelltAm: -1 }).toArray();
+      .find({ vereinId }, { session, projection: {
+        _id: 1, lieferantId: 1, lieferantName: 1, status: 1,
+        'positionen.artikelId': 1, 'positionen.groesseId': 1, 'positionen.artikelname': 1,
+        'positionen.menge': 1, 'positionen.geliefertMenge': 1,
+        'positionen.kundenbedarfMenge': 1, 'positionen.lagerreserveMenge': 1,
+        bestelltAm: 1, geliefertAm: 1, bemerkung: 1, erstelltAm: 1, aktualisiertAm: 1
+      } }).sort({ erstelltAm: -1 }).toArray();
   const lieferanten = await db.collection('lieferanten').find({ vereinId }, { session }).project({ _id: 1, name: 1 }).toArray();
 
   const lieferantenMap = new Map(lieferanten.map((l) => [l._id.toString(), String(l.name ?? '')]));
@@ -163,7 +171,8 @@ export async function ladeUebersicht(vereinId: string, session?: ClientSession) 
     _id: s._id.toString(), lieferantId: s.lieferantId ?? null,
     lieferantName: s.lieferantName ?? (s.lieferantId ? lieferantenMap.get(s.lieferantId) ?? null : null),
     status: s.status, positionen: (s.positionen ?? []).map((p) => ({
-      ...p, geliefertMenge: p.geliefertMenge ?? 0,
+      artikelId: p.artikelId, groesseId: p.groesseId, artikelname: p.artikelname, menge: p.menge,
+      geliefertMenge: p.geliefertMenge ?? 0,
       // Alte Bestellungen haben keine gespeicherte Aufteilung. Nicht rückwirkend schätzen.
       kundenbedarfMenge: p.kundenbedarfMenge ?? null,
       lagerreserveMenge: p.lagerreserveMenge ?? null,

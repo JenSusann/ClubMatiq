@@ -10,9 +10,9 @@ export const GET: RequestHandler = async ({ locals }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:lesen');
   if (zugriff) return zugriff;
   try {
-    return json(await ladeUebersicht(locals.benutzer!.vereinId));
-  } catch (fehler) {
-    console.error('Lieferantenbestellungen laden:', fehler);
+    return json(await ladeUebersicht(locals.benutzer!.vereinId), { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Lieferantenbestellungen konnten nicht geladen werden.');
     return json({ fehler: 'Lieferantenbestellungen konnten nicht geladen werden.' }, { status: 500 });
   }
 };
