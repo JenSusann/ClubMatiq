@@ -121,6 +121,51 @@ beforeEach(() => {
 });
 
 describe('ClubMatiq Artikel-Detailverwaltung', () => {
+  it.each([null, '', 123, 'f'.repeat(63), 'g'.repeat(64)])('weist ungültigen Snapshot %s ab', async (bestandSnapshot) => {
+    expect((await PATCH(kontext(admin, artikelId, { ...eingabe(), bestandSnapshot }))).status).toBe(400);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert veraltete Formularbestände ohne Änderung oder Journal', async () => {
+    const { bestandSnapshot } = await (await GET(kontext())).json();
+    expect(bestandSnapshot).toMatch(/^[0-9a-f]{64}$/);
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), menge: 8 } : { _id: new ObjectId() });
+    expect((await PATCH(kontext(admin, artikelId, { ...eingabe(), bestandSnapshot }))).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.journal).not.toHaveBeenCalled();
+    expect(mocks.endSession).toHaveBeenCalledOnce();
+  });
+  it('akzeptiert aktuellen Snapshot und liefert aktualisierten Snapshot zurück', async () => {
+    const { bestandSnapshot } = await (await GET(kontext())).json();
+    const response = await PATCH(kontext(admin, artikelId, { ...eingabe(), bestandSnapshot }));
+    expect(response.status).toBe(200);
+    const daten = await response.json();
+    expect(daten.bestandSnapshot).toMatch(/^[0-9a-f]{64}$/);
+    expect(daten.bestandSnapshot).not.toBe(bestandSnapshot);
+    const aktualisiertAm = mocks.updateOne.mock.calls[0][2].$set.aktualisiertAm;
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), menge: 15, aktualisiertAm } : { _id: new ObjectId() });
+    expect((await (await GET(kontext())).json()).bestandSnapshot).toBe(daten.bestandSnapshot);
+  });
+  it('erkennt Änderung zwischen Vorprüfung und Transaktion bei Altclient', async () => {
+    let aufrufe = 0;
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), menge: ++aufrufe === 1 ? 10 : 8 } : { _id: new ObjectId() });
+    expect((await PATCH(kontext())).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.journal).not.toHaveBeenCalled();
+  });
+  it.each([-1, 2.5, '10', [10], Number.MAX_SAFE_INTEGER + 1].map(menge => ({ menge })))('weist fehlerhaften gespeicherten Artikelbestand %j ab', async ({ menge }) => {
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), menge } : { _id: new ObjectId() });
+    expect((await PATCH(kontext())).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.journal).not.toHaveBeenCalled();
+  });
+  it.each([{ vorhandene: [{ groesseId, menge: '8' }] }, { vorhandene: [{ groesseId, menge: 8 }, { groesseId, menge: 0 }] }])('weist ungültige gespeicherte Varianten ab: %j', async ({ vorhandene }) => {
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), hatGroessen: true } : { _id: new ObjectId() });
+    mocks.find.mockReturnValue({ toArray: vi.fn().mockResolvedValue(vorhandene) });
+    expect((await PATCH(kontext(admin, artikelId, { ...eingabe(), hatGroessen: true, varianten: [{ groesseId, menge: 8, einzelwert: 35, mindestbestand: 2 }] }))).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.journal).not.toHaveBeenCalled();
+  });
+
   it.each([3, 8, 12, undefined])('berechnet Korrektur aus bestehender Variante %s', async (alt) => {
     mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), hatGroessen: true } : { _id: new ObjectId() });
     const vorhandene = [{ groesseId, menge: alt }];
@@ -698,9 +743,11 @@ describe('ClubMatiq Artikel-Detailverwaltung', () => {
         }
       ));
 
-      expect(response.status).toBe(500);
+      expect(response.status).toBe(409);
       expect(mocks.endSession).toHaveBeenCalledOnce();
+      expect(mocks.updateOne).not.toHaveBeenCalled();
       expect(mocks.updateMany).not.toHaveBeenCalled();
+      expect(mocks.journal).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
     }

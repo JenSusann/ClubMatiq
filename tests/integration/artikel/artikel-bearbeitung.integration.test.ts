@@ -393,7 +393,7 @@ describe('23-artikel-update-varianten', () => {
     m.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), hatGroessen: true });
     m.findOne.mockResolvedValueOnce({ _id: new ObjectId(kategorieId) });
     m.findOne.mockResolvedValueOnce({ _id: new ObjectId(lagerortId) });
-    m.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), menge: 0 });
+    m.findOne.mockResolvedValueOnce({ _id: new ObjectId(id), hatGroessen: true, menge: 0 });
     const response = await route18.PATCH(event('PATCH', { ...payload(), hatGroessen: true, varianten: [{ groesseId, menge: 3, einzelwert: 15, mindestbestand: 1 }] }) as never);
     expect(response.status).toBe(200);
     expect(m.updateMany).toHaveBeenCalledOnce();

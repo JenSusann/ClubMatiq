@@ -1,6 +1,7 @@
 
 import { json } from '@sveltejs/kit';
-import { ObjectId } from 'mongodb';
+import { ObjectId, type Document } from 'mongodb';
+import { artikelBestandsSnapshot, gespeicherterBestand } from '../../../../lib/server/artikel-bestandssnapshot';
 import { db, client } from '../../../../lib/server/mongodb';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
@@ -9,6 +10,8 @@ import { artikelLesefelder, artikelLeseantwort } from '../../../../lib/server/ar
 import type { RequestHandler } from './$types';
 
 class InventurVariantensperre extends Error {}
+class ArtikelBestandskonflikt extends Error {}
+const bestandskonflikt = 'Der Artikelbestand wurde zwischenzeitlich geändert oder ist ungültig. Bitte den Artikel neu laden und die Änderungen prüfen.';
 
 type Variante = {
   groesseId: string;
@@ -80,6 +83,7 @@ export const GET: RequestHandler = async ({
 
     return json({
       ...artikelLeseantwort(artikel, werteSichtbar),
+      bestandSnapshot: artikelBestandsSnapshot(vereinId, artikelId, artikel, varianten),
       varianten: varianten.map((variante) => ({
         _id: variante._id.toString(),
         artikelId: variante.artikelId,
@@ -153,8 +157,13 @@ export const PATCH: RequestHandler = async ({
     hatGroessen,
     istVereinskleidung,
     varianten,
-    mindestbestand
+    mindestbestand,
+    bestandSnapshot
   } = daten;
+
+  if (bestandSnapshot !== undefined && (typeof bestandSnapshot !== 'string' || !/^[0-9a-f]{64}$/.test(bestandSnapshot))) {
+    return json({ fehler: 'Ungültiger Bestands-Snapshot.' }, { status: 400 });
+  }
 
   if (typeof mindestbestand !== 'number' || !Number.isSafeInteger(mindestbestand) || mindestbestand < 0) {
     return json({ fehler: 'Ungültiger Mindestbestand.' }, { status: 400 });
@@ -386,12 +395,14 @@ export const PATCH: RequestHandler = async ({
 
     // Bestehende Varianten vor der Änderung prüfen.
     // Nicht ausgewählte Grössen bleiben als inaktive Datensätze erhalten.
+    let bisherigeVarianten: Document[] = [];
     if (hatGroessen) {
       const bestehendeVarianten = await db
         .collection('artikelvarianten')
         .find({ artikelId, vereinId })
         .toArray();
 
+      bisherigeVarianten = bestehendeVarianten;
       const ausgewaehlteIds = new Set(
         gepruefteVarianten.map((v) => v.groesseId)
       );
@@ -411,6 +422,11 @@ export const PATCH: RequestHandler = async ({
       }
     }
 
+    // Ältere Clients ohne Snapshot werden zumindest gegen Änderungen während dieses Requests geschützt.
+    // Bei Transaktionswiederholungen bleibt der ursprüngliche Vergleichswert unverändert.
+    const erwarteterSnapshot = bestandSnapshot ?? artikelBestandsSnapshot(vereinId, artikelId, bestehenderArtikel, bisherigeVarianten);
+    let neuerSnapshot = '';
+
     // Artikel und Varianten atomar speichern.
     // Bestehende Grössen mit Bestand 0 werden nur deaktiviert, nicht gelöscht.
     const session = client.startSession();
@@ -422,7 +438,19 @@ export const PATCH: RequestHandler = async ({
         const alteVarianten = hatGroessen
           ? await db.collection('artikelvarianten').find({ artikelId, vereinId }, { session }).toArray()
           : [];
-        const alteMengen = new Map(alteVarianten.map(v => [String(v.groesseId), Number(v.menge ?? 0)]));
+        if (artikelBestandsSnapshot(vereinId, artikelId, vorher, alteVarianten) !== erwarteterSnapshot) {
+          throw new ArtikelBestandskonflikt(bestandskonflikt);
+        }
+        const alterArtikelbestand = gespeicherterBestand(vorher.menge);
+        if (alterArtikelbestand === null) throw new ArtikelBestandskonflikt(bestandskonflikt);
+        const alteMengen = new Map<string, number>();
+        for (const v of alteVarianten) {
+          const alt = gespeicherterBestand(v.menge);
+          const id = String(v.groesseId);
+          if (alt === null || alteMengen.has(id)) throw new ArtikelBestandskonflikt(bestandskonflikt);
+          alteMengen.set(id, alt);
+        }
+        const jetzt = new Date();
         const aktualisierung = await db
           .collection('artikel')
           .updateOne(
@@ -441,7 +469,7 @@ export const PATCH: RequestHandler = async ({
                 mindestbestand: hatGroessen ? 0 : mindestbestand,
                 einzelwert: hatGroessen ? 0 : einzelwert,
                 beschreibung: (beschreibung ?? '').trim(),
-                aktualisiertAm: new Date()
+                aktualisiertAm: jetzt
               }
             },
             { session }
@@ -522,7 +550,7 @@ export const PATCH: RequestHandler = async ({
           }
         }
         for (const v of hatGroessen ? gepruefteVarianten : [{ groesseId: null, menge: gesamtmenge }]) {
-          const alt = v.groesseId === null ? Number(vorher.menge ?? 0) : (alteMengen.get(v.groesseId) ?? 0);
+          const alt = v.groesseId === null ? alterArtikelbestand : (alteMengen.get(v.groesseId) ?? 0);
           const delta = v.menge - alt;
           if (delta === 0) continue;
           await protokolliereLagerbewegung({
@@ -531,6 +559,16 @@ export const PATCH: RequestHandler = async ({
             referenzId: artikelId, referenzTyp: 'artikel'
           }, session);
         }
+
+        const neueVarianten = hatGroessen ? [
+          ...alteVarianten.filter(v => !gepruefteVarianten.some(n => n.groesseId === v.groesseId))
+            .map(v => ({ ...v, aktiv: false })),
+          ...gepruefteVarianten.map(v => ({ ...v, aktiv: true }))
+        ] : [];
+        neuerSnapshot = artikelBestandsSnapshot(vereinId, artikelId, {
+          ...vorher, menge: gesamtmenge, aktualisiertAm: jetzt,
+          ...(istVereinskleidung !== undefined ? { istVereinskleidung } : {})
+        }, neueVarianten);
       });
     } finally {
       await session.endSession();
@@ -539,10 +577,11 @@ export const PATCH: RequestHandler = async ({
     return json({
       erfolg: true,
       artikelId,
-      gesamtmenge
+      gesamtmenge,
+      bestandSnapshot: neuerSnapshot
     });
   } catch (error) {
-    if (error instanceof InventurVariantensperre) {
+    if (error instanceof InventurVariantensperre || error instanceof ArtikelBestandskonflikt) {
       return json({ fehler: error.message }, { status: 409 });
     }
     console.error(
