@@ -19,8 +19,19 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
     insertOne: h.insert,
     updateOne: h.update,
     updateMany: h.updateMany,
-    find: () => ({ sort() { return this; }, limit() { return this; }, project() { return this; },
-      toArray: async () => { if (h.failure === name) throw Error('DB'); return h.rows[name] ?? []; } }),
+    find: (filter?: Record<string, unknown>) => ({ sort() { return this; }, limit() { return this; }, project() { return this; },
+      toArray: async () => {
+        if (h.failure === name) throw Error('DB');
+        const rows = h.rows[name] ?? [];
+        // MongoDBs Punktnotation trifft nur Vorgänge mit mindestens einer passenden
+        // Bestellposition (auch ein inkonsistentes Objekt statt eines Arrays).
+        if (name === 'vereinskleider_verkaeufe' && filter?.['positionen.verkaufsart'] === 'bestellung') {
+          return rows.filter(v => Array.isArray(v.positionen)
+            ? v.positionen.some((p: { verkaufsart?: string } | null) => p?.verkaufsart === 'bestellung')
+            : v.positionen?.verkaufsart === 'bestellung');
+        }
+        return rows;
+      } }),
   }) },
   client: { startSession: () => ({ withTransaction: async (fn: () => Promise<any>) => {
     if (h.transactionFailure) throw Error('transaction'); return fn();
@@ -158,6 +169,15 @@ describe('Paket 18 – weitere Übergabezweige',()=>{
       {...position(),reserviertMenge:0}
     ]},{positionen:undefined}];
     expect((await postUebergabe(uebergabe())).status).toBe(200);
+  });
+  it('verweigert eine passende Bestellung mit inkonsistenter Positionsstruktur',async()=>{
+    initUebergabe();
+    h.rows.vereinskleider_verkaeufe.push({positionen:position()});
+    const r=await postUebergabe(uebergabe());
+    expect(r.status).toBe(409);
+    expect((await r.json()).fehler).toContain('inkonsistent');
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.insert).not.toHaveBeenCalled();
   });
   it('akzeptiert bereits teilweise übergebene Menge und vorhandene Übergabehistorie',async()=>{
     initUebergabe();h.docs.vereinskleider_verkaeufe.positionen[0].uebergebenMenge=1;
