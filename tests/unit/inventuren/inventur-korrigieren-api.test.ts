@@ -395,12 +395,10 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
       'Ungültige Grösse in der Inventurposition.'
     );
 
-    expect(mocks.updateOne).toHaveBeenCalledWith(
-      'inventuren',
-      expect.anything(),
-      expect.anything(),
-      expect.anything()
-    );
+    // Die Referenzprüfung findet vor der ersten Mutation statt.
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+    expect(mocks.endSession).toHaveBeenCalledOnce();
   });
 
   it('erkennt konkurrierende Änderungen der Inventurversion', async () => {
