@@ -1,3 +1,4 @@
+import { sichererBestandsfilter } from '../../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../../../lib/server/mongodb';
@@ -23,12 +24,12 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:stornieren');
   if (berechtigungsfehler) return berechtigungsfehler;
 
-  const inventurId = params.id;
   const vereinId = locals.benutzer!.vereinId;
-  if (!ObjectId.isValid(inventurId)) {
+  if (!ObjectId.isValid(params.id)) {
     return json({ fehler: 'Ungültige Inventur-ID.' }, { status: 400 });
   }
 
+  const inventurId = new ObjectId(params.id).toHexString();
   const roh: unknown = await request.json().catch(() => null);
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) {
     return json({ fehler: 'Bitte eine Begründung angeben.' }, { status: 400 });
@@ -53,6 +54,10 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
       if (!inventur) throw new Inventurstornofehler('Inventur nicht gefunden.');
       if (inventur.status !== 'offen' && inventur.status !== 'abgeschlossen') {
         throw new Inventurstornofehler('Diese Inventur kann nicht mehr storniert werden.');
+      }
+      const versionVorher = inventur.version === undefined ? 0 : inventur.version;
+      if (!Number.isSafeInteger(versionVorher) || versionVorher < 0 || versionVorher >= Number.MAX_SAFE_INTEGER) {
+        throw new Inventurstornofehler('Ungültige Inventurversion.');
       }
       const statusVorher = inventur.status as 'offen' | 'abgeschlossen';
       const jetzt = new Date();
@@ -141,27 +146,29 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
               typeof position.artikelId !== 'string' || !ObjectId.isValid(position.artikelId)) {
             throw new Inventurstornofehler('Ungültige Inventurposition: Rückbuchung nicht möglich.');
           }
+          const artikelId = new ObjectId(position.artikelId).toHexString();
           const delta = position.sollBestand - position.istBestand;
           if (position.groesseId !== null) {
             if (typeof position.groesseId !== 'string' || !ObjectId.isValid(position.groesseId)) {
               throw new Inventurstornofehler('Ungültige Grösse in der Inventurposition.');
             }
-            artikelMitGroessen.add(position.artikelId);
-            const schluessel = `${position.artikelId}:${position.groesseId}`;
+            const groesseId = new ObjectId(position.groesseId).toHexString();
+            artikelMitGroessen.add(artikelId);
+            const schluessel = `${artikelId}:${groesseId}`;
             const bisher = variantenDeltas.get(schluessel);
             const variantenDelta = (bisher?.delta ?? 0) + delta;
             if (!Number.isSafeInteger(variantenDelta)) throw new Inventurstornofehler('Bestandsdifferenz zu gross.');
             variantenDeltas.set(schluessel, {
-              artikelId: position.artikelId,
-              groesseId: position.groesseId,
+              artikelId,
+              groesseId,
               delta: variantenDelta
             });
           } else {
-            artikelOhneGroessen.add(position.artikelId);
+            artikelOhneGroessen.add(artikelId);
           }
-          const artikelDelta = (artikelDeltas.get(position.artikelId) ?? 0) + delta;
+          const artikelDelta = (artikelDeltas.get(artikelId) ?? 0) + delta;
           if (!Number.isSafeInteger(artikelDelta)) throw new Inventurstornofehler('Bestandsdifferenz zu gross.');
-          artikelDeltas.set(position.artikelId, artikelDelta);
+          artikelDeltas.set(artikelId, artikelDelta);
           if (delta !== 0) rueckbuchungen++;
         }
 
@@ -180,7 +187,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
               vereinId,
               artikelId: eintrag.artikelId,
               groesseId: eintrag.groesseId,
-              menge: { $gte: Math.max(0, -eintrag.delta), $lte: Number.MAX_SAFE_INTEGER - Math.max(0, eintrag.delta) }
+              ...sichererBestandsfilter(Math.max(0, -eintrag.delta), Number.MAX_SAFE_INTEGER - Math.max(0, eintrag.delta))
             },
             { $inc: { menge: eintrag.delta } },
             { session }
@@ -205,7 +212,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
             {
               _id: new ObjectId(artikelId),
               vereinId,
-              menge: { $gte: Math.max(0, -delta), $lte: Number.MAX_SAFE_INTEGER - Math.max(0, delta) }
+              hatGroessen: artikelMitGroessen.has(artikelId) ? true : { $ne: true },
+              ...sichererBestandsfilter(Math.max(0, -delta), Number.MAX_SAFE_INTEGER - Math.max(0, delta))
             },
             { $inc: { menge: delta } },
             { session }
@@ -228,8 +236,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
         ausgefuehrtAm: jetzt,
         ausgefuehrtVon: locals.benutzer!.id,
         anzahlRueckbuchungen: rueckbuchungen,
-        versionVorher: inventur.version ?? 0,
-        versionNachher: (inventur.version ?? 0) + 1
+        versionVorher,
+        versionNachher: versionVorher + 1
       }, { session });
 
       ergebnis.vorherigerStatus = statusVorher;

@@ -126,7 +126,7 @@ describe('Inventur-Stornierung – historische Daten und Varianten',()=>{
  it('sichert negative Varianten-Deltas gegen ungenügenden Bestand ab',async()=>{
   const c=setup('abgeschlossen',[pos({groesseId:size,sollBestand:4,istBestand:7})]);
   expect((await run()).status).toBe(200);
-  expect(c.artikelvarianten.updateOne).toHaveBeenCalledWith({vereinId:'v1',artikelId:article,groesseId:size,menge:{$gte:3,$lte:Number.MAX_SAFE_INTEGER}},{$inc:{menge:-3}},{session:m.session});
+  expect(c.artikelvarianten.updateOne).toHaveBeenCalledWith({vereinId:'v1',artikelId:article,groesseId:size,menge:{$gte:3,$lte:Number.MAX_SAFE_INTEGER},$expr:expect.anything()},{$inc:{menge:-3}},{session:m.session});
  });
  it('akzeptiert eine lückenlose mehrstufige Korrekturhistorie',async()=>{
   const c=setup('abgeschlossen',[pos()],[{positionId:positionId.toString(),alterIstBestand:9,neuerIstBestand:8,differenz:-1},{positionId:positionId.toString(),alterIstBestand:8,neuerIstBestand:7,differenz:-1}]);

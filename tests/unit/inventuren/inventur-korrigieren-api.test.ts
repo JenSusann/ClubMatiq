@@ -177,6 +177,18 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
     }, 400);
   });
 
+  it('verweigert einen Überlauf der Inventurversion', async () => {
+    await fehler({ ...eingabe(), version: Number.MAX_SAFE_INTEGER }, 400);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('verweigert einen ungültigen Korrekturzähler', async () => {
+    inventurDaten.anzahlNachtraeglicheKorrekturen = Number.MAX_SAFE_INTEGER;
+    const daten = await fehler(eingabe(), 409);
+    expect(daten.fehler).toContain('Anzahl nachträglicher Korrekturen');
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+
   it('korrigiert den Bestand nach oben', async () => {
     const response = await POST(kontext());
     const daten = await response.json();

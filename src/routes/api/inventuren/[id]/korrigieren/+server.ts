@@ -1,3 +1,4 @@
+import { sichererBestandsfilter } from '../../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../../../lib/server/mongodb';
@@ -18,12 +19,12 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:korrigieren');
   if (berechtigungsfehler) return berechtigungsfehler;
 
-  const inventurId = params.id;
   const vereinId = locals.benutzer!.vereinId;
-  if (!ObjectId.isValid(inventurId)) {
+  if (!ObjectId.isValid(params.id)) {
     return json({ fehler: 'Ungültige Inventur-ID.' }, { status: 400 });
   }
 
+  const inventurId = new ObjectId(params.id).toHexString();
   const roh: unknown = await request.json().catch(() => null);
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) {
     return json({ fehler: 'Ungültige Eingabedaten.' }, { status: 400 });
@@ -40,7 +41,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   if (begruendung.length < 5 || begruendung.length > 1000) {
     return json({ fehler: 'Die Begründung muss 5 bis 1000 Zeichen enthalten.' }, { status: 400 });
   }
-  if (typeof eingabe.version !== 'number' || !Number.isSafeInteger(eingabe.version) || eingabe.version < 0) {
+  if (typeof eingabe.version !== 'number' || !Number.isSafeInteger(eingabe.version) || eingabe.version < 0 || eingabe.version >= Number.MAX_SAFE_INTEGER) {
     return json({ fehler: 'Bitte Inventur neu laden (Version fehlt).' }, { status: 400 });
   }
 
@@ -75,6 +76,15 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
       if (typeof position.artikelId !== 'string' || !ObjectId.isValid(position.artikelId)) {
         throw new Inventurkorrekturfehler('Ungültige Artikel-ID in der Inventurposition.');
       }
+      if (position.groesseId !== null && (typeof position.groesseId !== 'string' || !ObjectId.isValid(position.groesseId))) {
+        throw new Inventurkorrekturfehler('Ungültige Grösse in der Inventurposition.');
+      }
+      const artikelId = new ObjectId(position.artikelId).toHexString();
+      const groesseId = position.groesseId === null ? null : new ObjectId(position.groesseId).toHexString();
+      const korrekturzahl = inventur.anzahlNachtraeglicheKorrekturen === undefined ? 0 : inventur.anzahlNachtraeglicheKorrekturen;
+      if (!Number.isSafeInteger(korrekturzahl) || korrekturzahl < 0 || korrekturzahl >= Number.MAX_SAFE_INTEGER) {
+        throw new Inventurkorrekturfehler('Ungültige Anzahl nachträglicher Korrekturen.');
+      }
       const alterIstBestand = position.istBestand;
       const differenz = neuerIstBestand - alterIstBestand;
       if (differenz === 0) throw new Inventurkorrekturfehler('Der neue Ist-Bestand entspricht dem bisherigen Wert.');
@@ -88,14 +98,11 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
       );
       if (sperre.matchedCount !== 1) throw new Inventurkorrekturfehler('Die Inventur wurde zwischenzeitlich verändert.');
 
-      if (position.groesseId !== null) {
-        if (typeof position.groesseId !== 'string' || !ObjectId.isValid(position.groesseId)) {
-          throw new Inventurkorrekturfehler('Ungültige Grösse in der Inventurposition.');
-        }
+      if (groesseId !== null) {
         const variante = await varianten.updateOne(
           {
-            vereinId, artikelId: position.artikelId, groesseId: position.groesseId,
-            menge: { $gte: Math.max(0, -differenz), $lte: Number.MAX_SAFE_INTEGER - Math.max(0, differenz) }
+            vereinId, artikelId, groesseId,
+            ...sichererBestandsfilter(Math.max(0, -differenz), Number.MAX_SAFE_INTEGER - Math.max(0, differenz))
           },
           { $inc: { menge: differenz } },
           { session }
@@ -107,8 +114,8 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 
       const artikelErgebnis = await artikel.updateOne(
         {
-          _id: new ObjectId(position.artikelId), vereinId,
-          menge: { $gte: Math.max(0, -differenz), $lte: Number.MAX_SAFE_INTEGER - Math.max(0, differenz) }
+          _id: new ObjectId(artikelId), vereinId, hatGroessen: groesseId !== null ? true : { $ne: true },
+          ...sichererBestandsfilter(Math.max(0, -differenz), Number.MAX_SAFE_INTEGER - Math.max(0, differenz))
         },
         { $inc: { menge: differenz } },
         { session }
@@ -118,7 +125,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
       }
 
       await protokolliereLagerbewegung({
-        vereinId, artikelId: position.artikelId, groesseId: position.groesseId,
+        vereinId, artikelId, groesseId,
         art: 'korrektur', mengeDelta: differenz, benutzerId: locals.benutzer!.id,
         referenzId: inventurId, referenzTyp: 'inventur-korrektur'
       }, session);
@@ -132,7 +139,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
 
       await db.collection('inventurprotokoll').insertOne({
         vereinId, inventurId, positionId,
-        artikelId: position.artikelId, groesseId: position.groesseId,
+        artikelId, groesseId,
         aktion: 'nachtraeglich_korrigiert',
         alterIstBestand, neuerIstBestand, differenz,
         begruendung, ausgefuehrtAm: jetzt, ausgefuehrtVon: locals.benutzer!.id,

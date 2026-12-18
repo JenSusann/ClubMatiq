@@ -1,3 +1,4 @@
+import { sichererBestandsfilter } from '../../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId, type AnyBulkWriteOperation, type Document } from 'mongodb';
 import { db, client } from '../../../../../lib/server/mongodb';
@@ -18,12 +19,11 @@ export const POST: RequestHandler = async ({ params, locals }) => {
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const vereinId = locals.benutzer!.vereinId;
-  const inventurId = params.id;
-
-  if (!ObjectId.isValid(inventurId)) {
+  if (!ObjectId.isValid(params.id)) {
     return json({ fehler: 'Ungültige Inventur-ID.' }, { status: 400 });
   }
 
+  const inventurId = new ObjectId(params.id).toHexString();
   const session = client.startSession();
 
   try {
@@ -41,10 +41,15 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         throw new Inventurabschlussfehler('Diese Inventur wurde bereits abgeschlossen.');
       }
 
-      const positionen = await db.collection('inventurpositionen')
+      const versionVorher = inventur.version === undefined ? 0 : inventur.version;
+      if (!Number.isSafeInteger(versionVorher) || versionVorher < 0 || versionVorher >= Number.MAX_SAFE_INTEGER) {
+        throw new Inventurabschlussfehler('Ungültige Inventurversion.');
+      }
+      const gespeichertePositionen = await db.collection('inventurpositionen')
         .find({ inventurId, vereinId }, { session })
         .toArray();
 
+      const positionen = gespeichertePositionen.map(position => ({ ...position }));
       if (positionen.length === 0) {
         throw new Inventurabschlussfehler('Diese Inventur enthält keine Positionen.');
       }
@@ -62,9 +67,14 @@ export const POST: RequestHandler = async ({ params, locals }) => {
           typeof wert === 'number' && Number.isSafeInteger(wert) && wert >= 0)) {
           throw new Inventurabschlussfehler('Ungültiger Soll- oder Ist-Bestand.');
         }
-        if (!ObjectId.isValid(position.artikelId)) {
+        if (typeof position.artikelId !== 'string' || !ObjectId.isValid(position.artikelId)) {
           throw new Inventurabschlussfehler(`Ungültige Artikel-ID bei "${position.artikelName}".`);
         }
+        if (position.groesseId != null && (typeof position.groesseId !== 'string' || !ObjectId.isValid(position.groesseId))) {
+          throw new Inventurabschlussfehler('Ungültige Grösse in der Inventurposition.');
+        }
+        position.artikelId = new ObjectId(position.artikelId).toHexString();
+        position.groesseId = position.groesseId == null ? null : new ObjectId(position.groesseId).toHexString();
       }
       const artikelIds = [...new Set<string>(positionen.map(p => p.artikelId))];
       const artikelListe = await db.collection('artikel').find(
@@ -149,17 +159,17 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         if (position.groesseId) {
           variantenWrites.push({ updateOne: {
             filter: { artikelId: position.artikelId, groesseId: position.groesseId,
-              vereinId, aktiv: { $ne: false }, menge: position.sollBestand },
+              vereinId, aktiv: { $ne: false }, menge: position.sollBestand, $expr: sichererBestandsfilter().$expr },
             update: { $inc: { menge: differenz } }
           } });
           artikelWrites.push({ updateOne: {
             filter: { _id: artikelId, vereinId, hatGroessen: true,
-              menge: { $gte: Math.max(0, -differenz), $lte: Number.MAX_SAFE_INTEGER - Math.max(0, differenz) } },
+              ...sichererBestandsfilter(Math.max(0, -differenz), Number.MAX_SAFE_INTEGER - Math.max(0, differenz)) },
             update: { $inc: { menge: differenz } }
           } });
         } else {
           artikelWrites.push({ updateOne: {
-            filter: { _id: artikelId, vereinId, hatGroessen: { $ne: true }, menge: position.sollBestand },
+            filter: { _id: artikelId, vereinId, hatGroessen: { $ne: true }, menge: position.sollBestand, $expr: sichererBestandsfilter().$expr },
             update: { $set: { menge: position.istBestand } }
           } });
         }
@@ -204,7 +214,6 @@ export const POST: RequestHandler = async ({ params, locals }) => {
       const verein = ObjectId.isValid(vereinId) ? await db.collection('vereine').findOne({ _id: new ObjectId(vereinId) }, { session }) : null;
       const aussteller = erstelleAusstellerdaten(verein);
       const jetzt = new Date();
-      const versionVorher = inventur.version ?? 0;
       const abschluss = await db.collection('inventuren').updateOne(
         {
           _id: new ObjectId(inventurId),

@@ -243,6 +243,24 @@ describe('ClubMatiq Inventur abschliessen', () => {
     await fehlerErwarten('Ungültige Artikel-ID');
   });
 
+  it('verweigert eine ungültige Grössenreferenz ohne Buchung', async () => {
+    positionen = [position({ groesseId: 'ungueltig' })];
+    await fehlerErwarten('Ungültige Grösse');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
+  });
+
+  it('erkennt doppelte Inventurpositionen auch bei Grossbuchstaben-IDs', async () => {
+    positionen = [position(), position({ artikelId: artikelId.toUpperCase() })];
+    await fehlerErwarten('Doppelte Inventurposition');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
+  });
+
+  it('verweigert eine nicht mehr inkrementierbare Inventurversion', async () => {
+    mocks.findOne.mockResolvedValue(inventur({ version: Number.MAX_SAFE_INTEGER }));
+    await fehlerErwarten('Ungültige Inventurversion');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
+  });
+
   it('verhindert den Abschluss bei gelöschten Artikeln', async () => {
     artikelDaten = null as unknown as Record<string, unknown>;
 
