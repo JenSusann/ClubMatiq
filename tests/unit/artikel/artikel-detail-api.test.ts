@@ -99,7 +99,7 @@ beforeEach(() => {
 
   mocks.findOne.mockImplementation(async (name: string) => {
     if (name === 'artikel') return artikel();
-    if (name === 'ausleihen' || name === 'schadensmeldungen' || name === 'vereinskleider_verkaeufe') return null;
+    if (['ausleihen', 'schadensmeldungen', 'vereinskleider_verkaeufe', 'inventurpositionen', 'vereinskleider_sammelbestellungen'].includes(name)) return null;
     return { _id: new ObjectId() };
   });
 
@@ -342,7 +342,8 @@ describe('ClubMatiq Artikel-Detailverwaltung', () => {
     expect(daten.fehler).toContain('Vereinskleiderbestellung');
     expect(mocks.findOne).toHaveBeenCalledWith(
       'vereinskleider_verkaeufe',
-      { vereinId, 'positionen.artikelId': artikelId }
+      { vereinId, 'positionen.artikelId': new RegExp('^' + artikelId + '$', 'i') },
+      expect.objectContaining({ session: expect.anything(), projection: { _id: 1 } })
     );
     expect(mocks.deleteOne).not.toHaveBeenCalled();
     expect(mocks.deleteMany).not.toHaveBeenCalled();
@@ -820,6 +821,52 @@ describe('ClubMatiq Artikel-Detailverwaltung', () => {
 });
 
 describe('Issue #51 – Artikellöschung im Journal', () => {
+  it.each(['inventurpositionen', 'vereinskleider_sammelbestellungen'])('schützt Referenzen aus %s', async (sammlung) => {
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? artikel() : name === sammlung ? { _id: new ObjectId() } : null);
+    expect((await DELETE(kontext())).status).toBe(409);
+    expect(mocks.findOne).toHaveBeenCalledWith(sammlung, expect.objectContaining({ vereinId }), expect.objectContaining({ session: expect.anything(), projection: { _id: 1 } }));
+    expect(mocks.journal).not.toHaveBeenCalled();
+    expect(mocks.deleteOne).not.toHaveBeenCalled();
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+  });
+  it.each([-1, 1.5, '10', [10], Number.MAX_SAFE_INTEGER + 1].map(menge => ({ menge })))('sperrt Löschung bei ungültigem Bestand %j', async ({ menge }) => {
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), menge } : null);
+    expect((await DELETE(kontext())).status).toBe(409);
+    expect(mocks.journal).not.toHaveBeenCalled();
+    expect(mocks.deleteMany).not.toHaveBeenCalled();
+    expect(mocks.deleteOne).not.toHaveBeenCalled();
+  });
+  it.each([
+    { varianten: [{ groesseId, menge: 3 }, { groesseId, menge: '7' }] },
+    { varianten: [{ groesseId, menge: 3 }, { groesseId: groesseId.toUpperCase(), menge: 7 }] },
+    { varianten: [{ groesseId: 'ungueltig', menge: 10 }] }
+  ])('sperrt Löschung bei inkonsistenten Varianten %j', async ({ varianten }) => {
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), hatGroessen: true } : null);
+    mocks.find.mockReturnValue({ toArray: async () => varianten });
+    expect((await DELETE(kontext())).status).toBe(409);
+    expect(mocks.journal).not.toHaveBeenCalled();
+    expect(mocks.deleteOne).not.toHaveBeenCalled();
+  });
+  it('erkennt eine neu angelegte Referenz bei Transaktionswiederholung', async () => {
+    let versuch = 1;
+    mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? artikel() :
+      name === 'inventurpositionen' && versuch === 2 ? { _id: new ObjectId() } : null);
+    // Der erste Transaktionsversuch wurde von MongoDB verworfen.
+    mocks.withTransaction.mockImplementation(async (fn: () => Promise<void>) => {
+      await fn();
+      mocks.journal.mockClear();
+      mocks.deleteOne.mockClear();
+      mocks.deleteMany.mockClear();
+      versuch = 2;
+      await fn();
+    });
+    expect((await DELETE(kontext())).status).toBe(409);
+    expect(mocks.journal).not.toHaveBeenCalled();
+    expect(mocks.deleteOne).not.toHaveBeenCalled();
+    expect(mocks.endSession).toHaveBeenCalledOnce();
+  });
+
+
   it('protokolliert den Restbestand vor der Löschung', async () => {
     expect((await DELETE(kontext())).status).toBe(200);
     expect(mocks.journal).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({

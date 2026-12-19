@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../../src/lib/server/mongodb', () => ({
   db: {
     collection: (name: string) => ({
-      findOne: (filter: unknown) => mocks.findOne(name, filter),
+      findOne: (filter: unknown, options: unknown) => mocks.findOne(name, filter, options),
       deleteMany: (filter: unknown, options: unknown) => mocks.deleteMany(name, filter, options),
       deleteOne: (filter: unknown, options: unknown) => mocks.deleteOne(name, filter, options)
     })
@@ -69,15 +69,15 @@ describe('Artikel löschen – Bestell- und Verkaufsschutz (#60)', () => {
       expect(mocks.deleteOne).not.toHaveBeenCalled();
       expect(mocks.deleteMany).not.toHaveBeenCalled();
       expect(mocks.findOne).toHaveBeenCalledWith('vereinskleider_verkaeufe', {
-        vereinId, 'positionen.artikelId': artikelId
-      });
+        vereinId, 'positionen.artikelId': new RegExp('^' + artikelId + '$', 'i')
+      }, expect.objectContaining({ session: expect.anything(), projection: { _id: 1 } }));
     }
   );
 
   it('verhindert Umgehung der Löschsperre durch Grossschreibung', async () => {
-    mocks.findOne.mockImplementation(async (collection: string, filter: { artikelId?: string }) =>
+    mocks.findOne.mockImplementation(async (collection: string, filter: { artikelId?: RegExp }) =>
       collection === 'artikel' ? { _id: new ObjectId(artikelId), vereinId } :
-      collection === 'ausleihen' && filter.artikelId === artikelId ? { artikelId } : null
+      collection === 'ausleihen' && filter.artikelId?.test(artikelId.toUpperCase()) ? { artikelId } : null
     );
     expect((await DELETE({ ...event(), params: { id: artikelId.toUpperCase() } })).status).toBe(409);
     expect(mocks.deleteOne).not.toHaveBeenCalled();
@@ -103,9 +103,9 @@ describe('Artikel löschen – Bestell- und Verkaufsschutz (#60)', () => {
   });
 
   it('verhindert Löschung bei Schadensmeldung in der tatsächlichen Sammlung', async () => {
-    mocks.findOne.mockImplementation(async (collection: string, filter: { artikelId?: string; vereinId?: string }) =>
+    mocks.findOne.mockImplementation(async (collection: string, filter: { artikelId?: RegExp; vereinId?: string }) =>
       collection === 'artikel' ? { _id: new ObjectId(artikelId), vereinId } :
-      collection === 'schadensmeldungen' && filter.artikelId === artikelId && filter.vereinId === vereinId ? { artikelId } : null
+      collection === 'schadensmeldungen' && filter.artikelId?.test(artikelId.toUpperCase()) && filter.vereinId === vereinId ? { artikelId } : null
     );
     expect((await DELETE(event())).status).toBe(409);
     expect(mocks.deleteOne).not.toHaveBeenCalled();

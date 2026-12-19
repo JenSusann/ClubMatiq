@@ -247,6 +247,17 @@ export const POST: RequestHandler = async ({
       const meldungId = new ObjectId();
 
       await session.withTransaction(async () => {
+        // Referenz und Löschung müssen auf demselben Artikeldokument konkurrieren.
+        // Eine frische Markierung erzwingt einen echten Schreibkonflikt, auch ohne Fotos.
+        const aktuellerArtikel = await db.collection('artikel').findOne({
+          _id: new ObjectId(artikelId), vereinId: benutzer.vereinId
+        }, { session, projection: { name: 1 } });
+        if (!aktuellerArtikel) throw new Error('ARTIKEL_NICHT_MEHR_VERFUEGBAR');
+        const artikelSperre = await db.collection('artikel').updateOne({
+          _id: new ObjectId(artikelId), vereinId: benutzer.vereinId
+        }, { $set: { referenzMarkierung: new ObjectId() } }, { session });
+        if (artikelSperre.matchedCount !== 1) throw new Error('ARTIKEL_NICHT_MEHR_VERFUEGBAR');
+
         // Prüfen, ob alle Fotos registriert sind.
         // Die Registrierung enthält Benutzer,
         // Verein und den Upload-Status.
@@ -360,7 +371,7 @@ export const POST: RequestHandler = async ({
               _id: meldungId,
               vereinId: benutzer.vereinId,
               artikelId: new ObjectId(artikelId).toHexString(),
-              artikelName: artikel.name,
+              artikelName: aktuellerArtikel.name,
               beschreibung: beschreibung.trim(),
 
               fotos: gespeicherteFotos,
@@ -388,6 +399,9 @@ export const POST: RequestHandler = async ({
         { status: 201 }
       );
     } catch (error) {
+      if (error instanceof Error && error.message === 'ARTIKEL_NICHT_MEHR_VERFUEGBAR') {
+        return json({ fehler: 'Der Artikel ist nicht mehr verfügbar.' }, { status: 409 });
+      }
       if (
         error instanceof Error &&
         error.message === 'FOTO_NICHT_BERECHTIGT'

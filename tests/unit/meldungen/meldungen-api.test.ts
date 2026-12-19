@@ -25,7 +25,7 @@ import { GET, POST } from '../../../src/routes/api/meldungen/+server';
 const foto = { url: 'https://res.cloudinary.com/demo/image/upload/x', publicId: 'clubmatiq/v1/schadensmeldungen/f1' };
 const setup = () => {
   const meld = { find: vi.fn((_filter: Record<string, unknown>) => ({sort: vi.fn(() => ({toArray: vi.fn().mockResolvedValue([{_id:oid, status:'offen'}])}))})), insertOne: vi.fn().mockResolvedValue({insertedId:oid}) };
-  const artikel = { findOne: vi.fn().mockResolvedValue({ _id:oid, name:'Ball' }) };
+  const artikel = { findOne: vi.fn().mockResolvedValue({ _id:oid, name:'Ball' }), updateOne: vi.fn().mockResolvedValue({ matchedCount: 1 }) };
   const uploads = { find: vi.fn(() => ({toArray: vi.fn().mockResolvedValue([foto])})), updateMany: vi.fn().mockResolvedValue({modifiedCount:1}) };
   m.collections = { schadensmeldungen:meld, artikel, bildUploads:uploads };
   return {meld,artikel,uploads};
@@ -57,6 +57,8 @@ describe('Schadensmeldungen – POST',()=>{
   it.each([null,4,[],{}, {url:4,publicId:'x'}, {url:'http://example.com',publicId:foto.publicId}, {url:foto.url,publicId:'clubmatiq/andere/schadensmeldungen/x'}])('verwirft Foto %j',async bild=>{setup();expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[bild]}))).status).toBe(400)});
   it('verwirft doppelte Fotos',async()=>{setup();expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[foto,foto]}))).status).toBe(400)});
   it('liefert 404 für fremden Artikel',async()=>{const {artikel}=setup();artikel.findOne.mockResolvedValue(null);expect((await POST(ctx({artikelId:oid,beschreibung:'x'}))).status).toBe(404)});
+  it('verhindert Meldung bei zwischenzeitlich gelöschtem Artikel',async()=>{const {artikel,meld,uploads}=setup();artikel.findOne.mockResolvedValueOnce({_id:oid,name:'Ball'}).mockResolvedValueOnce(null);expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[foto]}))).status).toBe(409);expect(meld.insertOne).not.toHaveBeenCalled();expect(uploads.updateMany).not.toHaveBeenCalled();expect(m.session.endSession).toHaveBeenCalledOnce()});
+  it('verhindert Meldung bei fehlgeschlagener Artikelsperre',async()=>{const {artikel,meld}=setup();artikel.updateOne.mockResolvedValue({matchedCount:0});expect((await POST(ctx({artikelId:oid,beschreibung:'x'}))).status).toBe(409);expect(meld.insertOne).not.toHaveBeenCalled()});
   it('speichert Meldung ohne Foto mit korrektem Verein',async()=>{const {meld,artikel}=setup();const r=await POST(ctx({artikelId:oid,beschreibung:'  Kaputt  '}));expect(r.status).toBe(201);expect(artikel.findOne.mock.calls[0][0].vereinId).toBe('v1');expect(meld.insertOne.mock.calls[0][0]).toMatchObject({vereinId:'v1',beschreibung:'Kaputt',status:'offen',gemeldetVonId:'u1',fotos:[]});expect(m.session.endSession).toHaveBeenCalledOnce()});
   it('normalisiert Artikelreferenz und reserviert nur Schadensmeldungsuploads',async()=>{const {meld,uploads}=setup();const r=await POST(ctx({artikelId:oid.toUpperCase(),beschreibung:'x',fotos:[foto]}));expect(r.status).toBe(201);expect(meld.insertOne.mock.calls[0][0].artikelId).toBe(oid.toLowerCase());expect(uploads.updateMany.mock.calls[0][0]).toMatchObject({vereinId:'v1',benutzerId:'u1',verwendung:'schadensmeldung',status:'hochgeladen'})});
   it('speichert registrierte Fotos',async()=>{const {uploads,meld}=setup();expect((await POST(ctx({artikelId:oid,beschreibung:'x',fotos:[foto]}))).status).toBe(201);expect(uploads.updateMany).toHaveBeenCalledOnce();expect(meld.insertOne.mock.calls[0][0].fotos).toEqual([foto])});

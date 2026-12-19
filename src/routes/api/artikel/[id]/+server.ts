@@ -11,6 +11,7 @@ import type { RequestHandler } from './$types';
 
 class InventurVariantensperre extends Error {}
 class ArtikelBestandskonflikt extends Error {}
+class Artikelloeschkonflikt extends Error {}
 const bestandskonflikt = 'Der Artikelbestand wurde zwischenzeitlich geändert oder ist ungültig. Bitte den Artikel neu laden und die Änderungen prüfen.';
 
 type Variante = {
@@ -645,55 +646,63 @@ export const DELETE: RequestHandler = async ({
       );
     }
 
-    // Prüfen, ob Ausleihen oder Meldungen
-    // für diesen Artikel existieren
-    const [ausleihe, meldung] = await Promise.all([
-      db.collection('ausleihen').findOne({
-        artikelId,
-        vereinId
-      }),
-      db.collection('schadensmeldungen').findOne({
-        artikelId,
-        vereinId
-      })
-    ]);
-
-    if (ausleihe || meldung) {
-      return json(
-        {
-          fehler:
-            'Dieser Artikel kann nicht gelöscht werden, weil bereits Ausleihen oder Schadensmeldungen vorhanden sind.'
-        },
-        { status: 409 }
-      );
-    }
-
-    // Historische Verkäufe und Bestellungen dürfen nicht ihre Artikelreferenz verlieren.
-    // Auch abgeschlossene oder stornierte Vorgänge bleiben für die Nachvollziehbarkeit erhalten.
-    const verwendung = await db.collection('vereinskleider_verkaeufe').findOne({
-      vereinId,
-      'positionen.artikelId': artikelId
-    });
-
-    if (verwendung) {
-      return json({
-        fehler: 'Dieser Artikel ist mit einer Vereinskleiderbestellung oder einem Verkauf verknüpft und kann nicht gelöscht werden.'
-      }, { status: 409 });
-    }
-
-    // Artikel und Varianten gemeinsam löschen
+    // Alle Referenzprüfungen müssen bei jeder Transaktionswiederholung neu erfolgen.
+    // Die Anlegepfade, die den Artikel in derselben Transaktion schreiben,
+    // konkurrieren mit der Löschung auf dem Artikel selbst.
     const session = client.startSession();
+    const referenz = new RegExp('^' + artikelId + '$', 'i');
 
     try {
       await session.withTransaction(async () => {
+        // Historische Referenzen können noch Grossbuchstaben enthalten.
+        const ausleihe = await db.collection('ausleihen').findOne({ artikelId: referenz, vereinId }, { session, projection: { _id: 1 } });
+        const meldung = await db.collection('schadensmeldungen').findOne({ artikelId: referenz, vereinId }, { session, projection: { _id: 1 } });
+        if (ausleihe || meldung) {
+          throw new Artikelloeschkonflikt('Dieser Artikel kann nicht gelöscht werden, weil bereits Ausleihen oder Schadensmeldungen vorhanden sind.');
+        }
+
+        const verwendung = await db.collection('vereinskleider_verkaeufe').findOne({
+          vereinId, 'positionen.artikelId': referenz
+        }, { session, projection: { _id: 1 } });
+        if (verwendung) {
+          throw new Artikelloeschkonflikt('Dieser Artikel ist mit einer Vereinskleiderbestellung oder einem Verkauf verknüpft und kann nicht gelöscht werden.');
+        }
+
         const aktuell = await db.collection('artikel').findOne({ _id: objektId, vereinId }, { session });
-        if (!aktuell) throw new Error('Artikel konnte nicht gelöscht werden.');
+        if (!aktuell) throw new Artikelloeschkonflikt('Der Artikel wurde zwischenzeitlich gelöscht.');
+
+        const inventurposition = await db.collection('inventurpositionen').findOne({ vereinId, artikelId: referenz }, { session, projection: { _id: 1 } });
+        if (inventurposition) {
+          throw new Artikelloeschkonflikt('Dieser Artikel ist mit einer Inventur verknüpft und kann nicht gelöscht werden. Bitte archiviere ihn stattdessen.');
+        }
+        const lieferantenbestellung = await db.collection('vereinskleider_sammelbestellungen').findOne({
+          vereinId, 'positionen.artikelId': referenz
+        }, { session, projection: { _id: 1 } });
+        if (lieferantenbestellung) {
+          throw new Artikelloeschkonflikt('Dieser Artikel ist mit einer Lieferantenbestellung verknüpft und kann nicht gelöscht werden. Bitte archiviere ihn stattdessen.');
+        }
+
         const varianten = aktuell.hatGroessen
           ? await db.collection('artikelvarianten').find({ artikelId, vereinId }, { session }).toArray()
           : [];
-        const positionen = aktuell.hatGroessen
-          ? varianten.map(v => ({ groesseId: String(v.groesseId), menge: Number(v.menge ?? 0) }))
-          : [{ groesseId: null, menge: Number(aktuell.menge ?? 0) }];
+        const positionen: { groesseId: string | null; menge: number }[] = [];
+        const artikelbestand = gespeicherterBestand(aktuell.menge);
+        if (artikelbestand === null) throw new Artikelloeschkonflikt('Der gespeicherte Artikelbestand ist ungültig.');
+        if (aktuell.hatGroessen) {
+          const groessenIds = new Set<string>();
+          for (const v of varianten) {
+            const menge = gespeicherterBestand(v.menge);
+            if (menge === null || typeof v.groesseId !== 'string' || !ObjectId.isValid(v.groesseId)) {
+              throw new Artikelloeschkonflikt('Ein gespeicherter Grössenbestand ist ungültig.');
+            }
+            const groesseId = new ObjectId(v.groesseId).toHexString();
+            if (groessenIds.has(groesseId)) throw new Artikelloeschkonflikt('Eine gespeicherte Grösse ist mehrfach vorhanden.');
+            groessenIds.add(groesseId);
+            positionen.push({ groesseId, menge });
+          }
+        } else {
+          positionen.push({ groesseId: null, menge: artikelbestand });
+        }
         for (const position of positionen) {
           if (position.menge === 0) continue;
           await protokolliereLagerbewegung({
@@ -738,7 +747,8 @@ export const DELETE: RequestHandler = async ({
       meldung: 'Inventarartikel wurde gelöscht.'
     });
   } catch (error) {
-    console.error('Fehler beim Löschen:', error);
+    if (error instanceof Artikelloeschkonflikt) return json({ fehler: error.message }, { status: 409 });
+    console.error('Fehler beim Löschen:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       {
