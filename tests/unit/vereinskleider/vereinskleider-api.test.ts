@@ -186,7 +186,18 @@ describe('ClubMatiq Vereinskleider – Verkauf', () => {
       verkaufsart: 'bestellung', status: 'offen', direktMenge: 0,
       bestellMenge: 2, zahlungsstatus: 'offen', bezahltBetrag: 0
     });
-    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.updateOne).toHaveBeenCalledExactlyOnceWith('artikel',
+      { _id: new ObjectId(artikelId), vereinId, archiviert: { $ne: true } },
+      { $set: { referenzMarkierung: expect.any(ObjectId) } },
+      expect.objectContaining({ session: expect.anything() })
+    );
+    expect(mocks.insertOne.mock.calls.filter(([name]) => name === 'lagerbewegungen')).toHaveLength(0);
+  });
+
+  it('verweigert eine reine Bestellung bei fehlgeschlagener Artikelsperre', async () => {
+    mocks.updateOne.mockResolvedValue({ matchedCount: 0, modifiedCount: 0 });
+    await verkaufsfehler(eingabe({ verkaufsart: 'bestellung', zahlungsart: 'rechnung', zahlungErhalten: false }), 409, 'zwischenzeitlich');
+    expect(mocks.insertOne).not.toHaveBeenCalled();
   });
 
   it('teilt einen automatischen Verkauf in Lagerverkauf und Bestellung auf', async () => {
@@ -758,7 +769,10 @@ describe('Issue #34 – einmalige Erstbezüge', () => {
     const response = await verkaufen(erstbezug({ verkaufsart: 'bestellung' }));
     expect(response.status).toBe(201);
     expect((await response.json()).verkauf).toMatchObject({ endbetrag: 0, bestellMenge: 1, zahlungsstatus: 'bezahlt' });
-    expect(mocks.updateOne.mock.calls.some(([name]) => name === 'artikel')).toBe(false);
+    expect(mocks.updateOne.mock.calls.filter(([name]) => name === 'artikel')).toEqual([
+      ['artikel', { _id: new ObjectId(artikelId), vereinId, archiviert: { $ne: true } },
+        { $set: { referenzMarkierung: expect.any(ObjectId) } }, expect.objectContaining({ session: expect.anything() })]
+    ]);
   });
 
   it('verweigert einen Erstbezug ohne Mitglied', async () => {

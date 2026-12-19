@@ -17,6 +17,8 @@ export const GET: RequestHandler = async ({ locals }) => {
   }
 };
 
+class ArtikelBestellkonflikt extends Error {}
+
 export const POST: RequestHandler = async ({ request, locals }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:erstellen');
   if (zugriff) return zugriff;
@@ -90,6 +92,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       lieferantId = alternativ._id.toString();
       lieferantName = String(alternativ.name ?? '');
     }
+    // Auch Referenzen ohne Lagerzugang müssen mit der Artikellöschung konkurrieren.
+    for (const artikelId of [...new Set(positionen.map(p => p.artikelId))].sort()) {
+      const artikelSperre = await db.collection('artikel').updateOne({
+        _id: new ObjectId(artikelId), vereinId, archiviert: { $ne: true }
+      }, { $set: { referenzMarkierung: new ObjectId() } }, { session });
+      if (artikelSperre.matchedCount !== 1) throw new ArtikelBestellkonflikt();
+    }
     const jetzt = new Date();
     const ergebnis = await db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen').insertOne({
       vereinId, lieferantId, lieferantName, status: 'entwurf', positionen,
@@ -99,6 +108,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, id: ergebnis.insertedId.toString(), status: 'entwurf', lieferantId }, { status: 201 });
     });
   } catch (fehler) {
+    if (fehler instanceof ArtikelBestellkonflikt) return json({ fehler: 'Artikel wurde zwischenzeitlich geändert oder archiviert.' }, { status: 409 });
     console.error('Lieferantenbestellung konnte nicht erstellt werden.');
     return json({ fehler: 'Lieferantenbestellung konnte nicht erstellt werden.' }, { status: 500 });
   } finally { await session.endSession(); }

@@ -380,6 +380,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
        const offeneVarianten = new Set(geprueft.filter((p) => p.preisOffen).map((p) => `${p.artikelId}:${p.groesseId ?? ''}`));
        const reservierungen = await ladeKleiderreservierungen(vereinId, session,
          new Set(eingabe.verkaufsart === 'bestellung' ? [] : [...mengen.keys()].filter(key => !offeneVarianten.has(key))));
+       const direktGebuchteArtikel = new Set<string>();
        for (const [schluessel, eintrag] of mengen) {
          let direkt = 0;
          const reserviert = reservierungen.get(schluessel) ?? 0;
@@ -407,6 +408,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
          direkteMengen.set(schluessel, direkt);
          if (direkt === 0) continue;
 
+         direktGebuchteArtikel.add(eintrag.artikelId);
          // Bedingte Updates schützen vor konkurrierenden Verkäufen.
          if (eintrag.groesseId !== null) {
            const aktualisiert = await variantenCollection.updateOne({
@@ -566,6 +568,17 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         erstelltAm: jetzt,
         aktualisiertAm: jetzt
       };
+      // Auch reine Bestellungen brauchen einen Schreibkonflikt mit Löschung,
+      // Archivierung und Variantenbearbeitung. Bei Direktbuchungen besteht er bereits.
+      const bestellteArtikel = [...new Set([...mengen.values()].map(p => p.artikelId))].sort();
+      for (const artikelId of bestellteArtikel) {
+        if (direktGebuchteArtikel.has(artikelId)) continue;
+        const sperre = await artikelCollection.updateOne({
+          _id: new ObjectId(artikelId), vereinId, archiviert: { $ne: true }
+        }, { $set: { referenzMarkierung: new ObjectId() } }, { session });
+        if (sperre.modifiedCount !== 1) throw new Verkaufsfehler('Artikel wurde zwischenzeitlich geändert oder archiviert.', 409);
+      }
+
       const gespeichert = await db.collection('vereinskleider_verkaeufe').insertOne(dokument, { session });
       for (const [schluessel, eintrag] of mengen) {
         const direkt = direkteMengen.get(schluessel) ?? 0;

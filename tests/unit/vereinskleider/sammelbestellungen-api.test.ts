@@ -32,6 +32,7 @@ function collection(name: string) {
       sort: vi.fn(() => ({ toArray: vi.fn(async () => { if (failCollection === name) throw new Error('DB offline'); return data[name]; }) }))
     })),
     findOne: mocks.alternative,
+    updateOne: vi.fn().mockResolvedValue({ matchedCount: 1 }),
     insertOne
   };
 }
@@ -383,5 +384,27 @@ describe('Kanonische Bestellreferenzen und tatsächliche Bestandswerte', () => {
   it('behandelt gespeicherte Variantenbestände als unbekannt statt sie zu konvertieren', async () => {
     setup({ artikel: [{ _id: new ObjectId(artikelId), name: 'T-Shirt', hatGroessen: true, lieferantId }], artikelvarianten: [{ artikelId, groesseId, menge: '5' }] });
     expect((await json(await GET(getEvent()))).bedarf[0]).toMatchObject({ groesseId, bestand: null, verfuegbar: 0 });
+  });
+});
+
+describe('Artikelreferenz bei Lieferantenbestellungen', () => {
+  it('schreibt eine Referenzmarkierung ohne Bestandsänderung', async () => {
+    expect((await POST(postEvent({ positionen: [validPosition()] }))).status).toBe(201);
+    expect(mocks.collections.artikel.updateOne).toHaveBeenCalledExactlyOnceWith(
+      { _id: new ObjectId(artikelId), vereinId: 'dddddddddddddddddddddddd', archiviert: { $ne: true } },
+      { $set: { referenzMarkierung: expect.any(ObjectId) } }, expect.objectContaining({ session: expect.anything() })
+    );
+  });
+  it('verwirft die Bestellung bei fehlgeschlagener Artikelsperre', async () => {
+    mocks.collections.artikel.updateOne.mockResolvedValue({ matchedCount: 0 });
+    expect((await POST(postEvent({ positionen: [validPosition()] }))).status).toBe(409);
+    expect(insertOne).not.toHaveBeenCalled();
+  });
+  it('lässt archivierte Artikel nicht mehr bestellen', async () => {
+    setup({ artikel: [{ _id: new ObjectId(artikelId), name: 'T-Shirt', menge: 2, hatGroessen: false, lieferantId, archiviert: true }] });
+    expect((await json(await GET(getEvent()))).bedarf).toEqual([]);
+    expect((await POST(postEvent({ positionen: [validPosition()] }))).status).toBe(409);
+    expect(insertOne).not.toHaveBeenCalled();
+    expect(mocks.collections.artikel.updateOne).not.toHaveBeenCalled();
   });
 });

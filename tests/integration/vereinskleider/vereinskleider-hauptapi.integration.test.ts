@@ -134,7 +134,10 @@ describe('Paket 35 – Verkaufsabläufe und Lager', () => {
     const r = await data(await post(defaultInput()));
     expect(r.status).toBe(201);
     expect(r.body.verkauf.bestellMenge).toBe(2);
-    expect(collection('artikel').updateOne).not.toHaveBeenCalled();
+    expect(collection('artikel').updateOne).toHaveBeenCalledExactlyOnceWith(
+      { _id: new ObjectId(ART), vereinId: 'verein-1', archiviert: { $ne: true } },
+      { $set: { referenzMarkierung: expect.any(ObjectId) } }, { session: mock.session }
+    );
   });
   it('teilt automatische Bestellung in direkt und offen auf', async () => {
     collection('artikel').findOne.mockResolvedValue({ _id: new ObjectId(ART), name: 'Vereinsshirt', kategorieId: 'kat-1', istVereinskleidung: true, hatGroessen: false, menge: 2 });
@@ -667,7 +670,10 @@ describe('Issue #159 – manuelle Rabatte bei offenen Preisen', () => {
     ]);
     expect(doc.rabattUrsprungsbasis[0]).toMatchObject({ einzelpreisRappen: 18900, ursprungsMenge: 1 });
     expect(doc.rabattUrsprungsbasis[1].einzelpreisRappen).toBeNull();
-    expect(collection('artikel').updateOne).not.toHaveBeenCalled();
+    expect(collection('artikel').updateOne).toHaveBeenCalled();
+    for (const [, update] of collection('artikel').updateOne.mock.calls) {
+      expect(update).toEqual({ $set: { referenzMarkierung: expect.any(ObjectId) } });
+    }
   });
   it.each([[1, 0, 189], [2, 189, 0]])('ordnet einen mengenbegrenzten Sonderpreis bei Bestand %s korrekt zu', async (bestand, direktRabatt, bestellRabatt) => {
     collection('artikel').findOne.mockImplementation(async (filter: any) => ({

@@ -68,7 +68,7 @@ export async function ladeUebersicht(vereinId: string, session?: ClientSession) 
         'positionen.menge': 1, 'positionen.verkaufsart': 1, 'positionen.uebergebenMenge': 1,
         'positionen.reserviertMenge': 1 }).toArray();
   const artikel = await db.collection('artikel').find({ vereinId }, { session })
-      .project({ _id: 1, name: 1, menge: 1, hatGroessen: 1, lieferantId: 1, kategorieId: 1 }).toArray();
+      .project({ _id: 1, name: 1, menge: 1, hatGroessen: 1, lieferantId: 1, kategorieId: 1, archiviert: 1 }).toArray();
   const varianten = await db.collection('artikelvarianten').find({ vereinId, aktiv: { $ne: false } }, { session })
       .project({ artikelId: 1, groesseId: 1, menge: 1 }).toArray();
   const sammelDokumente = await db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen')
@@ -126,7 +126,7 @@ export async function ladeUebersicht(vereinId: string, session?: ClientSession) 
   const katalog = new Map<string, { artikelId: string; groesseId: string | null; artikelname: string }>();
   for (const a of artikel) {
     const artikelId = a._id.toString();
-    if (a.hatGroessen === true) continue;
+    if (a.hatGroessen === true || a.archiviert === true) continue;
     katalog.set(schluessel(artikelId, null), {
       artikelId, groesseId: null, artikelname: String(a.name ?? 'Unbenannter Artikel')
     });
@@ -134,7 +134,7 @@ export async function ladeUebersicht(vereinId: string, session?: ClientSession) 
   for (const v of varianten) {
     const artikelId = String(v.artikelId);
     const a = artikelMap.get(artikelId);
-    if (!a || a.hatGroessen !== true || !gueltigeId(String(v.groesseId))) continue;
+    if (!a || a.archiviert === true || a.hatGroessen !== true || !gueltigeId(String(v.groesseId))) continue;
     const groesseId = String(v.groesseId);
     katalog.set(schluessel(artikelId, groesseId), {
       artikelId, groesseId, artikelname: String(a.name ?? 'Unbenannter Artikel')
@@ -147,7 +147,7 @@ export async function ladeUebersicht(vereinId: string, session?: ClientSession) 
     const rohLieferantId = a?.lieferantId;
     const lieferantId = typeof rohLieferantId === 'string' && lieferantenMap.has(rohLieferantId)
       ? rohLieferantId : null;
-    const bestand = !a || Boolean(a.hatGroessen) !== (p.groesseId !== null) ? null : p.groesseId === null
+    const bestand = !a || a.archiviert === true || Boolean(a.hatGroessen) !== (p.groesseId !== null) ? null : p.groesseId === null
       ? (typeof a.menge === 'number' ? a.menge : null) : (variantenMap.get(schluessel(p.artikelId, p.groesseId)) ?? null);
     const sichererBestand = bestand !== null && Number.isSafeInteger(bestand) && bestand >= 0 ? bestand : null;
     const key = schluessel(p.artikelId, p.groesseId);
