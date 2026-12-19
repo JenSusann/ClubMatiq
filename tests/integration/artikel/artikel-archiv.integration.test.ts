@@ -122,8 +122,9 @@ describe('Issue #60 – Physische Löschsperre', () => {
     expect(m.deleteOne).not.toHaveBeenCalled();
     expect(m.deleteMany).not.toHaveBeenCalled();
     expect(m.findOne).toHaveBeenLastCalledWith(expect.objectContaining({
-      vereinId: 'verein-1', 'positionen.artikelId': id
-    }));
+      vereinId: 'verein-1', 'positionen.artikelId': new RegExp('^' + id + '$', 'i')
+    }), expect.objectContaining({ session: expect.any(Object), projection: { _id: 1 } }));
+    expect(m.endSession).toHaveBeenCalledOnce();
   });
 
   it('verhindert Löschung bei bestehenden Ausleihen', async () => {
@@ -134,9 +135,22 @@ describe('Issue #60 – Physische Löschsperre', () => {
   });
 
   it('lässt das Löschen eines nicht referenzierten Artikels zu', async () => {
-    m.findOne.mockResolvedValueOnce({ _id: new ObjectId(id) })
-      .mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    // Der erste Artikel-Lesezugriff liegt vor der Transaktion, der zweite darin.
+    // Keine abhängige Sammlung enthält einen Datensatz.
+    m.findOne.mockResolvedValue(null)
+      .mockResolvedValueOnce({ _id: new ObjectId(id) })
+      .mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ _id: new ObjectId(id), menge: 0 });
     expect((await loeschen()).status).toBe(200);
+    expect(m.collection).toHaveBeenCalledWith('inventurpositionen');
+    expect(m.collection).toHaveBeenCalledWith('vereinskleider_sammelbestellungen');
+    expect(m.findOne).toHaveBeenNthCalledWith(6, {
+      vereinId: 'verein-1', artikelId: new RegExp('^' + id + '$', 'i')
+    }, expect.objectContaining({ session: expect.any(Object), projection: { _id: 1 } }));
+    expect(m.findOne).toHaveBeenNthCalledWith(7, {
+      vereinId: 'verein-1', 'positionen.artikelId': new RegExp('^' + id + '$', 'i')
+    }, expect.objectContaining({ session: expect.any(Object), projection: { _id: 1 } }));
+    expect(m.endSession).toHaveBeenCalledOnce();
     expect(m.deleteOne).toHaveBeenCalledWith(expect.objectContaining({
       vereinId: 'verein-1'
     }), expect.any(Object));
