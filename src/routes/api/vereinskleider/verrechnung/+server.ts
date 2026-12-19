@@ -68,6 +68,7 @@ function gueltigeId(wert: unknown): wert is string {
 
 function gueltigerBetrag(wert: unknown): wert is number {
   return typeof wert === 'number' && Number.isFinite(wert) && wert >= 0 &&
+    Number.isSafeInteger(Math.round(wert * 100)) &&
     Math.abs(wert * 100 - Math.round(wert * 100)) < 0.000001;
 }
 

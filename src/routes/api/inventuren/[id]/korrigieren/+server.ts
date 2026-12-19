@@ -1,3 +1,4 @@
+import { sichererBestandsfilter } from '../../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../../../lib/server/mongodb';
@@ -12,16 +13,18 @@ type Eingabe = {
   version?: unknown;
 };
 
+class Inventurkorrekturfehler extends Error {}
+
 export const POST: RequestHandler = async ({ params, request, locals }) => {
   const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventur:korrigieren');
   if (berechtigungsfehler) return berechtigungsfehler;
 
-  const inventurId = params.id;
   const vereinId = locals.benutzer!.vereinId;
-  if (!ObjectId.isValid(inventurId)) {
+  if (!ObjectId.isValid(params.id)) {
     return json({ fehler: 'Ungültige Inventur-ID.' }, { status: 400 });
   }
 
+  const inventurId = new ObjectId(params.id).toHexString();
   const roh: unknown = await request.json().catch(() => null);
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) {
     return json({ fehler: 'Ungültige Eingabedaten.' }, { status: 400 });
@@ -38,7 +41,7 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
   if (begruendung.length < 5 || begruendung.length > 1000) {
     return json({ fehler: 'Die Begründung muss 5 bis 1000 Zeichen enthalten.' }, { status: 400 });
   }
-  if (typeof eingabe.version !== 'number' || !Number.isSafeInteger(eingabe.version) || eingabe.version < 0) {
+  if (typeof eingabe.version !== 'number' || !Number.isSafeInteger(eingabe.version) || eingabe.version < 0 || eingabe.version >= Number.MAX_SAFE_INTEGER) {
     return json({ fehler: 'Bitte Inventur neu laden (Version fehlt).' }, { status: 400 });
   }
 
@@ -57,26 +60,35 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
       const _id = new ObjectId(inventurId);
 
       const inventur = await inventuren.findOne({ _id, vereinId }, { session });
-      if (!inventur) throw new Error('Inventur nicht gefunden.');
-      if (inventur.status !== 'abgeschlossen') throw new Error('Nur abgeschlossene Inventuren können korrigiert werden.');
+      if (!inventur) throw new Inventurkorrekturfehler('Inventur nicht gefunden.');
+      if (inventur.status !== 'abgeschlossen') throw new Inventurkorrekturfehler('Nur abgeschlossene Inventuren können korrigiert werden.');
       if ((inventur.version ?? 0) !== erwarteteVersion) {
-        throw new Error('Die Inventur wurde zwischenzeitlich verändert. Bitte neu laden.');
+        throw new Inventurkorrekturfehler('Die Inventur wurde zwischenzeitlich verändert. Bitte neu laden.');
       }
 
       const position = await positionen.findOne({
         _id: new ObjectId(positionId), inventurId, vereinId
       }, { session });
-      if (!position) throw new Error('Inventurposition nicht gefunden.');
+      if (!position) throw new Inventurkorrekturfehler('Inventurposition nicht gefunden.');
       if (typeof position.istBestand !== 'number' || !Number.isSafeInteger(position.istBestand) || position.istBestand < 0) {
-        throw new Error('Ungültiger bisheriger Ist-Bestand.');
+        throw new Inventurkorrekturfehler('Ungültiger bisheriger Ist-Bestand.');
       }
       if (typeof position.artikelId !== 'string' || !ObjectId.isValid(position.artikelId)) {
-        throw new Error('Ungültige Artikel-ID in der Inventurposition.');
+        throw new Inventurkorrekturfehler('Ungültige Artikel-ID in der Inventurposition.');
+      }
+      if (position.groesseId !== null && (typeof position.groesseId !== 'string' || !ObjectId.isValid(position.groesseId))) {
+        throw new Inventurkorrekturfehler('Ungültige Grösse in der Inventurposition.');
+      }
+      const artikelId = new ObjectId(position.artikelId).toHexString();
+      const groesseId = position.groesseId === null ? null : new ObjectId(position.groesseId).toHexString();
+      const korrekturzahl = inventur.anzahlNachtraeglicheKorrekturen === undefined ? 0 : inventur.anzahlNachtraeglicheKorrekturen;
+      if (!Number.isSafeInteger(korrekturzahl) || korrekturzahl < 0 || korrekturzahl >= Number.MAX_SAFE_INTEGER) {
+        throw new Inventurkorrekturfehler('Ungültige Anzahl nachträglicher Korrekturen.');
       }
       const alterIstBestand = position.istBestand;
       const differenz = neuerIstBestand - alterIstBestand;
-      if (differenz === 0) throw new Error('Der neue Ist-Bestand entspricht dem bisherigen Wert.');
-      if (!Number.isSafeInteger(differenz)) throw new Error('Die Bestandsdifferenz ist zu gross.');
+      if (differenz === 0) throw new Inventurkorrekturfehler('Der neue Ist-Bestand entspricht dem bisherigen Wert.');
+      if (!Number.isSafeInteger(differenz)) throw new Inventurkorrekturfehler('Die Bestandsdifferenz ist zu gross.');
 
       const jetzt = new Date();
       const sperre = await inventuren.updateOne(
@@ -84,39 +96,36 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
         { $inc: { version: 1, anzahlNachtraeglicheKorrekturen: 1 }, $set: { zuletztBearbeitetAm: jetzt } },
         { session }
       );
-      if (sperre.matchedCount !== 1) throw new Error('Die Inventur wurde zwischenzeitlich verändert.');
+      if (sperre.matchedCount !== 1) throw new Inventurkorrekturfehler('Die Inventur wurde zwischenzeitlich verändert.');
 
-      if (position.groesseId !== null) {
-        if (typeof position.groesseId !== 'string' || !ObjectId.isValid(position.groesseId)) {
-          throw new Error('Ungültige Grösse in der Inventurposition.');
-        }
+      if (groesseId !== null) {
         const variante = await varianten.updateOne(
           {
-            vereinId, artikelId: position.artikelId, groesseId: position.groesseId,
-            ...(differenz < 0 ? { menge: { $gte: -differenz } } : {})
+            vereinId, artikelId, groesseId,
+            ...sichererBestandsfilter(Math.max(0, -differenz), Number.MAX_SAFE_INTEGER - Math.max(0, differenz))
           },
           { $inc: { menge: differenz } },
           { session }
         );
         if (variante.matchedCount !== 1) {
-          throw new Error('Artikelvariante fehlt oder hat zu wenig Bestand.');
+          throw new Inventurkorrekturfehler('Artikelvariante fehlt oder hat zu wenig Bestand.');
         }
       }
 
       const artikelErgebnis = await artikel.updateOne(
         {
-          _id: new ObjectId(position.artikelId), vereinId,
-          ...(differenz < 0 ? { menge: { $gte: -differenz } } : {})
+          _id: new ObjectId(artikelId), vereinId, hatGroessen: groesseId !== null ? true : { $ne: true },
+          ...sichererBestandsfilter(Math.max(0, -differenz), Number.MAX_SAFE_INTEGER - Math.max(0, differenz))
         },
         { $inc: { menge: differenz } },
         { session }
       );
       if (artikelErgebnis.matchedCount !== 1) {
-        throw new Error('Artikel fehlt oder hat zu wenig Bestand.');
+        throw new Inventurkorrekturfehler('Artikel fehlt oder hat zu wenig Bestand.');
       }
 
       await protokolliereLagerbewegung({
-        vereinId, artikelId: position.artikelId, groesseId: position.groesseId,
+        vereinId, artikelId, groesseId,
         art: 'korrektur', mengeDelta: differenz, benutzerId: locals.benutzer!.id,
         referenzId: inventurId, referenzTyp: 'inventur-korrektur'
       }, session);
@@ -126,11 +135,11 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
         { $set: { istBestand: neuerIstBestand, zuletztKorrigiertAm: jetzt, zuletztKorrigiertVon: locals.benutzer!.id } },
         { session }
       );
-      if (positionErgebnis.matchedCount !== 1) throw new Error('Inventurposition wurde zwischenzeitlich verändert.');
+      if (positionErgebnis.matchedCount !== 1) throw new Inventurkorrekturfehler('Inventurposition wurde zwischenzeitlich verändert.');
 
       await db.collection('inventurprotokoll').insertOne({
         vereinId, inventurId, positionId,
-        artikelId: position.artikelId, groesseId: position.groesseId,
+        artikelId, groesseId,
         aktion: 'nachtraeglich_korrigiert',
         alterIstBestand, neuerIstBestand, differenz,
         begruendung, ausgefuehrtAm: jetzt, ausgefuehrtVon: locals.benutzer!.id,
@@ -140,12 +149,12 @@ export const POST: RequestHandler = async ({ params, request, locals }) => {
       ergebnis.wert = { alterIstBestand, neuerIstBestand, differenz, version: erwarteteVersion + 1 };
     });
 
-    if (!ergebnis.wert) throw new Error('Korrektur konnte nicht gespeichert werden.');
+    if (!ergebnis.wert) throw new Inventurkorrekturfehler('Korrektur konnte nicht gespeichert werden.');
     return json({ erfolg: true, ...ergebnis.wert });
   } catch (error) {
-    console.error('Inventur nachträglich korrigieren:', error);
+    console.error('Inventur nachträglich korrigieren:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json({
-      fehler: error instanceof Error ? error.message : 'Inventurkorrektur fehlgeschlagen.'
+      fehler: error instanceof Inventurkorrekturfehler ? error.message : 'Inventurkorrektur fehlgeschlagen.'
     }, { status: 409 });
   } finally {
     await session.endSession();

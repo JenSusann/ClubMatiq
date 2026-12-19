@@ -15,7 +15,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
   const eingabe = daten as Record<string, unknown>;
   const bisher = typeof eingabe.bisher === 'string' ? eingabe.bisher : '';
   const neu = typeof eingabe.neu === 'string' ? eingabe.neu : '';
-  if (!bisher || neu.length < 12 || neu.length > 1024 || bisher === neu) {
+  if (!bisher || bisher.length > 1024 || neu.length < 12 || neu.length > 1024 || bisher === neu) {
     return json({ fehler: 'Das neue Passwort muss mindestens 12 Zeichen haben und sich vom bisherigen unterscheiden.' }, { status: 400 });
   }
   try {
@@ -33,18 +33,35 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           $unset: { passwortReset: '' }
         }, { session });
         if (result.matchedCount !== 1) throw new Error('PASSWORT_KONFLIKT');
-        await db.collection('sessions').deleteMany({
+        const sessions = db.collection('sessions');
+        const jetzt = new Date();
+        // Die aktuelle Sitzung muss beim Passwortwechsel weiterhin gültig sein.
+        // Ein tatsächlicher Schreibzugriff serialisiert mit paralleler Abmeldung.
+        const aktuell = await sessions.updateOne({
+          _id: new ObjectId(sessionId),
           benutzerId: filter._id.toString(),
+          vereinId: filter.vereinId,
+          ablaufdatum: { $gt: jetzt },
+          erstelltAm: { $gt: new Date(jetzt.getTime() - 2 * 60 * 60 * 1000) },
+          letzteAktivitaet: { $gt: new Date(jetzt.getTime() - 30 * 60 * 1000) }
+        }, { $inc: { passwortwechselRevision: 1 } }, { session });
+        if (aktuell.matchedCount !== 1) throw new Error('SESSION_UNGUELTIG');
+        await sessions.deleteMany({
+          benutzerId: filter._id.toString(),
+          vereinId: filter.vereinId,
           _id: { $ne: new ObjectId(sessionId) }
         }, { session });
       });
     });
-    return json({ erfolg: true });
+    return json({ erfolg: true }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (error) {
+    if (error instanceof Error && error.message === 'SESSION_UNGUELTIG') {
+      return json({ fehler: 'Ungültige Sitzung. Bitte erneut anmelden.' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } });
+    }
     if (error instanceof Error && error.message === 'PASSWORT_KONFLIKT') {
       return json({ fehler: 'Das Passwort wurde inzwischen geändert. Bitte erneut anmelden.' }, { status: 409 });
     }
-    console.error('Passwortwechsel fehlgeschlagen:', error);
+    console.error('Passwortwechsel fehlgeschlagen:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json({ fehler: 'Passwort konnte nicht geändert werden.' }, { status: 500 });
   }
 };

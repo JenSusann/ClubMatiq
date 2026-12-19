@@ -6,6 +6,11 @@ import { ermittleRiegen, type Riegenregel, type Zuordnungsriege } from '../../..
 import { validiereManuellesMitglied } from '../../../lib/server/manuelle-mitglieder';
 import { erstbezugsstatus, type Anspruchsregel, type Anspruchsartikel } from '../../../lib/server/erstbezugsstatus';
 import type { RequestHandler } from './$types';
+import { leseBegrenztesFormular } from '../../../lib/server/multipart-formular';
+
+const MAX_CSV_BYTES = 5_000_000;
+const MAX_CSV_FORMULAR_BYTES = MAX_CSV_BYTES + 128 * 1024;
+class CsvFormularZuGross extends Error {}
 
 type Mitglied = {
   vereinId: string;
@@ -78,6 +83,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
   const vereinId = locals.benutzer!.vereinId;
   const suche = (url.searchParams.get('suche') ?? '').trim().toLocaleLowerCase('de-CH');
+  if (suche.length > 120) return json({ fehler: 'Suchbegriff zu lang.' }, { status: 400 });
   const sammlung: Collection<Mitglied> = db.collection<Mitglied>('clubdesk_mitglieder');
   const eintraege: WithId<Mitglied>[] = await sammlung
     .find({ vereinId, ...(url.searchParams.get('aktiv') === 'alle' ? {} : { aktiv: url.searchParams.get('aktiv') !== 'false' }) })
@@ -129,7 +135,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     ...(mitglied.riegen !== undefined ? { riegen: mitglied.riegen } : {}),
     ...(mitglied.clubdeskGruppen !== undefined ? { clubdeskGruppen: mitglied.clubdeskGruppen } : {}),
     ...(mitglied.clubdeskHauptgruppe !== undefined ? { clubdeskHauptgruppe: mitglied.clubdeskHauptgruppe } : {}),
-    ...(mitglied.clubdeskGruppendetails !== undefined ? { clubdeskGruppendetails: mitglied.clubdeskGruppendetails } : {}),
+    ...(mitglied.clubdeskGruppendetails !== undefined ? { clubdeskGruppendetails: mitglied.clubdeskGruppendetails.map(({ gruppe, funktion }) => ({ gruppe, funktion })) } : {}),
     ...(erweitert ? { bereiche: bereiche(mitglied) } : {}),
     ...(mitAnspruch ? { erstbezugsstatus: ansprueche(mitglied).map(({ nachweisIds, ...a }) => {
       const bezug = a.status === 'beansprucht' ? bezuege.find(v =>
@@ -139,7 +145,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       return { ...a, bezugsdatum: bezug?.erstelltAm ?? (a.status === 'beansprucht' && manuell?.beansprucht ? manuell.datum : null), verkaufsId: bezug ? String(bezug._id) : null };
     }) } : {}),
     aktiv: mitglied.aktiv
-  })));
+  })), { headers: { 'Cache-Control': 'no-store' } });
 };
 
 // ClubDesk-CSV importieren: ausschliesslich Administratoren.
@@ -165,20 +171,26 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
     const sammlung = db.collection<Mitglied>('clubdesk_mitglieder');
     const dubletten = await sammlung.find({ vereinId, vorname: daten.vorname, nachname: daten.nachname }).limit(10).toArray();
-    if (dubletten.length && !bestaetigt) return json({ fehler: 'Ein Mitglied mit diesem Namen existiert bereits.', dubletten: dubletten.map(m => String(m._id)) }, { status: 409 });
+    if (dubletten.length && !bestaetigt) return json({ fehler: 'Ein Mitglied mit diesem Namen existiert bereits.', dubletten: dubletten.map(m => String(m._id)) }, { status: 409, headers: { 'Cache-Control': 'no-store' } });
     const ergebnis = await sammlung.insertOne({
       ...daten, vereinId, herkunft: 'manuell', status: '', aktiv: true, importiertAm: new Date()
     });
-    return json({ _id: String(ergebnis.insertedId), dubletten: dubletten.map(m => String(m._id)) }, { status: 201 });
+    return json({ _id: String(ergebnis.insertedId), dubletten: dubletten.map(m => String(m._id)) }, { status: 201, headers: { 'Cache-Control': 'no-store' } });
   }
   if (!(request.headers.get('content-type') ?? '').includes('multipart/form-data')) {
     throw error(400, 'Bitte eine CSV-Datei hochladen.');
   }
 
-  const formular = await request.formData();
+  let formular: FormData;
+  try {
+    formular = await leseBegrenztesFormular(request, MAX_CSV_FORMULAR_BYTES, new CsvFormularZuGross());
+  } catch (e) {
+    if (e instanceof CsvFormularZuGross) throw error(413, 'Das CSV-Formular darf höchstens 5 MB plus Formular-Overhead gross sein.');
+    throw error(400, 'Ungültiges CSV-Formular.');
+  }
   const datei = formular.get('datei');
   if (!(datei instanceof File)) throw error(400, 'Keine CSV-Datei übermittelt (Feld: datei).');
-  if (datei.size > 5_000_000) throw error(413, 'Die CSV-Datei darf höchstens 5 MB gross sein.');
+  if (datei.size > MAX_CSV_BYTES) throw error(413, 'Die CSV-Datei darf höchstens 5 MB gross sein.');
 
   const roh = new Uint8Array(await datei.arrayBuffer());
   let inhalt: string;
@@ -309,7 +321,7 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
     if (!a.beansprucht && anspruch.status !== 'beansprucht') throw error(409, 'Anspruch wurde nicht beansprucht.');
     if (!a.beansprucht) {
       const verkauf = await db.collection('vereinskleider_verkaeufe').findOne({
-        vereinId, mitgliedId: eingabe.id, status: { $ne: 'storniert' },
+        vereinId, mitgliedId: filter._id.toHexString(), status: { $ne: 'storniert' },
         erstbezugsIds: { $in: anspruch.nachweisIds }
       });
       if (verkauf) throw error(409, 'Anspruch ist mit einem Verkauf verbunden. Bitte zuerst den Verkauf korrigieren.');

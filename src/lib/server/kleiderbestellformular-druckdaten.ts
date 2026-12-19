@@ -18,24 +18,24 @@ export async function ladeDruckdaten(vereinId: string, vorlage: FormularVorlage,
   if (!await pruefeFormularReferenzen(vereinId, vorlage)) throw new Error('Vorlage enthält ungültige Referenzen.');
   const ids = [...new Set(vorlage.abschnitte.flatMap(a => a.artikel.map(p => p.artikelId)))];
   const [artikel, varianten, groessen, preise, verein] = await Promise.all([
-    db.collection('artikel').find({ vereinId, _id: { $in: ids.map(id => new ObjectId(id)) }, istVereinskleidung: true, archiviert: { $ne: true } }).toArray(),
-    db.collection('artikelvarianten').find({ vereinId, artikelId: { $in: ids }, aktiv: { $ne: false } }).toArray(),
-    db.collection('groessen').find({ vereinId, aktiv: { $ne: false } }).sort({ sortierung: 1, bezeichnung: 1 }).toArray(),
-    db.collection('vereinskleider_preise').find({ vereinId, artikelId: { $in: ids } }).toArray(),
-    db.collection('vereine').findOne({ _id: new ObjectId(vereinId) })
+    db.collection('artikel').find({ vereinId, _id: { $in: ids.map(id => new ObjectId(id)) }, istVereinskleidung: true, archiviert: { $ne: true } }, { projection: { _id: 1, name: 1, hatGroessen: 1, kategorieId: 1 } }).toArray(),
+    db.collection('artikelvarianten').find({ vereinId, artikelId: { $in: ids }, aktiv: { $ne: false } }, { projection: { _id: 1, artikelId: 1, groesseId: 1 } }).toArray(),
+    db.collection('groessen').find({ vereinId, aktiv: { $ne: false } }, { projection: { _id: 1, bezeichnung: 1 } }).sort({ sortierung: 1, bezeichnung: 1 }).toArray(),
+    db.collection('vereinskleider_preise').find({ vereinId, artikelId: { $in: ids } }, { projection: { artikelId: 1, groesseId: 1, verkaufspreis: 1, preisOffen: 1, druckkosten: 1 } }).toArray(),
+    db.collection('vereine').findOne({ _id: new ObjectId(vereinId) }, { projection: { name: 1, kuerzel: 1, 'adresse.strasse': 1, 'adresse.plz': 1, 'adresse.ort': 1, 'kontakt.email': 1, 'kontakt.telefon': 1, 'kontakt.website': 1, 'logo.url': 1, 'logo.publicId': 1 } })
   ]);
-  const aktiveRiegen = await db.collection('riegen').find({vereinId,aktiv:{$ne:false}}).sort({name:1}).toArray();
+  const aktiveRiegen = await db.collection('riegen').find({vereinId,aktiv:{$ne:false}}, { projection: { _id: 1, name: 1 } }).sort({name:1}).toArray();
   const gewaehlteRiege = riegenId ? aktiveRiegen.find(r=>String(r._id)===riegenId) : undefined;
   if(riegenId && !gewaehlteRiege) throw new Error('Riege nicht verfügbar.');
   let person: { mitglied: string; riegen: string; erstbezug: string; riegenIds: string[]; erstpreis: Map<string,string[]> } | undefined;
   if (mitgliedId) {
-    const m = await db.collection<{vereinId:string; aktiv:boolean; vorname:string; nachname:string; herkunft?:'manuell' | 'clubdesk'; riegen?:string[]; clubdeskGruppen?:string[]; clubdeskHauptgruppe?:string; clubdeskGruppendetails?:{gruppe:string;funktion:string|null}[]; erstbezugsRabattIds?:string[]}>('clubdesk_mitglieder').findOne({ _id: new ObjectId(mitgliedId), vereinId, aktiv:true });
+    const m = await db.collection<{vereinId:string; aktiv:boolean; vorname:string; nachname:string; herkunft?:'manuell' | 'clubdesk'; riegen?:string[]; clubdeskGruppen?:string[]; clubdeskHauptgruppe?:string; clubdeskGruppendetails?:{gruppe:string;funktion:string|null}[]; erstbezugsRabattIds?:string[]}>('clubdesk_mitglieder').findOne({ _id: new ObjectId(mitgliedId), vereinId, aktiv:true }, { projection: { aktiv: 1, vorname: 1, nachname: 1, herkunft: 1, riegen: 1, clubdeskGruppen: 1, clubdeskHauptgruppe: 1, 'clubdeskGruppendetails.gruppe': 1, 'clubdeskGruppendetails.funktion': 1, erstbezugsRabattIds: 1 } });
     if (!m) throw new Error('Mitglied nicht verfügbar.');
     const [riegen, zuordnungen, regeln, anspruchsartikel] = await Promise.all([
-      db.collection<Zuordnungsriege & {vereinId:string}>('riegen').find({vereinId,aktiv:true}).toArray(),
-      db.collection<Riegenregel & {vereinId:string}>('clubdesk_gruppenzuordnungen').find({vereinId}).toArray(),
-      db.collection<Anspruchsregel & {vereinId:string;wert:number}>('rabattregeln').find({vereinId,einmaligProMitglied:true}).toArray(),
-      db.collection<Anspruchsartikel & {vereinId:string}>('artikel').find({vereinId}).toArray()
+      db.collection<Zuordnungsriege & {vereinId:string}>('riegen').find({vereinId,aktiv:true}, { projection: { _id: 1, name: 1, aktiv: 1 } }).toArray(),
+      db.collection<Riegenregel & {vereinId:string}>('clubdesk_gruppenzuordnungen').find({vereinId}, { projection: { gruppe: 1, funktion: 1, riegeId: 1 } }).toArray(),
+      db.collection<Anspruchsregel & {vereinId:string;wert:number}>('rabattregeln').find({vereinId,einmaligProMitglied:true}, { projection: { _id: 1, name: 1, anspruchsgruppe: 1, artikelIds: 1, kategorieIds: 1, riegen: 1, aktiv: 1, gueltigAb: 1, gueltigBis: 1, rabattart: 1, geltungsbereich: 1, maximaleMenge: 1, wert: 1 } }).toArray(),
+      db.collection<Anspruchsartikel & {vereinId:string}>('artikel').find({vereinId}, { projection: { _id: 1, kategorieId: 1 } }).toArray()
     ]);
     const namen = m.herkunft === 'manuell' || m.clubdeskGruppen !== undefined || m.clubdeskHauptgruppe !== undefined || m.clubdeskGruppendetails !== undefined ? ermittleRiegen(m,zuordnungen,riegen) : m.riegen ?? [];
     const ansprueche = erstbezugsstatus({...m,riegen:namen},regeln,anspruchsartikel,new Date().toISOString().slice(0,10));

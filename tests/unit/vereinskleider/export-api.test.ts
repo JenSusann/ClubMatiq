@@ -23,6 +23,17 @@ const mockPages = (pages: ExportVerkauf[][]) => {
 beforeEach(() => {vi.resetAllMocks();m.permission.mockReturnValue(null);mockPages([[sale()]]);});
 describe('Historienexport – gemeinsamer Excel-Generator', () => {
  it('verweigert fehlende Berechtigung',async()=>{m.permission.mockReturnValue(response({},403));expect((await run()).status).toBe(403);expect(m.fetch).not.toHaveBeenCalled();});
+ it('verweigert fehlendes Finanzleserecht vor dem Abruf der Historie',async()=>{
+  m.permission.mockImplementation((_benutzer, recht) => recht === 'finanzen:lesen' ? response({},403) : null);
+  expect((await run()).status).toBe(403);
+  expect(m.permission.mock.calls.map(([, recht]) => recht)).toEqual(['kleiderhistorie:exportieren','finanzen:lesen']);
+  expect(m.fetch).not.toHaveBeenCalled();
+ });
+ it('verweigert nicht angemeldete Anfragen vor dem Abruf der Historie',async()=>{
+  m.permission.mockReturnValue(response({},401));
+  expect((await GET({locals:{benutzer:null},url:new URL('http://localhost/api/vereinskleider/export'),fetch:m.fetch} as never)).status).toBe(401);
+  expect(m.fetch).not.toHaveBeenCalled();
+ });
  it('erstellt sechs Blätter mit korrekten Positionen und Beträgen',async()=>{const r=await run();expect(r.status).toBe(200);expect(r.headers.get('content-type')).toContain('spreadsheetml');const w=new ExcelJS.Workbook();await w.xlsx.load(await r.arrayBuffer());expect(w.worksheets.map(s=>s.name)).toEqual(['Bestellpositionen','Verkaufsvorgänge','Rechnungen','Stornierungen','Retouren','Gutschriften']);expect(w.getWorksheet('Bestellpositionen')?.getCell('G2').value).toBe('M');expect(w.getWorksheet('Bestellpositionen')?.getCell('Q2').value).toBe(40);expect(w.getWorksheet('Verkaufsvorgänge')?.getCell('I2').value).toBe(20);});
  it('leitet alle sechs erlaubten Filter weiter',async()=>{await run('?suche=ball&art=direkt&zahlung=offen&riege=Aktive&von=2026-01-01&bis=2026-12-31&ignorieren=ja');const p=new URL('http://localhost'+m.fetch.mock.calls[0][0]).searchParams;expect(Object.fromEntries(p)).toEqual({suche:'ball',art:'direkt',zahlung:'offen',riege:'Aktive',von:'2026-01-01',bis:'2026-12-31',seite:'1'});});
  it('exportiert alle Seiten und Positionsindizes',async()=>{const second=sale({_id:'507f1f77bcf86cd799439012',positionen:[...sale().positionen,...sale().positionen]});mockPages([[sale()],[second]]);expect((await run('?art=direkt')).status).toBe(200);expect(m.fetch.mock.calls[1][0]).toContain('art=direkt');expect(m.fetch.mock.calls[1][0]).toContain('seite=2');expect(JSON.parse(m.fetch.mock.calls[2][1].body)).toEqual({positionen:[{vorgangId:id,positionsIndex:0},{vorgangId:second._id,positionsIndex:0},{vorgangId:second._id,positionsIndex:1}]});});

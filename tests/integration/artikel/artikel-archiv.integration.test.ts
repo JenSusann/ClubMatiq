@@ -48,7 +48,7 @@ describe('Issue #60 – Artikelarchiv', () => {
   it('verweigert fremde oder nicht vorhandene Artikel', async () => {
     m.findOne.mockResolvedValue(null);
     expect((await PATCH(ctx(true))).status).toBe(404);
-    expect(m.findOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-1' }));
+    expect(m.findOne).toHaveBeenCalledWith(expect.objectContaining({ vereinId: 'verein-1' }), expect.objectContaining({ session: expect.anything() }));
   });
   it('archiviert ohne Bestandsänderung und protokolliert die Person', async () => {
     expect((await PATCH(ctx(true))).status).toBe(200);
@@ -56,7 +56,7 @@ describe('Issue #60 – Artikelarchiv', () => {
       expect.objectContaining({ vereinId: 'verein-1', archiviert: { $ne: true } }),
       expect.objectContaining({ $set: expect.objectContaining({
         archiviert: true, archiviertVon: 'user-1', archiviertVonName: 'Test Person'
-      }) })
+      }) }), { session: expect.anything() }
     );
     expect(JSON.stringify(m.updateOne.mock.calls[0][1])).not.toContain('"menge"');
   });
@@ -72,12 +72,29 @@ describe('Issue #60 – Artikelarchiv', () => {
     expect((await PATCH(ctx(true))).status).toBe(409);
     expect(m.updateOne).not.toHaveBeenCalled();
   });
+  it('verhindert Archivierung bei offenen Lieferantenbestellungen', async () => {
+    m.toArray.mockResolvedValueOnce([]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ _id: new ObjectId() }]);
+    expect((await PATCH(ctx(true))).status).toBe(409);
+    expect(m.find).toHaveBeenCalledWith({
+      vereinId: 'verein-1', 'positionen.artikelId': new RegExp('^' + id + '$', 'i'),
+      status: { $in: ['entwurf', 'bestellt'] }
+    }, expect.objectContaining({ session: expect.anything() }));
+    expect(m.updateOne).not.toHaveBeenCalled();
+    expect(m.endSession).toHaveBeenCalledOnce();
+  });
+  it('erkennt offene Bestellungen mit grossgeschriebenen historischen Artikel-IDs', async () => {
+    m.toArray.mockResolvedValueOnce([]).mockResolvedValueOnce([{
+      positionen: [{ artikelId: id.toUpperCase(), verkaufsart: 'bestellung', menge: 2, uebergebenMenge: 1 }]
+    }]);
+    expect((await PATCH(ctx(true))).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
   it('reaktiviert den Artikel ohne Bestandsänderung', async () => {
     m.findOne.mockResolvedValue({ archiviert: true });
     expect((await PATCH(ctx(false))).status).toBe(200);
     expect(m.updateOne).toHaveBeenCalledWith(
       expect.objectContaining({ archiviert: true }),
-      expect.objectContaining({ $set: expect.objectContaining({ archiviert: false, archiviertAm: null }) })
+      expect.objectContaining({ $set: expect.objectContaining({ archiviert: false, archiviertAm: null }) }), { session: expect.anything() }
     );
   });
   it('verhindert wiederholte Archivierung', async () => {
@@ -122,8 +139,9 @@ describe('Issue #60 – Physische Löschsperre', () => {
     expect(m.deleteOne).not.toHaveBeenCalled();
     expect(m.deleteMany).not.toHaveBeenCalled();
     expect(m.findOne).toHaveBeenLastCalledWith(expect.objectContaining({
-      vereinId: 'verein-1', 'positionen.artikelId': id
-    }));
+      vereinId: 'verein-1', 'positionen.artikelId': new RegExp('^' + id + '$', 'i')
+    }), expect.objectContaining({ session: expect.any(Object), projection: { _id: 1 } }));
+    expect(m.endSession).toHaveBeenCalledOnce();
   });
 
   it('verhindert Löschung bei bestehenden Ausleihen', async () => {
@@ -134,9 +152,22 @@ describe('Issue #60 – Physische Löschsperre', () => {
   });
 
   it('lässt das Löschen eines nicht referenzierten Artikels zu', async () => {
-    m.findOne.mockResolvedValueOnce({ _id: new ObjectId(id) })
-      .mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null);
+    // Der erste Artikel-Lesezugriff liegt vor der Transaktion, der zweite darin.
+    // Keine abhängige Sammlung enthält einen Datensatz.
+    m.findOne.mockResolvedValue(null)
+      .mockResolvedValueOnce({ _id: new ObjectId(id) })
+      .mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ _id: new ObjectId(id), menge: 0 });
     expect((await loeschen()).status).toBe(200);
+    expect(m.collection).toHaveBeenCalledWith('inventurpositionen');
+    expect(m.collection).toHaveBeenCalledWith('vereinskleider_sammelbestellungen');
+    expect(m.findOne).toHaveBeenNthCalledWith(6, {
+      vereinId: 'verein-1', artikelId: new RegExp('^' + id + '$', 'i')
+    }, expect.objectContaining({ session: expect.any(Object), projection: { _id: 1 } }));
+    expect(m.findOne).toHaveBeenNthCalledWith(7, {
+      vereinId: 'verein-1', 'positionen.artikelId': new RegExp('^' + id + '$', 'i')
+    }, expect.objectContaining({ session: expect.any(Object), projection: { _id: 1 } }));
+    expect(m.endSession).toHaveBeenCalledOnce();
     expect(m.deleteOne).toHaveBeenCalledWith(expect.objectContaining({
       vereinId: 'verein-1'
     }), expect.any(Object));

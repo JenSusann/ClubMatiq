@@ -14,7 +14,7 @@ function setup(data: { artikel?: unknown; variante?: unknown; preis?: unknown; r
  const collections: Record<string, any> = {};
  for (const name of ['artikel','artikelvarianten','vereinskleider_preise','rabattregeln','vereinskleider_verkaeufe','vereinskleider_rechnungen','lagerbewegungen','groessen','benutzer']) collections[name] = {
   findOne: vi.fn(async () => name === 'artikel' ? (data.artikel === undefined ? article() : data.artikel) : name === 'artikelvarianten' ? (data.variante ?? null) : name === 'vereinskleider_preise' ? (data.preis === undefined ? price() : data.preis) : null),
-  find: vi.fn(() => ({ project: () => ({ toArray: async () => data.invoices ?? [] }) })),
+  find: vi.fn(() => ({ toArray: async () => [], project: () => ({ toArray: async () => data.invoices ?? [] }) })),
   aggregate: vi.fn(() => ({ toArray: async () => data.aggregate ?? [{ eintraege: [], zaehler: [] }] })),
   updateOne: vi.fn(async () => ({ modifiedCount: 1 })),
   insertOne: vi.fn(async () => ({ insertedId: new ObjectId() }))

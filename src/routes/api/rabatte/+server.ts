@@ -42,7 +42,9 @@ function parseRabatt(daten: unknown): { wert?: RabattEingabe; fehler?: string } 
   if (!geltungsbereiche.includes(d.geltungsbereich as string)) {
     return { fehler: 'Ungültiger Gültigkeitsbereich.' };
   }
-  if (typeof d.wert !== 'number' || !Number.isFinite(d.wert) || d.wert < 0 || Math.round(d.wert * 100) !== d.wert * 100 && Math.abs(Math.round(d.wert * 100) - d.wert * 100) > 1e-6) {
+  if (typeof d.wert !== 'number' || !Number.isFinite(d.wert) || d.wert < 0 ||
+      !Number.isSafeInteger(Math.round(d.wert * 100)) ||
+      Math.abs(Math.round(d.wert * 100) - d.wert * 100) > 1e-6) {
     return { fehler: 'Der Rabattwert muss eine gültige, nicht negative Zahl mit höchstens zwei Dezimalstellen sein.' };
   }
   if (d.rabattart === 'prozent' && d.wert > 100) {
@@ -51,7 +53,7 @@ function parseRabatt(daten: unknown): { wert?: RabattEingabe; fehler?: string } 
 
   function ids(feld: unknown): string[] | null {
     if (!Array.isArray(feld) || feld.length > 200 || !feld.every((x) => typeof x === 'string' && ObjectId.isValid(x))) return null;
-    return [...new Set(feld as string[])];
+    return [...new Set((feld as string[]).map(id => new ObjectId(id).toHexString()))];
   }
   const artikelIds = ids(d.artikelIds ?? []);
   const kategorieIds = ids(d.kategorieIds ?? []);
@@ -153,9 +155,9 @@ export const GET: RequestHandler = async ({ locals }) => {
     const eintraege = await db.collection('rabattregeln')
       .find({ vereinId: locals.benutzer!.vereinId })
       .sort({ name: 1 }).toArray();
-    return json(eintraege.map(ausgabe));
-  } catch (error) {
-    console.error('Rabatte laden:', error);
+    return json(eintraege.map(ausgabe), { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Rabatte laden fehlgeschlagen.');
     return json({ fehler: 'Rabattregeln konnten nicht geladen werden.' }, { status: 500 });
   }
 };
@@ -173,8 +175,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const dokument = { ...parsed.wert, vereinId, erstelltAm: new Date(), aktualisiertAm: new Date() };
     const ergebnis = await db.collection('rabattregeln').insertOne(dokument);
     return json(ausgabe({ ...dokument, _id: ergebnis.insertedId }), { status: 201 });
-  } catch (error) {
-    console.error('Rabatt erstellen:', error);
+  } catch {
+    console.error('Rabatt erstellen fehlgeschlagen.');
     return json({ fehler: 'Rabattregel konnte nicht erstellt werden.' }, { status: 500 });
   }
 };
@@ -204,8 +206,8 @@ export const PUT: RequestHandler = async ({ request, locals }) => {
     );
     if (!ergebnis) return json({ fehler: 'Rabattregel nicht gefunden.' }, { status: 404 });
     return json(ausgabe(ergebnis));
-  } catch (error) {
-    console.error('Rabatt bearbeiten:', error);
+  } catch {
+    console.error('Rabatt bearbeiten fehlgeschlagen.');
     return json({ fehler: 'Rabattregel konnte nicht aktualisiert werden.' }, { status: 500 });
   }
 };

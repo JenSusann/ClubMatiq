@@ -1,3 +1,4 @@
+import { sichererBestandsfilter } from '../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../../lib/server/mongodb';
@@ -69,7 +70,11 @@ class Retourenfehler extends Error {
 }
 const idGueltig = (wert: unknown): wert is string =>
   typeof wert === 'string' && /^[a-f0-9]{24}$/i.test(wert);
-const rappen = (wert: number): number => Math.round(wert * 100);
+const rappen = (wert: unknown): number => {
+  if (typeof wert !== 'number' || !Number.isFinite(wert) || wert < 0) return NaN;
+  const betrag = Math.round(wert * 100);
+  return Number.isSafeInteger(betrag) && Math.abs(wert * 100 - betrag) < 0.000001 ? betrag : NaN;
+};
 
 /** Retoure mit Bestandskorrektur und Gutschrift in einer Transaktion. */
 export const POST: RequestHandler = async ({ locals, request }) => {
@@ -80,7 +85,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       !Number.isSafeInteger(eingabe.positionsIndex) || (eingabe.positionsIndex as number) < 0 ||
       !Number.isSafeInteger(eingabe.menge) || (eingabe.menge as number) < 1 ||
       (eingabe.menge as number) > 10000 ||
-      !['falsche_groesse', 'gefaellt_nicht', 'defekt', 'sonstiges'].includes(String(eingabe.grund)) ||
+      typeof eingabe.grund !== 'string' || !['falsche_groesse', 'gefaellt_nicht', 'defekt', 'sonstiges'].includes(eingabe.grund) ||
       typeof eingabe.wiederverkaufbar !== 'boolean' ||
       typeof eingabe.bemerkung !== 'string' || eingabe.bemerkung.length > 1000 ||
       typeof eingabe.datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(eingabe.datum)) {
@@ -104,6 +109,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const rechnungen = db.collection('vereinskleider_rechnungen');
       const verkauf = await verkaeufe.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Retourenfehler('Verkauf nicht gefunden.', 404);
+      if (verkauf.status === 'storniert') throw new Retourenfehler('Dieser Verkauf wurde vollständig storniert.');
       const rabattiert = (verkauf.rabattTotal ?? 0) !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0;
       // Andere Positionen dürfen retourniert werden, sofern sämtliche
       // Erstbezugsansprüche eindeutig einer anderen Position zugeordnet sind.
@@ -178,11 +184,15 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           trancheIds.length > 0 ? bp.positionsIndex === index :
           bp.positionsIndex === index ||
           (bp.artikelId === p.artikelId && bp.groesseId === p.groesseId))
-        .map((bp: { menge?: number; einzelpreis?: number; storniertMenge?: number }) => ({ beleg, bp })));
+        .map((bp: { positionsIndex?: number; artikelId?: string; groesseId?: string | null; menge?: number; einzelpreis?: number; storniertMenge?: number }) => ({ beleg, bp })));
       if (passende.length !== 1) {
         throw new Retourenfehler('Rechnungsposition ist nicht eindeutig zugeordnet.');
       }
       const { beleg: rechnung, bp } = passende[0];
+      if (bp.artikelId !== p.artikelId || bp.groesseId !== p.groesseId ||
+          (bp.positionsIndex !== undefined && bp.positionsIndex !== index)) {
+        throw new Retourenfehler('Rechnungsposition stimmt nicht mit dem Artikel oder der Grösse überein.');
+      }
       const bisherRetourniert = (Array.isArray(verkauf.retouren) ? verkauf.retouren : [])
         .filter((r: { positionsIndex?: number; rechnungId?: string }) =>
           r.positionsIndex === index && (!r.rechnungId || r.rechnungId === rechnung._id.toString()))
@@ -291,12 +301,13 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       }
       if (wiederverkaufbar) {
         const artikelUpdate = await db.collection('artikel').updateOne({
-          _id: new ObjectId(p.artikelId), vereinId
+          _id: new ObjectId(p.artikelId), vereinId, ...sichererBestandsfilter(0, Number.MAX_SAFE_INTEGER - menge)
         }, { $inc: { menge }, $set: { aktualisiertAm: jetzt } }, { session });
         if (artikelUpdate.modifiedCount !== 1) throw new Retourenfehler('Artikelbestand konnte nicht erhöht werden.');
         if (p.groesseId !== null) {
           const varianteUpdate = await db.collection('artikelvarianten').updateOne({
-            artikelId: p.artikelId, groesseId: p.groesseId, vereinId, aktiv: { $ne: false }
+            artikelId: p.artikelId, groesseId: p.groesseId, vereinId, aktiv: { $ne: false },
+             ...sichererBestandsfilter(0, Number.MAX_SAFE_INTEGER - menge)
           }, { $inc: { menge } }, { session });
           if (varianteUpdate.modifiedCount !== 1) throw new Retourenfehler('Grössenbestand konnte nicht erhöht werden.');
         }
@@ -316,7 +327,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       // Vorgang darf nicht auf einer veralteten Menge aufbauen.
       const bisherigeRetouren = Array.isArray(verkauf.retouren) ? verkauf.retouren : [];
       const verkaufUpdate = await verkaeufe.updateOne({
-        _id: verkaufId, vereinId,
+        _id: verkaufId, vereinId, status: { $ne: 'storniert' },
         retouren: verkauf.retouren === undefined
           ? { $exists: false } : verkauf.retouren,
         aktualisiertAm: verkauf.aktualisiertAm === undefined
@@ -359,7 +370,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     return json({ erfolg: true, ...ergebnis }, { status: 201 });
   } catch (e) {
     if (e instanceof Retourenfehler) return json({ fehler: e.message }, { status: e.status });
-    console.error('Retoure erfassen:', e);
+    console.error('Retoure erfassen:', e instanceof Error ? e.name : 'Unbekannter Fehler');
     return json({ fehler: 'Retoure konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();

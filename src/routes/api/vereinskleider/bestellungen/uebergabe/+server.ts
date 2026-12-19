@@ -1,3 +1,5 @@
+import { ladeKleiderreservierungen, reservierungsschluessel, Reservierungsfehler } from '../../../../../lib/server/kleiderreservierungen';
+import { sichererBestandsfilter } from '../../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId, type Document } from 'mongodb';
 import { db, client } from '../../../../../lib/server/mongodb';
@@ -90,35 +92,19 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
       // Alle Reservierungen für diese Artikelvariante berücksichtigen, auch aus anderen Vorgängen.
       // Die eigene Reservierung darf verwendet werden, fremde Reservierungen nicht.
-      const reservierteVorgaenge = await verkaeufe.find(
-        { vereinId, 'positionen.verkaufsart': 'bestellung' },
-        { session, projection: { positionen: 1 } }
-      ).toArray();
-      let reserviertGesamt = 0;
-      for (const v of reservierteVorgaenge) {
-        for (const p of v.positionen ?? []) {
-          if (p.verkaufsart !== 'bestellung' || p.artikelId !== position.artikelId ||
-              p.groesseId !== position.groesseId) continue;
-          const uebergeben = p.uebergebenMenge ?? 0;
-          const reserviert = p.reserviertMenge ?? 0;
-          // Vollständig stornierte Positionen ohne Übergabe oder Reserve sind inaktiv.
-          if (p.menge === 0 && uebergeben === 0 && reserviert === 0) continue;
-          if (!Number.isSafeInteger(p.menge) || p.menge < 1 ||
-              !Number.isSafeInteger(uebergeben) || uebergeben < 0 || uebergeben > p.menge ||
-              !Number.isSafeInteger(reserviert) || reserviert < 0 || reserviert > p.menge - uebergeben) {
-            throw new Uebergabefehler('Bestehende Reservierungen sind inkonsistent.', 409);
-          }
-          reserviertGesamt += reserviert;
-          if (!Number.isSafeInteger(reserviertGesamt)) {
-            throw new Uebergabefehler('Reservierungssumme ist ungültig.', 409);
-          }
-        }
+      const artikelId = position.artikelId.toLowerCase();
+      const groesseId = position.groesseId?.toLowerCase() ?? null;
+      const key = reservierungsschluessel(artikelId, groesseId);
+      const reservierungen = await ladeKleiderreservierungen(vereinId, session, new Set([key]));
+      const reserviertGesamt = reservierungen.get(key) ?? 0;
+      if (reserviertGesamt < eigeneReserve) {
+        throw new Uebergabefehler('Bestehende Reservierungen sind inkonsistent.', 409);
       }
 
       const bestand = position.groesseId === null
         ? artikelDokument.menge
         : (await varianten.findOne({
-            vereinId, artikelId: position.artikelId, groesseId: position.groesseId,
+            vereinId, artikelId, groesseId,
             aktiv: { $ne: false }
           }, { session }))?.menge;
       if (!Number.isSafeInteger(bestand) || (bestand as number) < 0) {
@@ -137,14 +123,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
       if (position.groesseId !== null) {
         const varianteAktualisiert = await varianten.updateOne({
-          vereinId, artikelId: position.artikelId, groesseId: position.groesseId,
-          aktiv: { $ne: false }, menge: { $gte: anzahl + fremdReserviert }
+          vereinId, artikelId, groesseId,
+          aktiv: { $ne: false }, ...sichererBestandsfilter(anzahl + fremdReserviert)
         }, { $inc: { menge: -anzahl } }, { session });
         if (varianteAktualisiert.modifiedCount !== 1) {
           throw new Uebergabefehler('Nicht genügend freier Grössenbestand (inkl. fremder Reservierungen).', 409);
         }
         const artikelAktualisiert = await artikel.updateOne({
-          _id: new ObjectId(position.artikelId), vereinId, menge: { $gte: anzahl }
+          _id: new ObjectId(position.artikelId), vereinId, ...sichererBestandsfilter(anzahl)
         }, { $inc: { menge: -anzahl }, $set: { aktualisiertAm: jetzt } }, { session });
         if (artikelAktualisiert.modifiedCount !== 1) {
           throw new Uebergabefehler('Artikelbestand konnte nicht aktualisiert werden.', 409);
@@ -152,7 +138,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       } else {
         const artikelAktualisiert = await artikel.updateOne({
           _id: new ObjectId(position.artikelId), vereinId,
-          menge: { $gte: anzahl + fremdReserviert }
+          ...sichererBestandsfilter(anzahl + fremdReserviert)
         }, { $inc: { menge: -anzahl }, $set: { aktualisiertAm: jetzt } }, { session });
         if (artikelAktualisiert.modifiedCount !== 1) {
           throw new Uebergabefehler('Nicht genügend freier Lagerbestand (inkl. Reservierungen und Anprobierreserve).', 409);
@@ -187,7 +173,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       if (aktualisiert.modifiedCount !== 1) {
         throw new Uebergabefehler('Bestellung wurde zwischenzeitlich geändert. Bitte aktualisieren.', 409);
       }
-      await protokolliereLagerbewegung({ vereinId, artikelId: position.artikelId, groesseId: position.groesseId, art: 'verkauf', mengeDelta: -anzahl, benutzerId: locals.benutzer!.id, referenzId: vorgangId, referenzTyp: 'vereinskleider-uebergabe' }, session);
+      await protokolliereLagerbewegung({ vereinId, artikelId, groesseId, art: 'verkauf', mengeDelta: -anzahl, benutzerId: locals.benutzer!.id, referenzId: vorgangId, referenzTyp: 'vereinskleider-uebergabe' }, session);
       return { vorgangId, positionsIndex: index, uebergeben: neuerStand,
         reserviert: neueReserve, offen: position.menge - neuerStand,
         status: nochOffen ? 'offen' : 'abgeschlossen' };
@@ -195,7 +181,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, uebergabe: ergebnis });
   } catch (fehler) {
     if (fehler instanceof Uebergabefehler) return json({ fehler: fehler.message }, { status: fehler.status });
-    console.error('Fehler bei Vereinskleiderübergabe:', fehler);
+    if (fehler instanceof Reservierungsfehler) return json({ fehler: fehler.message }, { status: 409 });
+    console.error('Fehler bei Vereinskleiderübergabe:', fehler instanceof Error ? fehler.name : 'Unbekannter Fehler');
     return json({ fehler: 'Übergabe konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();

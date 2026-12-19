@@ -52,6 +52,10 @@ describe('Kategorie-Bearbeitung und Löschsperren', () => {
     expect((await route0.DELETE(event(verwendet.toString()))).status).toBe(409);
     expect(await db.collection('kategorien').countDocuments({ _id: verwendet })).toBe(1);
   });
+  it('schützt verwendete Kategorien auch mit grossgeschriebener ID', async () => {
+    expect((await route0.DELETE(event(verwendet.toHexString().toUpperCase()))).status).toBe(409);
+    expect(await db.collection('kategorien').countDocuments({ _id: verwendet })).toBe(1);
+  });
   it('bearbeitet eine Kategorie des eigenen Vereins', async () => {
     expect((await route0.PATCH(event(frei.toString(), admin, 'Umbenannt'))).status).toBe(200);
     expect((await db.collection('kategorien').findOne({ _id: frei }))?.name).toBe('Umbenannt');

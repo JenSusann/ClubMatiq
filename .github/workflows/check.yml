@@ -44,6 +44,16 @@ jobs:
       - name: Abhängigkeiten installieren
         run: npm ci
 
+      - name: Abhängigkeits-Sicherheitsprüfung (blockierend)
+        shell: bash
+        run: |
+          npm audit --audit-level=low --json
+          npm audit --omit=dev --audit-level=low --json
+
+      - name: ExcelJS-Kompatibilität prüfen
+        timeout-minutes: 2
+        run: node scripts/check-exceljs-compatibility.cjs
+
       - name: Softwareversion anzeigen
         run: npm pkg get name version
 

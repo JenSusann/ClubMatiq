@@ -93,6 +93,18 @@ describe('Issue #70 – Gutschriften abschliessen', () => {
     expect((await send('erledigt')).status).toBe(409);
     expect(m.updates).toHaveLength(0);
   });
+  it.each([
+    { aktion: ['rueckerstattet'] },
+    { aktion: { toString: 'rueckerstattet' } },
+    { zahlungsart: ['bank'] },
+    { zahlungsart: { toString: 'bank' } }
+  ])('verweigert manipulierte Eingabetypen ohne Finanzbuchung: %j', async (extra) => {
+    const response = await send('rueckerstattet', {
+      betrag: 20, datum: '2026-11-21', zahlungsart: 'bank', bemerkung: '', ...extra
+    });
+    expect(response.status).toBe(400);
+    expect(m.updates).toHaveLength(0);
+  });
   it('verweigert zu hohe Rückerstattung', async () => {
     expect((await send('rueckerstattet', {
       betrag: 21, datum: '2026-11-21', zahlungsart: 'bar', bemerkung: ''
@@ -206,6 +218,28 @@ describe('Issue #70 – echte MongoDB: parallele Rückerstattungen', () => {
       expect(csv).not.toContain('FREMD-206');
     } finally {
       await credits().deleteMany({ vereinId: { $in: [verein, fremd.toString()] } });
+      await invoices().deleteMany({ vereinId: verein });
+    }
+  });
+  it('neutralisiert Formeln in exportierten Gutschrift-Textfeldern', async () => {
+    const verein = new ObjectId().toString();
+    const id = new ObjectId();
+    try {
+      await invoices().insertOne({ _id: id, vereinId: verein, rechnungsnummer: 'R-CSV', gesamtbetrag: 100, bezahltBetrag: 80, gutgeschriebenBetrag: 20 });
+      await credits().insertOne({
+        vereinId: verein, rechnungId: id.toString(), rechnungsnummer: 'R-CSV',
+        gutschriftnummer: '=1+1', artikelname: '+SUM(1,1)', grund: '@SUM(1,1)',
+        betrag: 20, erstelltAm: new Date()
+      });
+      const response = await exportGutschriften({ locals: { benutzer: { vereinId: verein, rolle: 'admin' } } } as never);
+      expect(response.status).toBe(200);
+      const csv = await response.text();
+      expect(csv).toContain('"\'=1+1"');
+      expect(csv).toContain('"\'+SUM(1,1)"');
+      expect(csv).toContain('"\'@SUM(1,1)"');
+      expect(csv).not.toContain(';"=1+1"');
+    } finally {
+      await credits().deleteMany({ vereinId: verein });
       await invoices().deleteMany({ vereinId: verein });
     }
   });

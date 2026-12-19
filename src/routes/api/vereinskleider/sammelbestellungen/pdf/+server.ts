@@ -38,7 +38,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
   const ids = (eingabe as Record<string, unknown>).bestellungIds;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50 || !ids.every(gueltigeId))
     throw error(400, 'Bitte 1 bis 50 gültige Bestellungen auswählen.');
-  const eindeutig = [...new Set(ids as string[])];
+  const eindeutig = [...new Set(ids.map(id => new ObjectId(id).toHexString()))];
   if (eindeutig.length !== ids.length) throw error(400, 'Bestellungen dürfen nicht doppelt ausgewählt werden.');
 
   const vereinId = locals.benutzer!.vereinId;
@@ -156,6 +156,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     let gesamt = 0;
     for (const p of positionen) {
       gesamt += p.menge;
+      if (!Number.isSafeInteger(gesamt)) throw error(409, 'Bestellmenge zu gross.');
       const artikelZeilen = umbrechen(p.artikelname, normal, 10, 300);
       const groesse = p.groesseId === null ? '-' : (groessenNamen.get(p.groesseId) ?? 'Unbekannt');
       const groessenZeilen = umbrechen(groesse, normal, 10, 105);

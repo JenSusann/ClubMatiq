@@ -41,5 +41,13 @@ describe('Sammelbestellungen Gesamt-PDF', () => {
  it('erzeugt ein PDF und fasst gleiche Positionen zusammen', async () => { setup([bestellung(a),bestellung(b,[position(a,3)])]); const r=await call([a,b]) as Response; expect(r.status).toBe(200); expect(r.headers.get('content-type')).toBe('application/pdf'); const pdf=await PDFDocument.load(await r.arrayBuffer()); expect(pdf.getPageCount()).toBe(1); });
  it('erstellt mehrseitiges PDF für viele Positionen', async () => { setup([bestellung(a,Array.from({length:65},(_,i)=>position(i.toString(16).padStart(24,'0'),1,i%2?null:groesseId)).map((p,i)=>({...p,artikelname:'Sehr langer Artikelname '.repeat(10)+i}))) ]); const pdf=await PDFDocument.load(await (await call() as Response).arrayBuffer()); expect(pdf.getPageCount()).toBeGreaterThan(1); });
  it('erkennt überlaufende zusammengefasste Mengen', async () => { setup([bestellung(a,[position(a,Number.MAX_SAFE_INTEGER)]),bestellung(b,[position(a,1)])]); await expect(call([a,b])).rejects.toMatchObject({status:409}); });
+ it('erkennt Überlauf über unterschiedliche Artikel', async () => {
+   setup([bestellung(a,[position(a,Number.MAX_SAFE_INTEGER),position(b,1)])]);
+   await expect(call()).rejects.toMatchObject({status:409});
+ });
+ it('verweigert dieselbe Bestellung mit abweichender Schreibweise', async () => {
+   await expect(call([a,a.toUpperCase()])).rejects.toMatchObject({status:400});
+   expect(m.find).not.toHaveBeenCalled();
+ });
  it('behandelt Datenbankfehler', async () => { m.find.mockImplementation(() => { throw new Error('offline'); }); await expect(call()).rejects.toMatchObject({status:500}); });
 });

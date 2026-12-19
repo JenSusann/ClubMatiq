@@ -20,6 +20,8 @@ export type Einladung = {
   status: Einladungsstatus;
   versendetAm?: Date;
   resendId?: string;
+  versandReserviertBis?: Date;
+  versandReservierungId?: string;
 };
 
 export function erstelleEinladungstoken(): {

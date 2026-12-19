@@ -41,8 +41,14 @@ describe('Passwort-Reset Rate-Limit', () => {
   });
 
   it('verweigert Anfragen bei erreichtem Limit', async () => {
-    updateOne.mockRejectedValueOnce(new MongoServerError({ message: 'duplicate key', code: 11000 }));
+    updateOne.mockRejectedValueOnce(new MongoServerError({ message: 'duplicate key', code: 11000 })).mockResolvedValueOnce({ modifiedCount: 0 });
     expect(await resetLimitErlaubt('anfrage', 'ip:test', 3, 60000, jetzt)).toBe(false);
+  });
+
+  it('wiederholt konkurrierenden Erstantrag ohne Upsert und wahrt das Limit', async () => {
+    updateOne.mockRejectedValueOnce(new MongoServerError({ message: 'duplicate key', code: 11000 })).mockResolvedValueOnce({ modifiedCount: 1 });
+    expect(await resetLimitErlaubt('anmeldung', 'ip:test', 3, 60000, jetzt)).toBe(true);
+    expect(updateOne).toHaveBeenNthCalledWith(2, { _id: expect.any(String), anzahl: { $lt: 3 } }, { $inc: { anzahl: 1 } });
   });
 
   it('verweigert nicht aktualisierte Anfragen', async () => {

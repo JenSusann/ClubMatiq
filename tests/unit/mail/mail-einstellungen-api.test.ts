@@ -69,7 +69,7 @@ describe('E-Mail-Einstellungen API', () => {
   });
 
   it('PUT behält gespeichertes Passwort bei, wenn kein neues übergeben wird', async () => {
-    mocks.findOne.mockResolvedValue({ mailEinstellungen: { smtp: { geheimnis: 'existing' } } });
+    mocks.findOne.mockResolvedValue({ mailEinstellungen: { smtp: { host: 'smtp.example.ch', port: 587, secure: false, benutzername: 'user', geheimnis: 'existing' } } });
     const antwort = await PUT(kontext('PUT', { methode: 'smtp', smtp: {
       host: 'smtp.example.ch', port: 587, secure: false,
       benutzername: 'user', absender: 'user@example.ch', passwort: ''
@@ -263,5 +263,18 @@ describe('E-Mail-Einstellungen – Zertifikatsprüfung', () => {
     const event={locals:{benutzer:admin},request:new Request('http://localhost',{method:'PUT',body:'{'})} as never;
     expect((await PUT(event)).status).toBe(400);
     expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('SMTP-Zielwechsel', () => {
+  it.each([{host:'smtp.anders.ch'}, {port:2525}, {port:465,secure:true}, {benutzername:'anderer'}])('verwendet das alte Passwort bei einer Änderung nicht weiter %#', async patch => {
+    vi.clearAllMocks();
+    mocks.pruefeBerechtigung.mockReturnValue(null);
+    mocks.findOne.mockResolvedValue({mailEinstellungen:{smtp:{host:'smtp.example.ch',port:587,secure:false,benutzername:'user',geheimnis:'existing'}}});
+    const response = await PUT(kontext('PUT',{methode:'smtp',smtp:{host:'smtp.example.ch',port:587,secure:false,benutzername:'user',absender:'user@example.ch',passwort:'',...patch}}));
+    expect(response.status).toBe(400);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.verschluesseln).not.toHaveBeenCalled();
   });
 });

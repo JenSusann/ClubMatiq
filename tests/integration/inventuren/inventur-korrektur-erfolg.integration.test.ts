@@ -21,6 +21,17 @@ describe('Paket 8 – Inventurkorrektur', () => {
  it('erhöht Bestand, Version und schreibt Protokoll', async () => { const f = await fixture(); const res = await route0.POST(event({ positionId: f.position.toString(), neuerIstBestand: 13, begruendung: 'Nachzählung', version: 0 }, f.inventur.toString())); expect(res.status).toBe(200); expect((await db.collection('artikel').findOne({ _id: f.artikel }))?.menge).toBe(13); expect((await db.collection('inventuren').findOne({ _id: f.inventur }))?.version).toBe(1); expect(await db.collection('inventurprotokoll').countDocuments({ inventurId: f.inventur.toString(), aktion: 'nachtraeglich_korrigiert' })).toBe(1); });
  it('verhindert veraltete Version ohne Bestandsänderung', async () => { const f = await fixture(); await db.collection('inventuren').updateOne({ _id: f.inventur }, { $set: { version: 2 } }); const res = await route0.POST(event({ positionId: f.position.toString(), neuerIstBestand: 12, begruendung: 'Nachzählung', version: 0 }, f.inventur.toString())); expect(res.status).toBe(409); expect((await db.collection('artikel').findOne({ _id: f.artikel }))?.menge).toBe(10); });
  it('lehnt Korrektur offener Inventur ab', async () => { const f = await fixture('offen'); const res = await route0.POST(event({ positionId: f.position.toString(), neuerIstBestand: 12, begruendung: 'Nachzählung', version: 0 }, f.inventur.toString())); expect(res.status).toBe(409); });
+ it('verhindert Bestandsüberlauf und rollt die Version zurück', async () => { const f = await fixture(); await db.collection('artikel').updateOne({ _id: f.artikel }, { $set: { menge: Number.MAX_SAFE_INTEGER } }); const res = await route0.POST(event({ positionId: f.position.toString(), neuerIstBestand: 11, begruendung: 'Nachzählung', version: 0 }, f.inventur.toString())); expect(res.status).toBe(409); expect((await db.collection('artikel').findOne({ _id: f.artikel }))?.menge).toBe(Number.MAX_SAFE_INTEGER); expect((await db.collection('inventuren').findOne({ _id: f.inventur }))?.version).toBe(0); expect(await db.collection('inventurprotokoll').countDocuments({ inventurId: f.inventur.toString() })).toBe(0); });
+ it.each([5.5, '10', [10]])('rollt eine Korrektur bei inkonsistentem Lagerbestand %j zurück', async menge => {
+   const f = await fixture();
+   await db.collection('artikel').updateOne({ _id: f.artikel, vereinId }, { $set: { menge } });
+   const res = await route0.POST(event({ positionId: f.position.toString(), neuerIstBestand: 11, begruendung: 'Nachzählung', version: 0 }, f.inventur.toString()));
+   expect(res.status).toBe(409);
+   expect((await db.collection('artikel').findOne({ _id: f.artikel, vereinId }))?.menge).toEqual(menge);
+   expect((await db.collection('inventuren').findOne({ _id: f.inventur, vereinId }))?.version).toBe(0);
+   expect((await db.collection('inventurpositionen').findOne({ _id: f.position, vereinId }))?.istBestand).toBe(10);
+   expect(await db.collection('inventurprotokoll').countDocuments({ vereinId, inventurId: f.inventur.toString() })).toBe(0);
+ });
  it('verhindert negativen Bestand', async () => { const f = await fixture('abgeschlossen', 10); await db.collection('artikel').updateOne({ _id: f.artikel }, { $set: { menge: 1 } }); const res = await route0.POST(event({ positionId: f.position.toString(), neuerIstBestand: 5, begruendung: 'Nachzählung', version: 0 }, f.inventur.toString())); expect(res.status).toBe(409); expect((await db.collection('artikel').findOne({ _id: f.artikel }))?.menge).toBe(1); });
 });
 
@@ -40,7 +51,19 @@ afterAll(async () => { await db.collection('inventurprotokoll').deleteMany({ ver
 describe('Paket 8 – Inventurstornierung', () => {
  it('storniert offene Inventur ohne Lageränderung', async () => { const f = await fixture('offen', 10, 10, 10); const res = await route0.POST(event({ begruendung: 'Fehlerhafte Zählung' }, f.inv.toString())); expect(res.status).toBe(200); expect((await db.collection('inventuren').findOne({ _id: f.inv }))?.status).toBe('storniert'); expect((await db.collection('artikel').findOne({ _id: f.article }))?.menge).toBe(10); });
  it('bucht abgeschlossene Inventur zurück', async () => { const f = await fixture('abgeschlossen', 8, 10, 8); const res = await route0.POST(event({ begruendung: 'Falscher Abschluss' }, f.inv.toString())); expect(res.status).toBe(200); expect((await db.collection('artikel').findOne({ _id: f.article }))?.menge).toBe(10); expect((await res.json()).anzahlRueckbuchungen).toBe(1); });
+ it('rollt bei Bestandsüberlauf die Stornierung zurück', async () => { const f = await fixture('abgeschlossen', Number.MAX_SAFE_INTEGER, 10, 8); const res = await route0.POST(event({ begruendung: 'Falscher Abschluss' }, f.inv.toString())); expect(res.status).toBe(409); expect((await db.collection('artikel').findOne({ _id: f.article }))?.menge).toBe(Number.MAX_SAFE_INTEGER); expect((await db.collection('inventuren').findOne({ _id: f.inv }))?.status).toBe('abgeschlossen'); });
  it('rollt zurück wenn Bestand für Rückbuchung nicht reicht', async () => { const f = await fixture('abgeschlossen', 1, 2, 5); const res = await route0.POST(event({ begruendung: 'Falscher Abschluss' }, f.inv.toString())); expect(res.status).toBe(409); expect((await db.collection('inventuren').findOne({ _id: f.inv }))?.status).toBe('abgeschlossen'); });
+ it.each([5.5, '10', [10]])('rollt eine Stornierung bei inkonsistentem Lagerbestand %j zurück', async menge => {
+   const f = await fixture('abgeschlossen', 8, 10, 8);
+   await db.collection('artikel').updateOne({ _id: f.article, vereinId }, { $set: { menge } });
+   const res = await route0.POST(event({ begruendung: 'Falscher Abschluss' }, f.inv.toString()));
+   expect(res.status).toBe(409);
+   expect((await db.collection('artikel').findOne({ _id: f.article, vereinId }))?.menge).toEqual(menge);
+   const inventur = await db.collection('inventuren').findOne({ _id: f.inv, vereinId });
+   expect(inventur?.status).toBe('abgeschlossen');
+   expect(inventur?.version).toBe(0);
+   expect(await db.collection('inventurprotokoll').countDocuments({ vereinId, inventurId: f.inv.toString() })).toBe(0);
+ });
  it('verhindert wiederholte Stornierung', async () => { const f = await fixture('offen', 10, 10, 10); expect((await route0.POST(event({ begruendung: 'Falscher Abschluss' }, f.inv.toString()))).status).toBe(200); expect((await route0.POST(event({ begruendung: 'Falscher Abschluss' }, f.inv.toString()))).status).toBe(409); });
 });
 
@@ -74,6 +97,18 @@ describe('Inventur – Zählung und Abschluss mit MongoDB', () => {
       await db.collection('inventuren').deleteMany({ vereinId });
       await db.collection('artikel').deleteOne({ _id: artikelId, vereinId });
     } finally { /* shared client closed by outer hook */ }
+  });
+  it('rollt die Inventurerstellung bei beschädigtem Soll-Bestand zurück', async () => {
+    await db.collection('artikel').updateOne({ _id: artikelId, vereinId }, { $set: { menge: 10.5 } });
+    try {
+      const res = await erstellen(ev(admin, undefined, { name: 'Ungültige Inventur', typ: 'gesamt' }) as never);
+      expect(res.status).toBe(409);
+      expect(await db.collection('inventuren').countDocuments({ vereinId })).toBe(0);
+      expect(await db.collection('inventurpositionen').countDocuments({ vereinId })).toBe(0);
+      expect((await db.collection('artikel').findOne({ _id: artikelId, vereinId }))?.inventurSnapshotVersion).toBeUndefined();
+    } finally {
+      await db.collection('artikel').updateOne({ _id: artikelId, vereinId }, { $set: { menge: 10 } });
+    }
   });
   it('erstellt Inventur mit Sollbestand 10', async () => {
     const res = await erstellen(ev(admin, undefined, { name: 'Integration Inventur', typ: 'gesamt' }) as never);

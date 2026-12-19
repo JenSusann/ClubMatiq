@@ -56,13 +56,20 @@ export const GET: RequestHandler = async ({ locals }) => {
     : rechteEnthalten(locals.benutzer.rolle, recht, profil) ? null : json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
   if (zugriff) return zugriff;
   try {
+    const projektion = eingeschraenkt
+      ? { _id: 1, name: 1 }
+      : { _id: 1, name: 1, vereinId: 1, kontaktperson: 1, email: 1, telefon: 1, bemerkung: 1, erstelltAm: 1, aktualisiertAm: 1 };
     const lieferanten = await db.collection<Lieferant>('lieferanten')
-      .find({ vereinId: locals.benutzer!.vereinId })
+      .find({ vereinId: locals.benutzer!.vereinId }, { projection: projektion })
       .sort({ name: 1 })
       .toArray();
-    return json(lieferanten.map((l) => eingeschraenkt ? { _id: l._id.toString(), name: l.name } : { ...l, _id: l._id.toString() }));
-  } catch (fehler) {
-    console.error('Lieferanten laden:', fehler);
+    // Auch bei historischen Dokumenten nur die definierten API-Felder ausgeben.
+    return json(lieferanten.map((l) => eingeschraenkt ? { _id: l._id.toString(), name: l.name } : {
+      _id: l._id.toString(), name: l.name, vereinId: l.vereinId, kontaktperson: l.kontaktperson,
+      email: l.email, telefon: l.telefon, bemerkung: l.bemerkung, erstelltAm: l.erstelltAm, aktualisiertAm: l.aktualisiertAm
+    }), { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Lieferanten laden fehlgeschlagen.');
     return json({ fehler: 'Lieferanten konnten nicht geladen werden.' }, { status: 500 });
   }
 };
@@ -86,8 +93,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       vereinId, ...validiert.daten, erstelltAm: jetzt, aktualisiertAm: jetzt
     });
     return json({ erfolg: true, id: ergebnis.insertedId.toString() }, { status: 201 });
-  } catch (fehler) {
-    console.error('Lieferant erstellen:', fehler);
+  } catch {
+    console.error('Lieferant erstellen fehlgeschlagen.');
     return json({ fehler: 'Lieferant konnte nicht erstellt werden.' }, { status: 500 });
   }
 };
@@ -112,8 +119,8 @@ export const PATCH: RequestHandler = async ({ request, locals }) => {
     );
     if (!ergebnis.matchedCount) return json({ fehler: 'Lieferant nicht gefunden.' }, { status: 404 });
     return json({ erfolg: true });
-  } catch (fehler) {
-    console.error('Lieferant ändern:', fehler);
+  } catch {
+    console.error('Lieferant ändern fehlgeschlagen.');
     return json({ fehler: 'Lieferant konnte nicht geändert werden.' }, { status: 500 });
   }
 };
@@ -132,11 +139,11 @@ export const DELETE: RequestHandler = async ({ request, locals }) => {
   try {
     const vereinId = locals.benutzer!.vereinId;
     const referenziert = await db.collection('artikel').findOne({
-      vereinId, $or: [{ lieferantId: id }, { lieferantId: new ObjectId(id) }]
+      vereinId, $or: [{ lieferantId: new ObjectId(id).toHexString() }, { lieferantId: new ObjectId(id) }]
     });
     if (referenziert) return json({ fehler: 'Lieferant ist einem Artikel zugeordnet und kann nicht gelöscht werden.' }, { status: 409 });
     const sammel = await db.collection('vereinskleider_sammelbestellungen').findOne({
-      vereinId, $or: [{ lieferantId: id }, { lieferantId: new ObjectId(id) }]
+      vereinId, $or: [{ lieferantId: new ObjectId(id).toHexString() }, { lieferantId: new ObjectId(id) }]
     });
     if (sammel) return json({ fehler: 'Lieferant wird in einer Sammelbestellung verwendet und kann nicht gelöscht werden.' }, { status: 409 });
     const ergebnis = await db.collection<Lieferant>('lieferanten').deleteOne({
@@ -144,8 +151,8 @@ export const DELETE: RequestHandler = async ({ request, locals }) => {
     });
     if (!ergebnis.deletedCount) return json({ fehler: 'Lieferant nicht gefunden.' }, { status: 404 });
     return json({ erfolg: true });
-  } catch (fehler) {
-    console.error('Lieferant löschen:', fehler);
+  } catch {
+    console.error('Lieferant löschen fehlgeschlagen.');
     return json({ fehler: 'Lieferant konnte nicht gelöscht werden.' }, { status: 500 });
   }
 };

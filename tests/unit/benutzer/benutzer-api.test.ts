@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
-const mocks = vi.hoisted(() => ({ profilAnlage: vi.fn(), vereinUpdate: vi.fn(), permission: vi.fn(), collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn(), insertOne: vi.fn(), hash: vi.fn(), listCollections: vi.fn(), deleteOne: vi.fn() }));
-vi.mock('../../../src/lib/server/mongodb', () => ({ client: { withSession: async (cb: (session: { withTransaction: (fn: () => Promise<void>) => Promise<void> }) => Promise<void>) => cb({ withTransaction: async (fn) => fn() }) }, db: { collection: (...args: unknown[]) => args[0] === 'vereine' ? { updateOne: mocks.vereinUpdate } : mocks.collection(...args), listCollections: mocks.listCollections } }));
+const mocks = vi.hoisted(() => ({ profilAnlage: vi.fn(), vereinUpdate: vi.fn(), vereinFindUpdate: vi.fn(), permission: vi.fn(), collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn(), insertOne: vi.fn(), hash: vi.fn(), listCollections: vi.fn(), deleteOne: vi.fn() }));
+vi.mock('../../../src/lib/server/mongodb', () => ({ client: { withSession: async (cb: (session: { withTransaction: (fn: () => Promise<void>) => Promise<void> }) => Promise<void>) => cb({ withTransaction: async (fn) => fn() }) }, db: { collection: (...args: unknown[]) => args[0] === 'vereine' ? { updateOne: mocks.vereinUpdate, findOneAndUpdate: mocks.vereinFindUpdate } : mocks.collection(...args), listCollections: mocks.listCollections } }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args) }));
 vi.mock('../../../src/lib/server/rollenzuweisung', () => ({ erstelleProfilBenutzer: mocks.profilAnlage }));
 import { GET } from '../../../src/routes/api/benutzer/+server';
 import { PATCH } from '../../../src/routes/api/benutzer/[id]/+server';
-const benutzer = { vereinId: 'verein-a', rolle: 'admin' };
+const benutzer = { id: '507f1f77bcf86cd799439012', vereinId: '507f191e810c19729de860ea', rolle: 'admin' };
 const event = () => ({ locals: { benutzer } } as any);
 beforeEach(() => {
   vi.clearAllMocks();
@@ -31,8 +31,9 @@ describe('GET /api/benutzer', () => {
     const response = await GET(event());
     expect(response.status).toBe(200);
     expect(mocks.collection).toHaveBeenCalledWith('benutzer');
-    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a' });
-    expect(mocks.project).toHaveBeenCalledWith({ passwortHash: 0 });
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: benutzer.vereinId });
+    expect(mocks.project).toHaveBeenCalledWith({ vorname: 1, nachname: 1, email: 1, rolle: 1, aktiv: 1, rollenprofilId: 1 });
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(mocks.sort).toHaveBeenCalledWith({ nachname: 1, vorname: 1 });
     expect(await response.json()).toEqual([{ id: 'id-1', vorname: 'Anna', nachname: 'Muster', email: 'anna@example.org', rolle: 'admin', aktiv: true }]);
   });
@@ -48,8 +49,8 @@ describe('GET /api/benutzer', () => {
   });
 });
 
-const id = new ObjectId().toString();
-const adminId = new ObjectId().toString();
+const id = '507f1f77bcf86cd799439011';
+const adminId = '507f1f77bcf86cd799439012';
 const ziel = { _id: new ObjectId(id), vereinId: '123456789012345678901234', rolle: 'mitglied', aktiv: true };
 function eventBearbeiten(body: unknown, personId = id, rolle = 'admin') {
   return {
@@ -69,6 +70,7 @@ describe('Benutzerbearbeitung – Detail-API', () => {
   mocks.collection.mockReturnValue({ findOne: mocks.findOne, updateOne: mocks.updateOne, countDocuments: mocks.countDocuments, deleteMany: mocks.deleteMany });
   mocks.findOne.mockResolvedValue(ziel);
   mocks.updateOne.mockResolvedValue({ matchedCount: 1 });
+  mocks.vereinUpdate.mockResolvedValue({ matchedCount: 1 });
   mocks.countDocuments.mockResolvedValue(1);
   mocks.deleteMany.mockResolvedValue({ deletedCount: 1 });
 });
@@ -99,6 +101,21 @@ describe('Issue #15 – Benutzer bearbeiten', () => {
     mocks.permission.mockReturnValue(new Response(null, { status: 403 }));
     expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(403);
     expect(mocks.findOne).not.toHaveBeenCalled();
+  });
+  it('erhöht die Rollenrevision nicht bei verweigerten Änderungen', async () => {
+    mocks.findOne.mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce(null);
+    expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(404);
+    expect(mocks.vereinUpdate).not.toHaveBeenCalled();
+  });
+  it('erhöht die Rollenrevision erst nach erfolgreicher Benutzeränderung', async () => {
+    expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(200);
+    expect(mocks.vereinUpdate).toHaveBeenCalledTimes(1);
+    expect(mocks.updateOne.mock.invocationCallOrder[0]).toBeLessThan(mocks.vereinUpdate.mock.invocationCallOrder[0]);
+  });
+  it('erhöht die Rollenrevision nicht bei verlorenem Benutzer-Update', async () => {
+    mocks.updateOne.mockResolvedValueOnce({ matchedCount: 0 });
+    expect((await PATCH(eventBearbeiten({ vorname: 'Eva' }))).status).toBe(409);
+    expect(mocks.vereinUpdate).not.toHaveBeenCalled();
   });
   it('verhindert Änderungen an fremden Vereinsbenutzern', async () => {
     mocks.findOne.mockResolvedValueOnce({rolle:'admin',aktiv:true}).mockResolvedValue(null);
@@ -153,7 +170,8 @@ describe('Manuelle Benutzeranlage', () => {
 
   beforeEach(() => {
     mocks.collection.mockReturnValue({ findOne: mocks.findOne, insertOne: mocks.insertOne });
-    mocks.findOne.mockResolvedValue(null);
+    mocks.findOne.mockImplementation(async filter => filter._id ? { rolle: 'admin', aktiv: true } : null);
+    mocks.vereinFindUpdate.mockResolvedValue({});
     mocks.insertOne.mockResolvedValue({ insertedId: new ObjectId(id) });
     mocks.hash.mockResolvedValue('start-hash');
   });
@@ -212,7 +230,9 @@ describe('Manuelle Benutzeranlage', () => {
     expect(mocks.insertOne).toHaveBeenCalledWith({
       vereinId: benutzer.vereinId, vorname: 'Ada', nachname: 'Test', email: 'ada@example.ch',
       rolle, passwortHash: 'start-hash', aktiv: true, passwortwechselErforderlich: true, erstelltAm: expect.any(Date)
-    });
+    }, { session: expect.any(Object) });
+    expect(mocks.vereinFindUpdate).toHaveBeenCalledWith({ _id: new ObjectId(benutzer.vereinId) }, { $inc: { rollenRevision: 1 } }, { session: expect.any(Object), returnDocument: 'after' });
+    expect(mocks.findOne).toHaveBeenCalledWith({ _id: new ObjectId(benutzer.id), vereinId: benutzer.vereinId, aktiv: true, rolle: 'admin' }, { session: expect.any(Object) });
   });
 
   it('verhindert global doppelte E-Mail-Adressen', async () => {
@@ -222,6 +242,21 @@ describe('Manuelle Benutzeranlage', () => {
     expect(mocks.insertOne).not.toHaveBeenCalled();
   });
 
+  it('verweigert Standardanlage bei zwischenzeitlich entzogenen Adminrechten', async () => {
+    mocks.findOne.mockResolvedValue(null);
+    expect((await run()).status).toBe(403);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert Standardanlage bei zwischenzeitlich entferntem Verein', async () => {
+    mocks.vereinFindUpdate.mockResolvedValueOnce(null);
+    expect((await run()).status).toBe(403);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert zwischenzeitlich belegte E-Mail-Adresse in der Transaktion', async () => {
+    mocks.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce({ rolle: 'admin', aktiv: true }).mockResolvedValueOnce({ email: 'ada@example.ch' });
+    expect((await run()).status).toBe(409);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
   it('behandelt konkurrierende Anlage mit Duplicate Key', async () => {
     mocks.insertOne.mockRejectedValueOnce({ code: 11000 });
     expect((await run()).status).toBe(409);
@@ -249,6 +284,15 @@ describe('Benutzerverwaltung – sichere Löschung und Randfälle (#38)',()=>{
  it.each([{body:null},{body:[]},{body:42},{body:{}},...['vorname','nachname'].flatMap(f=>[42,' ','x'.repeat(101)].map(v=>({body:{[f]:v}}))),... [42,'bad','x'.repeat(255)+'@a.ch'].map(email=>({body:{email}}))])('verwirft ungültige Änderung %j',async({body})=>{expect((await PATCH(eventBearbeiten(body))).status).toBe(400);expect(mocks.updateOne).not.toHaveBeenCalled();});
  it('verwirft ungültige ID',async()=>{expect((await PATCH(eventBearbeiten({aktiv:true},'bad'))).status).toBe(400);});
  it('verwirft defektes JSON',async()=>{const e=eventBearbeiten({}) as any;e.request=new Request('http://localhost',{method:'PATCH',body:'{'});expect((await PATCH(e)).status).toBe(400);});
+ it.each([{aktiv:false},{rolle:'mitglied'}])('schützt den eigenen Admin auch bei grossgeschriebener ID: %j',async body=>{
+  mocks.findOne.mockResolvedValue({...ziel,rolle:'admin'});
+  expect((await PATCH(eventBearbeiten(body,adminId.toUpperCase()))).status).toBe(409);
+  expect(mocks.updateOne).not.toHaveBeenCalled();
+ });
+ it('widerruft Sitzungen bei grossgeschriebener Ziel-ID',async()=>{
+  expect((await PATCH(eventBearbeiten({rolle:'leiter'},id.toUpperCase()))).status).toBe(200);
+  expect(mocks.deleteMany).toHaveBeenCalledWith({benutzerId:id,vereinId:'123456789012345678901234'},{session:expect.any(Object)});
+ });
  it('verhindert eigene Deaktivierung',async()=>{expect((await PATCH(eventBearbeiten({aktiv:false},adminId))).status).toBe(409);});
  it('widerruft Sessions bei Deaktivierung',async()=>{expect((await PATCH(eventBearbeiten({aktiv:false}))).status).toBe(200);expect(mocks.deleteMany).toHaveBeenCalledWith({benutzerId:id,vereinId:'123456789012345678901234'},{session:expect.any(Object)});});
  it('behält Sessions bei unveränderter Rolle',async()=>{expect((await PATCH(eventBearbeiten({rolle:'mitglied',aktiv:true}))).status).toBe(200);expect(mocks.deleteMany).not.toHaveBeenCalled();});
@@ -257,11 +301,14 @@ describe('Benutzerverwaltung – sichere Löschung und Randfälle (#38)',()=>{
  const del=(person=id)=>DELETE(eventBearbeiten({},person));
  it('verweigert fehlendes Recht',async()=>{mocks.permission.mockReturnValue(new Response(null,{status:403}));expect((await del()).status).toBe(403);});
  it.each(['bad',adminId])('verweigert ungültige oder eigene ID',async person=>{expect((await del(person)).status).toBe(person==='bad'?400:409);});
+ it('verhindert eigene Löschung auch bei grossgeschriebener ID',async()=>{expect((await del(adminId.toUpperCase())).status).toBe(409);expect(mocks.deleteOne).not.toHaveBeenCalled();});
  it('meldet fehlenden Benutzer',async()=>{mocks.findOne.mockResolvedValue(null);expect((await del()).status).toBe(404);});
  it('schützt letzten aktiven Administrator',async()=>{mocks.findOne.mockResolvedValue({...ziel,rolle:'admin'});mocks.countDocuments.mockResolvedValue(0);expect((await del()).status).toBe(409);});
  function refs(docs:unknown[]){mocks.listCollections.mockReturnValue({toArray:async()=>['benutzer','sessions','einladungen','system.test','artikel'].map(name=>({name}))});mocks.find.mockReturnValue({async *[Symbol.asyncIterator](){yield* docs;}});}
- it.each([{ref:id},{ref:new ObjectId(id)},{ref:[{nested:id}]}])('schützt fachliche Referenz %j',async doc=>{refs([doc]);expect((await del()).status).toBe(409);expect(mocks.deleteOne).not.toHaveBeenCalled();});
+ it.each([{ref:id},{ref:id.toUpperCase()},{ref:new ObjectId(id)},{ref:[{nested:id}]}])('schützt fachliche Referenz %j',async doc=>{refs([doc]);expect((await del()).status).toBe(409);expect(mocks.deleteOne).not.toHaveBeenCalled();});
  it('löscht nur referenzfreien Benutzer und dessen Sessions',async()=>{refs([{ref:[null,42,new Date(),new ObjectId(), 'fremd']}]);expect((await del()).status).toBe(200);expect(mocks.find).toHaveBeenCalledWith({vereinId:'123456789012345678901234'});expect(mocks.deleteOne).toHaveBeenCalledWith({_id:new ObjectId(id),vereinId:'123456789012345678901234',rolle:'mitglied',aktiv:true},{session:expect.any(Object)});expect(mocks.deleteMany).toHaveBeenCalledWith({vereinId:'123456789012345678901234',benutzerId:id},{session:expect.any(Object)});});
+ it('erkennt fachliche Referenzen auch bei grossgeschriebener Anfrage-ID',async()=>{refs([{ref:id}]);expect((await del(id.toUpperCase())).status).toBe(409);expect(mocks.deleteOne).not.toHaveBeenCalled();});
+ it('widerruft bei Löschung mit grossgeschriebener ID kanonische Sitzungen',async()=>{expect((await del(id.toUpperCase())).status).toBe(200);expect(mocks.deleteMany).toHaveBeenCalledWith({vereinId:'123456789012345678901234',benutzerId:id},{session:expect.any(Object)});});
  it('verweigert zu umfangreiche Referenzprüfung',async()=>{refs(Array(10001).fill({}));expect((await del()).status).toBe(500);expect(mocks.deleteOne).not.toHaveBeenCalled();});
  it('erkennt konkurrierende Löschung',async()=>{mocks.deleteOne.mockResolvedValue({deletedCount:0});expect((await del()).status).toBe(409);});
  it.each([Error('DB'),'DB'])('meldet Löschfehler',async e=>{mocks.deleteOne.mockRejectedValue(e);expect((await del()).status).toBe(500);});

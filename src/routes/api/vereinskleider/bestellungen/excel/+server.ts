@@ -11,6 +11,10 @@ function gueltigeId(wert: unknown): wert is string {
 export const POST: RequestHandler = async ({ request, locals }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:exportieren');
   if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:exportieren')) return zugriff;
+  // Dieser Export enthält Rechnungen, Gutschriften, Zahlungen und Rabatte.
+  // Ein reines Bestellexportrecht darf keine Finanzdaten freigeben.
+  const finanzzugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
+  if (finanzzugriff) return finanzzugriff;
   const daten = await request.json().catch(() => null);
   const auswahl: unknown = daten?.positionen;
   if (!Array.isArray(auswahl) || auswahl.length < 1 || auswahl.length > 5000)

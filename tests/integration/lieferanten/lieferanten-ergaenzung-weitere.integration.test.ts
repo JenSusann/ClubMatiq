@@ -23,6 +23,19 @@ describe('Lieferanten', () => {
   it('legt Lieferanten an', async () => { const r = await route0.POST(ev(admin, daten) as never); expect(r.status).toBe(201); id = (await r.json()).id; expect(ObjectId.isValid(id)).toBe(true); });
   it('verhindert doppelte Lieferanten', async () => { expect((await route0.POST(ev(admin, daten) as never)).status).toBe(409); });
   it('zeigt nur Lieferanten des eigenen Vereins', async () => { await db.collection('lieferanten').insertOne({ vereinId: fremdId, name: 'Fremdlieferant' }); const r = await route0.GET(ev(admin) as never); const arr = await r.json(); expect(arr.some((x: { name: string }) => x.name === 'Fremdlieferant')).toBe(false); await db.collection('lieferanten').deleteMany({ vereinId: fremdId, name: 'Fremdlieferant' }); });
+  it('beschränkt vollständige und reduzierte Lieferantenansichten auch in MongoDB', async () => {
+    await db.collection('lieferanten').updateOne({ _id: new ObjectId(id), vereinId }, { $set: { internesFeld: 'Testwert' } });
+    const voll = await route0.GET(ev(admin) as never);
+    expect(voll.status).toBe(200);
+    expect(voll.headers.get('Cache-Control')).toBe('private, no-store');
+    const eintraege = await voll.json();
+    const lieferant = eintraege.find((x: { _id: string }) => x._id === id);
+    expect(lieferant).toMatchObject({ _id: id, name: daten.name, email: daten.email, kontaktperson: daten.kontaktperson });
+    expect(lieferant).not.toHaveProperty('internesFeld');
+    const reduziert = await route0.GET(ev({ ...admin, rolle: 'kassier' }) as never);
+    expect(reduziert.status).toBe(200);
+    expect(await reduziert.json()).toEqual([{ _id: id, name: daten.name }]);
+  });
   it('bearbeitet Lieferanten', async () => { const r = await route0.PATCH(ev(admin, { ...daten, id, name: 'Geänderter Lieferant' }) as never); expect(r.status).toBe(200); expect((await db.collection('lieferanten').findOne({ _id: new ObjectId(id) }))?.name).toBe('Geänderter Lieferant'); });
   it('verhindert Löschen referenzierter Lieferanten', async () => { const a = await db.collection('artikel').insertOne({ vereinId, name: 'Testartikel', lieferantId: id }); expect((await route0.DELETE(ev(admin, { id }) as never)).status).toBe(409); await db.collection('artikel').deleteOne({ _id: a.insertedId }); });
   it('löscht unreferenzierte Lieferanten', async () => { expect((await route0.DELETE(ev(admin, { id }) as never)).status).toBe(200); expect(await db.collection('lieferanten').findOne({ _id: new ObjectId(id) })).toBeNull(); });

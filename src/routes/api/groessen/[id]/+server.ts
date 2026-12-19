@@ -217,7 +217,7 @@ export const DELETE: RequestHandler = async ({
     const anzahlVarianten = await db
       .collection('artikelvarianten')
       .countDocuments({
-        groesseId: id,
+        groesseId: objektId.toHexString(),
         vereinId
       });
 

@@ -21,6 +21,12 @@ describe('Rechnungs-, Quittungs- und Gutschrift-PDF',()=>{
  it('liefert 404 bei fehlender Rechnung',async()=>{setup(null);expect((await call() as Response).status).toBe(404);});
  it('prüft Gutschrift-ID',async()=>{expect((await call(id,'invalid') as Response).status).toBe(400);});
  it('liefert 404 bei fehlender Gutschrift',async()=>{setup(rechnung(),null);expect((await call(id,gid) as Response).status).toBe(404);});
+ it('neutralisiert Sonderzeichen im Rechnungsdateinamen',async()=>{
+   setup({...rechnung(),rechnungsnummer:'R/2026"1'});
+   const r=await call() as Response;
+   expect(r.status).toBe(200);
+   expect(r.headers.get('content-disposition')).toContain('Rechnung-R_2026_1.pdf');
+ });
  it('erstellt offene Rechnung',async()=>{const r=await call() as Response;expect(r.headers.get('content-disposition')).toContain('Rechnung-');expect((await pdf(r)).getPageCount()).toBe(1);},15000);
  it.each(['bar','twint'])('erstellt bezahlte Quittung mit %s',async(zahlungsart)=>{setup({...rechnung(),bezahltBetrag:60,status:'bezahlt',zahlungsart});const r=await call() as Response;expect(r.headers.get('content-disposition')).toContain('Quittung-');await pdf(r);});
  it('erstellt bezahlte Überweisungsrechnung',async()=>{setup({...rechnung(),bezahltBetrag:60,status:'bezahlt'});await pdf(await call() as Response);});

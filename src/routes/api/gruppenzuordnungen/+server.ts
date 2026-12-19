@@ -17,7 +17,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   if (zugriff) return zugriff;
   const daten = await db.collection<Zuordnung>('clubdesk_gruppenzuordnungen')
     .find({ vereinId: locals.benutzer!.vereinId }).sort({ gruppe: 1, funktion: 1 }).toArray();
-  return json(daten.map(z => ({ ...z, _id: z._id.toString(), riegeId: z.riegeId.toString() })));
+  return json(daten.map(z => ({ _id: z._id.toString(), vereinId: z.vereinId, gruppe: z.gruppe, funktion: z.funktion, riegeId: z.riegeId.toString(), erstelltAm: z.erstelltAm })), { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
 export const POST: RequestHandler = async ({ locals, request }) => {

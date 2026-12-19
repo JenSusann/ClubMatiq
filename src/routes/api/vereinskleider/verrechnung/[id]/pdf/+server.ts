@@ -102,7 +102,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
         return json({ fehler: 'Ungueltige Gutschrift-ID.' }, { status: 400 });
       }
       const gutschrift = await db.collection<Gutschrift>('vereinskleider_gutschriften').findOne({
-        _id: new ObjectId(gutschriftId), vereinId, rechnungId: params.id
+        _id: new ObjectId(gutschriftId), vereinId, rechnungId: new ObjectId(params.id).toHexString()
       });
       if (!gutschrift) return json({ fehler: 'Gutschrift nicht gefunden.' }, { status: 404 });
       const vereinFuerGutschrift = gutschrift.aussteller || rechnung.aussteller ? null : await db.collection('vereine').findOne({
@@ -159,7 +159,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
           return json({ fehler: 'Inkonsistente Preiskorrektur.' }, { status: 409 });
         for (const p of korrekturen) {
           const original = rechnung.positionen.find((r,i) => (r.positionsIndex ?? i) === p.positionsIndex);
-          if (!original || p.belegId !== params.id || ![p.bisherNettoRappen,p.neuNettoRappen,p.nettoDifferenzRappen].every(n => Number.isSafeInteger(n) && n >= 0) ||
+          if (!original || p.belegId !== new ObjectId(params.id).toHexString() || ![p.bisherNettoRappen,p.neuNettoRappen,p.nettoDifferenzRappen].every(n => Number.isSafeInteger(n) && n >= 0) ||
               p.bisherNettoRappen - p.neuNettoRappen !== p.nettoDifferenzRappen || p.nettoDifferenzRappen <= 0)
             return json({ fehler: 'Inkonsistente Preiskorrekturposition.' }, { status: 409 });
           const korrekturGroesse = original.groesseId && /^[a-f\d]{24}$/i.test(original.groesseId)
@@ -421,7 +421,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
     return new Response(new Uint8Array(bytes), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${dokumentName}-${rechnung.rechnungsnummer}.pdf"`,
+        'Content-Disposition': `attachment; filename="${dokumentName}-${rechnung.rechnungsnummer.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 120)}.pdf"`,
         'Cache-Control': 'no-store'
       }
     });

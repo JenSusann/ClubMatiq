@@ -37,6 +37,7 @@
     istVereinskleidung?: boolean;
     varianten: Variante[];
     lieferantId?: string | null;
+    bestandSnapshot: string;
   };
 
   let kategorien = $state<Stammdatum[]>([]);
@@ -46,6 +47,7 @@
   let lieferantenFehler = $state('');
   let groessen = $state<Groesse[]>([]);
 
+  let bestandSnapshot = $state('');
   let name = $state('');
   let kategorieId = $state('');
   let lagerortId = $state('');
@@ -156,6 +158,10 @@
       lagerorte = l;
       groessen = g;
 
+      if (typeof artikel.bestandSnapshot !== 'string' || !/^[0-9a-f]{64}$/.test(artikel.bestandSnapshot)) {
+        throw new Error('Der Bestandsstand fehlt. Bitte den Artikel neu laden.');
+      }
+      bestandSnapshot = artikel.bestandSnapshot;
       name = artikel.name;
       kategorieId = artikel.kategorieId;
       lagerortId = artikel.lagerortId;
@@ -197,6 +203,12 @@
   async function artikelSpeichern() {
     fehlermeldung = '';
     erfolgsmeldung = '';
+
+    if (wirdGespeichert) return;
+    if (!bestandSnapshot) {
+      fehlermeldung = 'Bitte den Artikel neu laden, bevor du Änderungen speicherst.';
+      return;
+    }
 
     if (!name.trim() || !kategorieId || !lagerortId) {
       fehlermeldung =
@@ -272,7 +284,8 @@
           beschreibung,
           hatGroessen,
           istVereinskleidung,
-          varianten
+          varianten,
+          bestandSnapshot
         })
       });
 
@@ -284,6 +297,8 @@
         );
       }
 
+      bestandSnapshot = typeof daten.bestandSnapshot === 'string' && /^[0-9a-f]{64}$/.test(daten.bestandSnapshot)
+        ? daten.bestandSnapshot : '';
       erfolgsmeldung = 'Änderungen erfolgreich gespeichert.';
     } catch (error) {
       fehlermeldung =

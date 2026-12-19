@@ -11,7 +11,12 @@ const rappen = (wert: unknown): number => {
   }
   return Math.round(wert * 100);
 };
-const feld = (wert: unknown) => '"' + String(wert ?? '').replace(/"/g, '""') + '"';
+/** Verhindert, dass Excel/LibreOffice importierte Textfelder als Formeln ausführen. */
+const feld = (wert: unknown) => {
+  const roh = String(wert ?? '');
+  const sicher = /^[\s\u0000-\u001f]*(?:[=+@]|-(?=\d|[.(]))/.test(roh) ? `'${roh}` : roh;
+  return '"' + sicher.replace(/"/g, '""') + '"';
+};
 const chf = (wert: number) => (wert / 100).toFixed(2).replace('.', ',');
 
 /** Buchhaltungs-Kontrollauszug, KEIN bestätigter ClubDesk-Import. */

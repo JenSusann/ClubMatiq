@@ -153,13 +153,32 @@ describe('PATCH Sammelbestellung – Wareneingang und Lager', () => {
     mocks.sammelFindOne.mockResolvedValue(bestellung({ status }));
     await assertError(await call(eingang()), 409, 'nur für bestellte');
   });
+  it('normalisiert Grossschreibung und lehnt kanonische Duplikate ab', async () => {
+    const otherCase = artikelId.toUpperCase();
+    const p = { artikelId, groesseId: null, menge: 1 };
+    await assertError(await call({ aktion: 'wareneingang', positionen: [p, { ...p, artikelId: otherCase }] }), 400, 'Doppelte');
+    expect(mocks.startSession).not.toHaveBeenCalled();
+    const res = await call(eingang({ ...p, artikelId: otherCase }), id.toUpperCase());
+    expect(res.status).toBe(200);
+    expect(mocks.journalInsertOne).toHaveBeenCalledWith(expect.objectContaining({ artikelId, referenzId: id }), expect.anything());
+  });
+  it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, '5'])('verweigert fehlerhafte gespeicherte Bestellmenge %s', async menge => {
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ positionen: [position({ menge })] }));
+    await assertError(await call(eingang()), 409, 'Bestellmenge');
+    expect(mocks.artikelUpdateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert doppelte gespeicherte Bestellpositionen', async () => {
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ positionen: [position(), position({ artikelId: artikelId.toUpperCase() })] }));
+    await assertError(await call(eingang()), 409, 'doppelte');
+    expect(mocks.artikelUpdateOne).not.toHaveBeenCalled();
+  });
   it('bucht Teilmenge in Artikelbestand und belässt Status bestellt', async () => {
     const res = await call(eingang());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ erfolg: true, status: 'bestellt', vollstaendig: false, zuordnungen: [] });
     expect(mocks.journalInsertOne).toHaveBeenCalledWith(expect.objectContaining({ art: 'wareneingang', mengeDelta: 2, benutzerId: benutzer.id, referenzId: id }), expect.objectContaining({ session: expect.anything() }));
     expect(mocks.artikelUpdateOne).toHaveBeenCalledWith(
-      expect.objectContaining({ vereinId, hatGroessen: false }),
+      expect.objectContaining({ vereinId, hatGroessen: false, menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - 2 }, $expr: expect.any(Object) }),
       { $inc: { menge: 2 } }, expect.objectContaining({ session: expect.anything() })
     );
     expect(mocks.sammelUpdateOne).toHaveBeenCalledWith(expect.anything(),
@@ -197,9 +216,9 @@ describe('PATCH Sammelbestellung – Wareneingang und Lager', () => {
     expect(res.status).toBe(200);
     expect(mocks.journalInsertOne).toHaveBeenCalledWith(expect.objectContaining({ artikelName: 'Vereinsshirt', groesseName: 'M' }), expect.objectContaining({ session: expect.anything() }));
     expect(mocks.variantenUpdateOne).toHaveBeenCalledWith(
-      expect.objectContaining({ vereinId, artikelId, groesseId }), { $inc: { menge: 2 } }, expect.anything());
+      expect.objectContaining({ vereinId, artikelId, groesseId, menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - 2 }, $expr: expect.any(Object) }), { $inc: { menge: 2 } }, expect.anything());
     expect(mocks.artikelUpdateOne).toHaveBeenCalledWith(
-      expect.objectContaining({ vereinId, hatGroessen: true }), { $inc: { menge: 2 } }, expect.anything());
+      expect.objectContaining({ vereinId, hatGroessen: true, menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - 2 }, $expr: expect.any(Object) }), { $inc: { menge: 2 } }, expect.anything());
   });
   it('erkennt fehlende oder inaktive Grössenvariante', async () => {
     mocks.sammelFindOne.mockResolvedValue(bestellung({ positionen: [position({ groesseId })] }));
@@ -227,7 +246,7 @@ describe('PATCH Sammelbestellung – Kundenreservierungen', () => {
     const body = await res.json();
     expect(body.zuordnungen).toEqual([{ vorgangId: v._id.toString(), positionsIndex: 0, artikelId, groesseId: null, menge: 3 }]);
     expect(mocks.verkaufUpdateOne).toHaveBeenCalledWith(
-      { _id: v._id, vereinId }, { $inc: { 'positionen.0.reserviertMenge': 3 } }, expect.anything());
+      { _id: v._id, vereinId }, { $set: { 'positionen.0.reserviertMenge': 3 } }, expect.anything());
     expect(mocks.sort).toHaveBeenCalledWith({ erstelltAm: 1, _id: 1 });
   });
   it('schützt Anprobierreserve und bestehende Reservierungen', async () => {
@@ -240,11 +259,34 @@ describe('PATCH Sammelbestellung – Kundenreservierungen', () => {
     mocks.toArray.mockResolvedValue([vorgang({ verkaufsart: 'direkt' })]);
     expect((await (await call(eingang)).json()).zuordnungen).toEqual([]);
   });
+  it('überspringt vollständig stornierte Bestellungen und reserviert weiter für offene Kunden', async () => {
+    const storniert = vorgang({ menge: 0, uebergebenMenge: 0, reserviertMenge: 0 });
+    const offen = vorgang({ reserviertMenge: null, artikelId: artikelId.toUpperCase() });
+    mocks.toArray.mockResolvedValue([storniert, offen]);
+    const res = await call(eingang);
+    expect(res.status).toBe(200);
+    expect((await res.json()).zuordnungen).toEqual([{ vorgangId: offen._id.toString(), positionsIndex: 0, artikelId, groesseId: null, menge: 3 }]);
+    expect(mocks.verkaufUpdateOne).toHaveBeenCalledOnce();
+  });
+  it('verweigert Überlauf bereits bestehender Reservierungen', async () => {
+    mocks.toArray.mockResolvedValue([
+      vorgang({ menge: Number.MAX_SAFE_INTEGER, reserviertMenge: Number.MAX_SAFE_INTEGER }),
+      vorgang({ menge: 1, reserviertMenge: 1 })
+    ]);
+    await assertError(await call(eingang), 409, 'Mengenbereich');
+    expect(mocks.verkaufUpdateOne).not.toHaveBeenCalled();
+  });
+  it('verarbeitet relevante Bestellungen trotz alter Fehler in anderen Artikeln', async () => {
+    mocks.toArray.mockResolvedValue([vorgang({ artikelId: new ObjectId().toHexString(), menge: -1 }), vorgang()]);
+    const res = await call(eingang);
+    expect(res.status).toBe(200);
+    expect((await res.json()).zuordnungen).toHaveLength(1);
+  });
   it('reserviert keine Ware, wenn die Bestellung bereits gedeckt ist', async () => {
     mocks.toArray.mockResolvedValue([vorgang({ reserviertMenge: 5 })]);
     expect((await (await call(eingang)).json()).zuordnungen).toEqual([]);
   });
-  it.each([{ menge: 0 }, { uebergebenMenge: 6 }, { reserviertMenge: -1 }, { reserviertMenge: 6 }])(
+  it.each([{ menge: -1 }, { menge: 0, reserviertMenge: 1 }, { uebergebenMenge: -1 }, { uebergebenMenge: 0.5 }, { uebergebenMenge: 6 }, { reserviertMenge: -1 }, { reserviertMenge: 6 }])(
     'lehnt inkonsistente Kundenbestellmengen %j ab', async (p) => {
       mocks.toArray.mockResolvedValue([vorgang(p)]);
       await assertError(await call(eingang), 409, 'inkonsistent');

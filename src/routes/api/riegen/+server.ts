@@ -28,7 +28,7 @@ export const GET: RequestHandler = async ({ locals }) => {
   const zugriff = pruefeBerechtigung(locals.benutzer, 'riegen:lesen');
   if (zugriff) return zugriff;
   const riegen = await db.collection<Riege>('riegen').find({ vereinId: locals.benutzer!.vereinId }).sort({ name: 1 }).toArray();
-  return json(riegen.map(r => ({ ...r, _id: r._id.toString() })));
+  return json(riegen.map(r => ({ _id: r._id.toString(), vereinId: r.vereinId, name: r.name, namensschluessel: r.namensschluessel, bereich: r.bereich, aktiv: r.aktiv, erstelltAm: r.erstelltAm, aktualisiertAm: r.aktualisiertAm })), { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
 export const POST: RequestHandler = async ({ locals, request }) => {

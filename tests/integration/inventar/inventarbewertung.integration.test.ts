@@ -156,13 +156,21 @@ describe('ClubMatiq – Inventarbewertung mit MongoDB', () => {
     const r = await speichern(event(admin) as never);
     expect(r.status).toBe(201);
     const { _id } = await r.json();
-    const liste = await (await aufnahmen(event(admin) as never)).json();
-    expect(liste.find((a: { _id: string }) => a._id === _id)).not.toHaveProperty('zeilen');
+    // Auch zusätzliche Alt-/interne Felder dürfen nicht an Clients gelangen.
+    await db.collection('inventarbewertung_aufnahmen').updateOne({ _id: new ObjectId(_id), vereinId },
+      { $set: { intern: 'nicht freigegeben', 'zeilen.0.intern': 'nicht freigegeben' } });
+    const listenAntwort = await aufnahmen(event(admin) as never);
+    expect(listenAntwort.headers.get('Cache-Control')).toBe('private, no-store');
+    const liste = await listenAntwort.json();
+    const eintrag = liste.find((a: { _id: string }) => a._id === _id);
+    for (const feld of ['zeilen','intern','aufgenommenVon','vereinId']) expect(eintrag).not.toHaveProperty(feld);
     const fremderAdmin = { ...admin, vereinId: andererVerein };
     expect((await detail(fremderAdmin, _id)).status).toBe(404);
     expect(await (await aufnahmen(event(fremderAdmin) as never)).json()).toEqual([]);
     const vorher = await (await detail(admin, _id)).json();
     expect(vorher.zeilen).toHaveLength(5);
+    for (const feld of ['intern','aufgenommenVon','vereinId']) expect(vorher).not.toHaveProperty(feld);
+    expect(vorher.zeilen[0]).not.toHaveProperty('intern');
     expect(vorher.zeilen.find((z: { artikel: string }) => z.artikel === 'Trainingsball')).toMatchObject({ menge: 4, einzelwert: 12.5, gesamtwert: 50 });
     expect(vorher.zeilen.find((z: { artikel: string }) => z.artikel === 'Gratisartikel')).toMatchObject({ einzelwert: 0, gesamtwert: 0 });
     expect(vorher.zeilen.find((z: { artikel: string }) => z.artikel === 'Unbewerteter Artikel')).toMatchObject({ einzelwert: null, gesamtwert: null });

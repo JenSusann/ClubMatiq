@@ -22,6 +22,8 @@ export const GET: RequestHandler = async ({ url, locals }) => {
     const verrechnet = new Set(plan?.gutschriften.map(g => g.verkaufId) ?? []);
     const gemischt = !!auftrag.teilsaldi?.length || (plan?.offen.some(p => verrechnet.has(p.verkaufId)) ?? false);
     const ids = auftrag.gutschriftIds ?? [];
+    if (!Array.isArray(ids) || ids.length > 5000 || ids.some(id => typeof id !== 'string' || !/^[a-f0-9]{24}$/i.test(id)))
+      return json({ fehler: 'Ungültige Gutschriftenreferenzen im Auftrag.' }, { status: 409, headers });
     const gutschriften = ids.length ? await db.collection('vereinskleider_gutschriften').find({
       vereinId, preiskorrekturAuftragId: auftragId, _id: { $in: ids.map(id => new ObjectId(id)) }
     }).toArray() : [];

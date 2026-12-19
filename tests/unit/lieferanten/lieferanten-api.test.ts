@@ -40,9 +40,21 @@ describe('GET Lieferanten', () => {
   toArray.mockResolvedValue([{ _id: { toString: () => ID }, name:'Muster AG' }]);
   const r=await invoke('GET'); expect(r.status).toBe(200);
   expect(await r.json()).toEqual([{_id:ID,name:'Muster AG'}]);
-  expect(lieferanten.find).toHaveBeenCalledWith({ vereinId:'verein-a' }); expect(sort).toHaveBeenCalledWith({ name:1 });
+  expect(lieferanten.find).toHaveBeenCalledWith({ vereinId:'verein-a' }, { projection: { _id: 1, name: 1, vereinId: 1, kontaktperson: 1, email: 1, telefon: 1, bemerkung: 1, erstelltAm: 1, aktualisiertAm: 1 } }); expect(sort).toHaveBeenCalledWith({ name:1 });
  });
- it('behandelt Datenbankfehler', async () => { toArray.mockRejectedValueOnce(new Error('db')); expect((await invoke('GET')).status).toBe(500); });
+ it('gibt auch mit vollständigem Leserecht keine unbekannten internen Felder aus', async () => {
+  toArray.mockResolvedValue([{ _id: { toString: () => ID }, name: 'Muster AG', vereinId: 'verein-a', kontaktperson: 'Test', email: 'info@test.ch', intern: 'nicht ausgeben' }]);
+  const r = await invoke('GET');
+  expect(r.headers.get('Cache-Control')).toBe('private, no-store');
+  expect(await r.json()).toEqual([{ _id: ID, name: 'Muster AG', vereinId: 'verein-a', kontaktperson: 'Test', email: 'info@test.ch' }]);
+ });
+ it('behandelt Datenbankfehler ohne interne Logdetails', async () => {
+  toArray.mockRejectedValueOnce(new Error('interne personenbezogene Details'));
+  const r = await invoke('GET');
+  expect(r.status).toBe(500);
+  expect(await r.json()).toEqual({ fehler: 'Lieferanten konnten nicht geladen werden.' });
+  expect(console.error).toHaveBeenCalledWith('Lieferanten laden fehlgeschlagen.');
+ });
 });
 describe('POST Lieferanten', () => {
  it.each([null, 4, [], 'text'])('verweigert Eingabestruktur %s', async (body) => { expect((await invoke('POST',body)).status).toBe(400); });

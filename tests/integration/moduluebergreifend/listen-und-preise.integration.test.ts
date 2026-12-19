@@ -15,7 +15,15 @@ import * as route0 from '../../../src/routes/api/benutzer/+server';
 
 // Ursprüngliche Datei: paket12-benutzer-lesen.integration.test.ts
 describe('Paket 12: Benutzerliste',()=>{
- it('gibt Benutzer ohne Passwort-Hash aus',async()=>{state.docs=[{__collection:'benutzer',_id:new ObjectId(),vorname:'Anna',nachname:'Test',email:'a@example.ch',rolle:'mitglied',aktiv:true,passwortHash:'secret'}];const r=await route0.GET({locals} as any);expect(r.status).toBe(200);const d=await r.json();expect(d).toHaveLength(1);expect(d[0].passwortHash).toBeUndefined();expect(d[0].vorname).toBe('Anna');expect(state.projection[0].x).toEqual({passwortHash:0});});
+ it('gibt ausschliesslich freigegebene Benutzerfelder ohne Passwort-Hash aus', async () => {
+  const id = new ObjectId();
+  state.docs = [{__collection:'benutzer',_id:id,vorname:'Anna',nachname:'Test',email:'a@example.ch',rolle:'mitglied',aktiv:true,passwortHash:'test-hash',intern:'Testwert'}];
+  const r = await route0.GET({locals} as any);
+  expect(r.status).toBe(200);
+  expect(r.headers.get('Cache-Control')).toBe('private, no-store');
+  expect(await r.json()).toEqual([{id:id.toString(),vorname:'Anna',nachname:'Test',email:'a@example.ch',rolle:'mitglied',aktiv:true}]);
+  expect(state.projection[0].x).toEqual({vorname:1,nachname:1,email:1,rolle:1,aktiv:1,rollenprofilId:1});
+ });
  it('filtert nach eigener Vereins-ID',async()=>{await route0.GET({locals} as any);expect(state.filters[0].filter).toEqual({vereinId});});
  it('gibt bei leerer Liste ein Array zurueck',async()=>{const r=await route0.GET({locals} as any);expect(await r.json()).toEqual([]);});
 });

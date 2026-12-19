@@ -63,6 +63,12 @@ Vor dem bestätigten Reset Demo-Backup erstellen und Schreibzugriffe unterbinden
 - Für den Testtag gelten der [Testtagsleitfaden, die getrennten Testdaten und das anonymisierte Protokoll](../testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand). Vor Beginn aktuellen Publish-Commit, Ausgangsbestände und verfügbare Erstbezugsansprüche prüfen. Keine Datenbank- oder Deployment-Änderung während der Evaluation. Die technischen Abnahmen ersetzen keine externe Nutzerevaluation.
 
 
+## V2 – Vorschau der E-Mail-Einstellungen (16.12.2026)
+
+Die Kachel E-Mail-Einstellungen ist für Administratoren in der Demo sichtbar. Resend, SMTP und Microsoft 365 können ohne externe Verbindung anhand fester Beispieldaten angesehen werden. Die Eingabefelder, Speicherung und der Testversand sind deaktiviert; die Mail-API bleibt vollständig gesperrt. Es werden keine gespeicherten Vereinszugangsdaten geladen. Keine echten Zugangsdaten in der Demo hinterlegen.
+
+Manuelle Nachprüfung nach einem freigegebenen Demo-Publish: Als Demo-Admin unter Administration die Kachel öffnen, alle drei Versandmethoden auswählen, fiktive Felder und deaktivierte Aktionen prüfen. Als Standardmitglied Direktzugriff prüfen. Automatisierte Negativtests sichern die serverseitige API-Sperre ab. Der neue Stand ersetzt nicht den historischen Abnahmenachweis; Live-Publish und manuelle Abnahme sind offen.
+
 ### Bestätigter Evaluationsstand – 16.12.2026
 
 Die Usability-Evaluation wurde gemäss Projektleitung auf `clubmatiq-demo.netlify.app` mit dem V2-Teststand [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) (`4c05d579754a20e8e55206bed9d3755b7c00818d`, Branch `develop/v2.0.0`) durchgeführt. Netlify zeigt die Veröffentlichung um **12:28 Uhr** am 16.12.2026 und gestoppte Builds; Grundlage ist der bereitgestellte Screenshot. Keine erneute technische Abnahme, Deployment-ID oder Datenbankprüfung nachgewiesen. Die 15/15 technischen Prüfungen des 15.12. bleiben historisch separat. Qualitatives Feedback und offene Einzelmesswerte: [Usability-Testplan](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag).

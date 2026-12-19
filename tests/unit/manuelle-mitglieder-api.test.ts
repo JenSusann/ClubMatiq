@@ -93,6 +93,13 @@ describe('Manuelle Erstbezugsänderung', () => {
     await expect(PATCH(aenderung(false))).rejects.toMatchObject({ status: 409 });
     expect(mocks.updateOne).not.toHaveBeenCalled();
   });
+  it('blockiert Freigabe eines Verkaufs auch mit grossgeschriebener Mitglieder-ID', async () => {
+    vorbereiten(['gruppe:shirt']);
+    mocks.findOne.mockImplementation(async (filter) => filter.mitgliedId === id ? { _id: 'verkauf' } : null);
+    await expect(PATCH(event({ id: id.toUpperCase(), erstbezug: { id: 'gruppe:shirt', beansprucht: false } }))).rejects.toMatchObject({ status: 409 });
+    expect(mocks.findOne).toHaveBeenLastCalledWith(expect.objectContaining({ vereinId: 'verein-a', mitgliedId: id }));
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
   it('erkennt parallele Änderungen', async () => {
     vorbereiten();
     mocks.updateOne.mockResolvedValue({ matchedCount: 0 });

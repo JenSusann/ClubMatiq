@@ -3,7 +3,7 @@ import { MongoServerError } from 'mongodb';
 import { db } from './mongodb';
 
 export async function resetLimitErlaubt(
-  zweck: 'anfrage' | 'einloesen',
+  zweck: 'anfrage' | 'einloesen' | 'anmeldung' | 'registrierung' | 'einladung-lesen' | 'einladung-annehmen' | 'einladung-versand' | 'bild-upload' | 'logo-upload',
   schluessel: string,
   maximum: number,
   fensterMs: number,
@@ -21,7 +21,12 @@ export async function resetLimitErlaubt(
     );
     return result.modifiedCount === 1 || result.upsertedCount === 1;
   } catch (error) {
-    if (error instanceof MongoServerError && error.code === 11000) return false;
+    if (error instanceof MongoServerError && error.code === 11000) {
+      // Die erste parallele Anfrage kann den Zähler bereits angelegt haben.
+      // Ohne Upsert einmal atomar inkrementieren; bei vollem Limit bleibt er unverändert.
+      const result = await collection.updateOne({ _id: id, anzahl: { $lt: maximum } }, { $inc: { anzahl: 1 } });
+      return result.modifiedCount === 1;
+    }
     throw error;
   }
 }
