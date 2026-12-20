@@ -266,7 +266,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     return json({ erfolg: true, rechnung }, { status: 201 });
   } catch (e) {
     if (e instanceof TrancheFehler) return json({ fehler: e.message }, { status: e.status });
-    console.error('Rechnungstranche:', e);
+    console.error('Rechnungstranche:');
     return json({ fehler: 'Rechnungstranche konnte nicht erstellt werden.' }, { status: 500 });
   } finally {
     await session.endSession();

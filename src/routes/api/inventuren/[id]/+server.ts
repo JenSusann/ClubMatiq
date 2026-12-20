@@ -75,10 +75,7 @@ export const GET: RequestHandler = async ({
       }))
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Laden der Inventur:',
-      error
-    );
+    console.error('Fehler beim Laden der Inventur:');
 
     return json(
       {
@@ -331,10 +328,7 @@ export const PATCH: RequestHandler = async ({
       ...gespeichert
     });
   } catch (error) {
-    console.error(
-      'Inventurposition speichern:',
-      error
-    );
+    console.error('Inventurposition speichern:');
 
     return json(
       {
@@ -396,7 +390,7 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
     if (error instanceof InventurLoeschfehler) {
       return json({ fehler: error.message }, { status: error.status });
     }
-    console.error('Fehler beim Löschen der Inventur:', error);
+    console.error('Fehler beim Löschen der Inventur:');
     return json({ fehler: 'Inventur konnte nicht gelöscht werden.' }, { status: 500 });
   } finally {
     await session.endSession();

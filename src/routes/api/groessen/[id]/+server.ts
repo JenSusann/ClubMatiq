@@ -147,10 +147,7 @@ export const PATCH: RequestHandler = async ({
       erfolg: true
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Bearbeiten der Grösse:',
-      error
-    );
+    console.error('Fehler beim Bearbeiten der Grösse:');
 
     return json(
       {
@@ -252,10 +249,7 @@ export const DELETE: RequestHandler = async ({
       erfolg: true
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Löschen der Grösse:',
-      error
-    );
+    console.error('Fehler beim Löschen der Grösse:');
 
     return json(
       {

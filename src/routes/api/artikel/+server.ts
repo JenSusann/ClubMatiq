@@ -211,7 +211,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       await session.endSession();
     }
   } catch (error) {
-    console.error('Fehler beim Speichern:', error);
+    console.error('Fehler beim Speichern:');
     return json({ fehler: 'Inventarartikel konnte nicht gespeichert werden.' }, { status: 500 });
   }
 };

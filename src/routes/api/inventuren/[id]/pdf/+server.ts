@@ -142,7 +142,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     });
   } catch (err) {
     if (err && typeof err === 'object' && 'status' in err) throw err;
-    console.error('Inventur-PDF erstellen:', err);
+    console.error('Inventur-PDF erstellen:');
     throw error(500, 'Inventurbericht konnte nicht erstellt werden.');
   }
 };

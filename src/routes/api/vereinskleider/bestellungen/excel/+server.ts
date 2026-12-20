@@ -58,7 +58,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       'Cache-Control': 'private, no-store'
     } });
   } catch (fehler) {
-    console.error('Vereinskleider Excel:', fehler);
+    console.error('Vereinskleider Excel:');
     return json({ fehler: 'Excel-Export fehlgeschlagen.' }, { status: 500 });
   }
 };

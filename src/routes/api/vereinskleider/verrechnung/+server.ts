@@ -117,7 +117,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       begrenzt: rechnungen.length === 1000 || verkaeufe.length === 1000
     });
   } catch (fehler) {
-    console.error('Verrechnung laden:', fehler);
+    console.error('Verrechnung laden:');
     return json({ fehler: 'Verrechnungsdaten konnten nicht geladen werden.' }, { status: 500 });
   }
 };
@@ -277,7 +277,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     if (fehler instanceof Rechnungsfehler) {
       return json({ fehler: fehler.message }, { status: fehler.statusCode });
     }
-    console.error('Rechnung erstellen:', fehler);
+    console.error('Rechnung erstellen:');
     return json({ fehler: 'Rechnung konnte nicht erstellt werden.' }, { status: 500 });
   } finally {
     await session.endSession();

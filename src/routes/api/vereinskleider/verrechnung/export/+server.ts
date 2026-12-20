@@ -70,7 +70,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }
     });
   } catch (fehler) {
-    console.error('Rechnungsabgleich exportieren:', fehler);
+    console.error('Rechnungsabgleich exportieren:');
     return json({ fehler: 'Rechnungsabgleich konnte nicht exportiert werden.' }, { status: 500 });
   }
 };

@@ -121,10 +121,7 @@ export const PATCH: RequestHandler = async ({
       name: bereinigterName
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Bearbeiten des Lagerorts:',
-      error
-    );
+    console.error('Fehler beim Bearbeiten des Lagerorts:');
 
     return json(
       {
@@ -220,10 +217,7 @@ export const DELETE: RequestHandler = async ({
       meldung: 'Lagerort wurde erfolgreich gelöscht.'
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Löschen des Lagerorts:',
-      error
-    );
+    console.error('Fehler beim Löschen des Lagerorts:');
 
     return json(
       {

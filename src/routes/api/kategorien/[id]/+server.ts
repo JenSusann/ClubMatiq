@@ -78,7 +78,7 @@ export const PATCH: RequestHandler = async ({
       name: bereinigterName
     });
   } catch (error) {
-    console.error('Fehler beim Bearbeiten:', error);
+    console.error('Fehler beim Bearbeiten:');
 
     return json(
       {
@@ -175,7 +175,7 @@ export const DELETE: RequestHandler = async ({
       meldung: 'Kategorie wurde erfolgreich gelöscht.'
     });
   } catch (error) {
-    console.error('Fehler beim Löschen:', error);
+    console.error('Fehler beim Löschen:');
 
     return json(
       {

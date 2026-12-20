@@ -181,7 +181,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     });
   } catch (err) {
     if (err && typeof err === 'object' && 'status' in err) throw err;
-    console.error('Gesamt-PDF erstellen:', err);
+    console.error('Gesamt-PDF erstellen:');
     throw error(500, 'Gesamt-PDF konnte nicht erstellt werden.');
   }
 };

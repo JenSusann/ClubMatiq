@@ -426,7 +426,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
       }
     });
   } catch (fehler) {
-    console.error('Rechnungs-/Quittungs-PDF erstellen:', fehler);
+    console.error('Rechnungs-/Quittungs-PDF erstellen:');
     return json({ fehler: 'PDF konnte nicht erstellt werden.' }, { status: 500 });
   }
 };

@@ -36,10 +36,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }))
     );
   } catch (error) {
-    console.error(
-      'Fehler beim Laden der Lagerorte:',
-      error
-    );
+    console.error('Fehler beim Laden der Lagerorte:');
 
     return json(
       {
@@ -141,10 +138,7 @@ export const POST: RequestHandler = async ({
       { status: 201 }
     );
   } catch (error) {
-    console.error(
-      'Fehler beim Speichern des Lagerorts:',
-      error
-    );
+    console.error('Fehler beim Speichern des Lagerorts:');
 
     return json(
       {

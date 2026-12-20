@@ -96,7 +96,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
     return json({ bestellungen, anzahl: bestellungen.length, begrenzt: false });
   } catch (fehler) {
-    console.error('Fehler beim Laden der Vereinskleiderbestellungen:', fehler);
+    console.error('Fehler beim Laden der Vereinskleiderbestellungen:');
     return json({ fehler: 'Bestellungen konnten nicht geladen werden.' }, { status: 500 });
   }
 };

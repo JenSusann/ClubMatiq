@@ -22,7 +22,7 @@ function fehlerAntwort(error: unknown) {
   if (code === 'ROLLEN_ALTBERECHTIGUNG') return json({fehler:'Altberechtigungen dürfen nicht neu vergeben werden. Bitte Einzelrechte verwenden.'},{status:400});
   if (code === 'ROLLEN_KONFLIKT' || code === 'ROLLEN_REFERENZIERT') return json({fehler:code},{status:409});
   if (code === 'ROLLEN_DEAKTIVIERT' || code === 'ROLLEN_ADMIN_ERFORDERLICH') return json({fehler:code},{status:403});
-  console.error('Rollenverwaltung fehlgeschlagen:',error);
+  console.error('Rollenverwaltung fehlgeschlagen:');
   return json({fehler:'Rollenverwaltung fehlgeschlagen.'},{status:500});
 }
 

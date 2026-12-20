@@ -98,7 +98,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }
     });
   } catch (e) {
-    console.error('Gutschriftenabgleich exportieren:', e);
+    console.error('Gutschriftenabgleich exportieren:');
     return json({ fehler: 'Gutschriftenabgleich konnte nicht exportiert werden.' }, { status: 500 });
   }
 };

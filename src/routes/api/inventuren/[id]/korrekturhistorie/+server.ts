@@ -176,7 +176,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 
     return json({ korrekturen, verlauf });
   } catch (error) {
-    console.error('Inventurverlauf laden:', error);
+    console.error('Inventurverlauf laden:');
     return json(
       { fehler: 'Der Inventurverlauf konnte nicht geladen werden.' },
       { status: 500 }

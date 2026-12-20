@@ -85,7 +85,7 @@ Stand: 20.12.2026 · Branch: `fix/v2-security-audit` · PR #283 · Issue #41
 Die genannten CI-/Testnachweise gelten jeweils nur für die tatsächlich ausgeführten Commits. Die neueren Audit-Änderungen sind nicht allein durch frühere grüne CI-Läufe freigegeben. Weder ein vollständiger Endpunkt-Audit noch ein Penetrationstest oder eine Cloudinary-/Deployment-Konfigurationsprüfung wurde durchgeführt.
 
 ## Offene Prüfungen vor Freigabe
-1. Alle 110 API-Endpunkte systematisch auf Authentifizierung, rollenbasierte Rechte, Mandantentrennung und IDOR prüfen.
+1. Der strukturelle Index aller 111 API-Routendateien liegt vor (siehe Abschluss der strukturellen API-Prüfung vom 20.12.2026); verbleibende Datenfluss- und fachliche Freigabetests sowie Live-Prüfung abschliessen.
 2. Besonders Export-, PDF-, Mitglieder-, Rollen-, Preis- und Finanz-Endpunkte sowie interne Serverhelfer kontrollieren.
 3. Negativtests: nicht angemeldet (401), fehlende Berechtigung (403), fremder Verein (404/403), manipulierte IDs und konkurrierende Änderungen.
 4. Rate-Limits unter mehreren Instanzen, Fehlerverhalten, Proxy-IP und Einladungsversand prüfen.
@@ -336,3 +336,155 @@ Die genannten CI-/Testnachweise gelten jeweils nur für die tatsächlich ausgef�
 - CI [#2129](https://github.com/JenSusann/ClubMatiq/actions/runs/50645082675) auf `279b8e0`: Codequalität, Unit-Tests, Produktionsbuild und DEV-Seed-Sicherheit erfolgreich; 3'461 Integrationstests bestanden, einer fehlgeschlagen, fünf übersprungen. Alle elf echten MongoDB-Tests zur Artikel-/Bestellreferenz, Variantenparallelität und Reservierungsuntergrenze bestanden.
 - Der ältere Archivierungstest erwartete auch bei fehlenden Ausleih-, Rückgabe- und Bestellmengen die Freigabe. Der gültige Historienfall nutzt nun vollständige Mengen; fehlende Mengen und inkonsistente Bestellreferenzen erhalten vier separate Negativfälle. Sicherheitslogik bleibt unverändert. Bei Variantenstammdaten zusätzlich den tatsächlich gespeicherten Stringtyp verlangen, damit BSON-ObjectId-Altwerte nicht durch Stringkonvertierung irrtümlich als kanonischer Bestand akzeptiert werden; zwei Negativtests ergänzt.
 - Neuer CI-Nachweis ausstehend. Keine Datenmigration und kein Deployment.
+
+## 20.12.2026 – Abschluss der strukturellen API-Prüfung und Fehlerhärtung
+
+**Bestätigte Ausgangsbasis:** [CI #2130](https://github.com/JenSusann/ClubMatiq/actions/runs/50645378906) auf `0e64e56`: 5’262 Unit- und 3’466 Integrationstests bestanden, fünf DEV-Seed-Integrationstests übersprungen; separater DEV-Seed-Sicherheitscheck und Produktionsbuild erfolgreich. Kombinierte Coverage: Statements 97,31 %, Branches 95,31 %, Functions 96,16 %, Lines 98,73 %; alle vier Gates bestanden.
+
+### Umfang und Massnahmen
+
+- Der erfolgreiche Produktionsbuild bildet die Inventarbasis: 111 API-Routendateien mit 161 explizit exportierten HTTP-Handlern. Alle Routendateien wurden gelesen und auf Anmelde-/Rechteprüfungen, verdächtige Datenbankabfragen ohne sichtbares Vereinsprädikat und Fehlerausgaben untersucht. Abfragen ohne direkt sichtbares `vereinId` wurden auf indirekte Vereinsfilter (beispielsweise Vereins-ID als Primärschlüssel, innerhalb des Vereins validierte Referenz/Filtervariable) und notwendige globale Authentifizierungs-/Tokenprüfungen untersucht. Das ist eine statische Strukturprüfung; sie beweist nicht sämtliche möglichen Datenflüsse und indirekten Hilfsfunktionen.
+- Fünf Routen (sechs Handler) sind bewusst öffentlich: Anmeldung, Registrierung, Einladung GET/POST, Passwort vergessen und Passwort zurücksetzen. Die übrigen 155 Handler unterliegen dem zentralen Anmeldeschutz.
+- Automatisierte dynamische Routenprüfung ohne reale Datenbank, die auch neu hinzukommende Routendateien erfasst: 111 Routentests für den zentralen Hook sowie 106 Routentests für den direkten Handlerzugriff. Prüft anonyme Ablehnung, leeres benutzerdefiniertes Rechteprofil und ausbleibende Datenbank-/Transaktions-/Netzwerkzugriffe. Logout wird zentral geprüft; dessen Handler arbeitet mit dem eigenen Sitzungs-Cookie. Die Aktionen eigene Sitzung lesen/verlängern, eigenes Passwort ändern, Abmelden und minimiertes eigenes Vereinsprofil benötigen bewusst keine zusätzlichen Fachrechte. Die tatsächlichen fachlichen Freigaben und mandantenübergreifenden Negativfälle bleiben durch bestehende spezialisierte Tests zu prüfen.
+- 37 API-Routendateien mit insgesamt 46 direkten rohen Exception-Logausgaben bereinigt: statische Fehlerkontexte bleiben, Exception-Objekte/Stacktraces werden dort nicht ungefiltert weitergegeben. Kein Anspruch auf vollständige Logbereinigung ausserhalb dieser Routen.
+- Lagerjournal-Filter und Teilzahlungsberechnung: fachliche Validierungsfehler durch eigene Fehlerklassen von unerwarteten Datenbankfehlern trennen, statt anhand manipulierbarer Nachrichtentexte. Negativtests mit sensibel wirkenden DB-Fehlermeldungen, keine Offenlegung oder unzulässige Änderung. Fachliche Überlauffehler im Zahlungsstand werden als 400 behandelt.
+- Automatisierter CI-Nachweis für **dieses** Paket noch ausstehend; lokale Syntaxprüfung ist kein Ersatz für TypeScript-, Vitest- und MongoDB-Läufe.
+
+### Abschlussmatrix für Issue #41
+
+| Akzeptanzkriterium | Automatisierte Nachweise / aktueller Stand | Manuelle Freigabe |
+| --- | --- | --- |
+| Anmeldung auf geschützten APIs | Hook-Suite, neue dynamische Prüfung aller 111 Routen | DEV/DEMO: ohne Cookie, abgelaufene Sitzung, direkte API-Aufrufe |
+| Serverseitige Rollenrechte | Rollenmatrix, spezifische Berechtigungssuiten, direkte Handlerprüfung mit leerem Rechteprofil | Standard- und benutzerdefinierte Rollen, direkte Lese-/Schreib-/Exportversuche |
+| Keine unberechtigten Datenzugriffe | Spezifische Mandanten-/IDOR-, Export-, Finanz-, Foto-, Transaktions- und Bestandsregressionen; statischer Routenindex | Zwei synthetische DEV-Vereine: fremde Artikel, Mitglieder, Rechnungen und Foto-IDs; keine Änderung oder Offenlegung |
+| Sitzung/Abmeldung | Auth-Sessions-Integration, Hook- und Passworttests | An-/Abmelden, Idle- und absolute Frist, Passwortänderung/Widerruf; erneute direkte API-Abfrage |
+| Keine vertraulichen Details in Fehlern | Bestehende Fehlerregressionen und neue typisierte Fehler/Logtests | Generische Antworten bei kontrollierten Fehlern; bereitgestellte Logs auf Geheimnisse prüfen |
+| Abschluss dokumentiert | Dieser Bericht, CI-Nachweise und Pull Request #283 | Testergebnisse im bestehenden System-Abnahmetestprotokoll erfassen; erst dann Freigabe |
+
+### Verbleibende Freigabepunkte
+
+- Bereitgestelltes DEV/DEMO-System: CSRF/CORS, tatsächlich gesetzte Cookie- und Sicherheitsheader, Reset-/Einladungs-E-Mail und geschützte Cloudinary-Fotos (kein direkter Fremdzugriff auf authentifizierte Assets). Rate-Limit und vertrauenswürdige Proxy-IP in der tatsächlichen Mehrinstanzumgebung überprüfen.
+- Repository-Historie und Deployment-Konfiguration auf Geheimnisse prüfen, ohne Geheimniswerte in Protokollen zu übernehmen. Abhängigkeitsaudit und Build sind zusätzliche Nachweise, keine vollständige Penetrationsprüfung.
+- Fachliche Freigabe der dokumentierten Entscheidungen (Reservierungsuntergrenze/Inventur, ältere Clients ohne obligatorischen Snapshot, historische Daten) und Durchführung der manuellen Matrix. Keine pauschale Sicherheitsfreigabe allein anhand der Code Coverage.
+- Keine Migration, keine DEV-/DEMO-/PROD-Datenänderung, kein Merge oder Deployment durch dieses Paket. Issue #41 bleibt bis zur bestätigten Abnahme offen.
+
+<details>
+<summary>Struktureller Routenindex: 111 API-Routen</summary>
+
+Die Rechte-Spalte listet im jeweiligen Modul explizit vorkommende Berechtigungsbezeichner (einschliesslich optionaler Rechte und Fallbacks). Sie stellt **keine** vollständige UND-/ODER-Rollenmatrix dar. Der genaue Guard und delegierte Helfer bleiben massgeblich.
+
+| API-Route | HTTP-Methoden | Explizite Rechte im Modul / Sonderfall |
+| --- | --- | --- |
+| `/api/abmelden` | POST | Eigene Sitzung / Rollen- oder Hilfsprüfung |
+| `/api/anmelden` | POST | Öffentlich; fachliche Validierung |
+| `/api/artikel` | GET, POST | `inventar:lesen`, `inventar:erstellen` |
+| `/api/artikel/[id]` | GET, PATCH, DELETE | `inventar:lesen`, `inventar:bearbeiten`, `inventar:loeschen` |
+| `/api/artikel/[id]/archiv` | PATCH | `inventar:archivieren` |
+| `/api/artikel/[id]/lagerbewegungen` | GET | `inventar:lesen` |
+| `/api/ausleihen` | GET, POST | `ausleihen:lesen`, `ausleihen:erfassen` |
+| `/api/ausleihen/[id]/rueckgabe` | POST | `ausleihen:rueckgabe` |
+| `/api/benutzer` | GET | `benutzer:verwalten` |
+| `/api/benutzer/[id]` | PATCH, DELETE | `benutzer:verwalten` |
+| `/api/benutzer/[id]/rollenprofil` | PATCH | `benutzer:verwalten` |
+| `/api/benutzer/einladen` | POST, GET | `benutzer:verwalten`, `benutzer:einladen` |
+| `/api/benutzer/einladen/[id]` | DELETE | `benutzer:verwalten` |
+| `/api/benutzer/einladen/[id]/erneut` | POST | `benutzer:verwalten` |
+| `/api/benutzer/manuell` | POST | `benutzer:verwalten` |
+| `/api/benutzer/uebersicht` | GET | `benutzer:lesen` |
+| `/api/benutzer/uebersicht/[id]` | PATCH | `benutzer:bearbeiten` |
+| `/api/einladung` | GET, POST | Öffentlich; fachliche Validierung |
+| `/api/export/inventar` | GET | `inventarbewertung:exportieren`, `inventar:exportieren`, `finanzen:lesen`, `inventar:bearbeiten` |
+| `/api/export/lagerbewegungen` | GET | `inventar:lesen` |
+| `/api/groessen` | GET, POST | `inventar:lesen`, `groessen:lesen`, `kleiderlieferantenbestellungen:lesen`, `kleiderhistorie:lesen`, `inventur:lesen`, `groessen:erstellen` |
+| `/api/groessen/[id]` | PATCH, DELETE | `groessen:bearbeiten`, `groessen:loeschen` |
+| `/api/gruppenzuordnungen` | GET, POST, DELETE | `riegen:lesen`, `riegen:zuordnen`, `riegen:zuordnung_entfernen` |
+| `/api/gruppenzuordnungen/gruppen` | GET | `riegen:zuordnen` |
+| `/api/inventar-uebersicht` | GET | `inventarbewertung:lesen`, `inventar:lesen` |
+| `/api/inventarbewertung/stichtage` | GET, POST | `inventarbewertung:lesen`, `inventarbewertung:speichern` |
+| `/api/inventarbewertung/stichtage/[id]` | GET | `inventarbewertung:lesen`, `inventarbewertung:exportieren` |
+| `/api/inventuren` | GET, POST | `inventur:lesen`, `inventur:loeschen`, `inventur:erstellen` |
+| `/api/inventuren/[id]` | GET, PATCH, DELETE | `inventur:lesen`, `inventur:zaehlen`, `inventur:loeschen` |
+| `/api/inventuren/[id]/abschliessen` | POST | `inventur:abschliessen` |
+| `/api/inventuren/[id]/korrekturhistorie` | GET | `inventur:korrigieren` |
+| `/api/inventuren/[id]/korrigieren` | POST | `inventur:korrigieren` |
+| `/api/inventuren/[id]/pdf` | GET | `inventur:lesen` |
+| `/api/inventuren/[id]/stornieren` | POST | `inventur:stornieren` |
+| `/api/inventuren/[id]/zuruecksetzen` | POST | `inventur:abschliessen` |
+| `/api/kategorien` | GET, POST | `inventar:lesen`, `kategorien:lesen`, `kategorien:erstellen` |
+| `/api/kategorien/[id]` | PATCH, DELETE | `kategorien:bearbeiten`, `kategorien:loeschen` |
+| `/api/lagerbewegungen/gesamt` | GET | `inventar:lesen` |
+| `/api/lagerorte` | GET, POST | `inventar:lesen`, `lagerorte:lesen`, `inventur:lesen`, `lagerorte:erstellen` |
+| `/api/lagerorte/[id]` | PATCH, DELETE | `lagerorte:bearbeiten`, `lagerorte:loeschen` |
+| `/api/lieferanten` | GET, POST, PATCH, DELETE | `lieferanten:lesen`, `inventar:lesen`, `lieferanten:erstellen`, `lieferanten:bearbeiten`, `lieferanten:loeschen` |
+| `/api/mail-einstellungen` | GET, PUT | `benutzer:verwalten`, `mail:lesen` |
+| `/api/mail-einstellungen/test` | POST | `benutzer:verwalten`, `mail:testen` |
+| `/api/meldungen` | GET, POST | `meldungen:lesen`, `meldungen:alle_lesen`, `meldungen:erfassen` |
+| `/api/meldungen/[id]` | PATCH | `meldungen:bearbeiten` |
+| `/api/meldungen/[id]/fotos/[index]` | GET | `meldungen:lesen`, `meldungen:alle_lesen` |
+| `/api/mitglieder` | GET, POST, PATCH | `mitglieder:lesen`, `mitglieder:erstellen`, `mitglieder:importieren`, `mitglieder:erstbezug`, `mitglieder:status`, `mitglieder:bearbeiten` |
+| `/api/mitglieder/riegen` | GET | `mitglieder:lesen` |
+| `/api/passwort-aendern` | POST | Eigene Sitzung / Rollen- oder Hilfsprüfung |
+| `/api/passwort-vergessen` | POST | Öffentlich; fachliche Validierung |
+| `/api/passwort-zuruecksetzen` | POST | Öffentlich; fachliche Validierung |
+| `/api/rabatte` | GET, POST, PUT | `rabatte:lesen`, `rabatte:erstellen`, `rabatte:bearbeiten` |
+| `/api/rabatte/auswahl` | GET | `rabatte:lesen` |
+| `/api/registrieren` | POST | Öffentlich; fachliche Validierung |
+| `/api/riegen` | GET, POST, PATCH | `riegen:lesen`, `riegen:erstellen`, `riegen:bearbeiten` |
+| `/api/rollen` | GET, POST, PATCH, DELETE | Eigene Sitzung / Rollen- oder Hilfsprüfung |
+| `/api/rollen/aktivierung` | GET, PATCH | Eigene Sitzung / Rollen- oder Hilfsprüfung |
+| `/api/session` | GET | Eigene Sitzung / Rollen- oder Hilfsprüfung |
+| `/api/session/aktivitaet` | POST | Eigene Sitzung / Rollen- oder Hilfsprüfung |
+| `/api/test-db` | GET | Eigene Sitzung / Rollen- oder Hilfsprüfung |
+| `/api/upload` | POST | `meldungen:erfassen` |
+| `/api/vereine` | GET, POST, PATCH | `verein:verwalten`, `verein:bearbeiten` |
+| `/api/vereine/logo` | POST, DELETE | `verein:verwalten` |
+| `/api/vereinskleider` | POST, GET | `kleiderverkauf:erfassen`, `finanzen:zahlung_erfassen`, `kleiderverkauf:rabatt`, `kleiderhistorie:lesen` |
+| `/api/vereinskleider/bestand` | GET | `kleiderbestand:lesen`, `kleiderbestand:einkaufspreise_lesen` |
+| `/api/vereinskleider/bestellbedarf` | GET | `kleiderbestellbedarf:lesen` |
+| `/api/vereinskleider/bestellbedarf/excel` | GET | `kleiderbestellbedarf:exportieren` |
+| `/api/vereinskleider/bestellbedarf/lieferanten` | GET | `kleiderbestellbedarf:lesen`, `kleiderlieferantenbestellungen:erstellen` |
+| `/api/vereinskleider/bestellformulare` | GET, POST, PATCH | `kleiderformulare:lesen`, `kleiderformulare:erstellen`, `kleiderformulare:loeschen`, `kleiderformulare:bearbeiten` |
+| `/api/vereinskleider/bestellformulare/[id]/pdf` | GET, POST | `kleiderformulare:lesen`, `kleiderformulare:pdf`, `kleiderformulare:stand_speichern` |
+| `/api/vereinskleider/bestellungen` | GET | `finanzen:lesen`, `kleiderbestellungen:lesen` |
+| `/api/vereinskleider/bestellungen/daten` | GET | `kleiderbestellungen:lesen`, `finanzen:lesen` |
+| `/api/vereinskleider/bestellungen/excel` | POST | `kleiderhistorie:exportieren`, `kleiderbestellungen:exportieren`, `finanzen:lesen` |
+| `/api/vereinskleider/bestellungen/historie` | GET | `finanzen:lesen`, `kleiderbestellungen:lesen` |
+| `/api/vereinskleider/bestellungen/stornierungen/historie` | GET | `finanzen:lesen`, `kleiderbestellungen:lesen` |
+| `/api/vereinskleider/bestellungen/uebergabe` | POST | `kleiderbestellungen:uebergabe` |
+| `/api/vereinskleider/clubdesk-abgleich` | PATCH | `buchhaltungsabgleich:verwalten` |
+| `/api/vereinskleider/export` | GET | `kleiderhistorie:exportieren`, `finanzen:lesen` |
+| `/api/vereinskleider/gutschriften/export` | GET | `finanzen:lesen` |
+| `/api/vereinskleider/gutschriften/status` | PATCH | `finanzen:gutschrift_bearbeiten` |
+| `/api/vereinskleider/mitglieder` | GET | `finanzen:lesen`, `kleiderverkauf:erfassen`, `mitglieder:verwalten` |
+| `/api/vereinskleider/preise` | GET, PUT, POST | `inventar:lesen`, `kleiderbestand:preise_bearbeiten`, `kleiderbestand:einkaufspreise_lesen`, `inventar:bearbeiten` |
+| `/api/vereinskleider/preisfestlegung` | POST | `kleiderbestellungen:preisfestlegung`, `finanzen:zahlung_erfassen` |
+| `/api/vereinskleider/preiskorrekturen/artikel` | GET | `preiskorrekturen:lesen` |
+| `/api/vereinskleider/preiskorrekturen/ausfuehren` | POST | `preiskorrekturen:buchen` |
+| `/api/vereinskleider/preiskorrekturen/groessen` | GET | `preiskorrekturen:lesen` |
+| `/api/vereinskleider/preiskorrekturen/historie` | GET | `preiskorrekturen:lesen` |
+| `/api/vereinskleider/preiskorrekturen/preise` | GET | `preiskorrekturen:lesen` |
+| `/api/vereinskleider/preiskorrekturen/status` | GET, DELETE | `preiskorrekturen:lesen`, `preiskorrekturen:loeschen` |
+| `/api/vereinskleider/preiskorrekturen/vorbereiten` | POST | `preiskorrekturen:vorbereiten` |
+| `/api/vereinskleider/preiskorrekturen/vorschau` | POST | `preiskorrekturen:lesen` |
+| `/api/vereinskleider/preiskorrekturen/zukunftspreise` | POST | `preiskorrekturen:zukunftspreise`, `inventar:bearbeiten` |
+| `/api/vereinskleider/retouren` | GET, POST | `kleiderretouren:lesen`, `kleiderretouren:erfassen` |
+| `/api/vereinskleider/retouren/groessen` | GET | `kleiderretouren:lesen` |
+| `/api/vereinskleider/retouren/historie` | GET | `kleiderretouren:lesen` |
+| `/api/vereinskleider/retouren/verkaeufe` | GET | `kleiderretouren:lesen` |
+| `/api/vereinskleider/sammelbestellungen` | GET, POST | `kleiderlieferantenbestellungen:lesen`, `kleiderlieferantenbestellungen:erstellen` |
+| `/api/vereinskleider/sammelbestellungen/[id]` | PATCH, DELETE, PUT | `kleiderlieferantenbestellungen:lesen`, `kleiderlieferantenbestellungen:bestellen`, `kleiderlieferantenbestellungen:wareneingang`, `kleiderlieferantenbestellungen:loeschen`, `kleiderlieferantenbestellungen:bearbeiten` |
+| `/api/vereinskleider/sammelbestellungen/[id]/pdf` | GET | `kleiderlieferantenbestellungen:exportieren` |
+| `/api/vereinskleider/sammelbestellungen/excel` | POST | `kleiderlieferantenbestellungen:exportieren` |
+| `/api/vereinskleider/sammelbestellungen/pdf` | POST | `kleiderlieferantenbestellungen:exportieren` |
+| `/api/vereinskleider/stornierungen` | POST, GET | `kleiderbestellungen:stornieren`, `kleiderhistorie:lesen` |
+| `/api/vereinskleider/teilzahlung` | POST | `finanzen:zahlung_erfassen` |
+| `/api/vereinskleider/verkauf/daten` | GET | `kleiderverkauf:erfassen` |
+| `/api/vereinskleider/verrechnung` | GET, POST | `finanzen:lesen`, `finanzen:rechnung_erstellen` |
+| `/api/vereinskleider/verrechnung/[id]` | PATCH | `finanzen:zahlung_erfassen` |
+| `/api/vereinskleider/verrechnung/[id]/pdf` | GET | `kleiderhistorie:pdf`, `finanzen:lesen` |
+| `/api/vereinskleider/verrechnung/[id]/rabattkorrektur` | POST | `finanzen:rabatt_korrigieren` |
+| `/api/vereinskleider/verrechnung/[id]/zahlungskorrektur` | POST | `finanzen:zahlung_korrigieren` |
+| `/api/vereinskleider/verrechnung/export` | GET | `finanzen:lesen` |
+| `/api/vereinskleider/verrechnung/tranche` | POST | `finanzen:rechnung_erstellen` |
+
+</details>

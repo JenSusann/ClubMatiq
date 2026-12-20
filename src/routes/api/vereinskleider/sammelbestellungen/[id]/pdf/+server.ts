@@ -170,7 +170,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     });
   } catch (err) {
     if (err && typeof err === 'object' && 'status' in err) throw err;
-    console.error('Bestell-PDF erstellen:', err);
+    console.error('Bestell-PDF erstellen:');
     throw error(500, 'Bestell-PDF konnte nicht erstellt werden.');
   }
 };

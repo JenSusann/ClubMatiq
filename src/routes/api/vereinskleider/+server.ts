@@ -742,7 +742,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     });
     return json({ verkaeufe, seite, proSeite: limit, gesamt, seiten: Math.ceil(gesamt / limit) });
   } catch (error) {
-    console.error('Fehler beim Laden der Verkaufshistorie:', error);
+    console.error('Fehler beim Laden der Verkaufshistorie:');
     return json({ fehler: 'Verkaufshistorie konnte nicht geladen werden.' }, { status: 500 });
   }
 };

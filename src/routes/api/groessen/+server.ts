@@ -37,7 +37,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }))
     );
   } catch (error) {
-    console.error('Fehler beim Laden der Grössen:', error);
+    console.error('Fehler beim Laden der Grössen:');
 
     return json(
       {
@@ -173,7 +173,7 @@ export const POST: RequestHandler = async ({
       { status: 201 }
     );
   } catch (error) {
-    console.error('Fehler beim Speichern der Grösse:', error);
+    console.error('Fehler beim Speichern der Grösse:');
 
     return json(
       {

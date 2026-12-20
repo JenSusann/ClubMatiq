@@ -57,7 +57,7 @@ export const GET: RequestHandler = async ({ locals, url, fetch }) => {
       body: JSON.stringify({ positionen })
     });
   } catch (fehler) {
-    console.error('Excel-Export Verkaufshistorie:', fehler);
+    console.error('Excel-Export Verkaufshistorie:');
     return json({ fehler: 'Excel-Export konnte nicht erstellt werden.' }, { status: 500 });
   }
 };

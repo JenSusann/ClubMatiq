@@ -46,7 +46,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
     }
     return json({ erfolg: true, clubdeskVerbuchung: bestaetigung }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
-    console.error('ClubDesk-Abgleich:', e);
+    console.error('ClubDesk-Abgleich:');
     return json({ fehler: 'Buchungsbestätigung konnte nicht gespeichert werden.' }, { status: 500 });
   }
 };

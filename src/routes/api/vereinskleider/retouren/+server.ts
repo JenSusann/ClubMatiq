@@ -60,7 +60,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     const retouren = Array.isArray(verkauf.retouren) ? verkauf.retouren : [];
     return json({ verkaufId, positionen, retouren });
   } catch (e) {
-    console.error('Retourenübersicht:', e);
+    console.error('Retourenübersicht:');
     return json({ fehler: 'Retourenübersicht konnte nicht geladen werden.' }, { status: 500 });
   }
 };

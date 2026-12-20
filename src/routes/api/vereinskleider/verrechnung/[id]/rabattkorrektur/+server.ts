@@ -112,7 +112,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
     return json({ erfolg: true, ...ergebnis }, { status: 201 });
   } catch (e) {
     if (e instanceof Rabattfehler) return json({ fehler: e.message }, { status: e.status });
-    console.error('Rabattkorrektur:', e);
+    console.error('Rabattkorrektur:');
     return json({ fehler: 'Rabattkorrektur konnte nicht gespeichert werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };

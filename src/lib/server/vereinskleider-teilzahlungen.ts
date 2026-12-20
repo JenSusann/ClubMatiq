@@ -16,9 +16,11 @@ export type Zahlungsstand = {
   status: 'preis_offen' | 'teilweise_bezahlt' | 'offen' | 'bezahlt';
 };
 
+export class Zahlungsstandfehler extends Error {}
+
 function rappen(wert: number): number {
   if (!Number.isFinite(wert) || wert < 0 || Math.abs(wert * 100 - Math.round(wert * 100)) > 0.000001) {
-    throw new Error('Ungültiger Geldbetrag.');
+    throw new Zahlungsstandfehler('Ungültiger Geldbetrag.');
   }
   return Math.round(wert * 100);
 }
@@ -31,26 +33,26 @@ export function berechneZahlungsstand(
   let faelligRappen = 0;
   let offenePreispositionen = 0;
   for (const p of positionen) {
-    if (!Number.isSafeInteger(p.menge) || p.menge <= 0) throw new Error('Ungültige Menge.');
+    if (!Number.isSafeInteger(p.menge) || p.menge <= 0) throw new Zahlungsstandfehler('Ungültige Menge.');
     const rabatt = p.rabattRappen ?? 0;
-    if (!Number.isSafeInteger(rabatt) || rabatt < 0) throw new Error('Ungültiger Geldbetrag für Rabatt.');
+    if (!Number.isSafeInteger(rabatt) || rabatt < 0) throw new Zahlungsstandfehler('Ungültiger Geldbetrag für Rabatt.');
     if (p.preisOffen) {
-      if (rabatt !== 0) throw new Error('Offene Preise dürfen keinen Rabatt enthalten.');
-      if (p.einzelpreis !== null) throw new Error('Offene Preise dürfen keinen Betrag enthalten.');
+      if (rabatt !== 0) throw new Zahlungsstandfehler('Offene Preise dürfen keinen Rabatt enthalten.');
+      if (p.einzelpreis !== null) throw new Zahlungsstandfehler('Offene Preise dürfen keinen Betrag enthalten.');
       offenePreispositionen++;
     } else {
-      if (p.einzelpreis === null) throw new Error('Ein fälliger Preis fehlt.');
+      if (p.einzelpreis === null) throw new Zahlungsstandfehler('Ein fälliger Preis fehlt.');
       const brutto = rappen(p.einzelpreis) * p.menge;
-      if (!Number.isSafeInteger(brutto)) throw new Error('Betrag ausserhalb des zulässigen Bereichs.');
-      if (rabatt > brutto) throw new Error('Ungültiger Geldbetrag für Rabatt oder Preis.');
+      if (!Number.isSafeInteger(brutto)) throw new Zahlungsstandfehler('Betrag ausserhalb des zulässigen Bereichs.');
+      if (rabatt > brutto) throw new Zahlungsstandfehler('Ungültiger Geldbetrag für Rabatt oder Preis.');
       faelligRappen += brutto - rabatt;
     }
   }
   const bezahltRappen = zahlungen.reduce((summe, z) => summe + rappen(z.betrag), 0);
   if (!Number.isSafeInteger(faelligRappen) || !Number.isSafeInteger(bezahltRappen)) {
-    throw new Error('Betrag ausserhalb des zulässigen Bereichs.');
+    throw new Zahlungsstandfehler('Betrag ausserhalb des zulässigen Bereichs.');
   }
-  if (bezahltRappen > faelligRappen) throw new Error('Zahlungen übersteigen fällige Beträge.');
+  if (bezahltRappen > faelligRappen) throw new Zahlungsstandfehler('Zahlungen übersteigen fällige Beträge.');
   const restRappen = faelligRappen - bezahltRappen;
   return {
     faellig: faelligRappen / 100,
@@ -71,7 +73,7 @@ export function zahlungsstandNachTeilPreiskorrektur(
 ) {
   if (![saldo.restbetragRappen, saldo.rueckerstattungOffenRappen, bezahltRappen]
       .every(n => Number.isSafeInteger(n) && n >= 0))
-    throw new Error('Ungültiger korrigierter Zahlungsstand.');
+    throw new Zahlungsstandfehler('Ungültiger korrigierter Zahlungsstand.');
   return {
     restbetragBekannt: saldo.restbetragRappen / 100,
     rueckerstattungOffen: saldo.rueckerstattungOffenRappen / 100,

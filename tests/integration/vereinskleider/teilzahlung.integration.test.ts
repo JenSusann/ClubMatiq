@@ -78,6 +78,20 @@ describe('Issue #68 – Teilzahlungen für gemischte Bestellungen', () => {
       expect.objectContaining({ $set: expect.objectContaining({ bezahltBetrag: 0.01 }) }),
       expect.any(Object));
   });
+  it.each(['Preis – TEST_INTERN', 'Menge – TEST_INTERN', 'Geldbetrag – TEST_INTERN'])(
+    'gibt technische Fehler trotz fachlich klingendem Text nicht preis: %s', async message => {
+      m.findOne.mockRejectedValueOnce(new Error(message));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        const antwort = await POST(event({ verkaufId: id, betrag: 1, zahlungsart: 'bar' }) as never);
+        expect(antwort.status).toBe(500);
+        expect(JSON.stringify(await antwort.json())).not.toContain('TEST_INTERN');
+        expect(log).toHaveBeenCalledWith('Teilzahlung:');
+        expect(m.updateOne).not.toHaveBeenCalled();
+        expect(m.endSession).toHaveBeenCalledOnce();
+      } finally { log.mockRestore(); }
+    }
+  );
   it('verhindert Überzahlungen', async () => {
     const response = await POST(event({ verkaufId: id, betrag: 56, zahlungsart: 'bar' }) as never);
     expect(response.status).toBe(400);

@@ -40,7 +40,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     const total = ergebnis?.anzahl?.[0]?.total ?? 0;
     return json({ retouren: ergebnis?.daten ?? [], seite, seiten: Math.max(1, Math.ceil(total / proSeite)), total }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
-    console.error('Retourenhistorie:', e);
+    console.error('Retourenhistorie:');
     return json({ fehler: 'Retourenhistorie konnte nicht geladen werden.' }, { status: 500 });
   }
 };

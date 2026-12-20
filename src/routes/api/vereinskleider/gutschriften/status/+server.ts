@@ -142,7 +142,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
     return json({ erfolg: true, ...ergebnis });
   } catch (e) {
     if (e instanceof StatusFehler) return json({ fehler: e.message }, { status: e.status });
-    console.error('Gutschriftstatus:', e);
+    console.error('Gutschriftstatus:');
     return json({ fehler: 'Gutschrift konnte nicht abgeschlossen werden.' }, { status: 500 });
   } finally {
     await session.endSession();

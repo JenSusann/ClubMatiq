@@ -47,7 +47,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     historie.sort((a, b) => b.storniertAm.localeCompare(a.storniertAm));
     return json({ historie }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (fehler) {
-    console.error('Fehler beim Laden der Stornierungshistorie:', fehler);
+    console.error('Fehler beim Laden der Stornierungshistorie:');
     return json({ fehler: 'Stornierungshistorie konnte nicht geladen werden.' }, { status: 500 });
   }
 };

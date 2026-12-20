@@ -156,7 +156,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
     if (fehler instanceof Zahlungsfehler) {
       return json({ fehler: fehler.message }, { status: fehler.statusCode });
     }
-    console.error('Zahlungseingang erfassen:', fehler);
+    console.error('Zahlungseingang erfassen:');
     return json({ fehler: 'Zahlungseingang konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();

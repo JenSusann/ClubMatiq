@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { client, db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
-import { berechneZahlungsstand } from '../../../../lib/server/vereinskleider-teilzahlungen';
+import { berechneZahlungsstand, Zahlungsstandfehler } from '../../../../lib/server/vereinskleider-teilzahlungen';
 import type { RequestHandler } from './$types';
 
 const gueltigeId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{24}$/i.test(v);
@@ -80,10 +80,10 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     return json({ erfolg: true, ergebnis });
   } catch (e) {
     if (e instanceof Zahlungsfehler) return json({ fehler: e.message }, { status: e.status });
-    if (e instanceof Error && /Geldbetrag|Zahlungen|Menge|Preis/.test(e.message)) {
+    if (e instanceof Zahlungsstandfehler) {
       return json({ fehler: e.message }, { status: 400 });
     }
-    console.error('Teilzahlung:', e);
+    console.error('Teilzahlung:');
     return json({ fehler: 'Zahlung konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();
