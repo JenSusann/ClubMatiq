@@ -276,6 +276,7 @@ describe('Stornierungen', () => {
 });
 
 import { POST as postTeilzahlung } from '../../../src/routes/api/vereinskleider/teilzahlung/+server';
+import { Zahlungsstandfehler } from '../../../src/lib/server/vereinskleider-teilzahlungen';
 
 describe('Teilzahlungen vor Verrechnung – Randfälle', () => {
   const eingabe = { verkaufId: ID, betrag: 10, zahlungsart: 'bar' };
@@ -322,9 +323,15 @@ describe('Teilzahlungen vor Verrechnung – Randfälle', () => {
     m.collections.vereinskleider_verkaeufe.updateOne.mockResolvedValue({ modifiedCount: 0 });
     expect((await call(postTeilzahlung, eingabe)).status).toBe(409);
   });
-  it.each([[Error('Ungültiger Preis'), 400], [Error('DB'), 500], ['DB', 500]])('behandelt Transaktionsfehler %j', async (error, status) => {
+  it.each([[new Zahlungsstandfehler('Ungültiger Preis'), 400, 'Ungültiger Preis'],
+    [Error('Ungültiger Preis: internes DB-Detail'), 500, 'Zahlung konnte nicht gespeichert werden.'],
+    [Error('DB'), 500, 'Zahlung konnte nicht gespeichert werden.'],
+    ['DB', 500, 'Zahlung konnte nicht gespeichert werden.']])('behandelt Transaktionsfehler %j', async (error, status, fehler) => {
     m.session.withTransaction.mockRejectedValueOnce(error);
-    expect((await call(postTeilzahlung, eingabe)).status).toBe(status);
+    const r = await response(await call(postTeilzahlung, eingabe));
+    expect(r.status).toBe(status);
+    expect(r.body).toEqual({ fehler });
+    expect(m.collections.vereinskleider_verkaeufe.updateOne).not.toHaveBeenCalled();
     expect(m.session.endSession).toHaveBeenCalled();
   });
 });

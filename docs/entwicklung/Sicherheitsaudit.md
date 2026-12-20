@@ -488,3 +488,8 @@ Die Rechte-Spalte listet im jeweiligen Modul explizit vorkommende Berechtigungsb
 | `/api/vereinskleider/verrechnung/tranche` | POST | `finanzen:rechnung_erstellen` |
 
 </details>
+
+### CI-Korrektur zum Abschluss-Paket
+
+- [CI #2131](https://github.com/JenSusann/ClubMatiq/actions/runs/50646586279) auf `01f4bc4`: Svelte/TypeScript erfolgreich, 5’480 Unit-Tests bestanden, einer fehlgeschlagen; **alle 217 neuen Routenprüfungen bestanden**. 3'469 Integrationstests bestanden, fünf übersprungen; separater DEV-Seed-Sicherheitsjob bestanden. Kombinierte Coverage und Produktionsbuild wegen Unit-Fehler noch nicht bestätigt.
+- Ein älterer Finanztest erwartete bei einem gewöhnlichen Error mit Preis-Text HTTP 400. Nach der Fehlerhärtung muss nur die explizite Fachfehlerklasse 400 mit der fachlichen Meldung liefern; ein gleichlautender unerwarteter Fehler erhält 500 mit generischer Antwort. Test auf beide Fälle, Antwortinhalt, ausbleibende Mutation und Sessionabschluss erweitert. Produktionscode bleibt unverändert. Neuer CI-Nachweis ausstehend.
