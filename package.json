@@ -43,7 +43,8 @@
 		"db:backup:dev": "node scripts/backup-database.mjs dev",
 		"db:backup:demo": "node scripts/backup-database.mjs demo",
 		"db:restore:test": "node scripts/restore-database.mjs",
-		"db:audit:schadensbilder": "node scripts/audit-schadensbilder.mjs"
+		"db:audit:schadensbilder": "node scripts/audit-schadensbilder.mjs",
+		"audit:http": "node scripts/audit-http-sicherheit.mjs"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-auto": "^8.0.0",
