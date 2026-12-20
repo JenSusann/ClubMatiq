@@ -89,6 +89,29 @@ describe('Issue #60 – Artikelarchiv', () => {
     expect((await PATCH(ctx(true))).status).toBe(409);
     expect(m.updateOne).not.toHaveBeenCalled();
   });
+  it.each([{ menge: '2', rueckgaben: [{ menge: 2 }] }, { menge: 2, rueckgaben: [{ menge: 3 }] }, { menge: 2, rueckgaben: [null] }])(
+    'blockiert Archivierung bei inkonsistenter Ausleihe %#', async (ausleihe) => {
+      m.toArray.mockResolvedValueOnce([ausleihe]).mockResolvedValueOnce([]);
+      expect((await PATCH(ctx(true))).status).toBe(409);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    }
+  );
+  it.each([{ menge: '2', uebergebenMenge: 2 }, { menge: 2, uebergebenMenge: 3 }, { menge: 2, uebergebenMenge: 2, reserviertMenge: 1 }])(
+    'blockiert Archivierung bei inkonsistenter Bestellposition %#', async (position) => {
+      m.toArray.mockResolvedValueOnce([]).mockResolvedValueOnce([{ positionen: [
+        { artikelId: id, verkaufsart: 'bestellung', ...position }
+      ] }]);
+      expect((await PATCH(ctx(true))).status).toBe(409);
+      expect(m.updateOne).not.toHaveBeenCalled();
+    }
+  );
+  it('erlaubt Archivierung bei vollständig erledigten oder stornierten Referenzen', async () => {
+    m.toArray.mockResolvedValueOnce([{ menge: 2, rueckgaben: [{ menge: 2 }] }]).mockResolvedValueOnce([{ positionen: [
+      { artikelId: id, verkaufsart: 'bestellung', menge: 2, uebergebenMenge: 2 },
+      { artikelId: id, verkaufsart: 'bestellung', menge: 0, uebergebenMenge: 0, reserviertMenge: 0 }
+    ] }]);
+    expect((await PATCH(ctx(true))).status).toBe(200);
+  });
   it('reaktiviert den Artikel ohne Bestandsänderung', async () => {
     m.findOne.mockResolvedValue({ archiviert: true });
     expect((await PATCH(ctx(false))).status).toBe(200);

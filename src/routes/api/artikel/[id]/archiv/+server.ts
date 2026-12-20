@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db, client } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
+import { offeneOderInkonsistenteAusleihe, offeneOderInkonsistenteKundenposition } from '../../../../../lib/server/artikel-referenzmengen';
 import type { RequestHandler } from './$types';
 
 export const PATCH: RequestHandler = async ({ params, locals, request }) => {
@@ -30,19 +31,14 @@ export const PATCH: RequestHandler = async ({ params, locals, request }) => {
         const bestellungen = await db.collection('vereinskleider_verkaeufe').find({
           vereinId, 'positionen.artikelId': referenz
         }, { session, projection: { 'positionen.artikelId': 1, 'positionen.verkaufsart': 1,
-          'positionen.menge': 1, 'positionen.uebergebenMenge': 1 } }).toArray();
-        if (ausleihen.some((a) => {
-          const ausgeliehen = Number(a.menge ?? 0);
-          const rueckgaben = Array.isArray(a.rueckgaben)
-            ? a.rueckgaben.reduce((summe: number, v: { menge?: number }) => summe + Number(v.menge ?? 0), 0)
-            : 0;
-          return ausgeliehen > rueckgaben;
-        })) return json({ fehler: 'Offene Ausleihen müssen vor der Archivierung abgeschlossen werden.' }, { status: 409 });
-        if (bestellungen.some((v) => Array.isArray(v.positionen) && v.positionen.some(
-          (p: { artikelId?: string; verkaufsart?: string; menge?: number; uebergebenMenge?: number }) =>
-            typeof p.artikelId === 'string' && p.artikelId.toLowerCase() === artikelId && p.verkaufsart === 'bestellung' &&
-            Number(p.menge ?? 0) > Number(p.uebergebenMenge ?? 0)
-        ))) return json({ fehler: 'Offene Bestellungen müssen vor der Archivierung übergeben oder storniert werden.' }, { status: 409 });
+          'positionen.menge': 1, 'positionen.uebergebenMenge': 1, 'positionen.reserviertMenge': 1 } }).toArray();
+        if (ausleihen.some(a => offeneOderInkonsistenteAusleihe(a))) {
+          return json({ fehler: 'Offene oder inkonsistente Ausleihen müssen vor der Archivierung geklärt werden.' }, { status: 409 });
+        }
+        if (bestellungen.some(v => !Array.isArray(v.positionen) || v.positionen.some(
+          (p) => p && typeof p.artikelId === 'string' && p.artikelId.toLowerCase() === artikelId &&
+            offeneOderInkonsistenteKundenposition(p)
+        ))) return json({ fehler: 'Offene oder inkonsistente Bestellungen müssen vor der Archivierung geklärt werden.' }, { status: 409 });
         const lieferantenbestellungen = await db.collection('vereinskleider_sammelbestellungen').find({
           vereinId, 'positionen.artikelId': referenz, status: { $in: ['entwurf', 'bestellt'] }
         }, { session, projection: { _id: 1 } }).toArray();

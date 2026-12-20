@@ -7,6 +7,8 @@ import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegung
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { inventarWerteSichtbar } from '../../../../lib/server/inventarwert-sichtbarkeit';
 import { artikelLesefelder, artikelLeseantwort } from '../../../../lib/server/artikel-lesefelder';
+import { offeneOderInkonsistenteAusleihe, offeneOderInkonsistenteKundenposition } from '../../../../lib/server/artikel-referenzmengen';
+import { ladeKleiderreservierungen, reservierungsschluessel, Reservierungsfehler } from '../../../../lib/server/kleiderreservierungen';
 import type { RequestHandler } from './$types';
 
 class InventurVariantensperre extends Error {}
@@ -448,8 +450,49 @@ export const PATCH: RequestHandler = async ({
         for (const v of alteVarianten) {
           const alt = gespeicherterBestand(v.menge);
           const id = String(v.groesseId);
-          if (alt === null || alteMengen.has(id)) throw new ArtikelBestandskonflikt(bestandskonflikt);
+          if (alt === null || !ObjectId.isValid(id) || new ObjectId(id).toHexString() !== id || alteMengen.has(id)) throw new ArtikelBestandskonflikt(bestandskonflikt);
           alteMengen.set(id, alt);
+        }
+        // Die Referenzen und Reservierungen im selben Snapshot wie die nachfolgende
+        // Änderung lesen. Bestellungen, Ausleihen und Wareneingänge schreiben ebenfalls den Artikel.
+        const neueMengen = new Map(gepruefteVarianten.map(v => [v.groesseId, v.menge]));
+        const entfernteGroessen = alteVarianten
+          .filter(v => v.aktiv !== false && !neueMengen.has(String(v.groesseId)))
+          .map(v => String(v.groesseId).toLowerCase());
+        if (entfernteGroessen.length > 0) {
+          const referenz = new RegExp('^' + artikelId + '$', 'i');
+          const groessen = entfernteGroessen.map(id => new RegExp('^' + new ObjectId(id).toHexString() + '$', 'i'));
+          const ausleihen = await db.collection('ausleihen').find({
+            vereinId, artikelId: referenz, groesseId: { $in: groessen }
+          }, { session, projection: { menge: 1, 'rueckgaben.menge': 1 } }).toArray();
+          if (ausleihen.some(a => offeneOderInkonsistenteAusleihe(a))) {
+            throw new ArtikelBestandskonflikt('Eine nicht ausgewählte Grösse ist noch ausgeliehen oder hat inkonsistente Rückgabemengen.');
+          }
+          const bestellungen = await db.collection('vereinskleider_verkaeufe').find({
+            vereinId, positionen: { $elemMatch: { artikelId: referenz, groesseId: { $in: groessen } } }
+          }, { session, projection: { 'positionen.artikelId': 1, 'positionen.groesseId': 1,
+            'positionen.verkaufsart': 1, 'positionen.menge': 1, 'positionen.uebergebenMenge': 1, 'positionen.reserviertMenge': 1 } }).toArray();
+          const entfernt = new Set(entfernteGroessen);
+          if (bestellungen.some(v => !Array.isArray(v.positionen) || v.positionen.some(p =>
+            p && typeof p.artikelId === 'string' && p.artikelId.toLowerCase() === artikelId &&
+            typeof p.groesseId === 'string' && entfernt.has(p.groesseId.toLowerCase()) &&
+            offeneOderInkonsistenteKundenposition(p)
+          ))) throw new ArtikelBestandskonflikt('Eine nicht ausgewählte Grösse ist Bestandteil einer offenen oder inkonsistenten Kundenbestellung.');
+          const lieferantenbestellung = await db.collection('vereinskleider_sammelbestellungen').findOne({
+            vereinId, status: { $in: ['entwurf', 'bestellt'] },
+            positionen: { $elemMatch: { artikelId: referenz, groesseId: { $in: groessen } } }
+          }, { session, projection: { _id: 1 } });
+          if (lieferantenbestellung) throw new ArtikelBestandskonflikt('Eine nicht ausgewählte Grösse ist Bestandteil einer offenen Lieferantenbestellung.');
+        }
+
+        const reduzierteBestandsmengen = (hatGroessen ? gepruefteVarianten : [{ groesseId: null, menge: gesamtmenge }])
+          .filter(v => v.menge < (v.groesseId === null ? alterArtikelbestand : alteMengen.get(v.groesseId) ?? 0));
+        if (reduzierteBestandsmengen.length > 0) {
+          const reservierungen = await ladeKleiderreservierungen(vereinId, session,
+            new Set(reduzierteBestandsmengen.map(v => reservierungsschluessel(artikelId, v.groesseId))));
+          if (reduzierteBestandsmengen.some(v => v.menge < (reservierungen.get(reservierungsschluessel(artikelId, v.groesseId)) ?? 0))) {
+            throw new ArtikelBestandskonflikt('Der neue Lagerbestand unterschreitet bereits reservierte Kundenbestellungen.');
+          }
         }
         const jetzt = new Date();
         const aktualisierung = await db
@@ -582,13 +625,10 @@ export const PATCH: RequestHandler = async ({
       bestandSnapshot: neuerSnapshot
     });
   } catch (error) {
-    if (error instanceof InventurVariantensperre || error instanceof ArtikelBestandskonflikt) {
+    if (error instanceof InventurVariantensperre || error instanceof ArtikelBestandskonflikt || error instanceof Reservierungsfehler) {
       return json({ fehler: error.message }, { status: 409 });
     }
-    console.error(
-      'Fehler beim Aktualisieren:',
-      error
-    );
+    console.error('Fehler beim Aktualisieren:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       {

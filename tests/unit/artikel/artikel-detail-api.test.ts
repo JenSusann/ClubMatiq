@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   findOne: vi.fn(),
   find: vi.fn(),
   inventurFind: vi.fn(),
+  referenzFind: vi.fn(),
   distinct: vi.fn(),
   countDocuments: vi.fn(),
   updateOne: vi.fn(),
@@ -21,7 +22,7 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
   db: {
     collection: vi.fn((name: string) => ({
       findOne: (...args: unknown[]) => mocks.findOne(name, ...args),
-      find: (...args: unknown[]) => name === 'inventuren' ? mocks.inventurFind(name, ...args) : mocks.find(name, ...args),
+      find: (...args: unknown[]) => name === 'inventuren' ? mocks.inventurFind(name, ...args) : ['ausleihen', 'vereinskleider_verkaeufe'].includes(name) ? mocks.referenzFind(name, ...args) : mocks.find(name, ...args),
       distinct: mocks.distinct,
       countDocuments: mocks.countDocuments,
       updateOne: (...args: unknown[]) => mocks.updateOne(name, ...args),
@@ -108,6 +109,7 @@ beforeEach(() => {
   });
 
   mocks.inventurFind.mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) });
+  mocks.referenzFind.mockReturnValue({ toArray: vi.fn().mockResolvedValue([]) });
   mocks.distinct.mockResolvedValue([]);
   mocks.journal.mockResolvedValue({ acknowledged: true });
   mocks.countDocuments.mockResolvedValue(1);
@@ -207,6 +209,18 @@ describe('ClubMatiq Artikel-Detailverwaltung', () => {
     expect(mocks.updateOne).not.toHaveBeenCalled();
     expect(mocks.endSession).toHaveBeenCalledOnce();
   });
+  it('verhindert Bestandskorrektur unter Kundenreservierungen vor jeder Mutation', async () => {
+    mocks.referenzFind.mockReturnValue({ toArray: async () => [{ positionen: [
+      { artikelId, groesseId: null, verkaufsart: 'bestellung', menge: 5, reserviertMenge: 4 }
+    ] }] });
+    const response = await PATCH(kontext(admin, artikelId, { ...eingabe(), menge: 3 }));
+    expect(response.status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.journal).not.toHaveBeenCalled();
+    expect(mocks.referenzFind).toHaveBeenCalledWith('vereinskleider_verkaeufe',
+      expect.objectContaining({ vereinId }), expect.objectContaining({ session: expect.anything() }));
+  });
+
   it('protokolliert negative Bestandskorrekturen', async () => {
     expect((await PATCH(kontext(admin, artikelId, { ...eingabe(), menge: 3 }))).status).toBe(200);
     expect(mocks.journal).toHaveBeenCalledWith(expect.objectContaining({ mengeDelta: -7 }), expect.anything());

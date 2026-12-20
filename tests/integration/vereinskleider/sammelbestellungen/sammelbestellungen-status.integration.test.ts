@@ -73,7 +73,7 @@ const pos={artikelId:A,groesseId:null,menge:3};
 function setup(opts:{artikel?:any[],varianten?:any[],verkaeufe?:any[],sammel?:any[],lieferanten?:any[]}={}){
  const find=(items:any[])=>vi.fn(()=>({project:()=>({toArray:async()=>items}),sort:()=>({toArray:async()=>items})}));
  m.c.vereinskleider_verkaeufe={find:find(opts.verkaeufe??[])};
- m.c.artikel={find:find(opts.artikel??[{_id:new ObjectId(A),name:'Trikot',menge:2,hatGroessen:false,lieferantId:S}])};
+ m.c.artikel={find:find(opts.artikel??[{_id:new ObjectId(A),name:'Trikot',menge:2,hatGroessen:false,lieferantId:S}]),updateOne:vi.fn(async()=>({matchedCount:1}))};
  m.c.artikelvarianten={find:find(opts.varianten??[])};
  m.c.vereinskleider_sammelbestellungen={find:find(opts.sammel??[]),insertOne:vi.fn(async()=>({insertedId:new ObjectId(ID)}))};
  m.c.lieferanten={find:find(opts.lieferanten??[{_id:new ObjectId(S),name:'Lieferant'}])};
@@ -95,7 +95,7 @@ describe('Paket 39 – Sammelbestellungen Übersicht und Erstellung',()=>{
  it('nicht bestellbar',async()=>{setup({artikel:[]});expect((await post({positionen:[pos]})).status).toBe(409)});
  it('ohne Standardlieferant',async()=>{setup({lieferanten:[]});expect((await post({positionen:[pos]})).status).toBe(409)});
  it('verschiedene Lieferanten',async()=>{setup({artikel:[{_id:new ObjectId(A),name:'A',menge:5,hatGroessen:false,lieferantId:S},{_id:new ObjectId(B),name:'B',menge:5,hatGroessen:false,lieferantId:ID}],lieferanten:[{_id:new ObjectId(S),name:'S'},{_id:new ObjectId(ID),name:'T'}]});expect((await post({positionen:[pos,{artikelId:B,groesseId:null,menge:1}]})).status).toBe(400)});
- it('erfolgreicher Entwurf',async()=>{setup();const r=await post({positionen:[pos],bemerkung:'  Hallo  '});expect(r.status).toBe(201);expect(r.body).toMatchObject({erfolg:true,id:ID,status:'entwurf',lieferantId:S});expect(m.c.vereinskleider_sammelbestellungen.insertOne).toHaveBeenCalledOnce()});
+ it('erfolgreicher Entwurf',async()=>{setup();const r=await post({positionen:[pos],bemerkung:'  Hallo  '});expect(r.status).toBe(201);expect(r.body).toMatchObject({erfolg:true,id:ID,status:'entwurf',lieferantId:S});expect(m.c.vereinskleider_sammelbestellungen.insertOne).toHaveBeenCalledOnce();expect(m.c.artikel.updateOne).toHaveBeenCalledOnce()});
  it('Datenbankfehler GET',async()=>{setup();m.c.artikel.find.mockImplementation(()=>{throw Error('db')});expect((await get()).status).toBe(500)});
  it('Datenbankfehler POST',async()=>{setup();m.c.vereinskleider_sammelbestellungen.insertOne.mockRejectedValue(Error('db'));expect((await post({positionen:[pos]})).status).toBe(500)});
 });
