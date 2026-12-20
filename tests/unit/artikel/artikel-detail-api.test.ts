@@ -160,7 +160,12 @@ describe('ClubMatiq Artikel-Detailverwaltung', () => {
     expect(mocks.updateOne).not.toHaveBeenCalled();
     expect(mocks.journal).not.toHaveBeenCalled();
   });
-  it.each([{ vorhandene: [{ groesseId, menge: '8' }] }, { vorhandene: [{ groesseId, menge: 8 }, { groesseId, menge: 0 }] }])('weist ungültige gespeicherte Varianten ab: %j', async ({ vorhandene }) => {
+  it.each([
+    { vorhandene: [{ groesseId, menge: '8' }] },
+    { vorhandene: [{ groesseId, menge: 8 }, { groesseId, menge: 0 }] },
+    { vorhandene: [{ groesseId: new ObjectId(groesseId), menge: 8 }] },
+    { vorhandene: [{ groesseId: 'ABCDEF0123456789ABCDEF01', menge: 0 }] }
+  ])('weist ungültige gespeicherte Varianten ab: %j', async ({ vorhandene }) => {
     mocks.findOne.mockImplementation(async (name: string) => name === 'artikel' ? { ...artikel(), hatGroessen: true } : { _id: new ObjectId() });
     mocks.find.mockReturnValue({ toArray: vi.fn().mockResolvedValue(vorhandene) });
     expect((await PATCH(kontext(admin, artikelId, { ...eingabe(), hatGroessen: true, varianten: [{ groesseId, menge: 8, einzelwert: 35, mindestbestand: 2 }] }))).status).toBe(409);

@@ -449,8 +449,8 @@ export const PATCH: RequestHandler = async ({
         const alteMengen = new Map<string, number>();
         for (const v of alteVarianten) {
           const alt = gespeicherterBestand(v.menge);
-          const id = String(v.groesseId);
-          if (alt === null || !ObjectId.isValid(id) || new ObjectId(id).toHexString() !== id || alteMengen.has(id)) throw new ArtikelBestandskonflikt(bestandskonflikt);
+          const id = v.groesseId;
+          if (alt === null || typeof id !== 'string' || !ObjectId.isValid(id) || new ObjectId(id).toHexString() !== id || alteMengen.has(id)) throw new ArtikelBestandskonflikt(bestandskonflikt);
           alteMengen.set(id, alt);
         }
         // Die Referenzen und Reservierungen im selben Snapshot wie die nachfolgende

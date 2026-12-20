@@ -222,8 +222,22 @@ describe('Artikelarchiv – historische Daten und Fehlerpfade (#38)', () => {
     expect((await PATCH(ctx(true))).status).toBe(409);
   });
   it('akzeptiert abgeschlossene Ausleihen und historische Direktverkäufe', async () => {
-    m.toArray.mockResolvedValueOnce([{menge:2,rueckgaben:[{menge:2},{}]},{}]).mockResolvedValueOnce([{}, {positionen:[{artikelId:'fremd',verkaufsart:'bestellung',menge:2},{artikelId:id,verkaufsart:'direkt',menge:2},{artikelId:id,verkaufsart:'bestellung',menge:2,uebergebenMenge:2},{artikelId:id,verkaufsart:'bestellung'}]}]);
+    m.toArray.mockResolvedValueOnce([{menge:2,rueckgaben:[{menge:2}]}]).mockResolvedValueOnce([{positionen:[
+      {artikelId:'fremd',verkaufsart:'bestellung',menge:2},
+      {artikelId:id,verkaufsart:'direkt',menge:2},
+      {artikelId:id,verkaufsart:'bestellung',menge:2,uebergebenMenge:2}
+    ]}]);
     expect((await PATCH(ctx(true))).status).toBe(200);
+  });
+  it.each([{menge:2,rueckgaben:[{menge:2},{}]}, {}])('blockiert historische Ausleihe mit fehlenden Mengen %#', async ausleihe => {
+    m.toArray.mockResolvedValueOnce([ausleihe]).mockResolvedValueOnce([]);
+    expect((await PATCH(ctx(true))).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([{}, {positionen:[{artikelId:id,verkaufsart:'bestellung'}]}])('blockiert inkonsistente Bestellreferenz %#', async bestellung => {
+    m.toArray.mockResolvedValueOnce([]).mockResolvedValueOnce([bestellung]);
+    expect((await PATCH(ctx(true))).status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
   });
   it('blockiert Bestellung ohne Übergabemenge', async () => {
     m.toArray.mockResolvedValueOnce([]).mockResolvedValueOnce([{positionen:[{artikelId:id,verkaufsart:'bestellung',menge:2}]}]);
