@@ -62,4 +62,4 @@ Die drei bestätigten Punkte ersetzen keine finale Release-Abnahme. ZHAW-Evaluat
 - [ ] Nach persönlicher Freigabe: Merge nach main, CI am Main-Commit, Tag und GitHub-Release gemäss Release-Management. PROD-Publish separat freigeben, Smoke-Tests und ST-88-18 dokumentieren.
 - [ ] Aktuelle Release-Nachweise, Statuslabels und Meilenstein nach Veröffentlichung abschliessen; V3 erst danach synchronisieren.
 
-M4-Tests #40/#54 und die finale Projektdokumentation #26 bleiben separat nachzuweisen. Der Merge bzw. Versionswechsel allein ist keine Produktionsfreigabe. Arbeitsanleitung `docs/agent-skills/release-vorbereiten/SKILL.md` angewendet. Keine neuen Abnahmen behauptet.
+M4-Tests #40/#54 und die priorisierte Usability-Nachprüfung #26 bleiben separat nachzuweisen. Der Merge bzw. Versionswechsel allein ist keine Produktionsfreigabe. Arbeitsanleitung `docs/agent-skills/release-vorbereiten/SKILL.md` angewendet. Keine neuen Abnahmen behauptet.
