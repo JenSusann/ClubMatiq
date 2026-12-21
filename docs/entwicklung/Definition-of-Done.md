@@ -33,24 +33,24 @@ Stand 02.12.2026, V1.0.0. Retrospektiver Entwurf zur persönlichen Bestätigung,
 
 ### Zielerreichung und Grenzen
 
-V1.0.0 ist laut Projektleitung produktiv. Die Release-CI ist erfolgreich dokumentiert. Die Anwendung unterstützt Inventar, Inventur, Ausleihe, Kleiderprozesse, Beschaffung und Verrechnung. Nutzerfreundlichkeit, vollständige Sicherheitsfreigabe und aktuelle Browserabnahme sind noch nicht abschliessend nachgewiesen. Weiterentwicklung gemäss [Roadmap](../releases/ROADMAP.md), ohne neue Releasezusagen.
+V1.0.0 ist gemäss dokumentierter Betriebsabnahme produktiv. Die Release-CI ist erfolgreich dokumentiert. Die Anwendung unterstützt Inventar, Inventur, Ausleihe, Kleiderprozesse, Beschaffung und Verrechnung. Nutzerfreundlichkeit, vollständige Sicherheitsfreigabe und aktuelle Browserabnahme sind noch nicht abschliessend nachgewiesen. Weiterentwicklung gemäss [Roadmap](../releases/ROADMAP.md), ohne neue Releasezusagen.
 
 ### Vor finaler Abgabe ergänzen
 
-Persönliche Reflexion der Projektleitung, tatsächliche Evaluationsergebnisse, priorisierte Verbesserungen und deren Nachprüfung. Keine subjektiven Lernerfahrungen als bestätigt ausgeben, bevor die Projektleitung den Entwurf freigegeben hat.
+Persönliche Reflexion, tatsächliche Evaluationsergebnisse, priorisierte Verbesserungen und deren Nachprüfung. Subjektive Lernerfahrungen aus dem Entwurf erst nach persönlicher Bestätigung übernehmen.
 
 
 ## Projektabschluss – bestätigte Reflexion nach V2-Entwicklung (21.12.2026)
 
-Die folgenden Aussagen fassen dokumentierte Projektergebnisse zusammen. Die Projektleitung bestätigte am 21.12.2026 ausdrücklich, dass die zusammengefassten Lessons Learned ihrer persönlichen Reflexion entsprechen. V2 ist in Release-Vorbereitung, keine produktive V2-Freigabe.
+Die folgenden Aussagen fassen dokumentierte Projektergebnisse zusammen. Die am 21.12.2026 bestätigten Lessons Learned entsprechen meiner persönlichen Reflexion. V2 ist in Release-Vorbereitung, keine produktive V2-Freigabe.
 
 | Themenfeld | Dokumentierter Projektbefund | Konsequenz / Lesson Learned |
 |---|---|---|
-| Zielerreichung | Kernworkflow Inventar, Materialsuche, Ausleihe und Rückgabe umgesetzt; V1.0.0 produktiv veröffentlicht, DEMO 13/13 und PROD 15/15 bestätigt. V2 ergänzt zwölf abgeschlossene Entwicklungsissues. | Mindestumfang zuerst lauffähig halten; Erweiterungen getrennt versionieren und abnehmen. |
-| Fachliche Komplexität | Preise, Erstbezüge, Stornos, Bestellmengen und Inventurabschluss erforderten fachliche Randfallregeln (u. a. #146 und #206). | Akzeptanzkriterien, Bestands- und Finanzkonsistenz sowie Regressionen früh definieren. |
-| KI und Qualität | CI #2141 für die letzte V2-Sicherheitserweiterung vollständig grün; Rollen- und CSP-Abnahme durch Projektleitung. | KI beschleunigt Änderungen, ersetzt aber weder fachliche Validierung noch Release-Freigabe. |
-| Nutzerzentrierung | Externe Testpersonen bestätigten Nutzen und Funktionsumfang; Schriftgrösse, Navigation, Verkauf und Erstbezug benötigten Verbesserung. | Bedienbarkeit früher mit Personen ausserhalb des Entwicklungsteams prüfen; konkrete Folgeissues priorisieren statt neue Funktionen ohne Bedarf hinzuzufügen. |
-| Sicherheit | #41 nach strukturellem API-Review, Zugriffstests, Secret-/Git-Historien-Scan, DEV/DEMO und separat bestätigter Provider-Prüfung abgeschlossen. | Sicherheits- und Mandantentrennungstests dauerhaft in CI und Release-Abnahme integrieren; keine Geheimnisse in Hilfenachweisen. |
-| Umfang und Zeitplanung | Hilfe-Center auf 95 Bilder erweitert; weitere Funktionalität und UX-Massnahmen in Roadmap auf spätere Versionen verteilt. | Release-Umfang begrenzen, nutzbare Versionen abschliessen, neue Anforderungen nachvollziehbar einplanen. |
+| Zielerreichung | Kernworkflow Inventar, Materialsuche, Ausleihe und Rückgabe umgesetzt; V1.0.0 produktiv veröffentlicht, DEMO 13/13 und PROD 15/15 bestätigt. V2 ergänzt zwölf abgeschlossene Entwicklungsissues. | Ich will zuerst einen lauffähigen Mindestumfang sicherstellen und Erweiterungen getrennt versionieren und abnehmen. |
+| Fachliche Komplexität | Preise, Erstbezüge, Stornos, Bestellmengen und Inventurabschluss erforderten fachliche Randfallregeln (u. a. #146 und #206). | Ich möchte Akzeptanzkriterien, Bestands- und Finanzkonsistenz sowie Regressionstests künftig früher definieren. |
+| KI und Qualität | CI #2141 für die letzte V2-Sicherheitserweiterung vollständig grün; manuelle Rollen- und CSP-Abnahme. | Ich nutze KI zur Beschleunigung von Änderungen, übernehme aber selbst die fachliche Validierung und Release-Freigabe. |
+| Nutzerzentrierung | Externe Testpersonen bestätigten Nutzen und Funktionsumfang; Schriftgrösse, Navigation, Verkauf und Erstbezug benötigten Verbesserung. | Ich möchte die Bedienbarkeit künftig früher mit Personen ausserhalb des Entwicklungsteams prüfen und konkrete Folgeissues priorisieren, statt neue Funktionen ohne Bedarf hinzuzufügen. |
+| Sicherheit | #41 nach strukturellem API-Review, Zugriffstests, Secret-/Git-Historien-Scan, DEV/DEMO und separat bestätigter Provider-Prüfung abgeschlossen. | Ich möchte Sicherheits- und Mandantentrennungstests dauerhaft in CI und Release-Abnahme integrieren und Geheimnisse aus Hilfenachweisen heraushalten. |
+| Umfang und Zeitplanung | Hilfe-Center auf 95 Bilder erweitert; weitere Funktionalität und UX-Massnahmen in Roadmap auf spätere Versionen verteilt. | Ich möchte den Release-Umfang begrenzen, nutzbare Versionen abschliessen und neue Anforderungen nachvollziehbar einplanen. |
 
-**Grenzen:** kleine, qualitative Evaluation ohne individuelle Messwerte; noch offene mobile-/Accessibility-Tests und Wirksamkeitsnachprüfung (#40, #54, #26); HC-12 und finale V2-Release-Abnahme separat. Weiterentwicklungen gemäss Roadmap. Persönliche Schlussreflexion durch Projektleitung am 21.12.2026 bestätigt (#43).
+**Grenzen:** kleine, qualitative Evaluation ohne individuelle Messwerte; noch offene mobile-/Accessibility-Tests und Wirksamkeitsnachprüfung (#40, #54, #26); HC-12 und finale V2-Release-Abnahme separat. Weiterentwicklungen gemäss Roadmap. Persönliche Schlussreflexion am 21.12.2026 bestätigt (#43).

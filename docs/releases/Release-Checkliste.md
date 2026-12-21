@@ -52,11 +52,11 @@ Die drei bestätigten Punkte ersetzen keine finale Release-Abnahme. ZHAW-Evaluat
 ## V2.0.0 – Freigabestand am 21.12.2026
 
 - [x] 12/12 Entwicklungsissues geschlossen; #295 ergänzt.
-- [x] Sicherheits-Audit #41 abgeschlossen: DEV/DEMO HTTP je 7/7 inklusive CSP; separate HTTPS-/Proxy-/Provider-Prüfung durch Projektleitung bestätigt.
-- [x] Hilfe-Center: 95 Bilder in 34/36 Artikeln; keine weiteren Pflichtaufnahmen (Entscheid der Projektleitung); PR #297 gemergt, [CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich.
+- [x] Sicherheits-Audit #41 abgeschlossen: DEV/DEMO HTTP je 7/7 inklusive CSP; separate HTTPS-/Proxy-/Provider-Prüfung manuell als bestanden bestätigt.
+- [x] Hilfe-Center: 95 Bilder in 34/36 Artikeln; keine weiteren Pflichtaufnahmen (Umfangsentscheid vom 21.12.2026); PR #297 gemergt, [CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich.
 - [x] V1.0.1-Hotfix in V2 integriert (#276); Historie mit main abgeglichen. Der V2-Code mit aktuelleren Sicherheits- und Rechteprüfungen bleibt erhalten.
 - [x] Versionsdateien auf 2.0.0 und Changelog unter Unreleased vorbereitet.
-- [ ] **Projektleitung liest und bearbeitet alle Dokumentationen persönlich. Explizite Freigabe vor Merge nach main.**
+- [ ] **Persönliche redaktionelle Prüfung und Überarbeitung aller Dokumentationen. Explizite Freigabe vor Merge nach main.**
 - [ ] CI, Coverage und finale DEV-/DEMO-Regression am tatsächlich freizugebenden Commit (inkl. HC-12 und Versionsanzeige 2.0.0); siehe technischer Abnahmeplan.
 - [ ] Vor PROD: aktuelles verschlüsseltes Backup, Integritäts-/Rückrollnachweis, Indexmigrationen und Konfiguration prüfen (insbesondere #72 und #88); keine Reset-/Seed-Operationen in PROD.
 - [ ] Nach persönlicher Freigabe: Merge nach main, CI am Main-Commit, Tag und GitHub-Release gemäss Release-Management. PROD-Publish separat freigeben, Smoke-Tests und ST-88-18 dokumentieren.

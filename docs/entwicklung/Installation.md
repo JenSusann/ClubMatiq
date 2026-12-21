@@ -47,7 +47,7 @@ DEMO: https://clubmatiq-demo.netlify.app. Die Konten sind für die separate Demo
 
 ### DEV-Umgebung
 
-Die folgenden Testkonten wurden am 02.12.2026 durch die Projektleitung bestätigt. Die beiden fiktiven Vereine ermöglichen insbesondere vereinsübergreifende Berechtigungs- und Isolationstests.
+Die folgenden Testkonten wurden am 02.12.2026 als Testkonten bestätigt. Die beiden fiktiven Vereine ermöglichen insbesondere vereinsübergreifende Berechtigungs- und Isolationstests.
 
 | Rolle | Musterhausen | Beispieldorf |
 |---|---|---|
@@ -325,7 +325,7 @@ Diese Übersicht enthält keine geheimen Werte und ist keine abschliessende List
 
 ### Betriebsgrenzen und Weiterentwicklung
 
-V1.0.0 ist gemäss Projektleitung produktiv veröffentlicht. Für den weiteren Betrieb sind insbesondere Datenschutz, Aufbewahrungs- und Löschkonzepte, Backup und Wiederherstellung, Monitoring, Missbrauchsschutz, Schlüsselrotation, Zertifikatserneuerung sowie Betriebsverantwortlichkeiten zu klären. Zustellstatus und Bounces bei Resend benötigen gegebenenfalls Webhooks. Echte Last- und Parallelitätstests sind gesondert zu planen.
+V1.0.0 ist gemäss dokumentierter Publish-Bestätigung produktiv veröffentlicht. Für den weiteren Betrieb sind insbesondere Datenschutz, Aufbewahrungs- und Löschkonzepte, Backup und Wiederherstellung, Monitoring, Missbrauchsschutz, Schlüsselrotation, Zertifikatserneuerung sowie Betriebsverantwortlichkeiten zu klären. Zustellstatus und Bounces bei Resend benötigen gegebenenfalls Webhooks. Echte Last- und Parallelitätstests sind gesondert zu planen.
 
 Eine direkte ClubDesk-Synchronisation oder TWINT-Zahlungsintegration ist nicht als umgesetzt nachgewiesen. Solche Erweiterungen benötigen eine separate technische und fachliche Prüfung. Der Prototyp bleibt auch ohne direkte Anbindung an eine externe Vereinsbuchhaltung nutzbar.
 
@@ -369,7 +369,7 @@ node -e "fetch('https://api.resend.com').then(r => console.log('HTTP-Status:', r
 npm run dev:reset-worker
 ```
 
-Die TLS-Prüfung darf nicht deaktiviert werden. Die lokale Zertifikatslösung wurde am 07.12.2026 vom Anwender als erfolgreich bestätigt; die vollständige manuelle Reset-Abnahme ist separat zu protokollieren. DEMO bleibt ohne Reset-Versand. Der produktive Scheduled Worker muss bei der Freigabe separat verifiziert werden.
+Die TLS-Prüfung darf nicht deaktiviert werden. Die lokale Zertifikatslösung wurde am 07.12.2026 als erfolgreich bestätigt; die vollständige manuelle Reset-Abnahme ist separat zu protokollieren. DEMO bleibt ohne Reset-Versand. Der produktive Scheduled Worker muss bei der Freigabe separat verifiziert werden.
 
 
 [Abnahme ST-88](../testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88).

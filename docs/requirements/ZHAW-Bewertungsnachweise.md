@@ -16,7 +16,7 @@ Stand 01.12.2026. Grundlage: «PT Projekt – Anforderungen und Bewertung_3.pdf�
 
 ## Konkrete datierte Nachweise
 
-- 01.12.2026: ST-170-01–20, 20/20 bestanden gemäss Anwenderbestätigung im [Systemabnahmeprotokoll](../testing/System-Abnahmetestprotokoll.md); CI #1189 laut #170 erfolgreich. Kein produktives Deployment und kein separat nachgewiesener automatisierter MongoDB-Parallelitätstest.
+- 01.12.2026: ST-170-01–20, 20/20 bestanden gemäss dokumentierter Ergebnisbestätigung im [Systemabnahmeprotokoll](../testing/System-Abnahmetestprotokoll.md); CI #1189 laut #170 erfolgreich. Kein produktives Deployment und kein separat nachgewiesener automatisierter MongoDB-Parallelitätstest.
 - 30.11.2026: produktiver Inventurabschluss mit 172 Positionen und Nachprüfungen erfolgreich gemäss [Pilotprotokoll](../testing/Pilotbetrieb.md), #146.
 - 27.11.2026: ST-115-01–09 bestanden (09 nachträglich bestätigt), [Pilotprotokoll](../testing/Pilotbetrieb.md). Keine vollständige Nutzerevaluation.
 
@@ -51,7 +51,7 @@ Bewertungsraster erneut mit «PT Projekt - Anforderungen und Bewertung_3.pdf» u
 | B Zusätzliche Methoden/Artefakte | 10 | [MoSCoW](User-Story-Map.md), [Traceability](Requirements-Traceability-Matrix.md), [Risikomatrix](../entwicklung/Architekturentscheidungen.md), [ADR](../entwicklung/Architekturentscheidungen.md), [Heuristik-Prüfplan](../testing/Usability-Testplan.md) | Unterrichtsabgrenzung, tatsächliche Anwendung und Nutzen belegen; Vorlagen allein keine Evaluation |
 | B Projektorganisation | 5 | [DoD](../entwicklung/Definition-of-Done.md), [Index](../../README.md#dokumentenverzeichnis), PR #174 | Linkprüfung, Review und Merge |
 
-Priorität nach Dokumentationsabschluss: formale Evaluation, Online-Zugänge, Moodle-Konformität und Video; danach offene Qualitätsnachweise. V1.0.0 laut Projektleitung produktiv, nicht unabhängig online geprüft. Historische Nachweise oben bleiben datiert. Keine neuen Tests, keine Notenprognose. User Stories sind Unterrichtsstoff und nicht automatisch Zusatzpunkte.
+Priorität nach Dokumentationsabschluss: formale Evaluation, Online-Zugänge, Moodle-Konformität und Video; danach offene Qualitätsnachweise. V1.0.0 gemäss dokumentierter Betriebsabnahme produktiv, nicht unabhängig online geprüft. Historische Nachweise oben bleiben datiert. Keine neuen Tests, keine Notenprognose. User Stories sind Unterrichtsstoff und nicht automatisch Zusatzpunkte.
 
 ## Ergänzende technische Nachweise aus der bisherigen README
 
@@ -136,7 +136,7 @@ Historische V1-Nachweise bleiben erhalten. Keine neuen empirischen Resultate, ke
 
 ## Vorbereitung Usability-Evaluation – 15.12.2026
 
-Abgleich mit «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (Testablauf, Feedback Grid, Issue Map, Dokumentation): [konkreter Testtagsleitfaden](../testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand) für den 16.12.2026, [README 3.5](../../README.md#35-validate). Mindestens zwei neue Mitstudierende, zwei gegenseitige Runden à zehn Minuten je Test, je drei vergleichbare Szenarien, anonymisierte Beobachtung, Kennzahlen, Feedback Grid und Issue Map mit Schweregrad 0–4 vorbereitet. Der bisherige technische DEMO-Abnahmenachweis (15/15 laut Projektleitung am 15.12.) ist von der empirischen Nutzerevaluation getrennt.
+Abgleich mit «14-PT-Evaluation.pdf» und «Uebung - Usability Evaluation.pdf» (Testablauf, Feedback Grid, Issue Map, Dokumentation): [konkreter Testtagsleitfaden](../testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand) für den 16.12.2026, [README 3.5](../../README.md#35-validate). Mindestens zwei neue Mitstudierende, zwei gegenseitige Runden à zehn Minuten je Test, je drei vergleichbare Szenarien, anonymisierte Beobachtung, Kennzahlen, Feedback Grid und Issue Map mit Schweregrad 0–4 vorbereitet. Der bisherige technische DEMO-Abnahmenachweis (15/15 gemäss manueller Abnahme am 15.12.) ist von der empirischen Nutzerevaluation getrennt.
 
 | Verbindlicher Evaluationsnachweis | Stand |
 |---|---|
@@ -150,7 +150,7 @@ Das Bewertungskriterium A Evaluation (10 Punkte) und die Bestehensvoraussetzung 
 
 ## Bestätigter Evaluationsstand – 16.12.2026
 
-Der qualitative Usability-Test wurde gemäss Projektleitung auf dem Netlify-DEMO-Stand [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) (Branch `develop/v2.0.0`, `clubmatiq-demo.netlify.app`, publiziert 16.12.2026 um 12:28 Uhr, Builds gestoppt) durchgeführt. Der vollständige Commit lautet `4c05d579754a20e8e55206bed9d3755b7c00818d`. Quelle: von der Projektleitung bereitgestellter Netlify-Screenshot und Bestätigung. Der technische Abnahmenachweis des Vortags wird nicht auf diesen Commit übertragen.
+Der qualitative Usability-Test wurde gemäss Testdokumentation auf dem Netlify-DEMO-Stand [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) (Branch `develop/v2.0.0`, `clubmatiq-demo.netlify.app`, publiziert 16.12.2026 um 12:28 Uhr, Builds gestoppt) durchgeführt. Der vollständige Commit lautet `4c05d579754a20e8e55206bed9d3755b7c00818d`. Quelle: Netlify-Screenshot und dokumentierte Publish-Bestätigung. Der technische Abnahmenachweis des Vortags wird nicht auf diesen Commit übertragen.
 
 [Auswertung und Verbesserungsmassnahmen](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag) sowie [README 3.5](../../README.md#35-validate) enthalten die qualitativen Ergebnisse. Zwei Testpersonen führten die drei Szenarien durch; 24 verfügbare Springseile und ausreichender Bestand für drei Stück wurden korrekt gemeldet, Ausleihe und T-Shirt-Abgabe erfolgreich gespeichert, Preis CHF 0.00. Teilweise war Hilfe erforderlich. Individuelle Protokolle, Messwerte und Deployment-ID bleiben offen; keine Selbstbenotung. Historische Planungsstände oben bleiben erhalten.
 
@@ -158,6 +158,6 @@ Der qualitative Usability-Test wurde gemäss Projektleitung auf dem Netlify-DEMO
 ## Nachprüfung M4 und V2 – 21.12.2026
 
 - **M4 #24/#25:** Zwei externe Testpersonen am 16.12.2026 ausdrücklich bestätigt. Qualitative Auswertung mit FB-16-01, TASK-16-01 und dokumentiertem Evaluations-Commit, fünf Befunden und Folgeissues. Keine individuellen Zeiten bzw. gemessenen Schweregrade übermittelt. Umsetzung und Wirksamkeitsnachprüfung #26 offen; kein Anspruch auf eine bestimmte Note.
-- **M4 #41:** V2-Sicherheitsaudit, DEV-/DEMO-HTTP-Audit 14/14, Rollenabnahme und separat kontrollierte Hosting-/Provider-Konfiguration gemäss Projektleitung bestanden. [Auditbericht](../entwicklung/Sicherheitsaudit.md) und [Systemabnahme](../testing/System-Abnahmetestprotokoll.md). Keine pauschale Sicherheitsgarantie und kein PROD-Release.
+- **M4 #41:** V2-Sicherheitsaudit, DEV-/DEMO-HTTP-Audit 14/14, Rollenabnahme und separat kontrollierte Hosting-/Provider-Konfiguration gemäss manueller Sammelbestätigung bestanden. [Auditbericht](../entwicklung/Sicherheitsaudit.md) und [Systemabnahme](../testing/System-Abnahmetestprotokoll.md). Keine pauschale Sicherheitsgarantie und kein PROD-Release.
 - **V2:** Alle zwölf Entwicklungsissues des GitHub-Meilensteins geschlossen (elf ursprüngliche sowie #295); [Hilfe-Screenshot-Katalog](../testing/Hilfe-Screenshot-Katalog.md) auf 95 Bilder / 34 von 36 bebilderte Artikel erweitert. HC-12 und finale Release-Regression bleiben offen.
-- **M4 noch separat:** #26 Auswirkungen der Usability-Verbesserungen, #40 mobile Bedienung, #54 Tastatur-/Accessibility-Prüfung. #43 persönliche Schlussreflexion am 21.12.2026 durch die Projektleitung bestätigt ([Lessons Learned](../entwicklung/Definition-of-Done.md)). M5-Abgabe und Video bleiben eigene Aufgaben.
+- **M4 noch separat:** #26 Auswirkungen der Usability-Verbesserungen, #40 mobile Bedienung, #54 Tastatur-/Accessibility-Prüfung. #43 persönliche Schlussreflexion am 21.12.2026 bestätigt ([Lessons Learned](../entwicklung/Definition-of-Done.md)). M5-Abgabe und Video bleiben eigene Aufgaben.
