@@ -7,9 +7,11 @@ import { eigeneRollenAktiv, validiereRollenprofil } from '../../../lib/server/ro
 import { speichereRolle, loescheRolle } from '../../../lib/server/rollenverwaltung';
 import { kopiereStandardrollenrechte, delegierbareRechte, freigegebeneAltberechtigungen, pruefeNeueAltberechtigungen, vorschauRollenmigration, materialisiereRollenrechte, loeseFreigegebeneSammelrechteAb } from '../../../lib/server/rollenprofile';
 
-async function zugang(benutzer: App.Locals['benutzer']) {
+import { darfRollenrechteVerwalten, geschuetzterRollenadmin, hatRollenzugriff, type RollenZugriff } from '../../../lib/server/rollendelegation';
+
+async function zugang(benutzer: App.Locals['benutzer'], recht: RollenZugriff) {
   if (!benutzer) return json({fehler:'Nicht angemeldet.'},{status:401});
-  if (benutzer.rolle !== 'admin' || benutzer.profilrechte !== undefined) return json({fehler:'Administrator erforderlich.'},{status:403});
+  if (!hatRollenzugriff(benutzer, recht)) return json({fehler:'Keine Berechtigung für diese Aktion.'},{status:403});
   if (typeof benutzer.vereinId !== 'string' || !/^[a-f0-9]{24}$/i.test(benutzer.vereinId)) return json({fehler:'Ungültiger Vereinskontext.'},{status:403});
   const verein = await db.collection('vereine').findOne({_id:new ObjectId(benutzer.vereinId)});
   if (!eigeneRollenAktiv(verein)) return json({fehler:'Eigene Rollen sind deaktiviert.'},{status:403});
@@ -21,30 +23,34 @@ function fehlerAntwort(error: unknown) {
   const code = error instanceof Error ? error.message : '';
   if (code === 'ROLLEN_ALTBERECHTIGUNG') return json({fehler:'Altberechtigungen dürfen nicht neu vergeben werden. Bitte Einzelrechte verwenden.'},{status:400});
   if (code === 'ROLLEN_KONFLIKT' || code === 'ROLLEN_REFERENZIERT') return json({fehler:code},{status:409});
-  if (code === 'ROLLEN_DEAKTIVIERT' || code === 'ROLLEN_ADMIN_ERFORDERLICH') return json({fehler:code},{status:403});
+  if (code === 'ROLLEN_DEAKTIVIERT' || code === 'ROLLEN_ADMIN_ERFORDERLICH' || code === 'ROLLEN_RECHTEGRENZE') return json({fehler:code},{status:403});
   console.error('Rollenverwaltung fehlgeschlagen:');
   return json({fehler:'Rollenverwaltung fehlgeschlagen.'},{status:500});
 }
 
 export const GET: RequestHandler = async ({locals, url}) => {
   try {
-    const fehler = await zugang(locals.benutzer);
+    const fehler = await zugang(locals.benutzer, 'rollen:lesen');
     if (fehler) return fehler;
     const vereinId = locals.benutzer!.vereinId;
+    const b = locals.benutzer!;
+    const admin = geschuetzterRollenadmin(b);
+    const eigeneRechte = admin ? undefined : b.profilrechte ?? [];
     if (url?.searchParams.get('migration') === 'vorschau') {
+      if (!admin) return json({fehler:'Administrator erforderlich.'},{status:403});
       const rollen = await rollenListe(db,vereinId);
       return json({rollen:rollen.map(r => ({id:r._id.toString(), name:r.name, revision:r.revision, ...vorschauRollenmigration(r.berechtigungen)}))},{headers:{'Cache-Control':'private, no-store'}});
     }
     const freigabe = await db.collection('vereine').findOne({_id:new ObjectId(vereinId),eigeneRollenAktiv:true,rollenSessionsFreigegeben:true});
     const rollen = await rollenListe(db,vereinId);
-    const profilvorlagen = Object.fromEntries(rollen.map(r => { try { const rechte = loeseFreigegebeneSammelrechteAb(r.berechtigungen); pruefeNeueAltberechtigungen(rechte); return [r._id.toString(),rechte]; } catch { return [r._id.toString(),null]; } }));
-    return json({rollen,profilvorlagen,berechtigungen:delegierbareRechte(),altberechtigungen:freigegebeneAltberechtigungen(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)])),zuweisungFreigegeben:freigabe !== null && freigabe?.rollenSessionsFreigegeben === true},{headers:{'Cache-Control':'private, no-store'}});
+    const profilvorlagen = Object.fromEntries(rollen.map(r => { try { const rechte = loeseFreigegebeneSammelrechteAb(r.berechtigungen); pruefeNeueAltberechtigungen(rechte); return [r._id.toString(),darfRollenrechteVerwalten(eigeneRechte, rechte) ? rechte : null]; } catch { return [r._id.toString(),null]; } }));
+    return json({rollen,profilvorlagen,verwaltbareRollenIds:rollen.filter(r => darfRollenrechteVerwalten(eigeneRechte, r.berechtigungen)).map(r=>r._id.toString()),berechtigungen:delegierbareRechte().filter(r => darfRollenrechteVerwalten(eigeneRechte, [r])),altberechtigungen:freigegebeneAltberechtigungen(),standardvorlagen:Object.fromEntries(['admin','materialverantwortlich','leiter','mitglied','kassier'].map(rolle => [rolle,kopiereStandardrollenrechte(rolle)] as const).filter(([, rechte]) => darfRollenrechteVerwalten(eigeneRechte, rechte))),zuweisungFreigegeben:admin && freigabe !== null && freigabe?.rollenSessionsFreigegeben === true},{headers:{'Cache-Control':'private, no-store'}});
   } catch (error) { return fehlerAntwort(error); }
 };
 
 export const POST: RequestHandler = async ({locals,request}) => {
   try {
-    const fehler = await zugang(locals.benutzer);
+    const fehler = await zugang(locals.benutzer, 'rollen:erstellen');
     if (fehler) return fehler;
     const daten = await request.json().catch(()=>null);
     let profil;
@@ -68,12 +74,13 @@ export const POST: RequestHandler = async ({locals,request}) => {
 
 export const PATCH: RequestHandler = async ({locals,request}) => {
   try {
-    const fehler = await zugang(locals.benutzer);
+    const fehler = await zugang(locals.benutzer, 'rollen:bearbeiten');
     if (fehler) return fehler;
     const daten = await request.json().catch(()=>null);
     if (!daten || typeof daten.id !== 'string' || !/^[a-f0-9]{24}$/.test(daten.id) || !Number.isSafeInteger(daten.revision) || daten.revision < 1) return json({fehler:'Ungültige Rollenreferenz.'},{status:400});
     let profil = daten.profil;
     if (daten.aktion === 'einzelrechte_materialisieren' || daten.aktion === 'sammelrechte_abloesen') {
+      if (!geschuetzterRollenadmin(locals.benutzer)) return json({fehler:'Administrator erforderlich.'},{status:403});
       const quelle = (await rollenListe(db,locals.benutzer!.vereinId)).find(r => r._id.toString() === daten.id && r.revision === daten.revision);
       if (!quelle) return json({fehler:'ROLLEN_KONFLIKT'},{status:409});
       try {
@@ -88,7 +95,7 @@ export const PATCH: RequestHandler = async ({locals,request}) => {
 
 export const DELETE: RequestHandler = async ({locals,request}) => {
   try {
-    const fehler = await zugang(locals.benutzer);
+    const fehler = await zugang(locals.benutzer, 'rollen:loeschen');
     if (fehler) return fehler;
     const daten = await request.json().catch(()=>null);
     if (!daten || typeof daten.id !== 'string' || !/^[a-f0-9]{24}$/.test(daten.id) || !Number.isSafeInteger(daten.revision) || daten.revision < 1) return json({fehler:'Ungültige Rollenreferenz.'},{status:400});

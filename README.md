@@ -531,6 +531,8 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 #### 4.2.6 Rollenbasiertes Berechtigungskonzept
 
+**V2-Erweiterung (#295, 21.12.2026):** Rollenverwaltung erhält getrennte Einzelrechte (Lesen, Erstellen, Bearbeiten, Löschen) mit serverseitiger Delegationsgrenze; Aktivierung, Zuweisung und Vergabe der Rollenverwaltungsrechte bleiben Standardadministratoren vorbehalten. Browser-Härtung mit CSP nach #41 ergänzt. [Berechtigungskonzept](docs/entwicklung/Benutzer-Berechtigungskonzept.md) · [Sicherheitsaudit](docs/entwicklung/Sicherheitsaudit.md). DEV-/DEMO-Abnahme des neuen Codes ausstehend.
+
 **V2-Erweiterung (#79):** Kassier/in erhält lesenden Inventarzugriff und getrennte Finanzberechtigungen (`finanzen:lesen`, `finanzen:verwalten`, `buchhaltungsabgleich:verwalten`). Operative Lagerbuchungen und Administration bleiben gesperrt. [DEV-Abnahme und Rollenübersicht](docs/testing/DEV-Seed.md). Noch nicht veröffentlicht.
 
 - **Beschreibung & Nutzen:** Separates Konzept dokumentiert Rollen, Rechte und Zugriffsbeschränkungen als Grundlage für Implementierung und Prüfung.

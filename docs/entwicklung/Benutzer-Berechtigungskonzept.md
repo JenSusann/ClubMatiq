@@ -108,6 +108,11 @@ Navigation, Kacheln, Aktionen und Dashboard-Kennzahlen sollen den tatsächlichen
 
 ## 8. Eigene Rollen und Mandantentrennung (#99)
 
+### Ergänzung 21.12.2026 – granulare Rollenverwaltung (#295)
+
+Unter Administration → Rollenverwaltung stehen `rollen:lesen`, `rollen:erstellen`, `rollen:bearbeiten` und `rollen:loeschen` zur expliziten Vergabe bereit. Jedes Schreibrecht setzt Lesen voraus. Die Schutzvorgabe aus #99 wird gezielt für diese vier Rechte erweitert; Benutzerverwaltung, Rollenzuweisung, Modulaktivierung und Berechtigungsmigration bleiben getrennt. Bestehende Profile werden nicht automatisch erweitert; Standardrollen-Vorlagen enthalten keine neuen Rollenverwaltungsrechte. Nur geschützte Administratoren dürfen Rollenverwaltungsrechte vergeben oder Profile mit solchen Rechten ändern. Delegierte verwalten nur Profile, deren bisherige und neue Fachrechte explizite Teilmengen der eigenen Rechte sind; ihre eigene Rolle bleibt unveränderbar. Die Prüfung erfolgt pro API-Aktion und mit aktuellen Akteurrechten innerhalb der gemeinsamen Vereins-Transaktion. Referenzierte Rollen bleiben nicht löschbar. Die Rollenvorschau ermöglicht eine lesende Ansicht; Schreibaktionen bleiben in der simulierten Rolle gesperrt. Nachweis: Issue #295 und ST-295-01 bis ST-295-06; manuelle DEV-Abnahme und vollständige CI noch ausstehend.
+
+
 Eigene Rollen sind standardmässig deaktiviert. Die Vereinsoption `eigeneRollenAktiv` und die separate technische Freigabe `rollenSessionsFreigegeben` müssen für Profil-Sessions explizit aktiv sein. Ein Profil ersetzt die Standardrechte vollständig; die technische Basisrolle ist Mitglied, ohne automatischen Rückfall auf deren Rechte. Leere Profile sind gültig, ungültige oder fremde Referenzen werden abgewiesen. Mehrfachreferenzen sind noch nicht zulässig (#101).
 
 Profile besitzen stabile ID, Vereins-ID, normalisierten Namen, Beschreibung, Revision und Änderungsmetadaten. Reservierte Namen, unbekannte oder doppelte Rechte und fehlende Voraussetzungen werden abgewiesen. Rollenanlage, Zuweisung, Einladung, Änderung und Löschung sind gegen Rechteeskalation, parallele Änderungen und verwaiste Referenzen abzusichern. Adminschutz, Sessionwiderruf und Audit-Historie sind Teil des Konzepts; der vollständige Nachweis erfolgt in den zugehörigen Tests.

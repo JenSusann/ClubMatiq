@@ -128,6 +128,9 @@ const abhaengigkeiten: Partial<Record<Berechtigung, Berechtigung>> = {
   'kategorien:bearbeiten':'kategorien:lesen',
   'kategorien:loeschen':'kategorien:lesen',
   'mail:testen': 'mail:lesen',
+  'rollen:erstellen': 'rollen:lesen',
+  'rollen:bearbeiten': 'rollen:lesen',
+  'rollen:loeschen': 'rollen:lesen',
   'benutzer:bearbeiten': 'benutzer:lesen',
   'benutzer:einladen': 'benutzer:lesen',
   'inventar:erstellen': 'inventar:lesen',
@@ -183,7 +186,7 @@ export function validiereRollenrechte(wert: unknown): Berechtigung[] {
 
 export function kopiereStandardrollenrechte(rolle: string): Berechtigung[] {
   // New templates use explicit master-data, loan, sales and finance grants; legacy profiles are not expanded.
-  return validiereRollenrechte([...erlaubt].filter(r => !altberechtigungen.has(r) && rechteEnthalten(rolle, r)));
+  return validiereRollenrechte([...erlaubt].filter(r => !altberechtigungen.has(r) && !r.startsWith('rollen:') && rechteEnthalten(rolle, r)));
 }
 
 /** Read-only migration proposal. Never persist or grant prerequisite rights implicitly. */
