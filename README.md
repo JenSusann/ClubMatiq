@@ -422,6 +422,7 @@ Durchführung [#24](https://github.com/JenSusann/ClubMatiq/issues/24), Auswertun
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Hilfe für Nutzende neben der technischen Projektdokumentation.
 - **Umsetzung:** Eigener Dokumentationsbereich mit Anleitungen, unter anderem zur E-Mail-Konfiguration.
 - **V2.0.0-Erweiterung (Entwicklung, 15.12.2026):** 36 Hilfeartikel, davon 32 mit insgesamt 85 lokalen WebP-Abbildungen aus fiktiven DEV-/DEMO-Umgebungen. Alternativtexte, Aufruf in Originalgrösse und eine Konsistenzprüfung für vorhandene/referenzierte Bilder unterstützen die Nutzung. Die acht manuellen Hilfe-/Bildabnahmetests wurden am 15.12.2026 bestätigt (HC-01–08). Eine nachträglich ergänzte, suchabhängige Bereichsnavigation ermöglicht den direkten Sprung zu den Hilfekategorien; die Projektleitung bestätigte am 15.12.2026 auch HC-09–11. Damit sind alle 11 manuellen Fälle bestanden; [CI für die Navigation](https://github.com/JenSusann/ClubMatiq/actions/runs/49660261438) erfolgreich. Keine Änderung der tatsächlich evaluierten Demo-Version.
+- **Ergänzung (21.12.2026):** 89 lokale Abbildungen in 33 von 36 Artikeln (aktualisierte Rollenverwaltung, eigene Rollenvorschau, DEMO-Administration, Passwort-Reset); neue Rollen- und Bestellformularanleitungen ergänzt. Offene Detailaufnahmen und Nachprüfung HC-12 im Screenshot-Katalog geführt.
 - **Nachweise:** [Dokumentationsbereich](src/routes/docs) · [Screenshot-Katalog mit Zuordnung und Abnahmenachweis](docs/testing/Hilfe-Screenshot-Katalog.md) · [Konsistenztest](tests/integration/infrastruktur/hilfe-daten.integration.test.ts).
 
   ![Integrierte Hilfedokumentation](docs/images/hilfsdokumentation.png)
@@ -531,7 +532,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 #### 4.2.6 Rollenbasiertes Berechtigungskonzept
 
-**V2-Erweiterung (#295, 21.12.2026):** Rollenverwaltung erhält getrennte Einzelrechte (Lesen, Erstellen, Bearbeiten, Löschen) mit serverseitiger Delegationsgrenze; Aktivierung, Zuweisung und Vergabe der Rollenverwaltungsrechte bleiben Standardadministratoren vorbehalten. Browser-Härtung mit CSP nach #41 ergänzt. [Berechtigungskonzept](docs/entwicklung/Benutzer-Berechtigungskonzept.md) · [Sicherheitsaudit](docs/entwicklung/Sicherheitsaudit.md). DEV-/DEMO-Abnahme des neuen Codes ausstehend.
+**V2-Erweiterung (#295, 21.12.2026):** Rollenverwaltung erhält getrennte Einzelrechte (Lesen, Erstellen, Bearbeiten, Löschen) mit serverseitiger Delegationsgrenze; Aktivierung, Zuweisung und Vergabe der Rollenverwaltungsrechte bleiben Standardadministratoren vorbehalten. Browser-Härtung mit CSP nach #41 ergänzt. [Berechtigungskonzept](docs/entwicklung/Benutzer-Berechtigungskonzept.md) · [Sicherheitsaudit](docs/entwicklung/Sicherheitsaudit.md). DEV- und DEMO-HTTP-Audit mit verpflichtender CSP je 7/7 bestanden; neue Rollenrechte und normale Browserfunktionen durch die Projektleitung gebündelt bestätigt. Tatsächliche HTTPS-/Proxy-/Provider-Konfigurationsdetails und PROD-Freigabe bleiben offen.
 
 **V2-Erweiterung (#79):** Kassier/in erhält lesenden Inventarzugriff und getrennte Finanzberechtigungen (`finanzen:lesen`, `finanzen:verwalten`, `buchhaltungsabgleich:verwalten`). Operative Lagerbuchungen und Administration bleiben gesperrt. [DEV-Abnahme und Rollenübersicht](docs/testing/DEV-Seed.md). Noch nicht veröffentlicht.
 
