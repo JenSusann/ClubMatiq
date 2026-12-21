@@ -1,6 +1,6 @@
 # Screenshot-Katalog – Hilfe-Center V2.0.0
 
-Stand: 21.12.2026. 89 Abbildungen aus DEV und DEMO sind den Hilfeartikeln visuell zugeordnet (85 WebP-Dateien als Ausgangsstand vom 15.12.2026, zwei davon aktualisiert, drei zusätzliche WebP-Dateien und eine neue JPEG-Datei). Die Werte und Namen in den Bildern sind fiktive Beispieldaten; Kennzahlen können zwischen DEV und DEMO abweichen.
+Stand: 21.12.2026. 95 Abbildungen aus DEV und DEMO sind den Hilfeartikeln visuell zugeordnet (85 WebP-Dateien als Ausgangsstand vom 15.12.2026, zwei davon aktualisiert, neun zusätzliche WebP-Dateien und eine neue JPEG-Datei). Die Werte und Namen in den Bildern sind fiktive Beispieldaten; Kennzahlen können zwischen DEV und DEMO abweichen.
 
 ## Aufnahme und Datenschutz
 
@@ -28,6 +28,7 @@ Stand: 21.12.2026. 89 Abbildungen aus DEV und DEMO sind den Hilfeartikeln visuel
 | rollen-berechtigungen | Eigene Rollen | `static/hilfe/administration/rollenverwaltung-02.webp` | Übersicht einer eigenen Beispielrolle mit Bearbeiten, Duplizieren und Löschen |
 | rollen-berechtigungen | Rollenverwaltung delegieren | `static/hilfe/administration/rollenverwaltung-01.webp` | Rollenverwaltung mit aufgeklapptem Administrationsbereich und Untergruppe für vier Rollenrechte |
 | rollen-berechtigungen | Eigene Rolle in der Vorschau prüfen | `static/hilfe/administration/rollenverwaltung-04.webp` | Rollenansicht in der Kopfzeile mit Standardrollen und einer eigenen Beispielrolle |
+| rollen-berechtigungen | Rollenverwaltung delegieren | `static/hilfe/administration/rollenverwaltung-05.webp` | Aufgeklappte Rollenverwaltung mit den vier einzelnen Rechten Lesen, Erstellen, Bearbeiten und Löschen |
 | benutzerverwaltung | Benutzer verwalten | `static/hilfe/administration/administration-01.webp` | Administrationsübersicht mit Rollenverwaltung, Benutzerverwaltung, Vereinseinstellungen und E-Mail-Einstellungen |
 | benutzerverwaltung | Benutzer verwalten | `static/hilfe/administration/administration-02.webp` | Administrationsübersicht in DEMO mit lesenden E-Mail-Einstellungen und fiktiven Daten |
 | benutzerverwaltung | Benutzer hinzufügen | `static/hilfe/administration/benutzerverwaltung-01.webp` | Formular zum Einladen oder manuellen Anlegen eines Benutzers |
@@ -44,6 +45,7 @@ Stand: 21.12.2026. 89 Abbildungen aus DEV und DEMO sind den Hilfeartikeln visuel
 | inventar | Suchen und exportieren | `static/hilfe/inventar/inventar-01.webp` | Inventarübersicht mit Kennzahlen, Filtern und Artikelliste |
 | inventar | Suchen und exportieren | `static/hilfe/inventar/inventar-02.webp` | Gefilterte Artikelliste mit aufgeklappten Grössenbeständen |
 | inventar | Suchen und exportieren | `static/hilfe/inventar/inventar-03.webp` | Artikeldetails mit Lagerort, Lieferant und Grössenvarianten |
+| artikel-archiv | Archivieren | `static/hilfe/inventar/artikel-archiv-01.webp` | Inventarübersicht mit Statusfilter Archivierte Artikel und fiktivem archiviertem Balancekissen |
 | lagerjournal | Journal öffnen | `static/hilfe/inventar/lagerjournal-02.webp` | Lagerbewegungsjournal mit Such- und Datumsfiltern sowie Bewegungsmengen |
 | qr-code | Verwendung | `static/hilfe/qr-code/qr-code-01.webp` | QR-Code-Verwaltung mit Artikelauswahl und Code-Vorschau |
 | ausleihen | Ausleihe | `static/hilfe/ausleihen/ausleihen-01.webp` | Formular für Materialauswahl, ausleihende Person und Rückgabedatum |
@@ -78,6 +80,7 @@ Stand: 21.12.2026. 89 Abbildungen aus DEV und DEMO sind den Hilfeartikeln visuel
 | kleiderbestellformulare | PDF ausgeben | `static/hilfe/vereinskleider/bestellformulare-05.webp` | Beispiel-PDF eines Kleiderbestellformulars mit Grössen, Preisen und unkenntlich gemachtem Zahlungs-QR |
 | kleiderbestellformulare | Zahlungsinformationen | `static/hilfe/vereinskleider/bestellformulare-04.webp` | Optionale Zahlungsinformationen und unkenntlich gemachter Beispiel-Zahlungs-QR |
 | kleiderbestellformulare | Formularstände | `static/hilfe/vereinskleider/bestellformulare-01.webp` | Vorlagenübersicht mit PDF-Vorschau, Download und gespeicherten Formularständen |
+| kleiderbestellformulare | Vorlage erstellen | `static/hilfe/vereinskleider/bestellformulare-06.webp` | Aufgeklappte Formularabschnitte mit Riegenwahl, Artikelgrössen, Grössenkategorien und Preisarten |
 | kleiderpreise | Preise pflegen | `static/hilfe/vereinskleider/kleiderbestand-01.webp` | Übersicht der Vereinskleider mit Beständen und Zugang zu Grössen und Preisen |
 | kleiderpreise | Preise pflegen | `static/hilfe/vereinskleider/kleiderbestand-02.webp` | Grössenübersicht mit Bestand, Reserven, Verkaufspreisen und Preisbearbeitung |
 | kleiderverkauf | Verkauf erfassen | `static/hilfe/vereinskleider/verkauf-01.webp` | Verkaufserfassung mit Käufer, Riegen, Artikelauswahl und Warenkorb |
@@ -89,11 +92,14 @@ Stand: 21.12.2026. 89 Abbildungen aus DEV und DEMO sind den Hilfeartikeln visuel
 | bestellbedarf | Mengen verstehen | `static/hilfe/vereinskleider/bestellbedarf-01.webp` | Bestellbedarf mit offenen, freien, reservierten und bereits bestellten Mengen sowie Nachbestellbedarf |
 | sammelbestellungen | Entwurf erstellen | `static/hilfe/vereinskleider/sammelbestellungen-01.webp` | Neue Lieferantenbestellung in der Ansicht Lagerreserven mit Lieferant, Artikeln und Bestellmengen |
 | sammelbestellungen | Bestellung und PDF | `static/hilfe/vereinskleider/sammelbestellungen-02.webp` | Fiktives Lieferantenbestell-PDF mit Bestellnummer, Lieferant, Artikel, Grösse und Menge |
+| sammelbestellungen | Entwurf bearbeiten oder löschen | `static/hilfe/vereinskleider/sammelbestellungen-03.webp` | Lieferantenbestellung im Entwurfsstatus mit Mengenbearbeitung, Bemerkung, Speichern und Löschen |
+| sammelbestellungen | Wareneingang | `static/hilfe/vereinskleider/sammelbestellungen-04.webp` | Bestellte Lieferantenbestellung mit Liefermengen je Grösse und Aktion Wareneingang ins Lager buchen |
 | vereinskleider-excel | Verkaufshistorie exportieren | `static/hilfe/vereinskleider/vereinskleider-excel-01.webp` | Verkaufshistorie mit Suchfiltern, Zahlungsständen und Excel-Export für gefilterte Verkäufe |
 | preiskorrekturen | Vorschau erstellen | `static/hilfe/vereinskleider/preiskorrekturen-01.webp` | Formular für artikelbezogene Preiskorrektur mit Auftragssuche und Suchkriterien |
 | preiskorrekturen | Vorschau erstellen | `static/hilfe/vereinskleider/preiskorrekturen-02.webp` | Preiskorrektur-Vorschau mit betroffenen Verkäufen und berechneter Differenz |
 | preiskorrekturen | Buchen | `static/hilfe/vereinskleider/preiskorrekturen-03.webp` | Bestätigung der verbindlichen Preiskorrektur mit Auftrags-ID und Gesamtbetrag |
 | preiskorrekturen | Zukünftige Preise | `static/hilfe/vereinskleider/preiskorrekturen-04.webp` | Ergebnis einer gebuchten Preiskorrektur und optionale zukünftige Preise nach Grösse |
+| preiskorrekturen | Auftragshistorie und Wiederaufnahme | `static/hilfe/vereinskleider/preiskorrekturen-05.webp` | Preiskorrekturhistorie mit gebuchten Beispielaufträgen, Status, Auftrags-ID und Schaltflächen ID kopieren und Auftrag öffnen |
 | retouren | Retoure erfassen | `static/hilfe/vereinskleider/retouren-01.webp` | Retourenübersicht mit möglichen Retouren und Retourenhistorie |
 | verrechnung | Beleg erstellen | `static/hilfe/vereinskleider/verrechnung-01.webp` | Verrechnung mit Kennzahlen und Verkäufen ohne Beleg |
 | verrechnung | Teilrechnungen | `static/hilfe/vereinskleider/verrechnung-07.webp` | Fiktive Rechnung mit Originaltotal, erfasster Teilzahlung und offenem Restbetrag |
@@ -106,25 +112,23 @@ Stand: 21.12.2026. 89 Abbildungen aus DEV und DEMO sind den Hilfeartikeln visuel
 
 ## Stand der Abdeckung
 
-- 89 Dateien, 33 von 36 Hilfeartikeln mit Bildern. Alle integrierten Bilddateien werden referenziert. Drei Artikel ohne eigene Abbildung: `m365-mehrere-vereine-netlify`, `artikel-archiv`, `session-passwort`.
+- 95 Dateien, 34 von 36 Hilfeartikeln mit Bildern. Alle integrierten Bilddateien werden referenziert. Zwei Artikel ohne eigene Abbildung: `m365-mehrere-vereine-netlify`, `session-passwort`.
 - Die am 21.12.2026 gelieferten sieben Aufnahmen wurden mit den bestehenden Bildern verglichen. Vereinsprofil und Vereinslogo zeigen dieselben Ansichten wie die grösseren vorhandenen Bilder und werden nicht doppelt abgelegt. Die Rollenaufnahmen 01/02 wurden aktualisiert, drei neue Aufnahmen (DEMO-Administration, Kassier-Vorlage, eigene Rolle in Rollenvorschau) ergänzt. Die öffentliche Passwort-vergessen-Seite wurde in DEMO ohne Eingaben aufgenommen; die Fusszeile zeigt weiterhin Paketversion 1.0.0. Kein echter Reset ausgelöst.
-- Die Aufnahme der Rollenverwaltung zeigt die Untergruppe mit vier Rechten, aber nicht die aufgeklappten einzelnen Checkboxen. Die konkreten Rechte sind im Hilfeartikel beschrieben. Vorschau und Screenshots sind keine eigenständige Abnahme der serverseitigen Berechtigungen.
+- Ein zweites Paket vom 21.12.2026 umfasst sechs weitere, visuell geprüfte Abbildungen: aufgeklappte Rollenrechte, gebuchte Preiskorrekturhistorie, Formularabschnitte und Riegenwahl, Lieferantenbestellungsentwurf, Wareneingang und archivierte Artikel. Diese Aufnahmen sind den passenden Abschnitten zugeordnet. Vorschau und Screenshots sind keine eigenständige Abnahme der serverseitigen Berechtigungen.
 
 ### V2-Abschluss: noch zu liefernde Detailaufnahmen
 
 | Priorität | Ansicht / gewünschter Zustand | Vorgesehener Artikel / Abschnitt |
 |---|---|---|
-| Hoch | Administration → Rollenverwaltung: Untergruppe Rollenverwaltung aufklappen (Lesen, Erstellen, Bearbeiten, Löschen sichtbar) | rollen-berechtigungen / Rollenverwaltung delegieren |
 | Hoch | Separates DEV-Testkonto mit ausschliesslichem Rollen-Leserecht; Rollenliste ohne Schreibaktionen | rollen-berechtigungen / Rollenverwaltung delegieren |
-| Hoch | Inventar: Status Archivierte Artikel, Reaktivieren-Aktion (fiktiver Artikel) | artikel-archiv / Reaktivieren und löschen |
+| Optional | Inventar: explizite Reaktivieren-Aktion im Bearbeitungsdialog (Filteransicht bereits bebildert) | artikel-archiv / Reaktivieren und löschen |
 | Hoch | Passwort ändern: leeres Formular, keine Passwortwerte oder Reset-Links | session-passwort / Passwort ändern |
-| Hoch | Preiskorrekturhistorie: vorbereiteter Auftrag mit Auftrags-ID und Löschaktion | preiskorrekturen / Auftragshistorie und Wiederaufnahme |
-| Hoch | Bestellformulare: Riegenselektion und Editor mit aufgeklapptem Abschnitt; Vorlagenaktionen | kleiderbestellformulare / Vorlage erstellen und Formularstände |
-| Hoch | Lieferantenbestellung: Entwurf bearbeiten und Wareneingang einer fiktiven bestellten Position | sammelbestellungen / Entwurf bearbeiten oder löschen; Wareneingang |
+| Optional | Preiskorrekturhistorie: vorbereiteter Auftrag mit Löschaktion (gebuchte Aufträge und Auftrags-ID bereits bebildert) | preiskorrekturen / Auftragshistorie und Wiederaufnahme |
+| Optional | Bestellformulare: Riegenselektion für PDF-Ausgabe und Vorlagenaktionen (Editor mit Riegen bereits bebildert) | kleiderbestellformulare / PDF ausgeben und Formularstände |
 | Optional | Microsoft-365-Anleitung: nur fiktive, bereits vorhandene DEMO-Konfiguration ohne Schlüssel oder echte Kennungen; ansonsten bewusst textbasiert | m365-mehrere-vereine-netlify / Mandantenfähigkeit |
 | Optional | Weitere Rückerstattungs- und Stornierungsdialoge mit fiktiven Daten | passende Verkaufsartikel |
 
-Noch nicht aufgenommene Bilder haben keine Dateireferenz. Lokale gezielte Vitest-Prüfung am 21.12.2026: 14/14 Tests bestanden, inklusive neuer exakter Zuordnungsprüfung zwischen Katalog und Hilfeartikeln; alle 89 Dateien vorhanden. Die vollständige CI und die nachträgliche visuelle Abnahme des aktualisierten Hilfe-Centers in DEV/DEMO bleiben offen (HC-12, siehe Systemabnahme).
+Noch nicht aufgenommene Bilder haben keine Dateireferenz. Lokale gezielte Vitest-Prüfung am 21.12.2026: 14/14 Tests bestanden, inklusive neuer exakter Zuordnungsprüfung zwischen Katalog und Hilfeartikeln; alle 95 Dateien vorhanden. Die vollständige CI und die nachträgliche visuelle Abnahme des aktualisierten Hilfe-Centers in DEV/DEMO bleiben offen (HC-12, siehe Systemabnahme).
 - Prüfung: Bildbytes und Dateipfade aller vorhandenen Abbildungen abgeglichen; Zuordnung visuell geprüft. Der erweiterte Integrationstest prüft, dass die Bilder vorhanden sind und alle bereitgestellten Dateien in den Artikeln referenziert werden. CI für Commit `20787f5` erfolgreich ([Lauf 49657951235](https://github.com/JenSusann/ClubMatiq/actions/runs/49657951235)). Die Projektleitung bestätigte am 15.12.2026 alle acht manuellen Fälle HC-01–08. Die nachträglich ergänzte Bereichsnavigation wurde ebenfalls durch die Projektleitung abgenommen (HC-09–11, Stand `8d0a6d5`, 15.12.2026; [CI-Lauf 49660261438](https://github.com/JenSusann/ClubMatiq/actions/runs/49660261438) erfolgreich). Insgesamt HC-01–11 bestanden; siehe [Systemabnahme](System-Abnahmetestprotokoll.md).
 - Rollenvorschau zeigt die Darstellung einer anderen Rolle, ändert nicht die Berechtigungen des angemeldeten Administrators. Kein zusätzlicher Berechtigungsnachweis durch Screenshots.
 
