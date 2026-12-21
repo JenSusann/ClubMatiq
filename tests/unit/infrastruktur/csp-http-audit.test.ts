@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-ignore JavaScript-Auditskript ohne Deklarationsdatei
 import { pruefeCspHeader, pruefeHttpSicherheit } from '../../../scripts/audit-http-sicherheit.mjs';
 
 const policy = "object-src 'none'; script-src 'self' 'nonce-abc123=='; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";

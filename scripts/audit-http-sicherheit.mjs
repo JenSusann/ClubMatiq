@@ -11,8 +11,10 @@ const pruefungen = [
   { pfad: '/api/session', status: 401, typ: 'application/json', fremd: true }
 ];
 
+/** @param {string | undefined} adresse @param {string | undefined} umgebung */
 export function pruefeZiel(adresse, umgebung) {
-  if (!['dev', 'demo'].includes(umgebung)) throw new Error('Nur DEV oder DEMO sind zulässig.');
+  if (typeof umgebung !== 'string' || !['dev', 'demo'].includes(umgebung)) throw new Error('Nur DEV oder DEMO sind zulässig.');
+  if (typeof adresse !== 'string') throw new Error('Ungültige Basis-URL.');
   let url;
   try { url = new URL(adresse); } catch { throw new Error('Ungültige Basis-URL.'); }
   const lokal = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
@@ -24,9 +26,12 @@ export function pruefeZiel(adresse, umgebung) {
   return url;
 }
 
-/** Erwartete minimale ClubMatiq-Skriptpolicy. Keine Headerwerte protokollieren. */
+/** Erwartete minimale ClubMatiq-Skriptpolicy. Keine Headerwerte protokollieren.
+ * @param {string | null | undefined} header
+ */
 export function pruefeCspHeader(header) {
   if (!header) return false;
+  /** @type {Map<string, string[]>} */
   const direktiven = new Map();
   for (const teil of header.split(';')) {
     const [name, ...werte] = teil.trim().split(/\s+/);
@@ -44,7 +49,12 @@ export function pruefeCspHeader(header) {
 }
 
 /** Ausschliesslich anonyme GET-Requests. Keine Cookies, keine Schreibanfragen,
- * keine Redirects, keine Antwortinhalte oder Headerwerte in der Ausgabe. */
+ * keine Redirects, keine Antwortinhalte oder Headerwerte in der Ausgabe.
+ * @param {string | undefined} adresse
+ * @param {string | undefined} umgebung
+ * @param {(url: URL, init: RequestInit) => Promise<Response>} [fetchFn]
+ * @param {boolean} [requireCsp]
+ */
 export async function pruefeHttpSicherheit(adresse, umgebung, fetchFn = fetch, requireCsp = false) {
   const basis = pruefeZiel(adresse, umgebung);
   const ergebnisse = [];
