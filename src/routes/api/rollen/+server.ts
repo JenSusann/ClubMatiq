@@ -10,6 +10,7 @@ import { kopiereStandardrollenrechte, delegierbareRechte, freigegebeneAltberecht
 async function zugang(benutzer: App.Locals['benutzer']) {
   if (!benutzer) return json({fehler:'Nicht angemeldet.'},{status:401});
   if (benutzer.rolle !== 'admin' || benutzer.profilrechte !== undefined) return json({fehler:'Administrator erforderlich.'},{status:403});
+  if (typeof benutzer.vereinId !== 'string' || !/^[a-f0-9]{24}$/i.test(benutzer.vereinId)) return json({fehler:'Ungültiger Vereinskontext.'},{status:403});
   const verein = await db.collection('vereine').findOne({_id:new ObjectId(benutzer.vereinId)});
   if (!eigeneRollenAktiv(verein)) return json({fehler:'Eigene Rollen sind deaktiviert.'},{status:403});
   return null;
@@ -21,7 +22,7 @@ function fehlerAntwort(error: unknown) {
   if (code === 'ROLLEN_ALTBERECHTIGUNG') return json({fehler:'Altberechtigungen dürfen nicht neu vergeben werden. Bitte Einzelrechte verwenden.'},{status:400});
   if (code === 'ROLLEN_KONFLIKT' || code === 'ROLLEN_REFERENZIERT') return json({fehler:code},{status:409});
   if (code === 'ROLLEN_DEAKTIVIERT' || code === 'ROLLEN_ADMIN_ERFORDERLICH') return json({fehler:code},{status:403});
-  console.error('Rollenverwaltung fehlgeschlagen:',error);
+  console.error('Rollenverwaltung fehlgeschlagen:');
   return json({fehler:'Rollenverwaltung fehlgeschlagen.'},{status:500});
 }
 

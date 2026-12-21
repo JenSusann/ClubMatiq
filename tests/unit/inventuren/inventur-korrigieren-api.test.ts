@@ -177,6 +177,18 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
     }, 400);
   });
 
+  it('verweigert einen Überlauf der Inventurversion', async () => {
+    await fehler({ ...eingabe(), version: Number.MAX_SAFE_INTEGER }, 400);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('verweigert einen ungültigen Korrekturzähler', async () => {
+    inventurDaten.anzahlNachtraeglicheKorrekturen = Number.MAX_SAFE_INTEGER;
+    const daten = await fehler(eingabe(), 409);
+    expect(daten.fehler).toContain('Anzahl nachträglicher Korrekturen');
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+
   it('korrigiert den Bestand nach oben', async () => {
     const response = await POST(kontext());
     const daten = await response.json();
@@ -204,7 +216,7 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
       'artikel',
       expect.objectContaining({
         vereinId,
-        menge: { $gte: 3 }
+        menge: { $gte: 3, $lte: Number.MAX_SAFE_INTEGER }
       }),
       { $inc: { menge: -3 } },
       expect.anything()
@@ -383,12 +395,10 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
       'Ungültige Grösse in der Inventurposition.'
     );
 
-    expect(mocks.updateOne).toHaveBeenCalledWith(
-      'inventuren',
-      expect.anything(),
-      expect.anything(),
-      expect.anything()
-    );
+    // Die Referenzprüfung findet vor der ersten Mutation statt.
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+    expect(mocks.endSession).toHaveBeenCalledOnce();
   });
 
   it('erkennt konkurrierende Änderungen der Inventurversion', async () => {
@@ -427,7 +437,7 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
       'artikel',
       expect.objectContaining({
         vereinId,
-        menge: { $gte: 10 }
+        menge: { $gte: 10, $lte: Number.MAX_SAFE_INTEGER }
       }),
       { $inc: { menge: -10 } },
       expect.anything()
@@ -438,7 +448,7 @@ describe('ClubMatiq nachträgliche Inventurkorrektur', () => {
 
   it('behandelt unerwartete Transaktionsfehler', async () => {
     mocks.withTransaction.mockRejectedValue(
-      'Unbekannter Transaktionsfehler'
+      new Error('Interner Datenbankfehler')
     );
 
     const daten = await fehler(eingabe(), 409);

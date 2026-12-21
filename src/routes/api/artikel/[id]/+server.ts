@@ -1,13 +1,20 @@
 
 import { json } from '@sveltejs/kit';
-import { ObjectId } from 'mongodb';
+import { ObjectId, type Document } from 'mongodb';
+import { artikelBestandsSnapshot, gespeicherterBestand } from '../../../../lib/server/artikel-bestandssnapshot';
 import { db, client } from '../../../../lib/server/mongodb';
 import { protokolliereLagerbewegung } from '../../../../lib/server/lagerbewegungen';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
 import { inventarWerteSichtbar } from '../../../../lib/server/inventarwert-sichtbarkeit';
+import { artikelLesefelder, artikelLeseantwort } from '../../../../lib/server/artikel-lesefelder';
+import { offeneOderInkonsistenteAusleihe, offeneOderInkonsistenteKundenposition } from '../../../../lib/server/artikel-referenzmengen';
+import { ladeKleiderreservierungen, reservierungsschluessel, Reservierungsfehler } from '../../../../lib/server/kleiderreservierungen';
 import type { RequestHandler } from './$types';
 
 class InventurVariantensperre extends Error {}
+class ArtikelBestandskonflikt extends Error {}
+class Artikelloeschkonflikt extends Error {}
+const bestandskonflikt = 'Der Artikelbestand wurde zwischenzeitlich geändert oder ist ungültig. Bitte den Artikel neu laden und die Änderungen prüfen.';
 
 type Variante = {
   groesseId: string;
@@ -35,7 +42,7 @@ export const GET: RequestHandler = async ({
 
   const werteSichtbar = inventarWerteSichtbar(locals.benutzer);
   const vereinId = locals.benutzer!.vereinId;
-  const artikelId = params.id;
+  const artikelId = params.id.toLowerCase();
 
   if (!ObjectId.isValid(artikelId)) {
     return json(
@@ -48,7 +55,7 @@ export const GET: RequestHandler = async ({
     const artikel = await db.collection('artikel').findOne({
       _id: new ObjectId(artikelId),
       vereinId
-    });
+    }, { projection: artikelLesefelder(werteSichtbar) });
 
     if (!artikel) {
       return json(
@@ -62,12 +69,13 @@ export const GET: RequestHandler = async ({
           .find({
             artikelId,
             vereinId
-          })
+          }, { projection: { _id: 1, artikelId: 1, groesseId: 1, menge: 1, mindestbestand: 1, aktiv: 1,
+            ...(werteSichtbar ? { einzelwert: 1 } : {}) } })
           .toArray()
       : [];
 
     const offeneInventuren = artikel.hatGroessen
-      ? await db.collection('inventuren').find({ vereinId, status: 'offen' }).toArray()
+      ? await db.collection('inventuren').find({ vereinId, status: 'offen' }, { projection: { _id: 1 } }).toArray()
       : [];
     const gesperrteGroessen = new Set(offeneInventuren.length
       ? await db.collection('inventurpositionen').distinct('groesseId', {
@@ -77,9 +85,8 @@ export const GET: RequestHandler = async ({
       : []);
 
     return json({
-      ...artikel,
-      ...(!werteSichtbar ? { einzelwert: undefined } : {}),
-      _id: artikel._id.toString(),
+      ...artikelLeseantwort(artikel, werteSichtbar),
+      bestandSnapshot: artikelBestandsSnapshot(vereinId, artikelId, artikel, varianten),
       varianten: varianten.map((variante) => ({
         _id: variante._id.toString(),
         artikelId: variante.artikelId,
@@ -90,9 +97,9 @@ export const GET: RequestHandler = async ({
         inventurGesperrt: gesperrteGroessen.has(variante.groesseId),
         aktiv: variante.aktiv !== false
       }))
-    });
-  } catch (error) {
-    console.error('Fehler beim Laden:', error);
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Fehler beim Laden des Inventarartikels.');
 
     return json(
       { fehler: 'Artikel konnte nicht geladen werden.' },
@@ -120,7 +127,7 @@ export const PATCH: RequestHandler = async ({
   }
 
   const vereinId = locals.benutzer!.vereinId;
-  const artikelId = params.id;
+  const artikelId = params.id.toLowerCase();
 
   if (!ObjectId.isValid(artikelId)) {
     return json(
@@ -153,8 +160,13 @@ export const PATCH: RequestHandler = async ({
     hatGroessen,
     istVereinskleidung,
     varianten,
-    mindestbestand
+    mindestbestand,
+    bestandSnapshot
   } = daten;
+
+  if (bestandSnapshot !== undefined && (typeof bestandSnapshot !== 'string' || !/^[0-9a-f]{64}$/.test(bestandSnapshot))) {
+    return json({ fehler: 'Ungültiger Bestands-Snapshot.' }, { status: 400 });
+  }
 
   if (typeof mindestbestand !== 'number' || !Number.isSafeInteger(mindestbestand) || mindestbestand < 0) {
     return json({ fehler: 'Ungültiger Mindestbestand.' }, { status: 400 });
@@ -252,7 +264,9 @@ export const PATCH: RequestHandler = async ({
       }
     }
 
-    gepruefteVarianten = varianten as Variante[];
+    gepruefteVarianten = varianten.map(({ groesseId, menge, einzelwert, mindestbestand }: Variante) => ({
+      groesseId: new ObjectId(groesseId).toHexString(), menge, einzelwert, mindestbestand
+    }));
 
     const ids = gepruefteVarianten.map(
       (v) => v.groesseId
@@ -384,12 +398,14 @@ export const PATCH: RequestHandler = async ({
 
     // Bestehende Varianten vor der Änderung prüfen.
     // Nicht ausgewählte Grössen bleiben als inaktive Datensätze erhalten.
+    let bisherigeVarianten: Document[] = [];
     if (hatGroessen) {
       const bestehendeVarianten = await db
         .collection('artikelvarianten')
         .find({ artikelId, vereinId })
         .toArray();
 
+      bisherigeVarianten = bestehendeVarianten;
       const ausgewaehlteIds = new Set(
         gepruefteVarianten.map((v) => v.groesseId)
       );
@@ -409,6 +425,11 @@ export const PATCH: RequestHandler = async ({
       }
     }
 
+    // Ältere Clients ohne Snapshot werden zumindest gegen Änderungen während dieses Requests geschützt.
+    // Bei Transaktionswiederholungen bleibt der ursprüngliche Vergleichswert unverändert.
+    const erwarteterSnapshot = bestandSnapshot ?? artikelBestandsSnapshot(vereinId, artikelId, bestehenderArtikel, bisherigeVarianten);
+    let neuerSnapshot = '';
+
     // Artikel und Varianten atomar speichern.
     // Bestehende Grössen mit Bestand 0 werden nur deaktiviert, nicht gelöscht.
     const session = client.startSession();
@@ -420,7 +441,60 @@ export const PATCH: RequestHandler = async ({
         const alteVarianten = hatGroessen
           ? await db.collection('artikelvarianten').find({ artikelId, vereinId }, { session }).toArray()
           : [];
-        const alteMengen = new Map(alteVarianten.map(v => [String(v.groesseId), Number(v.menge ?? 0)]));
+        if (artikelBestandsSnapshot(vereinId, artikelId, vorher, alteVarianten) !== erwarteterSnapshot) {
+          throw new ArtikelBestandskonflikt(bestandskonflikt);
+        }
+        const alterArtikelbestand = gespeicherterBestand(vorher.menge);
+        if (alterArtikelbestand === null) throw new ArtikelBestandskonflikt(bestandskonflikt);
+        const alteMengen = new Map<string, number>();
+        for (const v of alteVarianten) {
+          const alt = gespeicherterBestand(v.menge);
+          const id = v.groesseId;
+          if (alt === null || typeof id !== 'string' || !ObjectId.isValid(id) || new ObjectId(id).toHexString() !== id || alteMengen.has(id)) throw new ArtikelBestandskonflikt(bestandskonflikt);
+          alteMengen.set(id, alt);
+        }
+        // Die Referenzen und Reservierungen im selben Snapshot wie die nachfolgende
+        // Änderung lesen. Bestellungen, Ausleihen und Wareneingänge schreiben ebenfalls den Artikel.
+        const neueMengen = new Map(gepruefteVarianten.map(v => [v.groesseId, v.menge]));
+        const entfernteGroessen = alteVarianten
+          .filter(v => v.aktiv !== false && !neueMengen.has(String(v.groesseId)))
+          .map(v => String(v.groesseId).toLowerCase());
+        if (entfernteGroessen.length > 0) {
+          const referenz = new RegExp('^' + artikelId + '$', 'i');
+          const groessen = entfernteGroessen.map(id => new RegExp('^' + new ObjectId(id).toHexString() + '$', 'i'));
+          const ausleihen = await db.collection('ausleihen').find({
+            vereinId, artikelId: referenz, groesseId: { $in: groessen }
+          }, { session, projection: { menge: 1, 'rueckgaben.menge': 1 } }).toArray();
+          if (ausleihen.some(a => offeneOderInkonsistenteAusleihe(a))) {
+            throw new ArtikelBestandskonflikt('Eine nicht ausgewählte Grösse ist noch ausgeliehen oder hat inkonsistente Rückgabemengen.');
+          }
+          const bestellungen = await db.collection('vereinskleider_verkaeufe').find({
+            vereinId, positionen: { $elemMatch: { artikelId: referenz, groesseId: { $in: groessen } } }
+          }, { session, projection: { 'positionen.artikelId': 1, 'positionen.groesseId': 1,
+            'positionen.verkaufsart': 1, 'positionen.menge': 1, 'positionen.uebergebenMenge': 1, 'positionen.reserviertMenge': 1 } }).toArray();
+          const entfernt = new Set(entfernteGroessen);
+          if (bestellungen.some(v => !Array.isArray(v.positionen) || v.positionen.some(p =>
+            p && typeof p.artikelId === 'string' && p.artikelId.toLowerCase() === artikelId &&
+            typeof p.groesseId === 'string' && entfernt.has(p.groesseId.toLowerCase()) &&
+            offeneOderInkonsistenteKundenposition(p)
+          ))) throw new ArtikelBestandskonflikt('Eine nicht ausgewählte Grösse ist Bestandteil einer offenen oder inkonsistenten Kundenbestellung.');
+          const lieferantenbestellung = await db.collection('vereinskleider_sammelbestellungen').findOne({
+            vereinId, status: { $in: ['entwurf', 'bestellt'] },
+            positionen: { $elemMatch: { artikelId: referenz, groesseId: { $in: groessen } } }
+          }, { session, projection: { _id: 1 } });
+          if (lieferantenbestellung) throw new ArtikelBestandskonflikt('Eine nicht ausgewählte Grösse ist Bestandteil einer offenen Lieferantenbestellung.');
+        }
+
+        const reduzierteBestandsmengen = (hatGroessen ? gepruefteVarianten : [{ groesseId: null, menge: gesamtmenge }])
+          .filter(v => v.menge < (v.groesseId === null ? alterArtikelbestand : alteMengen.get(v.groesseId) ?? 0));
+        if (reduzierteBestandsmengen.length > 0) {
+          const reservierungen = await ladeKleiderreservierungen(vereinId, session,
+            new Set(reduzierteBestandsmengen.map(v => reservierungsschluessel(artikelId, v.groesseId))));
+          if (reduzierteBestandsmengen.some(v => v.menge < (reservierungen.get(reservierungsschluessel(artikelId, v.groesseId)) ?? 0))) {
+            throw new ArtikelBestandskonflikt('Der neue Lagerbestand unterschreitet bereits reservierte Kundenbestellungen.');
+          }
+        }
+        const jetzt = new Date();
         const aktualisierung = await db
           .collection('artikel')
           .updateOne(
@@ -428,18 +502,18 @@ export const PATCH: RequestHandler = async ({
             {
               $set: {
                 name: name.trim(),
-                kategorieId,
+                kategorieId: new ObjectId(kategorieId).toHexString(),
                 ...(istVereinskleidung !== undefined ? { istVereinskleidung } : {}),
-                lagerortId,
+                lagerortId: new ObjectId(lagerortId).toHexString(),
                 // Bei älteren Clients ohne Feld bleibt die Zuordnung unverändert.
                 ...(lieferantId !== undefined
-                  ? { lieferantId: lieferantIdNeu || null }
+                  ? { lieferantId: lieferantIdNeu ? new ObjectId(lieferantIdNeu).toHexString() : null }
                   : {}),
                 menge: gesamtmenge,
                 mindestbestand: hatGroessen ? 0 : mindestbestand,
                 einzelwert: hatGroessen ? 0 : einzelwert,
                 beschreibung: (beschreibung ?? '').trim(),
-                aktualisiertAm: new Date()
+                aktualisiertAm: jetzt
               }
             },
             { session }
@@ -520,7 +594,7 @@ export const PATCH: RequestHandler = async ({
           }
         }
         for (const v of hatGroessen ? gepruefteVarianten : [{ groesseId: null, menge: gesamtmenge }]) {
-          const alt = v.groesseId === null ? Number(vorher.menge ?? 0) : (alteMengen.get(v.groesseId) ?? 0);
+          const alt = v.groesseId === null ? alterArtikelbestand : (alteMengen.get(v.groesseId) ?? 0);
           const delta = v.menge - alt;
           if (delta === 0) continue;
           await protokolliereLagerbewegung({
@@ -529,6 +603,16 @@ export const PATCH: RequestHandler = async ({
             referenzId: artikelId, referenzTyp: 'artikel'
           }, session);
         }
+
+        const neueVarianten = hatGroessen ? [
+          ...alteVarianten.filter(v => !gepruefteVarianten.some(n => n.groesseId === v.groesseId))
+            .map(v => ({ ...v, aktiv: false })),
+          ...gepruefteVarianten.map(v => ({ ...v, aktiv: true }))
+        ] : [];
+        neuerSnapshot = artikelBestandsSnapshot(vereinId, artikelId, {
+          ...vorher, menge: gesamtmenge, aktualisiertAm: jetzt,
+          ...(istVereinskleidung !== undefined ? { istVereinskleidung } : {})
+        }, neueVarianten);
       });
     } finally {
       await session.endSession();
@@ -537,16 +621,14 @@ export const PATCH: RequestHandler = async ({
     return json({
       erfolg: true,
       artikelId,
-      gesamtmenge
+      gesamtmenge,
+      bestandSnapshot: neuerSnapshot
     });
   } catch (error) {
-    if (error instanceof InventurVariantensperre) {
+    if (error instanceof InventurVariantensperre || error instanceof ArtikelBestandskonflikt || error instanceof Reservierungsfehler) {
       return json({ fehler: error.message }, { status: 409 });
     }
-    console.error(
-      'Fehler beim Aktualisieren:',
-      error
-    );
+    console.error('Fehler beim Aktualisieren:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       {
@@ -575,7 +657,7 @@ export const DELETE: RequestHandler = async ({
   }
 
   const vereinId = locals.benutzer!.vereinId;
-  const artikelId = params.id;
+  const artikelId = params.id.toLowerCase();
 
   if (!ObjectId.isValid(artikelId)) {
     return json(
@@ -604,55 +686,63 @@ export const DELETE: RequestHandler = async ({
       );
     }
 
-    // Prüfen, ob Ausleihen oder Meldungen
-    // für diesen Artikel existieren
-    const [ausleihe, meldung] = await Promise.all([
-      db.collection('ausleihen').findOne({
-        artikelId,
-        vereinId
-      }),
-      db.collection('meldungen').findOne({
-        artikelId,
-        vereinId
-      })
-    ]);
-
-    if (ausleihe || meldung) {
-      return json(
-        {
-          fehler:
-            'Dieser Artikel kann nicht gelöscht werden, weil bereits Ausleihen oder Schadensmeldungen vorhanden sind.'
-        },
-        { status: 409 }
-      );
-    }
-
-    // Historische Verkäufe und Bestellungen dürfen nicht ihre Artikelreferenz verlieren.
-    // Auch abgeschlossene oder stornierte Vorgänge bleiben für die Nachvollziehbarkeit erhalten.
-    const verwendung = await db.collection('vereinskleider_verkaeufe').findOne({
-      vereinId,
-      'positionen.artikelId': artikelId
-    });
-
-    if (verwendung) {
-      return json({
-        fehler: 'Dieser Artikel ist mit einer Vereinskleiderbestellung oder einem Verkauf verknüpft und kann nicht gelöscht werden.'
-      }, { status: 409 });
-    }
-
-    // Artikel und Varianten gemeinsam löschen
+    // Alle Referenzprüfungen müssen bei jeder Transaktionswiederholung neu erfolgen.
+    // Die Anlegepfade, die den Artikel in derselben Transaktion schreiben,
+    // konkurrieren mit der Löschung auf dem Artikel selbst.
     const session = client.startSession();
+    const referenz = new RegExp('^' + artikelId + '$', 'i');
 
     try {
       await session.withTransaction(async () => {
+        // Historische Referenzen können noch Grossbuchstaben enthalten.
+        const ausleihe = await db.collection('ausleihen').findOne({ artikelId: referenz, vereinId }, { session, projection: { _id: 1 } });
+        const meldung = await db.collection('schadensmeldungen').findOne({ artikelId: referenz, vereinId }, { session, projection: { _id: 1 } });
+        if (ausleihe || meldung) {
+          throw new Artikelloeschkonflikt('Dieser Artikel kann nicht gelöscht werden, weil bereits Ausleihen oder Schadensmeldungen vorhanden sind.');
+        }
+
+        const verwendung = await db.collection('vereinskleider_verkaeufe').findOne({
+          vereinId, 'positionen.artikelId': referenz
+        }, { session, projection: { _id: 1 } });
+        if (verwendung) {
+          throw new Artikelloeschkonflikt('Dieser Artikel ist mit einer Vereinskleiderbestellung oder einem Verkauf verknüpft und kann nicht gelöscht werden.');
+        }
+
         const aktuell = await db.collection('artikel').findOne({ _id: objektId, vereinId }, { session });
-        if (!aktuell) throw new Error('Artikel konnte nicht gelöscht werden.');
+        if (!aktuell) throw new Artikelloeschkonflikt('Der Artikel wurde zwischenzeitlich gelöscht.');
+
+        const inventurposition = await db.collection('inventurpositionen').findOne({ vereinId, artikelId: referenz }, { session, projection: { _id: 1 } });
+        if (inventurposition) {
+          throw new Artikelloeschkonflikt('Dieser Artikel ist mit einer Inventur verknüpft und kann nicht gelöscht werden. Bitte archiviere ihn stattdessen.');
+        }
+        const lieferantenbestellung = await db.collection('vereinskleider_sammelbestellungen').findOne({
+          vereinId, 'positionen.artikelId': referenz
+        }, { session, projection: { _id: 1 } });
+        if (lieferantenbestellung) {
+          throw new Artikelloeschkonflikt('Dieser Artikel ist mit einer Lieferantenbestellung verknüpft und kann nicht gelöscht werden. Bitte archiviere ihn stattdessen.');
+        }
+
         const varianten = aktuell.hatGroessen
           ? await db.collection('artikelvarianten').find({ artikelId, vereinId }, { session }).toArray()
           : [];
-        const positionen = aktuell.hatGroessen
-          ? varianten.map(v => ({ groesseId: String(v.groesseId), menge: Number(v.menge ?? 0) }))
-          : [{ groesseId: null, menge: Number(aktuell.menge ?? 0) }];
+        const positionen: { groesseId: string | null; menge: number }[] = [];
+        const artikelbestand = gespeicherterBestand(aktuell.menge);
+        if (artikelbestand === null) throw new Artikelloeschkonflikt('Der gespeicherte Artikelbestand ist ungültig.');
+        if (aktuell.hatGroessen) {
+          const groessenIds = new Set<string>();
+          for (const v of varianten) {
+            const menge = gespeicherterBestand(v.menge);
+            if (menge === null || typeof v.groesseId !== 'string' || !ObjectId.isValid(v.groesseId)) {
+              throw new Artikelloeschkonflikt('Ein gespeicherter Grössenbestand ist ungültig.');
+            }
+            const groesseId = new ObjectId(v.groesseId).toHexString();
+            if (groessenIds.has(groesseId)) throw new Artikelloeschkonflikt('Eine gespeicherte Grösse ist mehrfach vorhanden.');
+            groessenIds.add(groesseId);
+            positionen.push({ groesseId, menge });
+          }
+        } else {
+          positionen.push({ groesseId: null, menge: artikelbestand });
+        }
         for (const position of positionen) {
           if (position.menge === 0) continue;
           await protokolliereLagerbewegung({
@@ -697,7 +787,8 @@ export const DELETE: RequestHandler = async ({
       meldung: 'Inventarartikel wurde gelöscht.'
     });
   } catch (error) {
-    console.error('Fehler beim Löschen:', error);
+    if (error instanceof Artikelloeschkonflikt) return json({ fehler: error.message }, { status: 409 });
+    console.error('Fehler beim Löschen:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       {

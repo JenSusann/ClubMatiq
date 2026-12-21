@@ -17,11 +17,18 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
   try {
     const [artikel, kategorien, lagerorte, groessen, varianten] = await Promise.all([
-      db.collection('artikel').find({ vereinId }).sort({ name: 1 }).toArray(),
-      db.collection('kategorien').find({ vereinId }).toArray(),
-      db.collection('lagerorte').find({ vereinId }).toArray(),
-      db.collection('groessen').find({ vereinId }).toArray(),
-      db.collection('artikelvarianten').find({ vereinId }).toArray()
+      db.collection('artikel').find({ vereinId }, { projection: {
+        _id: 1, name: 1, archiviert: 1, archiviertAm: 1, kategorieId: 1, lagerortId: 1, hatGroessen: 1,
+        menge: 1, mindestbestand: 1, ...(!bewertung ? { archiviertVonName: 1, beschreibung: 1 } : {}),
+        ...(werteSichtbar ? { einzelwert: 1 } : {})
+      } }).sort({ name: 1 }).toArray(),
+      db.collection('kategorien').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray(),
+      db.collection('lagerorte').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray(),
+      db.collection('groessen').find({ vereinId }, { projection: { _id: 1, bezeichnung: 1, sortierung: 1 } }).toArray(),
+      db.collection('artikelvarianten').find({ vereinId }, { projection: {
+        artikelId: 1, groesseId: 1, menge: 1, mindestbestand: 1, aktiv: 1,
+        ...(werteSichtbar ? { einzelwert: 1 } : {})
+      } }).toArray()
     ]);
 
     const kategorieNamen = new Map(kategorien.map((k) => [k._id.toString(), k.name]));
@@ -91,8 +98,8 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     });
 
     return json(bewertung ? daten.map(({ archiviertVonName: _name, beschreibung: _beschreibung, ...eintrag }) => eintrag) : daten, { headers: { 'Cache-Control': 'private, no-store' } });
-  } catch (error) {
-    console.error('Inventarübersicht:', error);
+  } catch {
+    console.error('Inventarübersicht konnte nicht geladen werden.');
     return json({ fehler: 'Inventarübersicht konnte nicht geladen werden.' }, { status: 500 });
   }
 };

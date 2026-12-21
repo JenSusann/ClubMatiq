@@ -243,6 +243,24 @@ describe('ClubMatiq Inventur abschliessen', () => {
     await fehlerErwarten('Ungültige Artikel-ID');
   });
 
+  it('verweigert eine ungültige Grössenreferenz ohne Buchung', async () => {
+    positionen = [position({ groesseId: 'ungueltig' })];
+    await fehlerErwarten('Ungültige Grösse');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
+  });
+
+  it('erkennt doppelte Inventurpositionen auch bei Grossbuchstaben-IDs', async () => {
+    positionen = [position(), position({ artikelId: artikelId.toUpperCase() })];
+    await fehlerErwarten('Doppelte Inventurposition');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
+  });
+
+  it('verweigert eine nicht mehr inkrementierbare Inventurversion', async () => {
+    mocks.findOne.mockResolvedValue(inventur({ version: Number.MAX_SAFE_INTEGER }));
+    await fehlerErwarten('Ungültige Inventurversion');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
+  });
+
   it('verhindert den Abschluss bei gelöschten Artikeln', async () => {
     artikelDaten = null as unknown as Record<string, unknown>;
 
@@ -330,7 +348,7 @@ describe('ClubMatiq Inventur abschliessen', () => {
       new Error('Transaktion fehlgeschlagen')
     );
 
-    await fehlerErwarten('Transaktion fehlgeschlagen');
+    await fehlerErwarten('Inventur konnte nicht abgeschlossen werden.');
     expect(mocks.endSession).toHaveBeenCalledOnce();
   });
 
@@ -447,6 +465,12 @@ describe('ClubMatiq Inventur abschliessen', () => {
     expect(mocks.bulkWrite).toHaveBeenCalledOnce();
     expect(mocks.insertMany).toHaveBeenCalledOnce();
     expect(mocks.insertMany.mock.calls[0][1]).toHaveLength(anzahl);
+  });
+
+  it.each([-1, 1.25, Number.MAX_SAFE_INTEGER + 1])('verwirft ungültige Zählwerte %s', async (istBestand) => {
+    positionen = [position({ istBestand })];
+    await fehlerErwarten('Ungültiger Soll- oder Ist-Bestand');
+    expect(mocks.bulkWrite).not.toHaveBeenCalled();
   });
 
   it('verhindert doppelte Inventurpositionen vor Schreibzugriffen', async () => {

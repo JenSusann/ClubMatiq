@@ -183,10 +183,7 @@ export const PATCH: RequestHandler = async ({
         'Schadensmeldung erfolgreich aktualisiert.'
     });
   } catch (error) {
-    console.error(
-      'Schadensmeldung bearbeiten:',
-      error
-    );
+    console.error('Schadensmeldung bearbeiten:');
 
     return json(
       {

@@ -29,7 +29,7 @@ class Zahlungsfehler extends Error {
 function rappen(wert: unknown, positiv = false): number | null {
   if (typeof wert !== 'number' || !Number.isFinite(wert) || wert < 0 || (positiv && wert === 0)) return null;
   const ergebnis = Math.round(wert * 100);
-  return Number.isSafeInteger(ergebnis) && Math.abs(wert * 100 - ergebnis) < 0.000001 ? ergebnis : null;
+  return Number.isSafeInteger(ergebnis) && (!positiv || ergebnis > 0) && Math.abs(wert * 100 - ergebnis) < 0.000001 ? ergebnis : null;
 }
 
 function zahlungsdatum(wert: unknown): Date | null {
@@ -156,7 +156,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
     if (fehler instanceof Zahlungsfehler) {
       return json({ fehler: fehler.message }, { status: fehler.statusCode });
     }
-    console.error('Zahlungseingang erfassen:', fehler);
+    console.error('Zahlungseingang erfassen:');
     return json({ fehler: 'Zahlungseingang konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();

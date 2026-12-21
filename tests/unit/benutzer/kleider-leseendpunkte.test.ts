@@ -17,7 +17,7 @@ beforeEach(() => {
   mocks.find.mockReturnValue({ project: mocks.project });
   mocks.project.mockReturnValue({ toArray: mocks.toArray, sort: mocks.sort });
   mocks.sort.mockReturnValue({ toArray: mocks.toArray });
-  mocks.toArray.mockResolvedValue([{ _id: 'id-a', name: 'Test', bezeichnung: 'M' }]);
+  mocks.toArray.mockResolvedValue([{ _id: 'id-a', name: 'Test', bezeichnung: 'M', intern: 'geheim', einzelwert: 42, druckkosten: 12 }]);
   mocks.uebersicht.mockResolvedValue({ bedarf: [{ offen: 2 }], sammelbestellungen: [{ geheim: true }] });
 });
 describe('Granulare Vereinskleider-Leseendpunkte', () => {
@@ -38,6 +38,20 @@ describe('Granulare Vereinskleider-Leseendpunkte', () => {
       expect(mocks.find).toHaveBeenCalledWith(collection === 'artikel' ? { vereinId: 'verein-a', istVereinskleidung: true } : { vereinId: 'verein-a' });
       expect(mocks.project).toHaveBeenCalledWith(projection);
       expect(r.headers.get('Cache-Control')).toBe('no-store');
+      const [d] = await r.json();
+      expect(d).not.toHaveProperty('intern');
+      expect(d).not.toHaveProperty('einzelwert');
+      expect(d).not.toHaveProperty('druckkosten');
+    });
+    it(collection + ': verbirgt interne Fehler', async () => {
+      const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+      try {
+        mocks.toArray.mockRejectedValueOnce(new Error('interne DB-Information'));
+        const r=await handler(event(['preiskorrekturen:verwalten']) as never);
+        expect(r.status).toBe(500);
+        expect(await r.text()).not.toContain('interne DB-Information');
+        expect(log.mock.calls[0]).toHaveLength(1);
+      } finally { log.mockRestore(); }
     });
   }
   it('Bestellbedarf: verweigert fremde Rechte und liefert keine Bestelldokumente', async () => {
@@ -58,6 +72,18 @@ describe('Granulare Vereinskleider-Leseendpunkte', () => {
     expect(await r.json()).toEqual([{ _id: 'id-a', name: 'Test' }]);
     expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'verein-a' });
     expect(mocks.project).toHaveBeenCalledWith({ name: 1 });
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+  it('verbirgt Fehler in Bedarf und Lieferantenauswahl', async () => {
+    const log=vi.spyOn(console,'error').mockImplementation(()=>{});
+    try {
+      mocks.uebersicht.mockRejectedValueOnce(new Error('interne Information'));
+      const b=await bedarf(event(['kleiderbestellbedarf:lesen']) as never);
+      expect(b.status).toBe(500); expect(await b.text()).not.toContain('interne Information');
+      mocks.toArray.mockRejectedValueOnce(new Error('interne Information'));
+      const l=await lieferanten(event(['kleiderbestellbedarf:lesen','kleiderlieferantenbestellungen:verwalten']) as never);
+      expect(l.status).toBe(500); expect(await l.text()).not.toContain('interne Information');
+    } finally { log.mockRestore(); }
   });
 });
 

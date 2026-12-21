@@ -62,6 +62,14 @@ describe('PDF Vereinsprofil', () => {
     abruf.mockResolvedValue(new Response(new Uint8Array(2 * 1024 * 1024 + 1)));
     expect((await render({ name: 'TV', logo })).bild).not.toHaveBeenCalled();
   });
+  it('verwirft PNG mit übergrossen Dimensionen vor Dekodierung', async () => {
+    const uebergross = Buffer.from(png);
+    uebergross.writeUInt32BE(100000, 16);
+    const embed = vi.spyOn(PDFDocument.prototype, 'embedPng');
+    abruf.mockResolvedValue(new Response(uebergross));
+    expect((await render({ name: 'TV', logo })).bild).not.toHaveBeenCalled();
+    expect(embed).not.toHaveBeenCalled();
+  });
   it('verwirft defekte Bilddaten', async () => {
     abruf.mockResolvedValue(new Response('kein Bild'));
     expect((await render({ name: 'TV', logo })).bild).not.toHaveBeenCalled();

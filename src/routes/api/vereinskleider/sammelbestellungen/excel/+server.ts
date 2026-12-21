@@ -37,7 +37,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       'Cache-Control': 'private, no-store'
     } });
   } catch (fehler) {
-    console.error('Lieferantenbestellungen Excel:', fehler);
+    console.error('Lieferantenbestellungen Excel:');
     return json({ fehler: 'Excel-Export fehlgeschlagen.' }, { status: 500 });
   }
 };

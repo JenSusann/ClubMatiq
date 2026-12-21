@@ -13,7 +13,9 @@ const geld = (wert: unknown): number => {
 };
 const feld = (wert: unknown): string => {
   const text = String(wert ?? '');
-  return '"' + text.replace(/"/g, '""') + '"';
+  // Nur formelartige Präfixe neutralisieren; normale IDs wie R-206 unverändert lassen.
+  const sicher = /^[\s\u0000-\u001f]*(?:[=+@]|-(?=\d|[.(]))/.test(text) ? `'${text}` : text;
+  return '"' + sicher.replace(/"/g, '""') + '"';
 };
 
 /**
@@ -68,7 +70,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }
     });
   } catch (fehler) {
-    console.error('Rechnungsabgleich exportieren:', fehler);
+    console.error('Rechnungsabgleich exportieren:');
     return json({ fehler: 'Rechnungsabgleich konnte nicht exportiert werden.' }, { status: 500 });
   }
 };

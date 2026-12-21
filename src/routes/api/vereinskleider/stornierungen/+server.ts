@@ -974,7 +974,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, stornierung: ergebnis });
   } catch (fehler) {
     if (fehler instanceof Stornierungsfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
-    console.error('Stornierung Vereinskleider:', fehler);
+    console.error('Stornierung Vereinskleider:', fehler instanceof Error ? fehler.name : 'Unbekannter Fehler');
     return json({ fehler: 'Stornierung konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();
@@ -999,7 +999,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       begrenzt: gutschriften.length === 1000
     });
   } catch (fehler) {
-    console.error('Gutschriften laden:', fehler);
+    console.error('Gutschriften laden:', fehler instanceof Error ? fehler.name : 'Unbekannter Fehler');
     return json({ fehler: 'Gutschriften konnten nicht geladen werden.' }, { status: 500 });
   }
 };

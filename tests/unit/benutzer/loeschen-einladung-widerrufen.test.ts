@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
 const mock = vi.hoisted(() => ({
-  findOne: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn(),
+  findOne: vi.fn(), findOneAndUpdate: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn(),
   countDocuments: vi.fn(), deleteMany: vi.fn(), listCollections: vi.fn(),
   find: vi.fn()
 }));
@@ -12,7 +12,7 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
   db: {
     collection: vi.fn((name: string) => ({
       findOne: name === 'einladungen' ? mock.findOne : mock.findOne,
-      updateOne: mock.updateOne, deleteOne: mock.deleteOne,
+      findOneAndUpdate: mock.findOneAndUpdate, updateOne: mock.updateOne, deleteOne: mock.deleteOne,
       countDocuments: mock.countDocuments, deleteMany: mock.deleteMany,
       find: mock.find
     })),
@@ -32,6 +32,7 @@ describe('Einladungen widerrufen und Benutzer sicher löschen', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     mock.findOne.mockResolvedValue({ status: 'offen', rolle: 'mitglied', aktiv: true });
+    mock.findOneAndUpdate.mockResolvedValue({});
     mock.updateOne.mockResolvedValue({ modifiedCount: 1 });
     mock.deleteOne.mockResolvedValue({ deletedCount: 1 });
     mock.deleteMany.mockResolvedValue({ deletedCount: 0 });
@@ -45,6 +46,11 @@ describe('Einladungen widerrufen und Benutzer sicher löschen', () => {
     expect(antwort.status).toBe(200);
     expect(mock.updateOne.mock.calls[0][0]).toEqual(expect.objectContaining({ vereinId, status: 'offen' }));
     expect(mock.updateOne.mock.calls[0][1].$set.status).toBe('widerrufen');
+  });
+
+  it.each(['ungueltig', 'a'.repeat(25), '507f1f77bcf86cd79943901g'])('verwirft ungültige Einladungs-IDs %s', async ziel => {
+    expect((await widerrufen(kontext(admin, ziel))).status).toBe(400);
+    expect(mock.findOne).not.toHaveBeenCalled();
   });
 
   it('blockiert angenommene Einladungen', async () => {

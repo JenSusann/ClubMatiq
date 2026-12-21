@@ -63,7 +63,11 @@ describe('Paket 14 – Ausleihen-Liste', () => {
     expect(res.status).toBe(200);
     const result = await res.json();
     expect(result.map((x: { _id: string }) => x._id)).toEqual([id, '507f191e810c19729de860ea']);
-    expect(find).toHaveBeenCalledWith({ vereinId: 'verein-a' });
+    expect(find).toHaveBeenCalledWith({ vereinId: 'verein-a' }, {
+      projection: { artikelId: 1, groesseId: 1, vereinId: 1, person: 1, menge: 1,
+        ausleihdatum: 1, rueckgabedatum: 1, bemerkung: 1, status: 1, zurueckgegeben: 1, erstelltAm: 1 }
+    });
+    expect(res.headers.get('Cache-Control')).toBe('private, no-store');
   });
   it('meldet einen Datenbankfehler beim Laden mit Status 500', async () => {
     toArray.mockRejectedValue(new Error('DB offline'));

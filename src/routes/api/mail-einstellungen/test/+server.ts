@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
 import { reserviereMailtest } from '../../../../lib/server/mailtest-limit';
-import nodemailer from 'nodemailer';
+import { erstelleSmtpTransport } from '../../../../lib/server/smtp-transport';
 import { versendeMicrosoft365Mail } from '../../../../lib/server/microsoft365';
 import type { RequestHandler } from './$types';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
-import { ladeMailKonfiguration, entschluesseln } from '../../../../lib/server/mail-einstellungen';
+import { ladeMailKonfiguration } from '../../../../lib/server/mail-einstellungen';
 
 export const POST: RequestHandler = async ({ locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');
@@ -32,12 +32,7 @@ export const POST: RequestHandler = async ({ locals }) => {
     const smtp = mail.smtp;
     const geheimnis = smtp.geheimnis;
     if (!geheimnis) return json({ fehler: 'SMTP-Passwort fehlt.' }, { status: 400 });
-    const transport = nodemailer.createTransport({
-      host: smtp.host, port: smtp.port, secure: smtp.secure,
-      requireTLS: !smtp.secure,
-      auth: { user: smtp.benutzername, pass: entschluesseln(geheimnis) },
-      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
-    });
+    const transport = await erstelleSmtpTransport(smtp);
     try {
       await transport.verify();
       // Der Test versendet ausschliesslich an den angemeldeten Benutzer.

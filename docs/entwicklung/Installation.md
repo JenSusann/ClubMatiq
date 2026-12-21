@@ -21,7 +21,7 @@ npm ci
 | MONGODB_URI | Verbindung zur Entwicklungsdatenbank |
 | MONGODB_DB_NAME | Lokal clubmatiq_dev |
 | MONGODB_TEST_URI | Separate Testverbindung |
-| PUBLIC_APP_URL | Basis-URL der Anwendung |
+| PUBLIC_APP_URL | Vertrauenswürdige Anwendungs-Origin; in Produktion zwingend HTTPS ohne Pfad, Query oder Fragment |
 
 ```sh
 npm run dev
@@ -316,7 +316,7 @@ SMTP-Geheimnisse und Microsoft-365-Zertifikatsdaten werden serverseitig mit AES-
 | Umgebungsvariable | Zweck |
 |---|---|
 | `MONGODB_URI` | Datenbankverbindung |
-| `PUBLIC_APP_URL` | Basis-URL für Einladungslinks |
+| `PUBLIC_APP_URL` | Vertrauenswürdige HTTPS-Origin für Einladungslinks; Produktion benötigt diese Variable zwingend |
 | `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Resend-Versand |
 | `MAIL_ENCRYPTION_KEY` | Schlüssel zur Verschlüsselung der Mail-Zugangsdaten (32 Byte, hexadezimal) |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Bildspeicher |

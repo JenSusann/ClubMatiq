@@ -1,15 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
-const m = vi.hoisted(() => ({ findOne: vi.fn(), updateOne: vi.fn(), upload: vi.fn(), config: vi.fn() }));
+const m = vi.hoisted(() => ({ findOne: vi.fn(), updateOne: vi.fn(), upload: vi.fn(), limit: vi.fn(), config: vi.fn() }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: () => m } }));
 vi.mock('cloudinary', () => ({ v2: { config: m.config, uploader: { upload_stream: m.upload } } }));
+vi.mock('../../../src/lib/server/bild-upload-limit', () => ({ reserviereBildUpload: m.limit, BILD_UPLOAD_FENSTER_MS: 900000 }));
 import { POST, DELETE } from '../../../src/routes/api/vereine/logo/+server';
 
 const id = new ObjectId();
 const admin = { id: 'admin', vereinId: id.toHexString(), rolle: 'admin' };
 const alt = { url: 'https://example.org/alt.png', publicId: 'alt' };
-const neu = { secure_url: 'https://example.org/neu.png', public_id: 'neu', format: 'png' };
+const neu = { secure_url: 'https://res.cloudinary.com/test/image/upload/v1/neu.png', public_id: 'neu', format: 'png' };
 const original = { _id: id, name: 'TV', logo: alt, profilRevision: 2 };
 const png = () => new File([new Uint8Array([137,80,78,71,13,10,26,10])], 'logo.png', { type: 'image/png' });
 const post = (datei: File | null = png(), benutzer: unknown = admin) => {
@@ -22,6 +23,8 @@ const entfernen = (benutzer: unknown = admin) => DELETE({ locals: { benutzer } }
 beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv('MONGODB_DB_NAME', 'clubmatiq_test');
+  vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test');
+  m.limit.mockResolvedValue(true);
   m.findOne.mockResolvedValue(original);
   m.updateOne.mockResolvedValue({ matchedCount: 1 });
   m.upload.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null, neu) }));
@@ -29,6 +32,37 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe('Vereinslogo API', () => {
+  it('begrenzt Logo-Uploads vor dem Lesen des Formulars', async () => {
+    m.limit.mockResolvedValueOnce(false);
+    const formData = vi.fn();
+    const result = await POST({ locals: { benutzer: admin }, request: { formData } } as never);
+    expect(result.status).toBe(429);
+    expect(result.headers.get('Retry-After')).toBe('900');
+    expect(m.limit).toHaveBeenCalledWith('logo', admin.vereinId, admin.id);
+    expect(formData).not.toHaveBeenCalled();
+    expect(m.upload).not.toHaveBeenCalled();
+  });
+  it('verweigert Logo-Upload bei ausgefallenem Rate-Limiter, nicht aber die Entfernung', async () => {
+    m.limit.mockRejectedValueOnce(new Error('DB offline'));
+    expect((await post()).status).toBe(503);
+    expect(m.upload).not.toHaveBeenCalled();
+    expect((await entfernen()).status).toBe(200);
+    expect(m.limit).toHaveBeenCalledTimes(1);
+  });
+  it.each([{ secure_url: 'https://extern.example/neu.png' }, { public_id: '../fremd' }])('verwirft ungültige Provider-Referenz %#', async abweichung => {
+    m.upload.mockImplementation((_opts, cb) => ({ on: vi.fn(), end: () => cb(null, { ...neu, ...abweichung }) }));
+    expect((await post()).status).toBe(500);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('begrenzt den tatsächlichen Body vor dem Upload', async () => {
+    const form = new FormData();
+    form.set('logo', png());
+    form.set('zusatz', 'x'.repeat(6 * 1024 * 1024));
+    const request = new Request('http://localhost/api/vereine/logo', { method: 'POST', body: form });
+    expect((await POST({ locals: { benutzer: admin }, request } as never)).status).toBe(413);
+    expect(m.findOne).not.toHaveBeenCalled();
+    expect(m.upload).not.toHaveBeenCalled();
+  });
   it('verweigert unangemeldete Benutzer', async () => {
     expect((await post(png(), null)).status).toBe(401);
     expect((await entfernen(null)).status).toBe(401);

@@ -16,9 +16,9 @@ describe('Issue #128 – gemeinsame Preise mit MongoDB', () => {
   const artikel = new ObjectId();
   const artikelId = artikel.toString();
   const ids = Array.from({length: 3}, () => new ObjectId().toString());
-  const send = (verkaufspreis: number) => POST({
+  const send = (verkaufspreis: number, id = artikelId) => POST({
     locals: { benutzer: { id: new ObjectId().toString(), vereinId, rolle: 'admin' } },
-    request: new Request('http://localhost', { method: 'POST', body: JSON.stringify({ artikelId, preistyp: 'fix', verkaufspreis }) })
+    request: new Request('http://localhost', { method: 'POST', body: JSON.stringify({ artikelId: id, preistyp: 'fix', verkaufspreis }) })
   } as never);
   const preise = () => db.collection('vereinskleider_preise').find({ vereinId, artikelId }).sort({groesseId:1}).toArray();
   beforeAll(async () => {
@@ -39,6 +39,12 @@ describe('Issue #128 – gemeinsame Preise mit MongoDB', () => {
     for (let i=0;i<3;i++) expect(p.find(x=>x.groesseId===ids[i])).toMatchObject({ verkaufspreis: i===2?30:115, druckkosten:i+1 });
     const v = await db.collection('artikelvarianten').find({vereinId}).toArray();
     expect(v.every(x=>x.menge===3 && x.einzelwert===20)).toBe(true);
+  });
+  it('verwendet auch bei grossgeschriebener Artikel-ID dieselben Preisdatensätze', async () => {
+    expect((await send(120, artikelId.toUpperCase())).status).toBe(200);
+    const p = await db.collection('vereinskleider_preise').find({ vereinId }).toArray();
+    expect(p).toHaveLength(3);
+    for (let i=0;i<3;i++) expect(p.find(x=>x.groesseId===ids[i])).toMatchObject({ artikelId, verkaufspreis: i===2?30:120, druckkosten:i+1 });
   });
   it('rollt den ersten echten Schreibvorgang bei einem Fehler des zweiten zurück', async () => {
     const vorher = await preise();

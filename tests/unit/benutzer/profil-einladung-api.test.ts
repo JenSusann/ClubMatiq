@@ -1,3 +1,4 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 const m = vi.hoisted(() => ({ findOne: vi.fn(), updateOne: vi.fn(), insertOne: vi.fn(), send: vi.fn(), validate: vi.fn(), transaction: vi.fn(), endSession: vi.fn(), audit: vi.fn() }));
@@ -28,6 +29,8 @@ describe('Profil-Einladungen', () => {
     m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({ name: 'TV' }).mockResolvedValueOnce({});
     expect((await create()).status).toBe(201);
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ rollenprofilId: id, rolle: 'mitglied', vereinId: id }), expect.any(Object));
+    expect(m.findOne).toHaveBeenCalledWith({ vereinId: id, email: body.email }, { session: expect.any(Object) });
+    expect(m.findOne).not.toHaveBeenCalledWith({ email: body.email }, { session: expect.any(Object) });
     expect(m.send).toHaveBeenCalledOnce();
   });
   it.each([0, 1])('verweigert parallelen Konflikt innerhalb der Transaktion %s', async position => {
@@ -58,7 +61,7 @@ describe('Profil-Einladungen', () => {
     expect(m.insertOne).toHaveBeenCalledWith(expect.objectContaining({ rollenprofilId: id, rolle: 'mitglied' }), expect.any(Object));
   });
   it('verhindert Caching personenbezogener Einladungsdaten', async () => {
-    m.findOne.mockResolvedValueOnce(stored);
+    m.findOne.mockResolvedValueOnce(stored).mockResolvedValueOnce({ _id: new ObjectId(id) });
     const response = await inspect({ url: new URL('https://clubmatiq.test/api/einladung?token=' + 'a'.repeat(64)) } as never);
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('private, no-store');

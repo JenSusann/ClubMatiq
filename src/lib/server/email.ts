@@ -2,9 +2,9 @@ import 'dotenv/config';
 import { ObjectId } from 'mongodb';
 import { db } from './mongodb';
 import { randomUUID } from 'node:crypto';
-import nodemailer from 'nodemailer';
+import { erstelleSmtpTransport } from './smtp-transport';
 import { versendeMicrosoft365Mail } from './microsoft365';
-import { entschluesseln, ladeMailKonfiguration } from './mail-einstellungen';
+import { ladeMailKonfiguration } from './mail-einstellungen';
 
 function escapeHtml(wert: string): string {
   return wert.replace(/[&<>"']/g, (zeichen) => ({
@@ -35,17 +35,17 @@ export async function versendeEinladung(daten: {
     if (mail.methode === 'smtp') {
       const smtp = mail.smtp;
       if (!smtp?.geheimnis) throw new Error('SMTP-Konfiguration unvollständig.');
-      const transport = nodemailer.createTransport({
-        host: smtp.host, port: smtp.port, secure: smtp.secure, requireTLS: !smtp.secure,
-        auth: { user: smtp.benutzername, pass: entschluesseln(smtp.geheimnis) },
-        connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
-      });
-      const ergebnis = await transport.sendMail({
-        from: smtp.absender, to: daten.email,
-        subject: `Einladung zu ${daten.verein} auf ClubMatiq`,
-        text: textInhalt, html: htmlInhalt
-      });
-      return { id: ergebnis.messageId };
+      const transport = await erstelleSmtpTransport(smtp);
+      try {
+        const ergebnis = await transport.sendMail({
+          from: smtp.absender, to: daten.email,
+          subject: `Einladung zu ${daten.verein} auf ClubMatiq`,
+          text: textInhalt, html: htmlInhalt
+        });
+        return { id: ergebnis.messageId };
+      } finally {
+        transport.close();
+      }
     }
   }
   const apiKey = process.env.RESEND_API_KEY;
@@ -56,6 +56,7 @@ export async function versendeEinladung(daten: {
 
   const antwort = await fetch('https://api.resend.com/emails', {
     method: 'POST',
+    redirect: 'error',
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json'
@@ -102,13 +103,13 @@ export async function versendePasswortResetMail(daten: {
   }
   if (mail.methode === 'smtp' && mail.smtp?.geheimnis) {
     const smtp = mail.smtp;
-    const transport = nodemailer.createTransport({
-      host: smtp.host, port: smtp.port, secure: smtp.secure, requireTLS: !smtp.secure,
-      auth: { user: smtp.benutzername, pass: entschluesseln(smtp.geheimnis!) },
-      connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
-    });
-    await transport.sendMail({ from: smtp.absender, to: daten.email, subject: betreff, text, html });
-    return;
+    const transport = await erstelleSmtpTransport(smtp);
+    try {
+      await transport.sendMail({ from: smtp.absender, to: daten.email, subject: betreff, text, html });
+      return;
+    } finally {
+      transport.close();
+    }
   }
   // Resend is allowed only when explicitly selected by this club.
   if (mail.methode === 'resend') {
@@ -119,6 +120,7 @@ export async function versendePasswortResetMail(daten: {
       if (!apiKey || !absender) throw new Error('Resend-Konfiguration unvollständig.');
       const antwort = await fetch('https://api.resend.com/emails', {
         method: 'POST',
+        redirect: 'error',
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: absender, to: [daten.email], subject: betreff, text, html }),
         signal: AbortSignal.timeout(15000)

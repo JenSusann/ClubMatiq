@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
-import { erstelleLagerjournalExcel, leseJournalFilter } from '../../../../lib/server/lagerjournal-export';
+import { erstelleLagerjournalExcel, leseJournalFilter, LagerjournalFilterfehler } from '../../../../lib/server/lagerjournal-export';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
@@ -25,7 +25,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       }
     });
   } catch (error) {
-    if (error instanceof Error && /^(Ungültig|Suchbegriff)/.test(error.message)) return json({ fehler: error.message }, { status: 400 });
+    if (error instanceof LagerjournalFilterfehler) return json({ fehler: error.message }, { status: 400 });
     console.error('Lagerjournal-Excel-Export:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json({ fehler: 'Excel-Export konnte nicht erstellt werden.' }, { status: 500 });
   }

@@ -97,7 +97,7 @@ export const POST: RequestHandler = async ({ locals, params, request }) => {
     return json({ erfolg: true, ...ergebnis });
   } catch (e) {
     if (e instanceof Korrekturfehler) return json({ fehler: e.message }, { status: e.status });
-    console.error('Zahlungskorrektur:', e);
+    console.error('Zahlungskorrektur:');
     return json({ fehler: 'Zahlungskorrektur konnte nicht gespeichert werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };

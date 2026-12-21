@@ -1,3 +1,4 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const m = vi.hoisted(() => ({
@@ -80,7 +81,7 @@ describe('Paket 15 – Einladungen', () => {
     expect(res.status).toBe(400);
   });
   it('POST führt Transaktions-Callback aus und erstellt Benutzer', async () => {
-    m.findOne.mockResolvedValueOnce({ _id: id, vereinId: 'verein-a', email: 'test@example.ch', vorname: 'Test', nachname: 'User', rolle: 'mitglied' }).mockResolvedValueOnce(null);
+    m.findOne.mockResolvedValueOnce({ _id: id, vereinId: id, email: 'test@example.ch', vorname: 'Test', nachname: 'User', rolle: 'mitglied' }).mockResolvedValueOnce({ _id: id }).mockResolvedValueOnce(null);
     m.updateOne.mockResolvedValue({ modifiedCount: 1 });
     m.insertOne.mockResolvedValue({ insertedId: id });
     const res = await einladungPost({ request: req({ token, passwort: 'ein-sicheres-passwort-123' }) } as never);
@@ -89,7 +90,7 @@ describe('Paket 15 – Einladungen', () => {
     expect(m.endSession).toHaveBeenCalledTimes(1);
   });
   it('POST behandelt bereits registrierte E-Mail mit 409', async () => {
-    m.findOne.mockResolvedValueOnce({ _id: id, email: 'test@example.ch', rolle: 'mitglied' }).mockResolvedValueOnce({ _id: positionId });
+    m.findOne.mockResolvedValueOnce({ _id: id, vereinId: id, email: 'test@example.ch', rolle: 'mitglied' }).mockResolvedValueOnce({ _id: id }).mockResolvedValueOnce({ _id: positionId });
     const res = await einladungPost({ request: req({ token, passwort: 'ein-sicheres-passwort-123' }) } as never);
     expect(res.status).toBe(409);
     expect(m.endSession).toHaveBeenCalledTimes(1);

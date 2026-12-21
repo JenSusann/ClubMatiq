@@ -240,6 +240,13 @@ describe('ClubMatiq Inventurverwaltung', () => {
     expect(mocks.insertOne).not.toHaveBeenCalled();
   });
 
+  it.each([1.5, -1, '10', [10], Number.MAX_SAFE_INTEGER + 1])('verweigert ungültige Soll-Bestände %j', async (menge) => {
+    mocks.find.mockReturnValue({ sort: () => ({ toArray: async () => [{ ...artikel(), menge }] }) });
+    expect((await POST(kontext())).status).toBe(409);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+    expect(mocks.insertMany).not.toHaveBeenCalled();
+  });
+
   it('erstellt Inventurpositionen für Grössenvarianten', async () => {
     mocks.find.mockImplementation((name: string) => ({
       sort: vi.fn().mockReturnValue({

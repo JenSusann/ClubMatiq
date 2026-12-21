@@ -15,7 +15,10 @@ describe('Explizite Profilrechte bei Lieferanten und Mitgliedern', () => {
     mocks.find.mockReturnValue({ sort: mocks.sort });
     mocks.sort.mockReturnValue({ toArray: mocks.toArray });
     mocks.toArray.mockResolvedValue([{ _id: 'id', name: 'Test', email: 'intern@example.ch' }]);
-    expect(await (await GET(event(['inventar:lesen']))).json()).toEqual([{ _id: 'id', name: 'Test' }]);
+    const antwort = await GET(event(['inventar:lesen']));
+    expect(await antwort.json()).toEqual([{ _id: 'id', name: 'Test' }]);
+    expect(antwort.headers.get('Cache-Control')).toBe('private, no-store');
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId: 'v1' }, { projection: { _id: 1, name: 1 } });
   });
   it('gibt bei reinem Finanzleserecht keine Riegen oder Rabattdaten aus', async () => {
     mocks.collection.mockClear();

@@ -137,9 +137,10 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     tabellenKopf();
     let gesamt = 0;
     for (const p of positionen) {
-      const menge = Number(p.menge);
+      const menge = p.menge;
       if (!Number.isSafeInteger(menge) || menge < 1) throw error(409, 'Ungültige Bestellmenge.');
       gesamt += menge;
+      if (!Number.isSafeInteger(gesamt)) throw error(409, 'Bestellmenge zu gross.');
       const artikelZeilen = umbrechen(p.artikelname, normal, 10, 300);
       const groesse = p.groesseId === null ? '-' : (groessenNamen.get(p.groesseId) ?? 'Unbekannt');
       const groessenZeilen = umbrechen(groesse, normal, 10, 105);
@@ -169,7 +170,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     });
   } catch (err) {
     if (err && typeof err === 'object' && 'status' in err) throw err;
-    console.error('Bestell-PDF erstellen:', err);
+    console.error('Bestell-PDF erstellen:');
     throw error(500, 'Bestell-PDF konnte nicht erstellt werden.');
   }
 };

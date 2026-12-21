@@ -1,14 +1,15 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 const id = '507f1f77bcf86cd799439011';
 const vereinId = '507f191e810c19729de860ea';
-const m = vi.hoisted(() => ({ findOne: vi.fn(), find: vi.fn(), updateOne: vi.fn(), insertOne: vi.fn(), bulkWrite: vi.fn(), insertMany: vi.fn(), send: vi.fn(), token: vi.fn(), ablauf: vi.fn(), startSession: vi.fn(), endSession: vi.fn(), withTransaction: vi.fn(), collection: vi.fn() }));
-vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: m.collection }, client: { startSession: m.startSession } }));
+const m = vi.hoisted(() => ({ findOne: vi.fn(), findOneAndUpdate: vi.fn(), find: vi.fn(), updateOne: vi.fn(), insertOne: vi.fn(), bulkWrite: vi.fn(), insertMany: vi.fn(), send: vi.fn(), token: vi.fn(), ablauf: vi.fn(), startSession: vi.fn(), endSession: vi.fn(), withTransaction: vi.fn(), collection: vi.fn() }));
+vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: m.collection }, client: { startSession: m.startSession, withSession: async (fn: (session: object) => unknown) => fn({ withTransaction: async (aktion: () => unknown) => aktion() }) } }));
 vi.mock('../../../src/lib/server/email', () => ({ versendeEinladung: m.send }));
 vi.mock('../../../src/lib/server/einladungen', () => ({ erstelleEinladungstoken: m.token, berechneAblaufdatum: m.ablauf }));
 vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => ({ ...await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>(), pruefeBerechtigung: vi.fn(() => null) }));
 const event = (body?: unknown) => ({ params: { id }, locals: { benutzer: { id, vereinId, rolle: 'admin' } }, request: new Request('http://localhost/api/test', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(body ?? {}) }) });
-beforeEach(() => { vi.resetAllMocks(); m.bulkWrite.mockImplementation(async (ops: unknown[]) => ({modifiedCount:ops.length})); m.insertMany.mockImplementation(async (docs: unknown[]) => ({insertedCount:docs.length})); m.collection.mockReturnValue(m); m.findOne.mockResolvedValue(null); m.find.mockReturnValue({ toArray: async () => [], sort: () => ({ toArray: async () => [] }) }); m.updateOne.mockResolvedValue({modifiedCount:1}); m.insertOne.mockResolvedValue({insertedId: new ObjectId(id)}); m.send.mockResolvedValue({id:'mail-123'}); m.token.mockReturnValue({token:'abc',tokenHash:'hash'}); m.ablauf.mockReturnValue(new Date('2027-12-01')); m.startSession.mockReturnValue({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession:m.endSession }); });
+beforeEach(() => { vi.resetAllMocks(); m.bulkWrite.mockImplementation(async (ops: unknown[]) => ({modifiedCount:ops.length})); m.insertMany.mockImplementation(async (docs: unknown[]) => ({insertedCount:docs.length})); m.collection.mockReturnValue(m); m.findOne.mockResolvedValue(null); m.findOneAndUpdate.mockResolvedValue({}); m.find.mockReturnValue({ toArray: async () => [], sort: () => ({ toArray: async () => [] }) }); m.updateOne.mockResolvedValue({modifiedCount:1}); m.insertOne.mockResolvedValue({insertedId: new ObjectId(id)}); m.send.mockResolvedValue({id:'mail-123'}); m.token.mockReturnValue({token:'abc',tokenHash:'hash'}); m.ablauf.mockReturnValue(new Date('2027-12-01')); m.startSession.mockReturnValue({ withTransaction: async (fn: () => Promise<unknown>) => fn(), endSession:m.endSession }); });
 import * as route0 from '../../../src/routes/api/benutzer/einladen/+server';
 
 // Ursprüngliche Datei: 28-einladung-array.integration.test.ts
@@ -53,7 +54,7 @@ import * as route5 from '../../../src/routes/api/benutzer/einladen/+server';
 
 // Ursprüngliche Datei: 28-einladung-erfolgreich.integration.test.ts
 describe('28-einladung-erfolgreich', () => { it('prüft den Handler', async () => {
-  m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'TV Muster'});
+  m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'TV Muster'}).mockResolvedValueOnce({rolle:'admin',aktiv:true});
   const response = await route5.POST(event({vorname:'Eva',nachname:'Muster',email:'EVA@EXAMPLE.CH',rolle:'mitglied'}) as never); expect(response.status).toBe(201); expect((await response.json()).einladung.versendet).toBe(true); expect(m.send).toHaveBeenCalledOnce();
 }); });
 
@@ -89,7 +90,7 @@ import * as route10 from '../../../src/routes/api/benutzer/einladen/+server';
 
 // Ursprüngliche Datei: 28-einladung-mail-fehler.integration.test.ts
 describe('28-einladung-mail-fehler', () => { it('prüft den Handler', async () => {
-  m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'TV Muster'}); m.send.mockRejectedValueOnce(new Error('SMTP'));
+  m.findOne.mockResolvedValueOnce(null).mockResolvedValueOnce(null).mockResolvedValueOnce({name:'TV Muster'}).mockResolvedValueOnce({rolle:'admin',aktiv:true}); m.send.mockRejectedValueOnce(new Error('SMTP'));
   const response = await route10.POST(event({vorname:'Eva',nachname:'Muster',email:'EVA@EXAMPLE.CH',rolle:'mitglied'}) as never); expect(response.status).toBe(201); expect((await response.json()).versandFehler).toBe(true);
 }); });
 
@@ -159,7 +160,7 @@ import * as route19 from '../../../src/routes/api/inventuren/[id]/abschliessen/+
 
 // Ursprüngliche Datei: 28-inventur-artikelid-ungueltig.integration.test.ts
 describe('28-inventur-artikelid-ungueltig', () => { it('prüft den Handler', async () => {
-m.collection.mockImplementation((name:string)=>({...m,findOne:vi.fn().mockResolvedValue({status:'offen'}),find:()=>({toArray:async()=>[{artikelId:'abc',artikelName:'Jacke',istBestand:2}]})}));const response=await route19.POST(event() as never);expect(response.status).toBe(409);expect((await response.json()).fehler).toContain('Ungültige Artikel-ID');
+m.collection.mockImplementation((name:string)=>({...m,findOne:vi.fn().mockResolvedValue({status:'offen'}),find:()=>({toArray:async()=>[{artikelId:'abc',artikelName:'Jacke',sollBestand:5,istBestand:2}]})}));const response=await route19.POST(event() as never);expect(response.status).toBe(409);expect((await response.json()).fehler).toContain('Ungültige Artikel-ID');
 }); });
 
 import * as route20 from '../../../src/routes/api/inventuren/[id]/abschliessen/+server';

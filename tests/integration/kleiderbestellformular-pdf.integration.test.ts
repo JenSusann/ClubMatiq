@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { ObjectId } from 'mongodb';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Collection, ObjectId } from 'mongodb';
 import { PDFDocument } from 'pdf-lib';
 import { db } from '../../src/lib/server/mongodb';
 import { validiereFormularVorlage } from '../../src/lib/server/kleiderbestellformular';
 import { ladeDruckdaten, druckpreis } from '../../src/lib/server/kleiderbestellformular-druckdaten';
 import { erstelleBestellformularPdf } from '../../src/lib/server/kleiderbestellformular-pdf';
+import * as pdfModul from '../../src/lib/server/kleiderbestellformular-pdf';
+import { PATCH } from '../../src/routes/api/vereinskleider/bestellformulare/+server';
 import { GET, POST } from '../../src/routes/api/vereinskleider/bestellformulare/[id]/pdf/+server';
 const ids: string[] = [];
 afterEach(async () => {
@@ -29,6 +31,12 @@ async function fixture() {
   const call=(query='',rolle='admin',verein=vereinId,id=String(insertedId))=>GET({locals:{benutzer:{id:'test',rolle,vereinId:verein}},params:{id},url:new URL('http://localhost/?'+query)} as never);
   return {vereinId,fremd,a,b,g,v,vorlage,insertedId,call};
 }
+function speichere(f: Awaited<ReturnType<typeof fixture>>, revision = 1) {
+  return POST({ locals: { benutzer: { id: 'test', rolle: 'admin', vereinId: f.vereinId } }, params: { id: String(f.insertedId) }, request: new Request('http://localhost/', { method: 'POST', body: JSON.stringify({ revision }) }) } as never);
+}
+function aendere(f: Awaited<ReturnType<typeof fixture>>, aktion: string, revision: number, extra = {}) {
+  return PATCH({ locals: { benutzer: { id: 'test', rolle: 'admin', vereinId: f.vereinId } }, request: new Request('http://localhost/', { method: 'PATCH', body: JSON.stringify({ id: String(f.insertedId), aktion, revision, ...extra }) }) } as never);
+}
 describe('Bestellformular PDF',()=>{
   it('löst Preise und Grössen auf und liefert Vorschau sowie Download',async()=>{
     const f=await fixture();
@@ -36,6 +44,8 @@ describe('Bestellformular PDF',()=>{
     expect(d.abschnitte[0].positionen.map(p=>p.groessen)).toEqual([[{name:'M',preis:'CHF 25.00'}],[{name:'Standard',preis:'Preis offen'}]]);
     const r=await f.call();
     expect(r.headers.get('Content-Type')).toBe('application/pdf');
+    expect(r.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store');
     expect(r.headers.get('Content-Disposition')).toContain('inline');
     expect((await PDFDocument.load(await r.arrayBuffer())).getPageCount()).toBeGreaterThan(0);
     expect((await f.call('download=1')).headers.get('Content-Disposition')).toContain('attachment');
@@ -70,6 +80,7 @@ describe('Bestellformular PDF',()=>{
     expect(d.riegen).toBe('TI');
     expect(d.abschnitte).toHaveLength(1);
     expect((await f.call('mitgliedId='+m)).status).toBe(200);
+    expect((await f.call('mitgliedId='+String(m).toUpperCase()+'&riegenId='+String(r).toUpperCase())).status).toBe(200);
     await expect(f.call('mitgliedId=x')).rejects.toMatchObject({status:400});
     await expect(f.call('mitgliedId='+new ObjectId())).rejects.toMatchObject({status:409});
     await db.collection('clubdesk_mitglieder').updateOne({_id:m},{$set:{vereinId:f.fremd}});
@@ -124,10 +135,14 @@ describe('Bestellformular PDF',()=>{
     expect(response.status).toBe(201);
     const {id,revision}=await response.json();
     expect(revision).toBe(1);
-    const historie=await (await f.call('historie=1')).json();
+    await db.collection('vereinskleider_bestellformular_staende').updateOne({ _id: new ObjectId(id) }, { $set: { intern: 'vertraulich' } });
+    const historieResponse = await f.call('historie=1');
+    expect(historieResponse.headers.get('Cache-Control')).toBe('private, no-store');
+    const historie=await historieResponse.json();
     expect(historie).toHaveLength(1);
     expect(historie[0]).toMatchObject({_id:id,revision:1,mitgliedId:'',erstelltVon:'test'});
     expect(historie[0]).not.toHaveProperty('pdf');
+    expect(historie[0]).not.toHaveProperty('intern');
     expect((await f.call('historie=1','mitglied')).status).toBe(403);
     await expect(f.call('historie=1','admin',f.fremd)).rejects.toMatchObject({status:404});
     const original=await (await f.call('stand='+id)).arrayBuffer();
@@ -141,6 +156,70 @@ describe('Bestellformular PDF',()=>{
     await expect(f.call('stand='+new ObjectId())).rejects.toMatchObject({status:404});
     await expect(f.call('stand='+id,'admin',f.fremd)).rejects.toMatchObject({status:404});
     expect((await f.call('stand='+id,'mitglied')).status).toBe(403);
+  });
+  it.each(['bearbeiten', 'archivieren', 'loeschen'])('speichert keinen veralteten Stand nach zwischenzeitlicher Aktion %s', async aktion => {
+    const f = await fixture();
+    const pdfOriginal = erstelleBestellformularPdf;
+    // Die Vorlage wurde bereits gelesen, die PDF-Daten sind fertig. Die
+    // konkurrierende Mutation geschieht gezielt vor der Snapshot-Transaktion.
+    const spy = vi.spyOn(pdfModul, 'erstelleBestellformularPdf').mockImplementationOnce(async daten => {
+      const bytes = await pdfOriginal(daten);
+      if (aktion === 'loeschen') {
+        expect((await aendere(f, 'archivieren', 1)).status).toBe(200);
+        expect((await aendere(f, 'loeschen', 2)).status).toBe(200);
+      } else {
+        expect((await aendere(f, aktion, 1, { vorlage: { ...f.vorlage, titel: 'Neu' } })).status).toBe(200);
+      }
+      return bytes;
+    });
+    try {
+      await expect(speichere(f)).rejects.toMatchObject({ status: 409 });
+      expect(spy).toHaveBeenCalledOnce();
+      expect(await db.collection('vereinskleider_bestellformular_staende').countDocuments({ vereinId: f.vereinId })).toBe(0);
+      const vorlage = await db.collection('vereinskleider_bestellformulare').findOne({ _id: f.insertedId });
+      if (aktion === 'loeschen') expect(vorlage).toBeNull();
+      else {
+        expect(vorlage).toMatchObject({ revision: 2, archiviert: aktion === 'archivieren' });
+        expect(vorlage).not.toHaveProperty('letzterFormularstandId');
+      }
+    } finally { spy.mockRestore(); }
+  });
+  it('serialisiert parallele Snapshot-Speicherungen ohne Änderung der fachlichen Revision', async () => {
+    const f = await fixture();
+    const antworten = await Promise.all([speichere(f), speichere(f)]);
+    expect(antworten.map(r => r.status)).toEqual([201, 201]);
+    const staende = await Promise.all(antworten.map(r => r.json()));
+    expect(new Set(staende.map(r => r.id)).size).toBe(2);
+    expect(await db.collection('vereinskleider_bestellformular_staende').countDocuments({ vereinId: f.vereinId, vorlageId: String(f.insertedId), revision: 1 })).toBe(2);
+    const vorlage = await db.collection('vereinskleider_bestellformulare').findOne({ _id: f.insertedId });
+    expect(vorlage).toMatchObject({ revision: 1, archiviert: false });
+    expect(staende.map(s => s.id)).toContain(vorlage?.letzterFormularstandId);
+    expect((await aendere(f, 'archivieren', 1)).status).toBe(200);
+    expect((await aendere(f, 'loeschen', 2)).status).toBe(409);
+    expect(await db.collection('vereinskleider_bestellformulare').findOne({ _id: f.insertedId })).toMatchObject({ revision: 2, archiviert: true });
+    for (const stand of staende) expect((await f.call('stand=' + stand.id)).status).toBe(200);
+  });
+  it('nimmt die interne Standmarkierung bei fehlgeschlagenem Snapshot-Insert zurück', async () => {
+    const f = await fixture();
+    const spy = vi.spyOn(Collection.prototype, 'insertOne').mockRejectedValueOnce(new Error('interner Testfehler'));
+    try {
+      await expect(speichere(f)).rejects.toMatchObject({ status: 500, body: { message: 'Formularstand konnte nicht gespeichert werden.' } });
+      expect(spy).toHaveBeenCalledOnce();
+    } finally { spy.mockRestore(); }
+    expect(await db.collection('vereinskleider_bestellformular_staende').countDocuments({ vereinId: f.vereinId })).toBe(0);
+    expect(await db.collection('vereinskleider_bestellformulare').findOne({ _id: f.insertedId })).not.toHaveProperty('letzterFormularstandId');
+    expect((await speichere(f)).status).toBe(201);
+  });
+  it('speichert kanonische Mitglieder- und Riegen-IDs im Formularstand', async () => {
+    const f = await fixture();
+    const m = new ObjectId(), r = new ObjectId();
+    await db.collection('riegen').insertOne({ _id: r, vereinId: f.vereinId, name: 'TI', aktiv: true });
+    await db.collection('clubdesk_mitglieder').insertOne({ _id: m, vereinId: f.vereinId, aktiv: true, vorname: 'Anna', nachname: 'Test', riegen: ['TI'] });
+    const response = await POST({ locals: { benutzer: { id: 'test', rolle: 'admin', vereinId: f.vereinId } }, params: { id: String(f.insertedId) }, request: new Request('http://localhost/', { method: 'POST', body: JSON.stringify({ revision: 1, mitgliedId: String(m).toUpperCase(), riegenId: String(r).toUpperCase() }) }) } as never);
+    expect(response.status).toBe(201);
+    const { id } = await response.json();
+    expect(await db.collection('vereinskleider_bestellformular_staende').findOne({ _id: new ObjectId(id) })).toMatchObject({ mitgliedId: String(m), riegenId: String(r) });
+    expect(await (await f.call('historie=1')).json()).toMatchObject([{ _id: id, mitgliedId: String(m), riegenId: String(r) }]);
   });
   it('validiert und bettet ein bereitgestelltes PNG ein',async()=>{
     const f=await fixture();

@@ -42,7 +42,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }))
     );
   } catch (error) {
-    console.error('Fehler beim Laden der Inventuren:', error);
+    console.error('Fehler beim Laden der Inventuren:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       { fehler: 'Inventuren konnten nicht geladen werden.' },
@@ -54,6 +54,10 @@ export const GET: RequestHandler = async ({ locals }) => {
 // ========================================
 // POST: Neue Inventur erstellen
 // ========================================
+
+class Inventurerstellungsfehler extends Error {
+  constructor(message: string, readonly status = 409) { super(message); }
+}
 
 export const POST: RequestHandler = async ({ request, locals }) => {
   const berechtigungsfehler = pruefeBerechtigung(
@@ -219,10 +223,18 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     });
 
     if (positionen.length === 0) {
-      return json(
-        { fehler: 'Es konnten keine Inventurpositionen erstellt werden.' },
-        { status: 400 }
-      );
+      throw new Inventurerstellungsfehler('Es konnten keine Inventurpositionen erstellt werden.', 400);
+    }
+
+    const gesehen = new Set<string>();
+    for (const position of positionen) {
+      if (!Number.isSafeInteger(position.sollBestand) || position.sollBestand < 0 ||
+          (position.groesseId !== null && (typeof position.groesseId !== 'string' || !ObjectId.isValid(position.groesseId)))) {
+        throw new Inventurerstellungsfehler('Ungültiger Soll-Bestand oder ungültige Grösse im Inventar.');
+      }
+      const key = JSON.stringify([position.artikelId, position.groesseId?.toLowerCase() ?? null]);
+      if (gesehen.has(key)) throw new Inventurerstellungsfehler('Mehrdeutige Artikelgrössenvariante im Inventar.');
+      gesehen.add(key);
     }
 
     // Ein Artikel zählt nur, wenn er mindestens eine Inventurposition hat.
@@ -277,7 +289,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     });
     return antwort;
   } catch (error) {
-    console.error('Fehler beim Erstellen der Inventur:', error);
+    if (error instanceof Inventurerstellungsfehler) return json({ fehler: error.message }, { status: error.status });
+    console.error('Fehler beim Erstellen der Inventur:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     return json(
       { fehler: 'Inventur konnte nicht erstellt werden.' },

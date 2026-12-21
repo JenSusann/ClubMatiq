@@ -15,7 +15,7 @@ export async function GET({ locals }: { locals: App.Locals }) {
       nachricht: 'ClubMatiq ist mit MongoDB verbunden!'
     });
   } catch (error) {
-    console.error('MongoDB-Fehler:', error);
+    console.error('MongoDB-Fehler:');
 
     return json(
       {

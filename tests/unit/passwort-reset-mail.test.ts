@@ -1,5 +1,6 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-const m = vi.hoisted(() => ({ lade: vi.fn(), findOne: vi.fn(), graph: vi.fn(), send: vi.fn(), transport: vi.fn(), decrypt: vi.fn() }));
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]) }));
+const m = vi.hoisted(() => ({ lade: vi.fn(), findOne: vi.fn(), graph: vi.fn(), send: vi.fn(), close: vi.fn(), transport: vi.fn(), decrypt: vi.fn() }));
 vi.mock('../../src/lib/server/mongodb', () => ({ db: { collection: () => ({ findOne: m.findOne }) } }));
 vi.mock('../../src/lib/server/mail-einstellungen', () => ({ ladeMailKonfiguration: m.lade, entschluesseln: m.decrypt }));
 vi.mock('../../src/lib/server/microsoft365', () => ({ versendeMicrosoft365Mail: m.graph }));
@@ -14,7 +15,7 @@ beforeEach(() => {
   vi.stubEnv('RESEND_FROM_EMAIL', 'sender@example.org');
   vi.stubGlobal('fetch', fetchMock);
   fetchMock.mockResolvedValue({ ok: true });
-  m.transport.mockReturnValue({ sendMail: m.send });
+  m.transport.mockReturnValue({ sendMail: m.send, close: m.close });
   m.decrypt.mockReturnValue('secret');
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
@@ -32,13 +33,20 @@ describe('Passwort-Reset-Mail', () => {
     await versendePasswortResetMail(daten);
     expect(m.transport).toHaveBeenCalledWith(expect.objectContaining({ requireTLS: true, auth: { user: 'club', pass: 'secret' } }));
     expect(m.send).toHaveBeenCalledWith(expect.objectContaining({ to: daten.email, from: 'club@example.org' }));
+    expect(m.close).toHaveBeenCalledTimes(1);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('schliesst SMTP bei einem Versandfehler', async () => {
+    m.lade.mockResolvedValue({ methode: 'smtp', smtp: { host: 'smtp.example.org', port: 587, secure: false, benutzername: 'club', absender: 'club@example.org', geheimnis: 'encrypted' } });
+    m.send.mockRejectedValueOnce(new Error('Versandfehler'));
+    await expect(versendePasswortResetMail(daten)).rejects.toThrow('Versandfehler');
+    expect(m.close).toHaveBeenCalledTimes(1);
   });
   it('verwendet explizit gewähltes Resend', async () => {
     m.lade.mockResolvedValue({ methode: 'resend' });
     m.findOne.mockResolvedValue({ mailEinstellungen: { methode: 'resend' } });
     await versendePasswortResetMail(daten);
-    expect(fetchMock).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({ method: 'POST', body: expect.stringContaining(daten.link) }));
+    expect(fetchMock).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({ method: 'POST', redirect: 'error', body: expect.stringContaining(daten.link) }));
   });
   it.each([null, {}, { mailEinstellungen: {} }])('verweigert impliziten Resend-Fallback: %j', async verein => {
     m.lade.mockResolvedValue({ methode: 'resend' });

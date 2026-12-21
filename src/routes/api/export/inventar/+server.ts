@@ -38,12 +38,17 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
   try {
     const [artikel, kategorien, lagerorte, groessen, varianten, lieferanten] = await Promise.all([
-      db.collection('artikel').find({ vereinId }).sort({ name: 1 }).toArray(),
-      db.collection('kategorien').find({ vereinId }).toArray(),
-      db.collection('lagerorte').find({ vereinId }).toArray(),
-      db.collection('groessen').find({ vereinId }).toArray(),
-      db.collection('artikelvarianten').find({ vereinId }).toArray(),
-      db.collection('lieferanten').find({ vereinId }).toArray()
+      db.collection('artikel').find({ vereinId }, { projection: {
+        _id: 1, name: 1, kategorieId: 1, lagerortId: 1, lieferantId: 1, hatGroessen: 1, menge: 1,
+        ...(werteSichtbar ? { einzelwert: 1 } : {})
+      } }).sort({ name: 1 }).toArray(),
+      db.collection('kategorien').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray(),
+      db.collection('lagerorte').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray(),
+      db.collection('groessen').find({ vereinId }, { projection: { _id: 1, bezeichnung: 1 } }).toArray(),
+      db.collection('artikelvarianten').find({ vereinId }, { projection: {
+        artikelId: 1, groesseId: 1, menge: 1, ...(werteSichtbar ? { einzelwert: 1 } : {})
+      } }).toArray(),
+      db.collection('lieferanten').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray()
     ]);
     const kat = new Map(kategorien.map((x) => [String(x._id), String(x.name)]));
     const ort = new Map(lagerorte.map((x) => [String(x._id), String(x.name)]));
@@ -109,8 +114,8 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     } });
-  } catch (error) {
-    console.error('CSV-Export:', error);
+  } catch {
+    console.error('Inventar-CSV-Export konnte nicht erstellt werden.');
     return json({ fehler: 'CSV-Export konnte nicht erstellt werden.' }, { status: 500 });
   }
 };

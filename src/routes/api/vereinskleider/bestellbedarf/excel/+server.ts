@@ -45,7 +45,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       'Cache-Control': 'private, no-store'
     } });
   } catch (e) {
-    console.error('Bestellbedarf Excel:', e);
+    console.error('Bestellbedarf Excel:');
     return json({ fehler: 'Excel-Export fehlgeschlagen.' }, { status: 500 });
   }
 };

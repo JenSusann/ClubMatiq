@@ -20,6 +20,7 @@ beforeAll(async () => {
   ({ db, client } = await import('../../src/lib/server/mongodb'));
   ({ resetAusstellen, resetEinloesen } = await import('../../src/lib/server/passwort-reset'));
   alterHash = await hash(alt);
+  await db.collection('vereine').insertMany([{ _id: new ObjectId(vereinId), name: 'Reset Testverein' }, { _id: new ObjectId(andererVerein), name: 'Reset Fremdverein' }]);
 });
 
 async function konto(verein = vereinId) {
@@ -46,9 +47,42 @@ afterEach(async () => {
   await db.collection('benutzer').deleteMany({ _id: { $in: ids } });
   ids.length = 0;
 });
-afterAll(async () => { if (client) await client.close(); });
+afterAll(async () => {
+  if (db) await db.collection('vereine').deleteMany({ _id: { $in: [new ObjectId(vereinId), new ObjectId(andererVerein)] } });
+  if (client) await client.close();
+});
 
 describe('Passwort-Reset mit MongoDB', () => {
+  it('verweigert Ausstellung und Einlösung für ein Konto ohne existierenden Verein', async () => {
+    const verein = new ObjectId();
+    const v = verein.toHexString();
+    const ziel = await konto(v);
+    try {
+      expect(await resetAusstellen(ziel, v)).toBeNull();
+      expect((await db.collection('benutzer').findOne({_id:ziel}))?.passwortReset).toBeUndefined();
+      await db.collection('vereine').insertOne({_id:verein,name:'Reset temporärer Verein'});
+      const wert = await resetAusstellen(ziel, v);
+      expect(wert).not.toBeNull();
+      const vorher = await db.collection('benutzer').findOne({_id:ziel});
+      const sessionId = new ObjectId();
+      await db.collection('sessions').insertOne({_id:sessionId,vereinId:v,benutzerId:ziel.toHexString(),tokenHash:sessionId.toHexString(),ablaufdatum:new Date(Date.now()+60000)});
+      await db.collection('vereine').deleteOne({_id:verein});
+      expect(await resetAusstellen(ziel, v)).toBeNull();
+      expect(await resetEinloesen(wert!, neu, neu)).toBeNull();
+      expect(await db.collection('benutzer').findOne({_id:ziel})).toEqual(vorher);
+      expect(await db.collection('sessions').findOne({_id:sessionId})).not.toBeNull();
+    } finally {
+      await db.collection('vereine').deleteOne({_id:verein});
+    }
+  });
+  it.each(['', 'verein-a', 'A'.repeat(24)])('verweigert ungültige gespeicherte Vereins-ID %j', async v => {
+    const wert = await token();
+    await db.collection('benutzer').updateOne({_id:id},{$set:{vereinId:v}});
+    const vorher = await db.collection('benutzer').findOne({_id:id});
+    expect(await resetAusstellen(id,v)).toBeNull();
+    expect(await resetEinloesen(wert,neu,neu)).toBeNull();
+    expect(await db.collection('benutzer').findOne({_id:id})).toEqual(vorher);
+  });
   it('speichert nur den Hash und verbraucht den Token einmalig', async () => {
     const wert = await token();
     const vorher = await db.collection('benutzer').findOne({ _id: id });

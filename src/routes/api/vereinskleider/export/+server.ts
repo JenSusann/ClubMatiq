@@ -8,6 +8,9 @@ const FILTER = ['suche', 'art', 'zahlung', 'riege', 'von', 'bis'] as const;
 export const GET: RequestHandler = async ({ locals, url, fetch }) => {
   const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:exportieren');
   if (berechtigungsfehler) return berechtigungsfehler;
+  // Der gemeinsame Excel-Generator enthält auch Rechnungs- und Zahlungsdaten.
+  const finanzzugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
+  if (finanzzugriff) return finanzzugriff;
 
   // Die bestehende Historien-API prüft und verarbeitet sämtliche Filter.
   // Dadurch entsprechen die Exportdaten exakt der serverseitigen Suche.
@@ -54,7 +57,7 @@ export const GET: RequestHandler = async ({ locals, url, fetch }) => {
       body: JSON.stringify({ positionen })
     });
   } catch (fehler) {
-    console.error('Excel-Export Verkaufshistorie:', fehler);
+    console.error('Excel-Export Verkaufshistorie:');
     return json({ fehler: 'Excel-Export konnte nicht erstellt werden.' }, { status: 500 });
   }
 };

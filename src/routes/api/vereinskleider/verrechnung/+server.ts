@@ -68,6 +68,7 @@ function gueltigeId(wert: unknown): wert is string {
 
 function gueltigerBetrag(wert: unknown): wert is number {
   return typeof wert === 'number' && Number.isFinite(wert) && wert >= 0 &&
+    Number.isSafeInteger(Math.round(wert * 100)) &&
     Math.abs(wert * 100 - Math.round(wert * 100)) < 0.000001;
 }
 
@@ -116,7 +117,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       begrenzt: rechnungen.length === 1000 || verkaeufe.length === 1000
     });
   } catch (fehler) {
-    console.error('Verrechnung laden:', fehler);
+    console.error('Verrechnung laden:');
     return json({ fehler: 'Verrechnungsdaten konnten nicht geladen werden.' }, { status: 500 });
   }
 };
@@ -276,7 +277,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     if (fehler instanceof Rechnungsfehler) {
       return json({ fehler: fehler.message }, { status: fehler.statusCode });
     }
-    console.error('Rechnung erstellen:', fehler);
+    console.error('Rechnung erstellen:');
     return json({ fehler: 'Rechnung konnte nicht erstellt werden.' }, { status: 500 });
   } finally {
     await session.endSession();

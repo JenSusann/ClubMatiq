@@ -18,8 +18,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   for (const name of ['artikel', 'kategorien', 'lagerorte', 'groessen', 'artikelvarianten']) docs[name] = [];
-  mocks.collection.mockImplementation((name: string) => ({ find: (filter: unknown) => {
-    mocks.find(name, filter);
+  mocks.collection.mockImplementation((name: string) => ({ find: (filter: unknown, options: unknown) => {
+    mocks.find(name, filter, options);
     return { sort: (order: unknown) => { mocks.sort(name, order); return { toArray: () => mocks.toArray(name) }; }, toArray: () => mocks.toArray(name) };
   } }));
   mocks.toArray.mockImplementation(async (name: string) => docs[name]);
@@ -37,7 +37,10 @@ describe('Inventarübersicht – zusätzliche Branches', () => {
   it('filtert alle fünf Collections auf den Verein', async () => {
     expect((await call()).status).toBe(200);
     expect(mocks.find).toHaveBeenCalledTimes(5);
-    for (const [, filter] of mocks.find.mock.calls) expect(filter).toEqual({ vereinId });
+    for (const [, filter, options] of mocks.find.mock.calls) {
+      expect(filter).toEqual({ vereinId });
+      expect(options.projection).toBeDefined();
+    }
   });
   it('liefert bei leerer Datenbank eine leere Liste', async () => {
     expect(await (await call()).json()).toEqual([]);

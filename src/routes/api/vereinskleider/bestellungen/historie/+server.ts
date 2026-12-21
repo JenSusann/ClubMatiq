@@ -68,9 +68,9 @@ export const GET: RequestHandler = async ({ locals }) => {
     });
 
     historie.sort((a, b) => b.uebergebenAm.localeCompare(a.uebergebenAm));
-    return json({ historie });
+    return json({ historie }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (fehler) {
-    console.error('Fehler beim Laden der Übergabehistorie:', fehler);
+    console.error('Fehler beim Laden der Übergabehistorie:');
     return json({ fehler: 'Übergabehistorie konnte nicht geladen werden.' }, { status: 500 });
   }
 };

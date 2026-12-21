@@ -97,9 +97,10 @@ describe('ClubMatiq Ausleihverwaltung', () => {
   it('lädt die Ausleihen des eigenen Vereins', async () => {
     const response = await GET(kontext());
     expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(mocks.find).toHaveBeenCalledWith(
       'ausleihen',
-      { vereinId }
+      { vereinId }, expect.objectContaining({ projection: expect.objectContaining({ person: 1, menge: 1 }) })
     );
   });
 
@@ -147,7 +148,8 @@ describe('ClubMatiq Ausleihverwaltung', () => {
       'artikel',
       expect.objectContaining({
         vereinId,
-        menge: { $gte: 3 }
+        menge: { $gte: 3, $lte: Number.MAX_SAFE_INTEGER },
+        $expr: expect.anything()
       }),
       { $inc: { menge: -3 } },
       expect.anything()
@@ -256,7 +258,8 @@ describe('ClubMatiq Ausleihverwaltung', () => {
       expect.objectContaining({
         artikelId,
         groesseId,
-        vereinId
+        vereinId,
+        aktiv: { $ne: false }
       }),
       { $inc: { menge: -3 } },
       expect.anything()
@@ -440,9 +443,9 @@ describe('ClubMatiq Ausleihverwaltung', () => {
     try {
       const response = await POST(kontext());
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(500);
       expect((await response.json()).fehler).toBe(
-        'Speichern fehlgeschlagen'
+        'Ausleihe konnte nicht gespeichert werden.'
       );
       expect(mocks.endSession).toHaveBeenCalledOnce();
     } finally {

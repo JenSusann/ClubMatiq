@@ -23,6 +23,14 @@ describe('Rollen API',()=>{
     m.findOne.mockResolvedValue({});
     expect((await handler(event())).status).toBe(403);
   });
+  it.each([GET,POST,PATCH,DELETE])('verweigert ungültigen Vereinskontext vor Datenbankzugriff',async handler=>{
+    const e=event(profil);
+    e.locals.benutzer!.vereinId='kein-object-id';
+    expect((await handler(e)).status).toBe(403);
+    expect(m.findOne).not.toHaveBeenCalled();
+    expect(m.speichern).not.toHaveBeenCalled();
+    expect(m.loeschen).not.toHaveBeenCalled();
+  });
   it('listet Rollen',async()=>expect(await (await GET(event())).json()).toMatchObject({rollen:[],berechtigungen:expect.any(Array)}));
   it.each([null, {}, {rollenSessionsFreigegeben:false}, {rollenSessionsFreigegeben:true}])('meldet Zuweisungsfreigabe %j',async freigabe=>{
     m.findOne.mockResolvedValueOnce({eigeneRollenAktiv:true}).mockResolvedValueOnce(freigabe);

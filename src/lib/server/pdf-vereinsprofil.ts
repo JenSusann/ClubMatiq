@@ -25,7 +25,16 @@ export async function zeichneVereinsprofil(pdf: PDFDocument, seite: PDFPage, aus
               teile.push(value);
             }
           } finally { await reader.cancel().catch(() => {}); }
-          const bild = await pdf.embedPng(Buffer.concat(teile));
+          const png = Buffer.concat(teile);
+          // Die CDN-Transformation begrenzt das Bild auf 480 × 480.
+          // Auch die tatsächliche PNG-Kopfzeile vor dem Dekodieren prüfen.
+          if (png.length < 33 || png.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a' ||
+              png.toString('ascii', 12, 16) !== 'IHDR' ||
+              png.readUInt32BE(16) < 1 || png.readUInt32BE(20) < 1 ||
+              png.readUInt32BE(16) > 480 || png.readUInt32BE(20) > 480) {
+            throw new Error('Ungültige Logo-Bilddimensionen');
+          }
+          const bild = await pdf.embedPng(png);
           const mass = bild.scaleToFit(90, 64);
           seite.drawImage(bild, { x: x + breite - mass.width, y: y + 12 - mass.height, ...mass });
           logo = true;

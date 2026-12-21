@@ -43,6 +43,55 @@ describe('Issue #68 – Teilzahlungen für gemischte Bestellungen', () => {
     });
     expect(m.updateOne.mock.calls[0][1].$set.zahlungen).toHaveLength(1);
   });
+  it('verwirft unsichere Rappenbeträge vor dem Datenbankzugriff', async () => {
+    const response = await POST(event({ verkaufId: id, betrag: Number.MAX_SAFE_INTEGER, zahlungsart: 'bar' }) as never);
+    expect(response.status).toBe(400);
+    expect(m.findOne).not.toHaveBeenCalled();
+    expect(m.startSession).not.toHaveBeenCalled();
+  });
+  it.each([Number.MIN_VALUE, 0.000000001])('verwirft Zahlungen, die null Rappen ergeben: %s', async betrag => {
+    const response = await POST(event({ verkaufId: id, betrag, zahlungsart: 'bar' }) as never);
+    expect(response.status).toBe(400);
+    expect(m.startSession).not.toHaveBeenCalled();
+  });
+  it('verweigert Zahlungen auf vollständig stornierte Verkäufe', async () => {
+    m.findOne.mockResolvedValue({ ...bestellung(), status: 'storniert' });
+    const response = await POST(event({ verkaufId: id, betrag: 20, zahlungsart: 'bar' }) as never);
+    expect(response.status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it.each([
+    { bezahltBetrag: 10, zahlungen: [] },
+    { bezahltBetrag: 0, zahlungen: [{ betrag: 0.000000001, zahlungsart: 'bar' }] },
+    { bezahltBetrag: 0, zahlungen: [{ betrag: 5, zahlungsart: 'bar' }] }
+  ])('verweigert inkonsistente Zahlungshistorie: %j', async change => {
+    m.findOne.mockResolvedValue({ ...bestellung(), ...change });
+    const response = await POST(event({ verkaufId: id, betrag: 20, zahlungsart: 'bar' }) as never);
+    expect(response.status).toBe(409);
+    expect(m.updateOne).not.toHaveBeenCalled();
+  });
+  it('bucht einen Rappen und prüft Stornostatus und Vereinsgrenze beim Update', async () => {
+    const response = await POST(event({ verkaufId: id, betrag: 0.01, zahlungsart: 'bar' }) as never);
+    expect(response.status).toBe(200);
+    expect(m.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ vereinId, status: { $ne: 'storniert' } }),
+      expect.objectContaining({ $set: expect.objectContaining({ bezahltBetrag: 0.01 }) }),
+      expect.any(Object));
+  });
+  it.each(['Preis – TEST_INTERN', 'Menge – TEST_INTERN', 'Geldbetrag – TEST_INTERN'])(
+    'gibt technische Fehler trotz fachlich klingendem Text nicht preis: %s', async message => {
+      m.findOne.mockRejectedValueOnce(new Error(message));
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        const antwort = await POST(event({ verkaufId: id, betrag: 1, zahlungsart: 'bar' }) as never);
+        expect(antwort.status).toBe(500);
+        expect(JSON.stringify(await antwort.json())).not.toContain('TEST_INTERN');
+        expect(log).toHaveBeenCalledWith('Teilzahlung:');
+        expect(m.updateOne).not.toHaveBeenCalled();
+        expect(m.endSession).toHaveBeenCalledOnce();
+      } finally { log.mockRestore(); }
+    }
+  );
   it('verhindert Überzahlungen', async () => {
     const response = await POST(event({ verkaufId: id, betrag: 56, zahlungsart: 'bar' }) as never);
     expect(response.status).toBe(400);

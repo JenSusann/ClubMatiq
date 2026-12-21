@@ -16,17 +16,24 @@ function key(): Buffer {
 
 export function verschluesseln(klartext: string): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv('aes-256-gcm', key(), iv);
+  const cipher = createCipheriv('aes-256-gcm', key(), iv, { authTagLength: 16 });
   const inhalt = Buffer.concat([cipher.update(klartext, 'utf8'), cipher.final()]);
   return [iv, cipher.getAuthTag(), inhalt].map((teil) => teil.toString('base64url')).join('.');
 }
 
 export function entschluesseln(wert: string): string {
-  const [iv, tag, inhalt] = wert.split('.');
-  if (!iv || !tag || !inhalt) throw new Error('Ungültiges verschlüsseltes SMTP-Geheimnis.');
-  const decipher = createDecipheriv('aes-256-gcm', key(), Buffer.from(iv, 'base64url'));
-  decipher.setAuthTag(Buffer.from(tag, 'base64url'));
-  return Buffer.concat([decipher.update(Buffer.from(inhalt, 'base64url')), decipher.final()]).toString('utf8');
+  const teile = wert.split('.');
+  if (teile.length !== 3 || teile.some((teil) => !/^[A-Za-z0-9_-]+$/.test(teil))) {
+    throw new Error('Ungültiges verschlüsseltes Mail-Geheimnis.');
+  }
+  const [iv, tag, inhalt] = teile.map((teil) => Buffer.from(teil, 'base64url'));
+  if (iv.length !== 12 || tag.length !== 16 || !inhalt.length ||
+      [iv, tag, inhalt].some((teil, index) => teil.toString('base64url') !== teile[index])) {
+    throw new Error('Ungültiges verschlüsseltes Mail-Geheimnis.');
+  }
+  const decipher = createDecipheriv('aes-256-gcm', key(), iv, { authTagLength: 16 });
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(inhalt), decipher.final()]).toString('utf8');
 }
 
 export async function ladeMailKonfiguration(vereinId: string): Promise<MailKonfiguration> {

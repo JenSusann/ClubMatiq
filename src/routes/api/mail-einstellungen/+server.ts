@@ -5,6 +5,7 @@ import type { RequestHandler } from './$types';
 import { db } from '../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
 import { verschluesseln } from '../../../lib/server/mail-einstellungen';
+import { gueltigesSmtpZiel } from '../../../lib/server/smtp-ziel';
 
 export const GET: RequestHandler = async ({ locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');
@@ -98,19 +99,24 @@ export const PUT: RequestHandler = async ({ locals, request }) => {
     return json({ fehler: 'SMTP-Einstellungen fehlen.' }, { status: 400 });
   }
   const wert = smtp as Record<string, unknown>;
-  const host = typeof wert.host === 'string' ? wert.host.trim() : '';
+  const host = typeof wert.host === 'string' ? wert.host.trim().toLowerCase() : '';
   const benutzername = typeof wert.benutzername === 'string' ? wert.benutzername.trim() : '';
   const absender = typeof wert.absender === 'string' ? wert.absender.trim() : '';
   const passwort = typeof wert.passwort === 'string' ? wert.passwort : '';
-  if (!/^[a-z0-9.-]{1,253}$/i.test(host) || host.startsWith('.') || host.endsWith('.') ||
-      !Number.isInteger(wert.port) || (wert.port as number) < 1 || (wert.port as number) > 65535 ||
-      typeof wert.secure !== 'boolean' || !benutzername || benutzername.length > 254 ||
+  if (!gueltigesSmtpZiel(host, wert.port, wert.secure) || !benutzername || benutzername.length > 254 ||
+      passwort.length > 4096 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(absender)) {
     return json({ fehler: 'Ungültige SMTP-Einstellungen.' }, { status: 400 });
   }
   try {
     const bisher = await vereine.findOne(filter);
-    const geheimnis = passwort ? verschluesseln(passwort) : bisher?.mailEinstellungen?.smtp?.geheimnis;
+    const alt = bisher?.mailEinstellungen?.smtp;
+    const gleichesZiel = alt?.host?.toLowerCase() === host && alt?.port === wert.port &&
+      alt?.secure === wert.secure && alt?.benutzername === benutzername;
+    if (!passwort && !gleichesZiel && alt?.geheimnis) {
+      return json({ fehler: 'Bei Änderung des SMTP-Servers, Ports, TLS-Modus oder Benutzernamens muss das Passwort neu eingegeben werden.' }, { status: 400 });
+    }
+    const geheimnis = passwort ? verschluesseln(passwort) : gleichesZiel ? alt?.geheimnis : undefined;
     if (!geheimnis) return json({ fehler: 'SMTP-Passwort fehlt.' }, { status: 400 });
     await vereine.updateOne(filter, { $set: { mailEinstellungen: {
       methode: 'smtp', smtp: { host, port: wert.port, secure: wert.secure, benutzername, absender, geheimnis }

@@ -9,14 +9,14 @@ const vorlage = () => validiereFormularVorlage({ titel: 'Test', abschnitte: [{ t
 beforeEach(() => {
   vi.resetAllMocks();
   m.daten = { artikel: [{ _id: a }], artikelvarianten: [{ _id: v, artikelId: String(a) }], riegen: [{ _id: r }] };
-  m.collection.mockImplementation((name: string) => ({ find: (filter: unknown) => { m.find(name, filter); return { toArray: async () => m.daten[name] }; } }));
+  m.collection.mockImplementation((name: string) => ({ find: (filter: unknown, options: unknown) => { m.find(name, filter, options); return { toArray: async () => m.daten[name] }; } }));
 });
 describe('Formularreferenzen', () => {
   it('prüft alle Referenzen im Sitzungsverein', async () => {
     expect(await pruefeFormularReferenzen('a', vorlage())).toBe(true);
-    expect(m.find).toHaveBeenCalledWith('artikel', { vereinId: 'a', _id: { $in: [a] }, istVereinskleidung: true, archiviert: { $ne: true } });
-    expect(m.find).toHaveBeenCalledWith('artikelvarianten', { vereinId: 'a', _id: { $in: [v] }, aktiv: { $ne: false } });
-    expect(m.find).toHaveBeenCalledWith('riegen', { vereinId: 'a', _id: { $in: [r] }, aktiv: { $ne: false } });
+    expect(m.find).toHaveBeenCalledWith('artikel', { vereinId: 'a', _id: { $in: [a] }, istVereinskleidung: true, archiviert: { $ne: true } }, { projection: { _id: 1 } });
+    expect(m.find).toHaveBeenCalledWith('artikelvarianten', { vereinId: 'a', _id: { $in: [v] }, aktiv: { $ne: false } }, { projection: { _id: 1, artikelId: 1 } });
+    expect(m.find).toHaveBeenCalledWith('riegen', { vereinId: 'a', _id: { $in: [r] }, aktiv: { $ne: false } }, { projection: { _id: 1 } });
   });
   it.each(['artikel','artikelvarianten','riegen'])('verweigert fehlende oder fremde Referenz: %s', async name => {
     m.daten[name] = [];
