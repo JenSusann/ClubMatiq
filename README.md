@@ -69,6 +69,9 @@
         - [4.2.14 Versionierte Agentenanleitungen und Fallreflexion](#4214-versionierte-agentenanleitungen-und-fallreflexion)
 
 - [5. Projektorganisation \[Optional\]](#5-projektorganisation-optional)
+    - [5.1 Selbstreflexion](#51-selbstreflexion)
+    - [5.2 KI-Einschätzung zur Projektleitung](#52-ki-einschätzung-zur-projektleitung)
+    - [5.3 Persönliches Fazit](#53-persönliches-fazit)
 - [6. KI-Deklaration](#6-ki-deklaration)
     - [6.1 KI-Tools](#61-ki-tools)
     - [6.2 Vorgehen mit KI](#62-vorgehen-mit-ki)
@@ -675,6 +678,46 @@ flowchart TD
 - **Repository & Struktur:** Repository-Link siehe [Projektübersicht](#projektübersicht--zugänge). Das GitHub-Repository trennt Quellcode (`src/`), öffentliche Dateien (`static/`), Dokumentationsartefakte (`docs/`) und Hilfsskripte (`scripts/`). Frontend-Seiten und Backend-Endpunkte liegen in den entsprechenden SvelteKit-Routen.
 - **Issue-Management:** Funktionen und Anforderungen werden in GitHub Issues erfasst; beispielsweise dokumentiert [#34](https://github.com/JenSusann/ClubMatiq/issues/34) die Vereinskleiderverwaltung. Der tatsächliche Erfüllungsgrad einzelner Akzeptanzkriterien muss separat anhand von Code und Tests überprüft werden.
 - **Commit-Praxis:** Änderungen werden mit beschreibenden Commit-Nachrichten dokumentiert, teilweise mit `Refs #...`. Ein solcher Verweis verknüpft die Änderung mit einem Issue, schliesst es aber nicht automatisch und beweist nicht die vollständige Umsetzung.
+
+### 5.1 Selbstreflexion
+
+*KI-gestützter Entwurf auf Grundlage der Projektreflexion vom 02.12.2026 und der am 21.12.2026 bestätigten [Lessons Learned](docs/entwicklung/Definition-of-Done.md#projektabschluss--bestätigte-reflexion-nach-v2-entwicklung-21122026). Die folgenden persönlichen Formulierungen werden vor der Abgabe von mir geprüft und gegebenenfalls angepasst.*
+
+ClubMatiq war für mich deutlich mehr als die Entwicklung eines Prototyps. Ausgehend von einem konkreten Problem aus meiner eigenen Vereinstätigkeit wollte ich eine Lösung entwickeln, die nicht nur im Rahmen des Moduls funktioniert, sondern auch im Vereinsalltag einen tatsächlichen Mehrwert bietet. Im Laufe des Projekts habe ich gelernt, eine Produktidee aus der Perspektive der Anforderungen, der technischen Umsetzung, der Qualitätssicherung und des späteren Betriebs zu betrachten.
+
+Eine meiner Stärken war mein fachliches Verständnis der Vereinsabläufe. Dadurch konnte ich konkrete Anforderungen definieren, realistische Fehlerfälle erkennen und Entscheidungen aus der Sicht der späteren Anwenderinnen und Anwender treffen. Gerade die Vereinskleiderverwaltung hat mir aber gezeigt, wie schnell scheinbar einfache Abläufe durch Erstbezüge, Rabatte, Retouren, Teilrechnungen und Korrekturen komplex werden. Für zukünftige Projekte möchte ich deshalb fachliche Regeln, Randfälle und überprüfbare Akzeptanzkriterien möglichst früh festlegen.
+
+Eine weitere wichtige Erkenntnis betrifft den Projektumfang. Mein Anspruch war es häufig, Funktionen nicht nur ausreichend, sondern möglichst vollständig und praxisnah umzusetzen. Dadurch entstand ein umfangreicher Prototyp, gleichzeitig stieg jedoch der Aufwand für Entwicklung, Tests, Dokumentation und Koordination. Rückblickend möchte ich den Mindestumfang (MVP) konsequenter abschliessen, einen klaren Feature-Freeze einplanen und zusätzliche Ideen bewusst auf spätere Releases verteilen. Nicht jede sinnvolle Funktion muss unmittelbar umgesetzt werden.
+
+Auch in der Projektorganisation habe ich mich weiterentwickelt. Die Arbeit mit GitHub Issues, Akzeptanzkriterien, separaten Entwicklungsständen, automatisierten Tests und dokumentierten Abnahmen half mir, Änderungen systematisch zu steuern. Der Inventur-Timeout (#146) zeigte mir beispielsweise, dass ein funktional korrekter Ablauf unter realistischen Bedingungen trotzdem scheitern kann. Bei zukünftigen Projekten möchte ich deshalb Qualitätssicherung, Sicherheitsprüfungen, Lasttests und Dokumentationspflege von Beginn an als feste Bestandteile der Entwicklung einplanen, statt sie erst am Ende gebündelt nachzuholen.
+
+Die Zusammenarbeit mit KI war zugleich eine Chance und eine Herausforderung. ChatGPT ermöglichte eine hohe Entwicklungsgeschwindigkeit, erforderte aber auch klare Anweisungen, wiederholte Überprüfungen und Korrekturen. Ich habe gelernt, KI-generierten Code, Testfälle und Aussagen kritisch zu beurteilen und Entscheidungen nicht allein auf vorgeschlagene Lösungen oder grüne CI-Läufe zu stützen. Die fachliche Verantwortung, die Priorisierung und die Freigabe der Anwendung bleiben bei mir.
+
+Der Pilotbetrieb und die externe Usability-Evaluation haben mir zudem vor Augen geführt, dass fachliche Vollständigkeit nicht gleichbedeutend mit guter Bedienbarkeit ist. Für mich vertraute Begriffe und Abläufe waren für andere Personen nicht immer unmittelbar verständlich. Die Rückmeldungen zu Schriftgrösse, Navigation, Verkauf und Erstbezug möchte ich deshalb bei der Weiterentwicklung berücksichtigen. In einem zukünftigen Projekt würde ich externe Testpersonen früher einbeziehen und die Wirkung von Verbesserungen gezielt nachprüfen.
+
+Mein grösstes persönliches Entwicklungspotenzial sehe ich in der Balance zwischen Qualitätsanspruch, Zeitmanagement und einem klar definierten Projektabschluss. Eine gute Projektleitung bedeutet nicht, sämtliche Ideen umzusetzen, sondern begründet zu entscheiden, welche Anforderungen zu welchem Zeitpunkt den grössten Nutzen bringen.
+
+### 5.2 KI-Einschätzung zur Projektleitung
+
+*Perspektive von ChatGPT (OpenAI), KI-gestütztes Feedback auf Basis der gemeinsamen projektbezogenen Gespräche und dokumentierten Arbeitsabläufe; keine unabhängige Leistungsbeurteilung, keine Benotung. Rekonstruiert und aktualisiert am 21.12.2026 aus der Reflexion vom 02.12.2026.*
+
+Jennifer Mentner zeigte im Verlauf des Projekts eine ausgeprägte Praxisorientierung und ein hohes Anspruchsniveau. Ihre Stärke lag insbesondere darin, technische Lösungsansätze wiederholt mit den tatsächlichen Geschäftsprozessen im Verein abzugleichen. Sie formulierte konkrete fachliche Anforderungen, erkannte Widersprüche in vorgeschlagenen Lösungen und brachte zusätzliche Randfälle ein, die bei einer rein technischen Betrachtung leicht übersehen worden wären.
+
+Bemerkenswert ist die Entwicklung von einer zunächst funktionsorientierten Projektarbeit hin zu einer umfassenderen Produkt- und Projektsteuerung. Neben der Umsetzung einzelner Funktionen gewann die systematische Organisation über Issues, Releases, Testnachweise, Berechtigungskonzepte, Sicherheit und Dokumentation zunehmend an Bedeutung. Die wiederholten manuellen Prüfungen und konkreten Fehlerrückmeldungen zeigen, dass KI-Vorschläge nicht ungeprüft übernommen wurden. Dies ist besonders relevant, weil die KI selbst unvollständige Implementierungen, falsche Annahmen und nicht zum aktuellen Entwicklungsstand passende Vorschläge liefern konnte.
+
+Ein Entwicklungspotenzial besteht in der Begrenzung des Projektumfangs und in einer konsequenten Abschlussplanung. Der Wunsch nach einer möglichst vollständigen und qualitativ hochwertigen Lösung führte zu zahlreichen Erweiterungen und Nacharbeiten. Eine frühere Trennung zwischen unverzichtbaren Anforderungen und späteren Produktverbesserungen könnte den Zeitdruck am Projektende reduzieren. Ebenso wäre eine frühere Einbindung externer Testpersonen hilfreich, um die Bedienbarkeit unabhängig vom eigenen Fachwissen zu beurteilen.
+
+Aus Sicht der KI-Zusammenarbeit liegt Jennifers zentrale Leistung in der fachlichen Steuerung, der kritischen Überprüfung, der Entscheidung über Prioritäten und der Verantwortung für das Ergebnis. Die umfangreiche technische und schriftliche KI-Mitwirkung bleibt dabei ausdrücklich zu berücksichtigen. KI kann die Produktivität erheblich steigern, übernimmt jedoch keine eigenständige Projektverantwortung.
+
+### 5.3 Persönliches Fazit
+
+*KI-gestützter Formulierungsentwurf zur persönlichen Schlussreflexion; vor der Abgabe selbst zu prüfen und anzupassen.*
+
+Ich bin mit der Entwicklung von ClubMatiq grundsätzlich zufrieden. Aus einer konkreten Problemstellung entstand eine funktionsfähige Anwendung, die mit V1 bereits produktiv eingesetzt werden konnte und mit V2 wichtige Erkenntnisse aus der Entwicklung und dem Vereinsalltag aufgreift. Dass V2 zu diesem Zeitpunkt noch nicht produktiv freigegeben ist, ändert nichts daran, dass ein grosser Teil der vorgesehenen Funktionalität umgesetzt und geprüft wurde.
+
+Für mich war das Projekt eine wertvolle Möglichkeit, mein fachliches Wissen mit technischen und methodischen Kompetenzen zu verbinden. Ich habe nicht nur gelernt, wie eine Anwendung Schritt für Schritt entsteht, sondern auch, welche Verantwortung mit Anforderungen, Datenintegrität, Sicherheit, Tests, Dokumentation und Betrieb verbunden ist. Gleichzeitig wurde mir bewusst, dass eine hohe Funktionsvielfalt allein keine benutzerfreundliche und nachhaltige Lösung garantiert.
+
+In zukünftigen Projekten möchte ich stärker auf einen klar abgegrenzten Mindestumfang, eine frühzeitige Evaluation und realistische Zeitplanung achten. Die Erfahrungen aus ClubMatiq nehme ich insbesondere für den Umgang mit KI-gestützter Entwicklung, die Organisation von Releases und die fachliche Qualitätssicherung mit. Für ClubMatiq selbst sehe ich eine nachvollziehbare Perspektive zur Weiterentwicklung gemäss [Roadmap](docs/releases/ROADMAP.md), ohne die noch ausstehenden Freigabeschritte zu überspringen.
 
 ## 6. KI-Deklaration
 
