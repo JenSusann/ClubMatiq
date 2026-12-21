@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 const mocks = vi.hoisted(() => ({ profilAnlage: vi.fn(), vereinUpdate: vi.fn(), vereinFindUpdate: vi.fn(), permission: vi.fn(), collection: vi.fn(), find: vi.fn(), project: vi.fn(), sort: vi.fn(), toArray: vi.fn(), findOne: vi.fn(), updateOne: vi.fn(), countDocuments: vi.fn(), deleteMany: vi.fn(), insertOne: vi.fn(), hash: vi.fn(), listCollections: vi.fn(), deleteOne: vi.fn() }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ client: { withSession: async (cb: (session: { withTransaction: (fn: () => Promise<void>) => Promise<void> }) => Promise<void>) => cb({ withTransaction: async (fn) => fn() }) }, db: { collection: (...args: unknown[]) => args[0] === 'vereine' ? { updateOne: mocks.vereinUpdate, findOneAndUpdate: mocks.vereinFindUpdate } : mocks.collection(...args), listCollections: mocks.listCollections } }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args) }));
+vi.mock('../../../src/lib/server/berechtigungen', async () => ({
+  ...await vi.importActual<typeof import('../../../src/lib/server/berechtigungen')>('../../../src/lib/server/berechtigungen'),
+  pruefeBerechtigung: (...args: unknown[]) => mocks.permission(...args)
+}));
 vi.mock('../../../src/lib/server/rollenzuweisung', () => ({ erstelleProfilBenutzer: mocks.profilAnlage }));
 import { GET } from '../../../src/routes/api/benutzer/+server';
 import { PATCH } from '../../../src/routes/api/benutzer/[id]/+server';
