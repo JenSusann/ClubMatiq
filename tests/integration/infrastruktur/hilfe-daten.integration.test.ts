@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gruppiereHilfeArtikel, hilfeArtikel, hilfeGruppen } from '../../../src/lib/hilfe';
@@ -55,6 +55,13 @@ describe('Hilfebereich: Konsistenz der Inhalte', () => {
       artikel.abschnitte.flatMap((abschnitt) => (abschnitt.bilder ?? []).map((bild) => bild.src))));
     expect(vorhandene.length).toBeGreaterThan(0);
     expect([...referenzen].sort()).toEqual(vorhandene.sort());
+  });
+  it('führt jedes eingebundene Hilfebild im Screenshot-Katalog mit Artikel, Abschnitt und Alternativtext', () => {
+    const katalog = readFileSync(resolve('docs', 'testing', 'Hilfe-Screenshot-Katalog.md'), 'utf8');
+    const dokumentierteBilder = katalog.split('\n').filter((zeile) => zeile.startsWith('| ') && zeile.includes('`static/hilfe/'));
+    const erwarteteBilder = hilfeArtikel.flatMap((artikel) => artikel.abschnitte.flatMap((abschnitt) =>
+      (abschnitt.bilder ?? []).map((bild) => `| ${artikel.slug} | ${abschnitt.titel} | \`static${bild.src}\` | ${bild.alt} |`)));
+    expect(dokumentierteBilder.sort()).toEqual(erwarteteBilder.sort());
   });
   it('enthält die zentralen Hilfeartikel', () => {
     const slugs = hilfeArtikel.map((a) => a.slug);

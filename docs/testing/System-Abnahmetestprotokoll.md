@@ -1835,12 +1835,33 @@ Arbeitsnachweis: projektinterne Anleitung `docs/agent-skills/dokumentation-pfleg
 
 | ID | Test | Erwartetes Ergebnis | Status |
 |---|---|---|---|
-| ST-41-08 | DEV und nach Veröffentlichung DEMO: `npm run audit:http -- --environment=dev --url=http://localhost:5173 --require-csp` bzw. mit `--environment=demo --url=https://clubmatiq-demo.netlify.app --require-csp`. Jeweils in Browser anmelden, Navigation, QR-Code, Export und Formulare prüfen. | 7/7 HTTP-Prüfungen inkl. erwarteter CSP; keine CSP-bedingten Funktionsfehler. | Offen |
-| ST-295-01 | Geschützter Admin öffnet Administration → Rollenverwaltung und erstellt Profil mit Rollen-Leserecht. | Vier Einzelrechte sichtbar; Lesen allein speicherbar; kein Schreibrecht ohne Lesen speicherbar. | Offen |
-| ST-295-02 | Testkonto mit ausschliesslichem Rollen-Leserecht anmelden (echte DEV-Profil-Session). | Administration/Rollenliste sichtbar; keine Anlege-, Bearbeitungs-, Duplizier-, Lösch- oder Migrationsaktion; Benutzerverwaltung nicht verfügbar. | Offen |
-| ST-295-03 | Testkonto mit Lesen + Erstellen und Inventar-Lesen. | Kann leeres/untergeordnetes Fachprofil erstellen; andere Schreibaktionen nicht vorhanden. Nicht eigene Fachrechte und Rollenrechte nicht vergebbar. | Offen |
-| ST-295-04 | Testkonto mit Lesen + Bearbeiten und Inventar-Lesen. | Kann niedriger berechtigtes Profil bearbeiten; eigene Rolle, höher berechtigte Profile und Rollen mit Rollenverwaltungsrechten nicht änderbar. | Offen |
-| ST-295-05 | Testkonto mit Lesen + Löschen und Inventar-Lesen. | Kann nicht referenziertes, untergeordnetes Profil löschen; referenzierte und geschützte Profile nicht löschbar. | Offen |
-| ST-295-06 | Kein Rollenrecht bzw. nur Benutzer-Leserecht, Administrator-Regressionskontrolle. | Rollenverwaltung nicht erreichbar; Admin kann weiterhin verwalten, aktivieren und zuweisen. Vereinsgrenzen bleiben erhalten. | Offen |
+| ST-41-08 | DEV und nach Veröffentlichung DEMO: `npm run audit:http -- --environment=dev --url=http://localhost:5173 --require-csp` bzw. mit `--environment=demo --url=https://clubmatiq-demo.netlify.app --require-csp`. Jeweils in Browser anmelden, Navigation, QR-Code, Export und Formulare prüfen. | 7/7 HTTP-Prüfungen inkl. erwarteter CSP; keine CSP-bedingten Funktionsfehler. | Bestanden (HTTP 14/14; Browserfunktionen Sammelbestätigung) |
+| ST-295-01 | Geschützter Admin öffnet Administration → Rollenverwaltung und erstellt Profil mit Rollen-Leserecht. | Vier Einzelrechte sichtbar; Lesen allein speicherbar; kein Schreibrecht ohne Lesen speicherbar. | Bestanden (Sammelbestätigung der Projektleitung; Einzelprotokolle nicht übermittelt) |
+| ST-295-02 | Testkonto mit ausschliesslichem Rollen-Leserecht anmelden (echte DEV-Profil-Session). | Administration/Rollenliste sichtbar; keine Anlege-, Bearbeitungs-, Duplizier-, Lösch- oder Migrationsaktion; Benutzerverwaltung nicht verfügbar. | Bestanden (Sammelbestätigung der Projektleitung; Einzelprotokolle nicht übermittelt) |
+| ST-295-03 | Testkonto mit Lesen + Erstellen und Inventar-Lesen. | Kann leeres/untergeordnetes Fachprofil erstellen; andere Schreibaktionen nicht vorhanden. Nicht eigene Fachrechte und Rollenrechte nicht vergebbar. | Bestanden (Sammelbestätigung der Projektleitung; Einzelprotokolle nicht übermittelt) |
+| ST-295-04 | Testkonto mit Lesen + Bearbeiten und Inventar-Lesen. | Kann niedriger berechtigtes Profil bearbeiten; eigene Rolle, höher berechtigte Profile und Rollen mit Rollenverwaltungsrechten nicht änderbar. | Bestanden (Sammelbestätigung der Projektleitung; Einzelprotokolle nicht übermittelt) |
+| ST-295-05 | Testkonto mit Lesen + Löschen und Inventar-Lesen. | Kann nicht referenziertes, untergeordnetes Profil löschen; referenzierte und geschützte Profile nicht löschbar. | Bestanden (Sammelbestätigung der Projektleitung; Einzelprotokolle nicht übermittelt) |
+| ST-295-06 | Kein Rollenrecht bzw. nur Benutzer-Leserecht, Administrator-Regressionskontrolle. | Rollenverwaltung nicht erreichbar; Admin kann weiterhin verwalten, aktivieren und zuweisen. Vereinsgrenzen bleiben erhalten. | Bestanden (Sammelbestätigung der Projektleitung; Einzelprotokolle nicht übermittelt) |
 
-Automatisierte lokale Teilprüfung: 27 Tests erfolgreich; kein Ersatz für die manuelle DEV-Abnahme, CI und produktive Hosting-/Provider-Freigabe.
+Automatisierte lokale Teilprüfung: 27 Tests erfolgreich. Vollständige [CI #2141](https://github.com/JenSusann/ClubMatiq/actions/runs/50777597124) für PR #296 erfolgreich, Merge `7005398` nach `develop/v2.0.0`. Die Projektleitung übermittelte am 21.12.2026 zwei erfolgreiche strict-HTTP-Audits mit `--require-csp`: DEV (`http://localhost:5173`) und DEMO (`https://clubmatiq-demo.netlify.app`) je 7/7 OK ohne CSP-Hinweis. Die neuen Rollenverwaltungsrechte und normale Browserfunktionen wurden danach gebündelt bestätigt („yees“); keine individuellen Teilschritte, Umgebungszuordnungen oder exakten lokalen bzw. veröffentlichten Commit-SHAs übermittelt. Damit ST-41-08 sowie ST-295-01–06 als Sammelbestätigung dokumentiert; kein Nachweis einer vollständigen produktiven Sicherheitsfreigabe. Die zuvor separat offenen Punkte (angemeldete HTTPS-Cookie-Attribute, HSTS, Proxy-IP/Rate-Limits und Cloudinary-/externe Secrets) wurden danach auf ausdrückliche Rückfrage durch die Projektleitung separat kontrolliert und als bestanden bestätigt. Keine individuellen Messwerte, Provider-Details oder exakten Umgebungszuordnungen übermittelt. Kein PROD-Deployment.
+
+
+### Hilfe-Center-Nachprüfung V2 – 21.12.2026
+
+| ID | Test | Erwartetes Ergebnis | Status |
+|---|---|---|---|
+| HC-12 | In DEV oder DEMO die aktualisierten Artikel Rollen und Berechtigungen, Benutzerverwaltung, Passwort vergessen, Kleiderbestellformulare, Preiskorrekturen, Lieferantenbestellungen und Artikelarchiv öffnen; neue Bilder in Originalgrösse ansehen und die ausstehenden Detailaufnahmen gemäss Screenshot-Katalog ergänzen. | Bilder sichtbar und zutreffend zugeordnet, keine personenbezogenen Produktivdaten oder Geheimnisse; Schritte und aktuelle Oberfläche stimmen überein. | Offen |
+
+Vorhandene HC-01–11-Abnahme vom 15.12.2026 bleibt erhalten. Die von der Projektleitung gelieferten neuen Screenshots dienen als Hilfeabbildungen, nicht als zusätzliche Berechtigungs- oder Sicherheitsabnahme.
+
+### Abschluss M4 – ergänzende Freigabeprüfung (21.12.2026)
+
+| ID | Test | Erwartetes Ergebnis | Status |
+|---|---|---|---|
+| ST-41-09 | Tatsächliche HTTPS-/Provider-Konfiguration separat kontrollieren: angemeldete Cookies (Secure, HttpOnly, SameSite), HSTS, vertrauenswürdige Proxy-IP/Rate-Limits, Cloudinary und externe Secrets. | Sichere, erwartete Konfiguration; keine Geheimniswerte protokollieren. | Bestanden (ausdrückliche Sammelbestätigung der Projektleitung, 21.12.2026) |
+| ST-40-01 | In DEV/DEMO auf Smartphone (ca. 390 px Breite) und Tablet (ca. 768 px) Dashboard, Navigation, Materialsuche, Artikelerfassung und Inventur öffnen. | Bedienbare Ansichten, keine unbeabsichtigten horizontalen Seitenüberläufe; notwendige Tabellen dürfen gezielt scrollen. | Offen |
+| ST-40-02 | Auf beiden Bildschirmgrössen zentrale Formulare und Aktionen bedienen (Testdaten, keine PROD-Änderungen). | Eingaben, Aktionen und Dialoge per Touch erreichbar, keine abgeschnittenen Inhalte. | Offen |
+| ST-54-01 | Ohne Maus Anmeldung, Inventarsuche, Ausleihe und Verkauf mit Tab, Shift+Tab, Enter, Leertaste sowie Escape durchlaufen. | Logische Fokusreihenfolge, sichtbarer Fokus, erreichbare Aktionen und steuerbare Dialoge. | Offen |
+| ST-54-02 | Formularfehler, dynamische Dialoge, Überschriften und Bedienelemente mit Screenreader sowie Kontraste prüfen. | Verständliche Beschriftungen, zugängliche Meldungen, korrektes Fokusmanagement; keine WCAG-Konformität aus Teilprüfung ableiten. | Offen |
+
+ST-41-09 bezieht sich auf die separate ausdrückliche Bestätigung der Projektleitung; keine einzelnen Headerwerte, Secrets oder exakte Umgebung/Commit übermittelt. ST-40 und ST-54 sind neue geplante manuelle Nachprüfungen, nicht durch Screenshots oder CI ersetzt.
