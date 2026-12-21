@@ -1850,9 +1850,9 @@ Automatisierte lokale Teilprüfung: 27 Tests erfolgreich. Vollständige [CI #214
 
 | ID | Test | Erwartetes Ergebnis | Status |
 |---|---|---|---|
-| HC-12 | In DEV oder DEMO die aktualisierten Artikel Rollen und Berechtigungen, Benutzerverwaltung, Passwort vergessen, Kleiderbestellformulare, Preiskorrekturen, Lieferantenbestellungen und Artikelarchiv öffnen; neue Bilder in Originalgrösse ansehen und die ausstehenden Detailaufnahmen gemäss Screenshot-Katalog ergänzen. | Bilder sichtbar und zutreffend zugeordnet, keine personenbezogenen Produktivdaten oder Geheimnisse; Schritte und aktuelle Oberfläche stimmen überein. | Offen |
+| HC-12 | In DEV oder DEMO die aktualisierten Artikel Rollen und Berechtigungen, Benutzerverwaltung, Passwort vergessen, Kleiderbestellformulare, Preiskorrekturen, Lieferantenbestellungen und Artikelarchiv öffnen; neue Bilder in Originalgrösse ansehen. | Bilder sichtbar und zutreffend zugeordnet, keine personenbezogenen Produktivdaten oder Geheimnisse; Schritte und aktuelle Oberfläche stimmen überein. | Offen |
 
-Vorhandene HC-01–11-Abnahme vom 15.12.2026 bleibt erhalten. Die von der Projektleitung gelieferten neuen Screenshots dienen als Hilfeabbildungen, nicht als zusätzliche Berechtigungs- oder Sicherheitsabnahme.
+Die Projektleitung hat am 21.12.2026 den Bildumfang (95 Aufnahmen) bestätigt und auf die beiden zusätzlichen Detailaufnahmen verzichtet. HC-12 bleibt bis zur visuellen Release-Regression offen. Vorhandene HC-01–11-Abnahme vom 15.12.2026 bleibt erhalten. Die von der Projektleitung gelieferten neuen Screenshots dienen als Hilfeabbildungen, nicht als zusätzliche Berechtigungs- oder Sicherheitsabnahme.
 
 ### Abschluss M4 – ergänzende Freigabeprüfung (21.12.2026)
 

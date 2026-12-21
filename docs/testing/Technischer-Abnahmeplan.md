@@ -51,3 +51,7 @@ Geplant, nicht ausgeführt. Bestehende ST-Fälle gemäss [Systemabnahme](System-
 | A11Y-05 | Klappbare Rechtegruppen und Hilfeartikel | Tastaturbedienung, sichtbarer Fokus und verständliche Beschriftungen |
 
 Vor Freigabe vollständigen Sicherheits-Audit und Regression dokumentieren. Keine produktiven Testbuchungen ohne Freigabe.
+
+### Finale V2-Nachprüfung (21.12.2026)
+
+Keine erneute Gesamtabnahme der bereits bestätigten ST-Fälle erforderlich, sondern gezielte Regression am finalen Kandidaten in DEV und veröffentlichter DEMO mit fiktiven Daten. Version 2.0.0 im Footer, URL und genaues Commit festhalten. E2E-01–06 sowie E2E-07–10 und HC-12 wiederverwenden; ergänzend Inventarfilter/Archiv, QR-Code, Export und Lieferantenbestellungsentwurf (V1.0.1) prüfen. Je Umgebung `npm run audit:http -- --environment=dev --url=http://localhost:5173 --require-csp` bzw. `npm run audit:http -- --environment=demo --url=https://clubmatiq-demo.netlify.app --require-csp`. Die früheren 7/7-Resultate pro Umgebung bleiben erhalten. Neue Ergebnisse im Systemabnahmetestprotokoll erfassen. ST-40-01/02 und ST-54-01/02 können zusammen mit MOB/A11Y geprüft werden; persönliche Dokumentationsfreigabe und produktiver ST-88-18 bleiben separat.
