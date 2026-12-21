@@ -479,13 +479,13 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 #### 4.2.3 Datenmodell und Schema-Referenz
 
 - **Beschreibung & Nutzen:** Logisches ER-Diagramm und exportiertes Datenbankschema machen Beziehungen und technische Struktur nachvollziehbar.
-
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Architekturartefakte über die funktionierende Datenspeicherung hinaus.
+- **Umsetzung:** Analyse der MongoDB-Collections, ihrer wichtigsten Attribute und fachlichen Referenzen. Das ursprüngliche Diagramm wurde mit dbdiagram.io erstellt; die aktualisierte V2-Fassung wird aus einer versionierten Graphviz-Quelldatei erzeugt.
+- **Stand V2.0.0 (21.12.2026):** 35 im Quellcode verwendete Collections, gegliedert in Verein/Administration, Stammdaten, Inventar/Material und Vereinskleider. Das Diagramm zeigt ausgewählte Schlüsselattribute, eingebettete Teilstrukturen und logische Beziehungen; MongoDB erzwingt keine relationalen Fremdschlüssel.
 
-- **Umsetzung:** MongoDB-Collections und Referenzen analysieren, mit dbdiagram.io visualisieren und ein Referenzschema für die Initialisierung pflegen. Das Diagramm bildet logische Beziehungen ab, nicht relationale Fremdschlüssel.
+[![Logisches ER-Diagramm ClubMatiq V2.0.0 – 35 Collections](docs/images/ER-Diagram_ClubMatiq.svg)](docs/images/ER-Diagram_ClubMatiq.svg)
 
-- **Nachweise:** ![Logisches ER-Diagramm der zentralen Domänen](docs/images/ER-Diagram_ClubMatiq.png)
-  Das Diagramm visualisiert die fachlichen Datenbeziehungen. [Initialisierung](scripts/init-database.mjs) · [MongoDB-Anbindung](src/lib/server/mongodb.ts).
+[PNG-Ansicht](docs/images/ER-Diagram_ClubMatiq.png) · [Bearbeitbare DOT-Quelle](docs/images/ER-Diagram_ClubMatiq.dot) · [Technische Erläuterungen](docs/entwicklung/Installation.md#logisches-datenmodell) · [Referenzschema](database-schema.json) · [Initialisierung](scripts/init-database.mjs) · [MongoDB-Anbindung](src/lib/server/mongodb.ts)
 
 - **Bezug zur Evaluation:** Nein.
 

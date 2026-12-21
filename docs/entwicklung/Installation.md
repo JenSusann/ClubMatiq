@@ -250,7 +250,37 @@ ClubMatiq ist eine webbasierte, mandantenfähige Vereinsverwaltung. SvelteKit ve
 
 Die Architektur verwendet vereinsbezogene Datenfilter, serverseitige Berechtigungsprüfungen, Eingabevalidierungen sowie Transaktionen und Versionskontrollen in dafür vorgesehenen Geschäftsprozessen. Historien und Lagerbewegungen unterstützen die Nachvollziehbarkeit. Eine flächendeckende atomare Verarbeitung sämtlicher Endpunkte ist damit nicht automatisch nachgewiesen.
 
-**Technische Grundlagen:** [package.json](../../package.json) · [Servermodule](../../src/lib/server) · [API-Routen](../../src/routes/api) · [ER-Diagramm](../../docs/images/ER-Diagram_ClubMatiq.png)
+**Technische Grundlagen:** [package.json](../../package.json) · [Servermodule](../../src/lib/server) · [API-Routen](../../src/routes/api) · [ER-Diagramm](../images/ER-Diagram_ClubMatiq.svg)
+
+### Logisches Datenmodell
+
+**Stand:** 21.12.2026, V2.0.0-Quellstand [`cc4301e`](https://github.com/JenSusann/ClubMatiq/commit/cc4301e671e7ffd657a58f40092e4c33dab6a2dc). Die Analyse umfasst die Collection-Zugriffe und Dokumentstrukturen in Servermodulen, API-Routen, Seed-/Initialisierungsskripten und dem Referenzschema. Es handelt sich um ein logisches Modell, nicht um einen Export der aktuell befüllten Atlas-Datenbanken.
+
+- [ER-Diagramm (SVG, skalierbar)](../images/ER-Diagram_ClubMatiq.svg) · [PNG](../images/ER-Diagram_ClubMatiq.png) · [Graphviz-Quelle (DOT)](../images/ER-Diagram_ClubMatiq.dot).
+- Jede Entität bezeichnet eine MongoDB-Collection; die dargestellten Attribute sind eine Auswahl, keine vollständige Schema- oder Validierungsdefinition. `_id` bezeichnet die MongoDB-Dokument-ID. Die meisten fachlichen Referenzen werden als ID-Strings gespeichert; einzelne Felder (z. B. `clubdesk_gruppenzuordnungen.riegeId`) verwenden ObjectId.
+- Die Kardinalitäten und Kanten beschreiben fachliche Referenzen oder historische Zuordnungen. Es gibt keine relationalen Fremdschlüssel. Die Mandantentrennung erfolgt über `vereinId` und serverseitige Berechtigungs- und Abfrageprüfungen. Mandantenbezüge sind zur besseren Lesbarkeit zusammengefasst; bei Passwort-Reset-Anfragen kann die Vereinszuordnung noch fehlen, und Reset-Limits verwenden einen gehashten Schlüssel statt einer direkten Vereinsreferenz.
+- Unterobjekte und Arrays (z. B. Inventurpositionen sind eigene Dokumente, Bewertungszeilen, Verkaufspositionen, Zahlungen, Retouren, Bestellformularabschnitte und Versandkonfiguration dagegen eingebettete Strukturen) bilden nicht automatisch weitere Collections. Namen und Preise können als historische Momentaufnahmen gespeichert sein; ClubDesk-Riegenzuordnungen verwenden teilweise Namen statt direkter ID-Referenzen.
+- Benutzer besitzen eine Standardrolle und optional eine eigene Rollenprofil-Referenz. Die Rollenprofile speichern Berechtigungen; die Rollenhistorie bildet Änderungen ab. Preiskorrekturaufträge und Gutschriften können über die Auftrags-ID innerhalb desselben Vereins verbunden sein. Bestellformularstände dokumentieren die zugehörigen Formularstände.
+
+**Abgrenzung zum Referenzschema:** [`database-schema.json`](../../database-schema.json) enthält 30 Collections als Grundlage für [`init-database.mjs`](../../scripts/init-database.mjs). Im V2-Code sind 35 Collections nachweisbar. Fünf weitere Collections sind im Diagramm mit einem Stern (★) markiert:
+
+| Collection | Neuer Fachbereich |
+| --- | --- |
+| `rollenprofile` | Eigene Rollen und Berechtigungen |
+| `rollenhistorie` | Historie der Rollenänderungen |
+| `vereinskleider_preiskorrekturauftraege` | Massenpreiskorrekturen |
+| `vereinskleider_bestellformulare` | Konfigurierbare Bestellformulare |
+| `vereinskleider_bestellformular_staende` | Bestellformularstände |
+
+Das Referenzschema wurde bei dieser Dokumentationsaktualisierung nicht verändert. Zusätzliche Collections können im laufenden Betrieb durch Schreibzugriffe bzw. Indexinitialisierung entstehen. Die tatsächliche Existenz und die Indexkonfiguration in den einzelnen Umgebungen sind vor einer produktiven Freigabe gesondert zu prüfen; aus dem Diagramm folgt kein Nachweis einer Datenbankmigration.
+
+**Diagramm aktualisieren:** Bei einer Änderung der Datenmodelle die DOT-Quelldatei anhand des Quellcodes pflegen und SVG und PNG neu erzeugen (Graphviz installiert, vom Repository-Stamm aus):
+
+```powershell
+dot -Tsvg docs/images/ER-Diagram_ClubMatiq.dot -o docs/images/ER-Diagram_ClubMatiq.svg
+dot -Tpng -Gdpi=180 docs/images/ER-Diagram_ClubMatiq.dot -o docs/images/ER-Diagram_ClubMatiq.png
+```
+
 
 ### Funktionsübersicht und Modulverknüpfungen
 
