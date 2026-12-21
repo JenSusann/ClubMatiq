@@ -220,7 +220,7 @@ Die dokumentierten Massnahmen ersetzen keinen vollständigen Sicherheits-, Daten
 
 ### Entwicklungsstand und Qualitätssicherung
 
-Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist laut Projektleitung produktiv. Die Funktionsübersicht basiert auf dem Repository-Baum, ausgewählten Implementierungsdateien und abgeschlossenen Issues. Release-Abnahme gemäss Projektleitung: Demo 13/13 und Produktion 15/15; unabhängige erneute Online-Prüfung und formale Nutzerevaluation bleiben offen.
+Stand der Dokumentationsüberarbeitung: 02.12.2026. V1.0.0 ist gemäss dokumentierter Betriebsabnahme produktiv. Die Funktionsübersicht basiert auf dem Repository-Baum, ausgewählten Implementierungsdateien und abgeschlossenen Issues. Dokumentierte manuelle Release-Abnahme: Demo 13/13 und Produktion 15/15; unabhängige erneute Online-Prüfung und formale Nutzerevaluation bleiben offen.
 
 | Bereich | Dokumentierter Stand |
 |---|---|
@@ -236,6 +236,6 @@ Die detaillierte Änderungshistorie wird über [GitHub-Commits](https://github.c
 
 ## V2.0.0 – Qualitätsstand 15.12.2026
 
-V1.0.1 integriert; alle elf V2-Entwicklungsissues geschlossen. #99: [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich, DEV 28/28 gemäss Anwenderbestätigung. Weitere Einzel-CIs und manuelle Nachweise im [System-Abnahmetestprotokoll](System-Abnahmetestprotokoll.md). Keine neuen Gesamtzahlen oder Coverage-Werte abgeleitet.
+V1.0.1 integriert; alle elf V2-Entwicklungsissues geschlossen. #99: [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich, DEV 28/28 gemäss dokumentierter Ergebnisbestätigung. Weitere Einzel-CIs und manuelle Nachweise im [System-Abnahmetestprotokoll](System-Abnahmetestprotokoll.md). Keine neuen Gesamtzahlen oder Coverage-Werte abgeleitet.
 
 Vor Release offen: vollständiges API-Inventar und Sicherheits-Audit, Authentifizierung, Berechtigungen, Vereinsisolation, Datenminimierung, Abhängigkeiten, finale Regression und Coverage, DEMO- und PROD-Abnahme. ST-88-18 bleibt produktiver Prüffall. Historische Sicherheitsreviews sind keine Freigabe des V2-Gesamtstands.

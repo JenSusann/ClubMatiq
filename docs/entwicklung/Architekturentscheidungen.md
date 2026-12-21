@@ -232,5 +232,5 @@ Automatische Nachbelastungen bei Preiserhöhungen sind nicht Bestandteil der Buc
 - DEMO-Seed und DEMO-Abnahme vor Veröffentlichung V2.0.0 durchführen.
 - Vor produktiver Veröffentlichung Backup und bestehende Release-Checkliste beachten.
 
-Historischer Planungsstand: Abnahme damals offen. Aktueller Nachweis: [ST-206](../testing/System-Abnahmetestprotokoll.md#st-206--artikelbezogene-massenpreiskorrektur), DEV 20/20 gemäss Anwenderbestätigung, DEMO offen. Keine produktiven Datenänderungen durch diese Dokumentation.
+Historischer Planungsstand: Abnahme damals offen. Aktueller Nachweis: [ST-206](../testing/System-Abnahmetestprotokoll.md#st-206--artikelbezogene-massenpreiskorrektur), DEV 20/20 gemäss dokumentierter Ergebnisbestätigung, DEMO offen. Keine produktiven Datenänderungen durch diese Dokumentation.
 

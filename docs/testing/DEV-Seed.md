@@ -72,7 +72,7 @@ Die zusätzlichen DEV-Konten sind `kassier@musterhausen.dev.clubmatiq.example` u
 | ST-79-09 | Fremde Vereinsdaten | Kein Zugriff | Bestanden |
 | ST-79-10 | Rollenwechsel | Alte Sitzung ungültig | Bestanden |
 
-Alle zehn Prüfungen wurden am 06.12.2026 durch die Projektleitung als bestanden bestätigt. CI #1338 erfolgreich. Keine Veröffentlichung erfolgt.
+Alle zehn Prüfungen wurden am 06.12.2026 in der manuellen Abnahme als bestanden bestätigt. CI #1338 erfolgreich. Keine Veröffentlichung erfolgt.
 
 ## Eigene Rollen – DEV-Abnahme und Bedienung
 
