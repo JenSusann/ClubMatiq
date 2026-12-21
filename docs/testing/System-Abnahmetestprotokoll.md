@@ -700,7 +700,7 @@ Alle nachstehenden Fälle sind offen, sofern kein separater Durchführungsnachwe
 |---|---|---|---|---|---|
 | ST-XX-01 | | | | | Offen |
 
-**Fehler und Korrekturen:** 
+**Fehler und Korrekturen:**
 
 **Abnahmeentscheidung:** Offen
 
@@ -1800,7 +1800,7 @@ Arbeitsnachweis: projektinterne Anleitung `docs/agent-skills/dokumentation-pfleg
 
 | Test-ID | Prüfschritt im DEV/DEMO | Erwartetes Ergebnis | Status |
 |---|---|---|---|
-| ST-41-01 | `npm run audit:http -- --environment=demo --url=https://clubmatiq-demo.netlify.app` bzw. mit DEV-URL; veröffentlichten Commit abgleichen, HSTS-/CSP-Hinweise kontrollieren. | 7/7 anonyme HTTP-Prüfungen OK; Hosting-Hinweise gemäss tatsächlicher Konfiguration bewertet. | Bestanden (DEV-HTTP, 7/7); Hosting offen |
+| ST-41-01 | `npm run audit:http -- --environment=demo --url=https://clubmatiq-demo.netlify.app` bzw. mit DEV-URL; veröffentlichten Commit abgleichen, HSTS-/CSP-Hinweise kontrollieren. | 7/7 anonyme HTTP-Prüfungen OK; Hosting-Hinweise gemäss tatsächlicher Konfiguration bewertet. | Bestanden (DEV- und DEMO-HTTP, je 7/7); separate Hosting-Härtung offen |
 | ST-41-02 | Standardmitglied, Kassier und benutzerdefiniertes Profil mit bewusst eingeschränkten Rechten anmelden; passende Inventar-, Rollen-, Finanz- und Exportansichten sowie direkte API-Zugriffe prüfen. | Nur erlaubte Aktionen; direkte unzulässige Lese-/Schreib-/Exportversuche 403; keine Mutation. | Bestanden (DEV; Sammelbestätigung) |
 | ST-41-03 | Zwei synthetische DEV-Vereine: mit Konto A bekannte Testartikel-, Mitglieder-, Rechnungs- und Schadensfoto-ID aus Verein B über entsprechende API abrufen; in DEV nur gezielte harmlose Teständerung versuchen. | 403/404, kein Dateninhalt oder Binärbild und keine Änderung im fremden Verein. Erlaubte eigene Zugriffe funktionieren weiterhin. | Bestanden (DEV; Sammelbestätigung) |
 | ST-41-04 | Anmeldung/Abmeldung, Cookie-Attribute (Secure, HttpOnly, SameSite=Lax, Path=/), privater Cache; abgelaufene Sitzung, andere Browser-Sitzung und Passwortänderung bzw. Widerruf prüfen. | Unerlaubte/abgelaufene/entzogene Sitzung erhält 401 bzw. erforderlichenfalls 403; gültige andere Sitzung verhält sich gemäss dokumentierter Regel; kein Cookie-Wert protokolliert. | Bestanden (DEV; Sammelbestätigung) |
@@ -1822,3 +1822,11 @@ Arbeitsnachweis: projektinterne Anleitung `docs/agent-skills/dokumentation-pfleg
 - Die Projektleitung bestätigte nach dem gebündelten DEV-Testplan „passt alles“; auf Rückfrage konkretisiert: „auf die ST s“. Die sechs lokalen Testfälle zu Rollenrechten, Mandantentrennung, Session/Abmeldung, Passwort-Reset/Einladung, Schadensbildern und Fehlerausgaben gelten damit im DEV als bestanden. Keine Einzelmesswerte oder detaillierten Unterprüfschritte separat übermittelt; keine Bestätigung der Live-HTTPS-/Provider-Konfiguration.
 - [CI #2134](https://github.com/JenSusann/ClubMatiq/actions/runs/50772034288) auf `ae65b5f` vollständig grün. Seit dem bereits vollständig geprüften Code-Stand `6bcaa3a` wurden nur die beiden bestehenden Audit-/Abnahmedokumente aktualisiert. Der exakte lokale Git-SHA bleibt nicht übermittelt.
 - **Separater Release-Freigabepunkt:** Nach Bereitstellung des integrierten Builds in DEMO/DEV-HTTPS die beobachteten CSP-/HSTS-Header, HTTPS-Cookie-Attribute, Netlify-Proxy-IP/Rate-Limit-Konfiguration sowie Cloudinary- und externe Secret-Konfiguration gezielt bestätigen. Kein automatischer PROD-Deploy, keine pauschale Sicherheitsgarantie.
+
+### DEMO-HTTPS-Nachweis ST-41-01 – 21.12.2026
+
+- Projektleitung hat Netlify-DEMO `clubmatiq-demo` aus `develop/v2.0.0 @098d5ee` um 10:49 Uhr veröffentlicht. Screenshot zeigt `Published` und danach gestoppte Builds. [Post-Merge-CI #2136](https://github.com/JenSusann/ClubMatiq/actions/runs/50773006958) auf `098d5ee` vollständig erfolgreich.
+- `npm run audit:http -- --environment=demo --url=https://clubmatiq-demo.netlify.app`: **7/7 HTTP-Prüfungen OK**, durch übermittelte Konsolenausgabe nachgewiesen (Anmeldung, Session, Artikel, Verein, Lagerbewegungsexport, Schadensfoto mit synthetischer ID, Session mit fremder Origin). Kein Fehler. Kein HSTS-Hinweis im HTTPS-Lauf, d. h. Header vom Skript beobachtet; vollständige HSTS-Konfiguration nicht geprüft.
+- CSP-Hinweis auf Anmeldeseite: kein CSP-HTTP-Header beobachtet. Zusätzlich lesende Browser-DOM-Prüfung der öffentlichen DEMO-Anmeldeseite: kein CSP-Meta-Tag beobachtet. CSP ist zusätzliche XSS-Abwehr; der fehlende Header beweist allein keine XSS-Schwachstelle. Die Sicherheitsentscheidung dazu bleibt separat nachzuweisen.
+- Der anonyme HTTP-Test prüft keine angemeldeten HTTPS-Cookie-Attribute, tatsächliche Proxy-IP/Rate-Limit-Konfiguration und externe Cloudinary-/Secret-Einstellungen. DEMO-Banner bestätigt deaktivierte externe Integrationen. Diese Prüfungen sind ausdrücklich nicht durch 7/7 DEV-ST oder 7/7 DEMO-HTTP bestätigt.
+- Keine Produktivveröffentlichung und keine PROD-Datenänderung.
