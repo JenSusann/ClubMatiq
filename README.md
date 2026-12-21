@@ -422,7 +422,7 @@ Durchführung [#24](https://github.com/JenSusann/ClubMatiq/issues/24), Auswertun
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Hilfe für Nutzende neben der technischen Projektdokumentation.
 - **Umsetzung:** Eigener Dokumentationsbereich mit Anleitungen, unter anderem zur E-Mail-Konfiguration.
 - **V2.0.0-Erweiterung (Entwicklung, 15.12.2026):** 36 Hilfeartikel, davon 32 mit insgesamt 85 lokalen WebP-Abbildungen aus fiktiven DEV-/DEMO-Umgebungen. Alternativtexte, Aufruf in Originalgrösse und eine Konsistenzprüfung für vorhandene/referenzierte Bilder unterstützen die Nutzung. Die acht manuellen Hilfe-/Bildabnahmetests wurden am 15.12.2026 bestätigt (HC-01–08). Eine nachträglich ergänzte, suchabhängige Bereichsnavigation ermöglicht den direkten Sprung zu den Hilfekategorien; die Projektleitung bestätigte am 15.12.2026 auch HC-09–11. Damit sind alle 11 manuellen Fälle bestanden; [CI für die Navigation](https://github.com/JenSusann/ClubMatiq/actions/runs/49660261438) erfolgreich. Keine Änderung der tatsächlich evaluierten Demo-Version.
-- **Ergänzung (21.12.2026):** 95 lokale Abbildungen in 34 von 36 Artikeln (aktualisierte Rollenverwaltung, eigene Rollenvorschau, DEMO-Administration, Passwort-Reset, Preiskorrekturhistorie, Riegenformular, Lieferantenbestellungsentwurf, Wareneingang und Artikelarchiv); neue Rollen- und Bestellformularanleitungen ergänzt. Offene Detailaufnahmen und Nachprüfung HC-12 im Screenshot-Katalog geführt.
+- **Ergänzung (21.12.2026):** 95 lokale Abbildungen in 34 von 36 Artikeln (aktualisierte Rollenverwaltung, eigene Rollenvorschau, DEMO-Administration, Passwort-Reset, Preiskorrekturhistorie, Riegenformular, Lieferantenbestellungsentwurf, Wareneingang und Artikelarchiv); neue Rollen- und Bestellformularanleitungen ergänzt. Bildumfang durch die Projektleitung abgeschlossen; weitere Detailaufnahmen optional. Nachprüfung HC-12 bleibt Teil der Release-Regression.
 - **Nachweise:** [Dokumentationsbereich](src/routes/docs) · [Screenshot-Katalog mit Zuordnung und Abnahmenachweis](docs/testing/Hilfe-Screenshot-Katalog.md) · [Konsistenztest](tests/integration/infrastruktur/hilfe-daten.integration.test.ts).
 
   ![Integrierte Hilfedokumentation](docs/images/hilfsdokumentation.png)
@@ -962,11 +962,11 @@ Vor der erstmaligen Anlage mehrerer manueller Mitglieder muss der bisherige eind
 
 Siehe auch [Abnahmetestprotokoll ST-72](docs/testing/System-Abnahmetestprotokoll.md#abnahmetestprotokoll--issue-72).
 
-Stand 15.12.2026: V2.0.0 in Release-Vorbereitung; alle elf Entwicklungsissues geschlossen. Veröffentlichung erst nach vollständiger Freigabe.
+Stand 21.12.2026: V2.0.0 in Release-Vorbereitung; alle zwölf Entwicklungsissues geschlossen. Veröffentlichung erst nach vollständiger Freigabe.
 
 
-## V2.0.0 – aktueller Abschlussstand (15.12.2026)
+## V2.0.0 – aktueller Abschlussstand (21.12.2026)
 
-V1.0.1 ist veröffentlicht und in V2 integriert. Alle elf V2-Entwicklungsissues sind geschlossen; V2 ist noch nicht veröffentlicht. Die [Roadmap](docs/releases/ROADMAP.md) enthält die offenen Zielversionen bis V5.0.0. Die [Release-Checkliste](docs/releases/Release-Checkliste.md) führt die offenen Freigabeschritte.
+V1.0.1 ist veröffentlicht und in V2 integriert. Alle zwölf V2-Entwicklungsissues sind geschlossen; V2 ist noch nicht veröffentlicht. PR #297 ist gemergt; [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich. Die Projektleitung prüft und bearbeitet die gesamte Dokumentation persönlich vor dem Merge in main. Die [Roadmap](docs/releases/ROADMAP.md) enthält die offenen Zielversionen bis V5.0.0. Die [Release-Checkliste](docs/releases/Release-Checkliste.md) führt die offenen Freigabeschritte.
 
 Die Dokumentation wird versionsübergreifend gepflegt. Historische Nachweise bleiben in den bestehenden Dateien erhalten. Zentrale Einstiege: [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), [technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md), [Usability-Testplan](docs/testing/Usability-Testplan.md), [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md), [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) und [ZHAW-Nachweise](docs/requirements/ZHAW-Bewertungsnachweise.md). Das Hilfe-Center ist in DEV abgenommen (HC-01–11). Sicherheits-Audit #41 gemäss technischer Prüfung und manueller Sammelbestätigung abgeschlossen; finale Regression, DEMO-/PROD-Abnahme und vollständige quantitative Nachweise der externen Evaluation bleiben offen.

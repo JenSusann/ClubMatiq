@@ -4,9 +4,9 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
-### V2.0.0 – Release-Vorbereitung (15.12.2026)
+### V2.0.0 – Release-Vorbereitung (21.12.2026)
 
-Noch nicht veröffentlicht. Alle 11 Entwicklungsissues des V2-Meilensteins sind geschlossen.
+Noch nicht veröffentlicht. Alle 12 Entwicklungsissues des V2-Meilensteins sind geschlossen.
 
 - #76: Vereinseinstellungen und Vereinslogo.
 - #145: Reproduzierbare DEV-Testdaten und sicheres Seed-Script.
@@ -20,7 +20,11 @@ Noch nicht veröffentlicht. Alle 11 Entwicklungsissues des V2-Meilensteins sind 
 - #212: Rollenbasierte Dashboard-Kennzahlen, Aufgaben und Schnellzugriffe.
 - #215: Bestellbeschreibungen und Bemerkungen in Übersicht und Historie.
 
-V1.0.1 ist integriert. Hilfe-Center und Dokumentation werden vervollständigt. Vollständiger Sicherheits-Audit, finale Regression, DEMO-Abnahme und produktive Abnahme einschliesslich Passwort-Reset-Worker bleiben Release-Voraussetzungen. Siehe [Systemabnahme](../testing/System-Abnahmetestprotokoll.md) und [Release-Checkliste](Release-Checkliste.md).
+- #295: Getrennte Rechte für Lesen, Erstellen, Bearbeiten und Löschen von Rollenprofilen mit serverseitiger Delegationsgrenze.
+- #41: Sicherheits-Audit und CSP-Härtung; HTTP-Prüfung in DEV und DEMO je 7/7 mit verpflichtender CSP, separate Hosting-/Provider-Prüfung gemäss Projektleitung bestanden.
+- Hilfe-Center: 95 Abbildungen in 34 von 36 Artikeln; Bildumfang bestätigt. PR #297 gemergt, [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich.
+
+V1.0.1 ist integriert. Versionsdateien auf 2.0.0 vorbereitet. Persönliche Dokumentationsprüfung durch die Projektleitung, finale Regression einschliesslich HC-12, DEMO-Abnahme und produktive Abnahme einschliesslich Passwort-Reset-Worker bleiben Release-Voraussetzungen. Siehe [Systemabnahme](../testing/System-Abnahmetestprotokoll.md) und [Release-Checkliste](Release-Checkliste.md).
 
 ## [1.0.1] – Lieferantenbestellungen (15.12.2026)
 

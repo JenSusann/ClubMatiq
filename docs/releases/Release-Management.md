@@ -106,3 +106,7 @@ für main, develop/v2.0.0 und develop/v3.0.0 nachgewiesen.
 6. ZHAW-Projektabschluss: Usability-Evaluation, Reflexion, M3/M4 und Abgabedokumentation.
 
 Dokumentationsarbeiten dürfen bei fehlenden Screenshots vorgezogen werden; offene Hilfe-Center-Arbeiten bleiben Freigabevoraussetzung. Kein produktives Deployment ohne ausdrückliche Freigabe. Details in der [Release-Checkliste](Release-Checkliste.md).
+
+### Stand 21.12.2026 – Release-Kandidat und Dokumentationsfreigabe
+
+12/12 V2-Entwicklungsissues geschlossen. Hilfe-Bildumfang ausdrücklich abgeschlossen (95 Bilder), Security-Audit #41 fachlich abgeschlossen. Der in PR #276 integrierte V1.0.1-Hotfix wurde mit dem Main-Stand abgeglichen; bei der Angleichung der Commit-Historien bleibt der neuere V2-Inhalt erhalten. Versionsdateien werden für den Kandidaten auf 2.0.0 gesetzt. Die Projektleitung liest und überarbeitet vor einem Merge nach main die gesamte Dokumentation selbst. Finale CI, Regression und DEMO-Abnahme bleiben offen; Tag, Release und PROD-Veröffentlichung erst nach Freigabe. V3 bleibt ein separater Entwicklungsstand.

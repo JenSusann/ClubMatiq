@@ -48,3 +48,18 @@ DEV-Abnahme vom 07.12.2026: 19/20 bestanden; ST-88-18 bis PROD-Release zurückge
 - [ ] Release-Nachweise, Issue-Labels und Versionsmeilenstein abschliessen.
 
 Die drei bestätigten Punkte ersetzen keine finale Release-Abnahme. ZHAW-Evaluation und Abgabe folgen separat.
+
+## V2.0.0 – Freigabestand am 21.12.2026
+
+- [x] 12/12 Entwicklungsissues geschlossen; #295 ergänzt.
+- [x] Sicherheits-Audit #41 abgeschlossen: DEV/DEMO HTTP je 7/7 inklusive CSP; separate HTTPS-/Proxy-/Provider-Prüfung durch Projektleitung bestätigt.
+- [x] Hilfe-Center: 95 Bilder in 34/36 Artikeln; keine weiteren Pflichtaufnahmen (Entscheid der Projektleitung); PR #297 gemergt, [CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich.
+- [x] V1.0.1-Hotfix in V2 integriert (#276); Historie mit main abgeglichen. Der V2-Code mit aktuelleren Sicherheits- und Rechteprüfungen bleibt erhalten.
+- [x] Versionsdateien auf 2.0.0 und Changelog unter Unreleased vorbereitet.
+- [ ] **Projektleitung liest und bearbeitet alle Dokumentationen persönlich. Explizite Freigabe vor Merge nach main.**
+- [ ] CI, Coverage und finale DEV-/DEMO-Regression am tatsächlich freizugebenden Commit (inkl. HC-12 und Versionsanzeige 2.0.0); siehe technischer Abnahmeplan.
+- [ ] Vor PROD: aktuelles verschlüsseltes Backup, Integritäts-/Rückrollnachweis, Indexmigrationen und Konfiguration prüfen (insbesondere #72 und #88); keine Reset-/Seed-Operationen in PROD.
+- [ ] Nach persönlicher Freigabe: Merge nach main, CI am Main-Commit, Tag und GitHub-Release gemäss Release-Management. PROD-Publish separat freigeben, Smoke-Tests und ST-88-18 dokumentieren.
+- [ ] Aktuelle Release-Nachweise, Statuslabels und Meilenstein nach Veröffentlichung abschliessen; V3 erst danach synchronisieren.
+
+M4-Tests #40/#54 und die priorisierte Usability-Nachprüfung #26 bleiben separat nachzuweisen. Der Merge bzw. Versionswechsel allein ist keine Produktionsfreigabe. Arbeitsanleitung `docs/agent-skills/release-vorbereiten/SKILL.md` angewendet. Keine neuen Abnahmen behauptet.

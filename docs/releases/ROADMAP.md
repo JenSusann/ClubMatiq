@@ -55,7 +55,7 @@ Stand 15.12.2026: V2.0.0 vollständig geschlossen; spätere Versionen gemäss ak
 
 Alle 11 ursprünglichen Issues geschlossen (historischer Stand 15.12.2026), keine offenen Entwicklungsissues im Meilenstein. #99: DEV-Abnahme 28/28 bestätigt, PR #218 gemergt, [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich. Hilfe-Center, Dokumentation, vollständiger Sicherheits-Audit, Release-Regression sowie DEMO- und Produktivabnahme waren zu diesem Stand vor Veröffentlichung offen. #101 ist V3.0.0 zugeordnet.
 
-**Aktualisierung 21.12.2026:** GitHub-Meilenstein v2.0.0: 12/12 Entwicklungsissues geschlossen, einschliesslich [#295](https://github.com/JenSusann/ClubMatiq/issues/295) (granulare Rollenverwaltung). #41 fachlich abgeschlossen gemäss dokumentierten CI-/ST-Nachweisen und separater Hosting-/Provider-Sammelbestätigung. Das Hilfe-Center enthält 95 Abbildungen in 34 von 36 Artikeln; HC-12 und finale Release-Regression sowie Freigabe/Veröffentlichung bleiben eigene Aufgaben. Keine PROD-Veröffentlichung.
+**Aktualisierung 21.12.2026:** GitHub-Meilenstein v2.0.0: 12/12 Entwicklungsissues geschlossen, einschliesslich [#295](https://github.com/JenSusann/ClubMatiq/issues/295) (granulare Rollenverwaltung). #41 fachlich abgeschlossen gemäss dokumentierten CI-/ST-Nachweisen und separater Hosting-/Provider-Sammelbestätigung. Das Hilfe-Center enthält 95 Abbildungen in 34 von 36 Artikeln; Bildumfang gemäss Projektleitung abgeschlossen. Persönliche Dokumentationsprüfung, HC-12 und finale Release-Regression sowie Freigabe/Veröffentlichung bleiben eigene Aufgaben. Keine PROD-Veröffentlichung.
 
 ## v2.1.0 – Inventarverwaltung und UI-Optimierungen
 

@@ -116,19 +116,19 @@ Stand: 21.12.2026. 95 Abbildungen aus DEV und DEMO sind den Hilfeartikeln visuel
 - Die am 21.12.2026 gelieferten sieben Aufnahmen wurden mit den bestehenden Bildern verglichen. Vereinsprofil und Vereinslogo zeigen dieselben Ansichten wie die grösseren vorhandenen Bilder und werden nicht doppelt abgelegt. Die Rollenaufnahmen 01/02 wurden aktualisiert, drei neue Aufnahmen (DEMO-Administration, Kassier-Vorlage, eigene Rolle in Rollenvorschau) ergänzt. Die öffentliche Passwort-vergessen-Seite wurde in DEMO ohne Eingaben aufgenommen; die Fusszeile zeigt weiterhin Paketversion 1.0.0. Kein echter Reset ausgelöst.
 - Ein zweites Paket vom 21.12.2026 umfasst sechs weitere, visuell geprüfte Abbildungen: aufgeklappte Rollenrechte, gebuchte Preiskorrekturhistorie, Formularabschnitte und Riegenwahl, Lieferantenbestellungsentwurf, Wareneingang und archivierte Artikel. Diese Aufnahmen sind den passenden Abschnitten zugeordnet. Vorschau und Screenshots sind keine eigenständige Abnahme der serverseitigen Berechtigungen.
 
-### V2-Abschluss: noch zu liefernde Detailaufnahmen
+### V2-Abschluss: optionale spätere Detailaufnahmen
 
 | Priorität | Ansicht / gewünschter Zustand | Vorgesehener Artikel / Abschnitt |
 |---|---|---|
-| Hoch | Separates DEV-Testkonto mit ausschliesslichem Rollen-Leserecht; Rollenliste ohne Schreibaktionen | rollen-berechtigungen / Rollenverwaltung delegieren |
+| Optional | Separates DEV-Testkonto mit ausschliesslichem Rollen-Leserecht; Rollenliste ohne Schreibaktionen | rollen-berechtigungen / Rollenverwaltung delegieren |
 | Optional | Inventar: explizite Reaktivieren-Aktion im Bearbeitungsdialog (Filteransicht bereits bebildert) | artikel-archiv / Reaktivieren und löschen |
-| Hoch | Passwort ändern: leeres Formular, keine Passwortwerte oder Reset-Links | session-passwort / Passwort ändern |
+| Optional | Passwort ändern: leeres Formular, keine Passwortwerte oder Reset-Links | session-passwort / Passwort ändern |
 | Optional | Preiskorrekturhistorie: vorbereiteter Auftrag mit Löschaktion (gebuchte Aufträge und Auftrags-ID bereits bebildert) | preiskorrekturen / Auftragshistorie und Wiederaufnahme |
 | Optional | Bestellformulare: Riegenselektion für PDF-Ausgabe und Vorlagenaktionen (Editor mit Riegen bereits bebildert) | kleiderbestellformulare / PDF ausgeben und Formularstände |
 | Optional | Microsoft-365-Anleitung: nur fiktive, bereits vorhandene DEMO-Konfiguration ohne Schlüssel oder echte Kennungen; ansonsten bewusst textbasiert | m365-mehrere-vereine-netlify / Mandantenfähigkeit |
 | Optional | Weitere Rückerstattungs- und Stornierungsdialoge mit fiktiven Daten | passende Verkaufsartikel |
 
-Noch nicht aufgenommene Bilder haben keine Dateireferenz. Lokale gezielte Vitest-Prüfung am 21.12.2026: 14/14 Tests bestanden, inklusive neuer exakter Zuordnungsprüfung zwischen Katalog und Hilfeartikeln; alle 95 Dateien vorhanden. Die vollständige CI und die nachträgliche visuelle Abnahme des aktualisierten Hilfe-Centers in DEV/DEMO bleiben offen (HC-12, siehe Systemabnahme).
+Die Projektleitung hat am 21.12.2026 entschieden, dass die beiden bisher priorisierten Detailaufnahmen nicht erforderlich sind. Der Bildumfang für V2 ist damit abgeschlossen; weitere Aufnahmen sind optional. Nicht aufgenommene Bilder haben keine Dateireferenz. PR #297 und [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich. Lokale gezielte Vitest-Prüfung am 21.12.2026: 14/14 Tests bestanden, inklusive neuer exakter Zuordnungsprüfung zwischen Katalog und Hilfeartikeln; alle 95 Dateien vorhanden. Die nachträgliche visuelle Abnahme des aktualisierten Hilfe-Centers in DEV/DEMO am Release-Kandidaten bleibt offen (HC-12, siehe Systemabnahme).
 - Prüfung: Bildbytes und Dateipfade aller vorhandenen Abbildungen abgeglichen; Zuordnung visuell geprüft. Der erweiterte Integrationstest prüft, dass die Bilder vorhanden sind und alle bereitgestellten Dateien in den Artikeln referenziert werden. CI für Commit `20787f5` erfolgreich ([Lauf 49657951235](https://github.com/JenSusann/ClubMatiq/actions/runs/49657951235)). Die Projektleitung bestätigte am 15.12.2026 alle acht manuellen Fälle HC-01–08. Die nachträglich ergänzte Bereichsnavigation wurde ebenfalls durch die Projektleitung abgenommen (HC-09–11, Stand `8d0a6d5`, 15.12.2026; [CI-Lauf 49660261438](https://github.com/JenSusann/ClubMatiq/actions/runs/49660261438) erfolgreich). Insgesamt HC-01–11 bestanden; siehe [Systemabnahme](System-Abnahmetestprotokoll.md).
 - Rollenvorschau zeigt die Darstellung einer anderen Rolle, ändert nicht die Berechtigungen des angemeldeten Administrators. Kein zusätzlicher Berechtigungsnachweis durch Screenshots.
 
