@@ -44,6 +44,10 @@ export type Berechtigung =
   | 'kategorien:erstellen'
   | 'kategorien:bearbeiten'
   | 'kategorien:loeschen'
+  | 'rollen:lesen'
+  | 'rollen:erstellen'
+  | 'rollen:bearbeiten'
+  | 'rollen:loeschen'
   | 'benutzer:verwalten'
   | 'benutzer:lesen'
   | 'benutzer:bearbeiten'
@@ -130,6 +134,10 @@ const rollenBerechtigungen: Record<
     'ausleihen:verwalten',
     'stammdaten:verwalten',
     'benutzer:verwalten',
+    'rollen:lesen',
+    'rollen:erstellen',
+    'rollen:bearbeiten',
+    'rollen:loeschen',
     'verein:verwalten',
     'inventur:lesen',
     'inventur:erstellen',

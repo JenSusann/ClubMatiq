@@ -15,6 +15,19 @@ export default defineConfig({
             : true
       },
 
+      // Skriptquellen auf eigene Herkunft und SvelteKit-Nonces/Hashes beschränken.
+      // Bilder, Styles und Verbindungen bleiben bewusst kompatibel mit QR, Downloads und Cloudinary.
+      csp: {
+        mode: 'auto',
+        directives: {
+          'script-src': ['self'],
+          'object-src': ['none'],
+          'base-uri': ['self'],
+          'frame-ancestors': ['self'],
+          'form-action': ['self']
+        }
+      },
+
       // Netlify-Adapter für das Deployment
       adapter: adapter()
     })

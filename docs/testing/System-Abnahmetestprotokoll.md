@@ -1830,3 +1830,17 @@ Arbeitsnachweis: projektinterne Anleitung `docs/agent-skills/dokumentation-pfleg
 - CSP-Hinweis auf Anmeldeseite: kein CSP-HTTP-Header beobachtet. Zusätzlich lesende Browser-DOM-Prüfung der öffentlichen DEMO-Anmeldeseite: kein CSP-Meta-Tag beobachtet. CSP ist zusätzliche XSS-Abwehr; der fehlende Header beweist allein keine XSS-Schwachstelle. Die Sicherheitsentscheidung dazu bleibt separat nachzuweisen.
 - Der anonyme HTTP-Test prüft keine angemeldeten HTTPS-Cookie-Attribute, tatsächliche Proxy-IP/Rate-Limit-Konfiguration und externe Cloudinary-/Secret-Einstellungen. DEMO-Banner bestätigt deaktivierte externe Integrationen. Diese Prüfungen sind ausdrücklich nicht durch 7/7 DEV-ST oder 7/7 DEMO-HTTP bestätigt.
 - Keine Produktivveröffentlichung und keine PROD-Datenänderung.
+
+### Ergänzende Abnahme 21.12.2026 – CSP (#41) und Rollenverwaltung (#295)
+
+| ID | Test | Erwartetes Ergebnis | Status |
+|---|---|---|---|
+| ST-41-08 | DEV und nach Veröffentlichung DEMO: `npm run audit:http -- --environment=dev --url=http://localhost:5173 --require-csp` bzw. mit `--environment=demo --url=https://clubmatiq-demo.netlify.app --require-csp`. Jeweils in Browser anmelden, Navigation, QR-Code, Export und Formulare prüfen. | 7/7 HTTP-Prüfungen inkl. erwarteter CSP; keine CSP-bedingten Funktionsfehler. | Offen |
+| ST-295-01 | Geschützter Admin öffnet Administration → Rollenverwaltung und erstellt Profil mit Rollen-Leserecht. | Vier Einzelrechte sichtbar; Lesen allein speicherbar; kein Schreibrecht ohne Lesen speicherbar. | Offen |
+| ST-295-02 | Testkonto mit ausschliesslichem Rollen-Leserecht anmelden (echte DEV-Profil-Session). | Administration/Rollenliste sichtbar; keine Anlege-, Bearbeitungs-, Duplizier-, Lösch- oder Migrationsaktion; Benutzerverwaltung nicht verfügbar. | Offen |
+| ST-295-03 | Testkonto mit Lesen + Erstellen und Inventar-Lesen. | Kann leeres/untergeordnetes Fachprofil erstellen; andere Schreibaktionen nicht vorhanden. Nicht eigene Fachrechte und Rollenrechte nicht vergebbar. | Offen |
+| ST-295-04 | Testkonto mit Lesen + Bearbeiten und Inventar-Lesen. | Kann niedriger berechtigtes Profil bearbeiten; eigene Rolle, höher berechtigte Profile und Rollen mit Rollenverwaltungsrechten nicht änderbar. | Offen |
+| ST-295-05 | Testkonto mit Lesen + Löschen und Inventar-Lesen. | Kann nicht referenziertes, untergeordnetes Profil löschen; referenzierte und geschützte Profile nicht löschbar. | Offen |
+| ST-295-06 | Kein Rollenrecht bzw. nur Benutzer-Leserecht, Administrator-Regressionskontrolle. | Rollenverwaltung nicht erreichbar; Admin kann weiterhin verwalten, aktivieren und zuweisen. Vereinsgrenzen bleiben erhalten. | Offen |
+
+Automatisierte lokale Teilprüfung: 27 Tests erfolgreich; kein Ersatz für die manuelle DEV-Abnahme, CI und produktive Hosting-/Provider-Freigabe.
