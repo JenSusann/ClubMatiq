@@ -1,17 +1,20 @@
 # ClubMatiq – Produkt-Roadmap
 
-Stand: 16.12.2026 (v1.0.1 veröffentlicht; v2.0.0 in Release-Vorbereitung). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
+Stand: 22.12.2026 (v1.0.1 veröffentlicht; v2.0.0 in Release-Vorbereitung). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
 
 ## Evaluation und Abgabe
 
 - v0.9.x: Pilot- und Evaluationsphase. Produktive Abnahme v0.9.2 und separater Demo-Stand sind im [Pilotbetrieb](../testing/Pilotbetrieb.md) und [Demo-Betrieb](../betrieb/Demo-Betrieb.md) dokumentiert.
-- v1.0.0: ZHAW-Abgabe; Erste stabile Version am 02.12.2026 veröffentlicht; Demo-Abnahme 13/13 und Produktivabnahme 15/15 gemäss dokumentierter Ergebnisbestätigung bestanden. Methodische Dokumentation (#55, PR #174) folgt separat nach dem Release.
+- v1.0.0: erste stabile Version am 02.12.2026 veröffentlicht; DEMO 13/13 und PROD 15/15 gemäss dokumentierter Ergebnisbestätigung bestanden.
+- v1.0.1: Hotfix für Lieferantenbestellungen am 15.12.2026 veröffentlicht, 12/12 manuelle Prüfungen; in V2 integriert.
+- **v2.0.0: voraussichtlicher ZHAW-Abgabestand.** 12/12 Entwicklungsissues geschlossen, V2-Integration und Sicherheit geprüft; persönliche Dokumentationsprüfung, finale Regression, expliziter Main-Merge und Veröffentlichung noch offen. Die externe Evaluation fand am 16.12.2026 auf einem separaten V2-DEMO-Teststand statt, nicht auf dem künftigen finalen Release. [Auswertung](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag).
+- v2.1.0 und später: Weiterentwicklung nach der ZHAW-Abgabe. Der Release-Umfang wird vorher nicht durch neue Funktionen erweitert.
 
 ## Entwicklungsreihenfolge und Veröffentlichung
 
 Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Reihenfolge der Implementierung. Issues dürfen versionsübergreifend vorgezogen werden, sofern ihre fachlichen und technischen Abhängigkeiten erfüllt sind. Die nachfolgende priorisierte Reihenfolge ist der vereinbarte Entwicklungsplan; Abhängigkeiten können eine begründete Anpassung erfordern.
 
-- `main` bleibt der stabile Stand; die ZHAW-Abgabe und der Evaluationsstand werden nicht durch vorgezogene Funktionen erweitert.
+- `main` bleibt bis zur ausdrücklichen Freigabe der stabile V1.0.1-Stand. Die ZHAW-Abgabe ist mit V2 vorgesehen; der historische Evaluationsstand bleibt separat nachvollziehbar.
 - Versionsbranches folgen dem Muster `develop/vX.Y.Z` und werden bei Bedarf erstellt. `develop/v2.0.0` und `develop/v3.0.0` sind bereits eingerichtet.
 - Einzelne Issues werden in Feature Branches umgesetzt, getestet und nach manueller Abnahme in den vorgesehenen Versionsbranch integriert.
 - Die Statuslabels `In Development`, `Ready for Testing`, `Ready for Release` und `Released` bilden den Fortschritt ab. Ein implementiertes, abgenommenes, dokumentiertes und in den Zielbranch gemergtes Issue wird geschlossen und erhält `Ready for Release`. Nach Veröffentlichung wird dieses Label durch `Released` ersetzt. Der Zielmeilenstein bleibt erhalten.
@@ -20,12 +23,12 @@ Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Rei
 
 ## Priorisierte Zielversionen
 
-Stand 15.12.2026: V2.0.0 vollständig geschlossen; spätere Versionen gemäss aktuell offenen GitHub-Issues und deren Meilensteinen. Ergänzung 16.12.2026: drei UI-Folgeissues in V2.1.0 und konkretisierte Kurzhilfe in #216 (V3.0.0) aus der [Usability-Evaluation](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag); übrige Planungszahlen gemäss Stand 15.12.2026. Die Reihenfolge innerhalb eines Meilensteins ist keine neue Priorisierung. Geschlossene spätere Issues sind in dieser offenen Planung nicht enthalten.
+Stand 22.12.2026: V2.0.0 mit 12/12 geschlossenen Entwicklungsissues; die offenen Produktissues wurden anhand ihrer GitHub-Meilensteine abgeglichen. V2.1.0 umfasst zusätzlich #293 (Trainingsplanung). Die Reihenfolge innerhalb eines Meilensteins ist keine neue Priorisierung. Die M4-/M5-Abgabeaufgaben werden separat geführt.
 
 | Zielversion | Schwerpunkt | Offene Issues |
 |---|---|---:|
 | v2.0.0 | Vereins- und Benutzerverwaltung | 0 |
-| v2.1.0 | Inventarverwaltung und UI-Optimierungen | 13 |
+| v2.1.0 | Inventarverwaltung, UI-Optimierungen und Trainingsplanung | 14 |
 | v2.2.0 | Ausleihen und QR-Codes | 6 |
 | v2.3.0 | Vereinskleider und Finanzen | 10 |
 | v3.0.0 | Plattform und Kundenbeteiligung | 16 |
@@ -39,7 +42,7 @@ Stand 15.12.2026: V2.0.0 vollständig geschlossen; spätere Versionen gemäss ak
 
 ## v2.0.0 – Vereins- und Benutzerverwaltung
 
-| Issue | Funktion | GitHub-Status 15.12.2026 |
+| Issue | Funktion | GitHub-Status 22.12.2026 |
 | --- | --- | --- |
 | [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Geschlossen; Ready for Release |
 | [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Optionale Funktionserweiterung: Vereinsbezogene Einstellungen und Vereinslogo verwalten | Geschlossen; Ready for Release |
@@ -51,13 +54,16 @@ Stand 15.12.2026: V2.0.0 vollständig geschlossen; spätere Versionen gemäss ak
 | [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Vereinskleider: Nachträgliche artikelbezogene Massenpreiskorrektur mit Gutschriften | Geschlossen; Ready for Release |
 | [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Vereinskleider: Konfigurierbare Kleiderbestellformulare erstellen und als PDF exportieren | Geschlossen; Ready for Release |
 | [#212](https://github.com/JenSusann/ClubMatiq/issues/212) | Dashboard: Rollenbasierte Kennzahlen, Aufgaben und Schnellzugriffe | Geschlossen; Ready for Release |
-| [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Vereinskleider: Erfasste Bestellbeschreibungen und Bemerkungen in Übersicht und Historie anzeigen | Geschlossen |
+| [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Vereinskleider: Erfasste Bestellbeschreibungen und Bemerkungen in Übersicht und Historie anzeigen | Geschlossen; Ready for Release |
+| [#295](https://github.com/JenSusann/ClubMatiq/issues/295) | Granulare Rollenverwaltungsrechte: Lesen, Erstellen, Bearbeiten und Löschen | Geschlossen; Ready for Release |
 
 Alle 11 ursprünglichen Issues geschlossen (historischer Stand 15.12.2026), keine offenen Entwicklungsissues im Meilenstein. #99: DEV-Abnahme 28/28 bestätigt, PR #218 gemergt, [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich. Hilfe-Center, Dokumentation, vollständiger Sicherheits-Audit, Release-Regression sowie DEMO- und Produktivabnahme waren zu diesem Stand vor Veröffentlichung offen. #101 ist V3.0.0 zugeordnet.
 
 **Aktualisierung 21.12.2026:** GitHub-Meilenstein v2.0.0: 12/12 Entwicklungsissues geschlossen, einschliesslich [#295](https://github.com/JenSusann/ClubMatiq/issues/295) (granulare Rollenverwaltung). #41 fachlich abgeschlossen gemäss dokumentierten CI-/ST-Nachweisen und separater Hosting-/Provider-Sammelbestätigung. Das Hilfe-Center enthält 95 Abbildungen in 34 von 36 Artikeln; Bildumfang für V2 abgeschlossen. Persönliche Dokumentationsprüfung, HC-12 und finale Release-Regression sowie Freigabe/Veröffentlichung bleiben eigene Aufgaben. Keine PROD-Veröffentlichung.
 
-## v2.1.0 – Inventarverwaltung und UI-Optimierungen
+**Aktualisierung 22.12.2026:** [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) nach Integration der README-Erweiterung und DEV-Kennzeichnung erfolgreich. Der endgültige Release-Commit und die Freigabe stehen aus. M4 #26/#40/#54 sowie M5 #55/#31 sind separate Abschlussaufgaben. [Release-Checkliste](Release-Checkliste.md).
+
+## v2.1.0 – Inventarverwaltung, UI-Optimierungen und Trainingsplanung
 
 | Issue | Funktion | Status |
 |---|---|---|
@@ -74,6 +80,7 @@ Alle 11 ursprünglichen Issues geschlossen (historischer Stand 15.12.2026), kein
 | [#285](https://github.com/JenSusann/ClubMatiq/issues/285) | Usability: Verkaufsfunktion und Untermenüs | Offen |
 | [#286](https://github.com/JenSusann/ClubMatiq/issues/286) | Usability: Komplexe Benutzeroberflächen vereinfachen | Offen |
 | [#287](https://github.com/JenSusann/ClubMatiq/issues/287) | Usability: Lesbarkeit und Schriftgrössen nach Evaluation verbessern | Offen |
+| [#293](https://github.com/JenSusann/ClubMatiq/issues/293) | Eigenständiges Modul Trainingsplanung mit Vorlagen, Sonderanlässen, Auswertung und Veröffentlichung | Offen; nach ZHAW-Abgabe |
 
 ## v2.2.0 – Ausleihen und QR-Codes
 

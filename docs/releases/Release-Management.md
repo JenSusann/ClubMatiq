@@ -110,3 +110,8 @@ Dokumentationsarbeiten dürfen bei fehlenden Screenshots vorgezogen werden; offe
 ### Stand 21.12.2026 – Release-Kandidat und Dokumentationsfreigabe
 
 12/12 V2-Entwicklungsissues geschlossen. Hilfe-Bildumfang ausdrücklich abgeschlossen (95 Bilder), Security-Audit #41 fachlich abgeschlossen. Der in PR #276 integrierte V1.0.1-Hotfix wurde mit dem Main-Stand abgeglichen; bei der Angleichung der Commit-Historien bleibt der neuere V2-Inhalt erhalten. Versionsdateien werden für den Kandidaten auf 2.0.0 gesetzt. Vor einem Merge nach main erfolgt die persönliche redaktionelle Prüfung und Überarbeitung der gesamten Dokumentation. Finale CI, Regression und DEMO-Abnahme bleiben offen; Tag, Release und PROD-Veröffentlichung erst nach Freigabe. V3 bleibt ein separater Entwicklungsstand.
+
+
+### Stand 22.12.2026 – voraussichtlicher Abgabestand
+
+V2.0.0 ist der voraussichtliche ZHAW-Abgabestand. Die persönliche Dokumentationsprüfung und ausdrückliche Freigabe vor dem Merge nach main bleiben verbindlich. CI #2156 am Entwicklungs-Integrationscommit `70efb0f` ist erfolgreich; die endgültige Release-Regression, Veröffentlichung und Nachweise bleiben gemäss [Release-Checkliste](Release-Checkliste.md) offen. V2.1.0 und spätere Produktversionen folgen erst nach der Abgabe.
