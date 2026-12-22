@@ -239,3 +239,23 @@ Die detaillierte Änderungshistorie wird über [GitHub-Commits](https://github.c
 V1.0.1 integriert; alle elf V2-Entwicklungsissues geschlossen. #99: [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich, DEV 28/28 gemäss dokumentierter Ergebnisbestätigung. Weitere Einzel-CIs und manuelle Nachweise im [System-Abnahmetestprotokoll](System-Abnahmetestprotokoll.md). Keine neuen Gesamtzahlen oder Coverage-Werte abgeleitet.
 
 Vor Release offen: vollständiges API-Inventar und Sicherheits-Audit, Authentifizierung, Berechtigungen, Vereinsisolation, Datenminimierung, Abhängigkeiten, finale Regression und Coverage, DEMO- und PROD-Abnahme. ST-88-18 bleibt produktiver Prüffall. Historische Sicherheitsreviews sind keine Freigabe des V2-Gesamtstands.
+
+## V2.0.0 – Automatisierter Qualitätsnachweis 21.12.2026
+
+[Entwicklungs-CI #2154](https://github.com/JenSusann/ClubMatiq/actions/runs/50795031176) auf [Commit 61f6917](https://github.com/JenSusann/ClubMatiq/commit/61f6917cfba7f4c6960fb5ab851864aea4e37f45) erfolgreich. Die folgenden Kennzahlen wurden aus den Original-Job-Logs gelesen, nicht neu ausgeführt. Dieser Nachweis betrifft den Entwicklungsstand vor der ergänzenden DEV-Banner-Änderung vom 22.12. und ist kein Release- oder Produktivnachweis.
+
+| Testart | Bestanden | Übersprungen | Fehlgeschlagen |
+| --- | ---: | ---: | ---: |
+| Unit (176 Dateien) | 5'505 | 0 | 0 |
+| Integration (125 Dateien bestanden, 1 übersprungen) | 3'472 | 5 | 0 |
+| Unit und Integration | 8'977 | 5 | 0 |
+| DEV-Seed-Sicherheit (separater Job) | 5 | 0 | 0 |
+
+| Kombinierte Coverage | Abgedeckt / Gesamt | Ergebnis |
+| --- | ---: | ---: |
+| Statements | 11'148 / 11'455 | 97,31 % |
+| Branches | 11'924 / 12'509 | 95,32 % |
+| Functions | 1'666 / 1'732 | 96,18 % |
+| Lines | 9'238 / 9'356 | 98,73 % |
+
+Quality Gate (mindestens 95 % je Kennzahl) bestanden. Svelte-Check 0 Fehler / 0 Warnungen, Produktions-Build, Abhängigkeitssicherheitsprüfung, HTTP-Audit-Selbsttests, Secret-/Git-Historien-Audit und separate DEV-Seed-Sicherheitsprüfung bestanden. Job «Publish GitHub Release» erwartungsgemäss übersprungen. Keine erneute manuelle Abnahme oder Aussage über den Live-Stand. Vor Freigabe werden die Kennzahlen am tatsächlich freizugebenden Commit erneut erhoben.

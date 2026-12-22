@@ -19,6 +19,8 @@ In der lokalen, nicht versionierten .env müssen MONGODB_DB_NAME und MONGODB_URI
 
 Keine echten Zugangsdaten versionieren. Die Benutzeradressen folgen dem Muster rolle@vereinskennung.dev.clubmatiq.example. Die ClubDesk-Integration ist deaktiviert.
 
+**DEV-Kennzeichnung (Ergänzung 22.12.2026):** Das globale Layout zeigt bei exakt `clubmatiq_dev` einen roten DEV-Hinweis auch vor der Anmeldung. Der Hinweis ist rein visuell; Zugriffsrechte und Integrationskonfiguration werden dadurch nicht verändert. [Sichtprüfungen ST-ENV](System-Abnahmetestprotokoll.md#sichtprüfung-dev-demo-umgebungskennzeichnung-22122026).
+
 ## Kommandos
 
 | Kommando | Wirkung |

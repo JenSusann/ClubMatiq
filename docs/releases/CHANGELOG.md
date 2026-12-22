@@ -22,6 +22,7 @@ Noch nicht veröffentlicht. Alle 12 Entwicklungsissues des V2-Meilensteins sind 
 
 - #295: Getrennte Rechte für Lesen, Erstellen, Bearbeiten und Löschen von Rollenprofilen mit serverseitiger Delegationsgrenze.
 - #41: Sicherheits-Audit und CSP-Härtung; HTTP-Prüfung in DEV und DEMO je 7/7 mit verpflichtender CSP, separate Hosting-/Provider-Prüfung gemäss manueller Sammelbestätigung bestanden.
+- DEV-Umgebungskennzeichnung: sichtbarer Banner auf allen Seiten bei exakt `clubmatiq_dev`; DEMO und PROD unverändert. Automatisierte Prüfungen ergänzt; visuelle Abnahme separat vor Release.
 - Hilfe-Center: 95 Abbildungen in 34 von 36 Artikeln; Bildumfang bestätigt. PR #297 gemergt, [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich.
 
 V1.0.1 ist integriert. Versionsdateien auf 2.0.0 vorbereitet. Persönliche redaktionelle Dokumentationsprüfung, finale Regression einschliesslich HC-12, DEMO-Abnahme und produktive Abnahme einschliesslich Passwort-Reset-Worker bleiben Release-Voraussetzungen. Siehe [Systemabnahme](../testing/System-Abnahmetestprotokoll.md) und [Release-Checkliste](Release-Checkliste.md).
