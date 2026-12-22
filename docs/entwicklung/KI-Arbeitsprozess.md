@@ -1,6 +1,6 @@
 # KI-Arbeitsprozess und Fallreflexion
 
-Stand 02.12.2026. Die [AGENTS.md](../../AGENTS.md) definiert Projektregeln. Die folgenden Arbeitsanleitungen werden explizit gelesen; keine automatische Skill-Registrierung behauptet.
+Erster dokumentierter Stand 02.12.2026; Anwendungsnachweise fortgeführt bis 22.12.2026. Die [AGENTS.md](../../AGENTS.md) definiert Projektregeln. Die folgenden Arbeitsanleitungen werden explizit gelesen; keine automatische Skill-Registrierung behauptet.
 
 - [issue-bearbeiten](../agent-skills/issue-bearbeiten/SKILL.md)
 - [system-abnahme](../agent-skills/system-abnahme/SKILL.md)
@@ -40,7 +40,7 @@ Am 02.12.2026 wurde die Arbeitsanleitung explizit aus dem Repository gelesen (Bl
 | security-review | Release-Quellcode und CI-Logs stichprobenartig geprüft, SEC-01 dokumentiert | [Sicherheitsreview](../testing/Qualitaetsnachweise.md), Commits e51fe29 und 492b8bb | Kein Penetrationstest oder vollständiger Secret-Scan |
 | system-abnahme | Technische Testfälle und Erfassungsfelder vorbereitet | [Abnahmeplan](../testing/Technischer-Abnahmeplan.md), Commit c4d9ad9 | Planung, keine Ausführung |
 
-Damit sind drei der fünf Arbeitsanleitungen explizit angewendet; issue-bearbeiten und release-vorbereiten bleiben ohne separaten Anwendungsnachweis. Keine automatische Skill-Erkennung behauptet.
+Damit waren am 02.12.2026 drei der fünf Arbeitsanleitungen explizit angewendet; die beiden weiteren Anwendungen sind im nachfolgenden V2-Nachtrag belegt. Keine automatische Skill-Erkennung behauptet.
 
 ---
 
@@ -92,3 +92,19 @@ Auf Basis der bestehenden Dokumentation, des Referenzschemas, der projektinterne
 ### Anwendung: Persönliche Schlussreflexion (21.12.2026)
 
 Auf meinen Auftrag hin ergänzte ChatGPT die bestehenden Projektorganisationsabschnitte in der [README](../../README.md#51-selbstreflexion) um Selbstreflexion, ausdrücklich als KI-Perspektive gekennzeichnetes Feedback zur Projektleitung und persönliches Fazit. Grundlage waren die am 21.12.2026 bestätigten Lessons Learned (#43), die dokumentierten Projektbeispiele, die vorhandene KI-Deklaration und die inhaltlich wiederauffindbare Reflexion vom 02.12.2026. Die ursprüngliche Antwort konnte nicht wortgetreu wiederhergestellt werden; die Texte sind neu formulierte Entwürfe und keine bereits persönlich freigegebene Schlussreflexion. Die projektinterne Anleitung [dokumentation-pflegen](../agent-skills/dokumentation-pflegen/SKILL.md) wurde angewendet. Keine neue Testausführung, keine nachträgliche Leistungsbewertung und keine produktive Freigabe. Ich prüfe und überarbeite die persönlichen Formulierungen selbst vor der Abgabe.
+
+### V2-Nachtrag: alle fünf Arbeitsanleitungen (Stand 22.12.2026)
+
+| Anleitung | Konkreter Anwendungsnachweis |
+| --- | --- |
+| dokumentation-pflegen | Erstnachweis 02.12.; Evaluation 15.12.; redaktionelle Bereinigung, ER-Diagramm und persönliche Reflexion 21.12. |
+| security-review | Sicherheitsreview 02.12.; strukturierte API- und Datenintegritätsprüfung 16.–21.12., [Audit #41](Sicherheitsaudit.md) |
+| system-abnahme | Abnahmeplanung 02.12. im [technischen Abnahmeplan](../testing/Technischer-Abnahmeplan.md); tatsächliche Testergebnisse bleiben getrennt |
+| issue-bearbeiten | Explizit bei der Sicherheits-/Issue-Bearbeitung (u. a. Änderungen an Einladungen und Bestandsintegrität im [Sicherheitsaudit #41](Sicherheitsaudit.md), 16.–21.12.) |
+| release-vorbereiten | Explizit in der [V2-Freigabecheckliste](../releases/Release-Checkliste.md#v200--freigabestand-am-21122026) am 21.12. |
+
+Damit sind alle fünf Anleitungen mit dokumentierten Anwendungen belegt. Die Nachweise betreffen das explizite Lesen und Anwenden der projektinternen Markdown-Anleitungen, keine automatische Registrierung, keine eigenständige KI-Freigabe.
+
+### Anwendung: Persönliche README-Durchsicht und DEV-Kennzeichnung (22.12.2026)
+
+Ich identifizierte veraltete Daten und fehlende V2-Funktionen in Kapitel 4 und 6 der README. ChatGPT prüfte den V2-Quellstand `61f6917`, die Abnahmen, die fünf Anwendungsnachweise, die Bildzuordnungen und CI #2154; die bestehenden Kapitel wurden gezielt ergänzt und historische Abnahmen getrennt beibehalten. Die explizite Anforderung eines sichtbaren DEV-Banners wurde nach meiner Klarstellung mit serverseitiger Umgebungskennzeichnung, eigenem Banner und neuen Unit-Prüfungen umgesetzt. AGENTS.md, [dokumentation-pflegen](../agent-skills/dokumentation-pflegen/SKILL.md) und [issue-bearbeiten](../agent-skills/issue-bearbeiten/SKILL.md) wurden gelesen und angewendet. CI für die Änderung sowie die eigenständige visuelle Abnahme und ein aktueller DEV-Screenshot bleiben gesonderte Nachweise; keine Live-Änderung, kein Deployment, keine zusätzliche manuelle Abnahme behauptet.

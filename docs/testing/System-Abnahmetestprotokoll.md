@@ -1867,3 +1867,15 @@ Der Bildumfang (95 Aufnahmen) wurde am 21.12.2026 abschliessend festgelegt; die 
 | ST-54-02 | Formularfehler, dynamische Dialoge, Überschriften und Bedienelemente mit Screenreader sowie Kontraste prüfen. | Verständliche Beschriftungen, zugängliche Meldungen, korrektes Fokusmanagement; keine WCAG-Konformität aus Teilprüfung ableiten. | Offen |
 
 ST-41-09 bezieht sich auf die separate ausdrückliche manuelle Ergebnisbestätigung; keine einzelnen Headerwerte, Secrets oder exakte Umgebung/Commit übermittelt. ST-40 und ST-54 sind neue geplante manuelle Nachprüfungen, nicht durch Screenshots oder CI ersetzt.
+
+### Sichtprüfung DEV-/DEMO-Umgebungskennzeichnung (22.12.2026)
+
+Die neue DEV-Kennzeichnung soll Verwechslungen mit der Produktivumgebung vermeiden. Die bestehenden Zugriffskontrollen und die DEMO-Integrationssperren ändern sich dadurch nicht. Automatisierte Unit-Prüfungen: [umgebungsbanner.test.ts](../../tests/unit/infrastruktur/umgebungsbanner.test.ts). Die folgenden manuellen Prüfungen sind geplant, nicht bestanden gemeldet.
+
+| ID | Umgebung und Handlung | Erwartetes Ergebnis | Status |
+| --- | --- | --- | --- |
+| ST-ENV-01 | DEV mit `clubmatiq_dev`: Anmeldung und Dashboard öffnen | Roter DEV-Hinweis oberhalb des Headers auf beiden Seiten; Inhalte unverändert | Offen |
+| ST-ENV-02 | DEMO öffnen (nach regulärer Veröffentlichung des V2-Stands) | Gelber DEMO-Hinweis mit bestehendem Text; kein DEV-Banner | Offen |
+| ST-ENV-03 | PROD nach ausdrücklich freigegebenem V2-Publish lesend prüfen | Weder DEV- noch DEMO-Hinweis; normale Navigation | Offen |
+
+TEST und nicht passende Namen werden automatisiert auf fehlenden Banner geprüft. Keine Produktionskonfiguration für die Prüfung lokal nachstellen oder PROD-Daten verändern.
