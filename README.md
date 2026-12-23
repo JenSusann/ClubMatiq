@@ -534,6 +534,8 @@ Durchführung [#24](https://github.com/JenSusann/ClubMatiq/issues/24), Auswertun
 
   *Passwort-vergessen-Formular.*
 
+  Der produktive Ablauf inklusive Reset-Mail, Formular und Sicherheitsbenachrichtigung ist in [Kapitel 4.2.12](#4212-pilotplanung-und-gestufte-betriebsabnahme) mit anonymisierten Aufnahmen nachgewiesen.
+
 - **Bezug zur Evaluation:** Nein.
 
 ### 4.2 Weitere Erweiterungen
@@ -773,6 +775,24 @@ flowchart TD
 - **Bezug zur Evaluation:** Nein; Pilotvorbereitung ist keine abgeschlossene Nutzerevaluation.
 
 
+**Produktiver V2-Abnahmenachweis – Passwort-Reset (23.12.2026)**
+
+Nach der Veröffentlichung von V2.0.0 wurde die automatische Verarbeitung der Passwort-Reset-Anfrage im produktiven Netlify-Deployment geprüft (ST-88-18). Der Test belegt exemplarisch die gestufte Abnahme vom Entwicklungsstand bis zum realen Betrieb. Die Funktion selbst ist in [4.1.18](#4118-selbstständige-passwortzurücksetzung) beschrieben und wird hier nicht als weitere Funktion gezählt.
+
+1. **Reset-Mail erhalten (12:12 Uhr):** Der automatisch versandte Link ist 30 Minuten gültig.
+
+   ![Produktive ClubMatiq-Reset-Mail mit geschwärztem Empfänger](docs/images/v2-passwort-reset-mail-anonymisiert.webp)
+
+2. **Neues Passwort festlegen:** Das Formular verlangt das neue Passwort und dessen Wiederholung; die Felder sind in der Aufnahme leer.
+
+   ![Formular zum Festlegen eines neuen Passworts](docs/images/v2-passwort-reset-formular.webp)
+
+3. **Sicherheitsbenachrichtigung erhalten (12:13 Uhr):** Die zweite E-Mail bestätigt die erfolgreiche Passwortänderung.
+
+   ![Produktive Sicherheitsbenachrichtigung über die Passwortänderung mit geschwärztem Empfänger](docs/images/v2-passwort-geaendert-mail-anonymisiert.webp)
+
+Der vollständige Reset und die anschliessende Anmeldung wurden schriftlich als bestanden bestätigt. Die Originale bleiben privat; in beiden E-Mail-Aufnahmen ist der Empfänger dauerhaft geschwärzt. Es werden weder tatsächliche Passwörter noch Reset-Tokens oder die Ziel-URL des Links gezeigt. Die Bilder belegen den sichtbaren Ablauf, nicht die interne Worker-Ausführung oder eine unabhängige erneute Testausführung. [Abnahmeprotokoll ST-88-18](docs/testing/System-Abnahmetestprotokoll.md#produktive-funktionsabnahme-am-23122026).
+
 #### 4.2.13 Vertieftes Anforderungsmanagement
 
 - **Beschreibung & Nutzen:** Story Map, INVEST-Abgleich und MoSCoW machen Abhängigkeiten, Nutzen und Abgabefokus nachvollziehbar.
@@ -978,7 +998,7 @@ Svelte-Check 0 Fehler/0 Warnungen; kombinierte Coverage 97,31 % Statements, 95,3
 
 **Manuelle Abnahmen und Evaluation (historischer Stand 22.12.2026):** Der historische Teilstand vom 27.11. umfasst 463/463 quantifizierte manuelle Issue-Prüfungen und separat 32/32 Demo-Prüfungen; diese Zahlen sind keine Gesamtzählung. V1.0.0: 13/13 DEMO und 15/15 PROD; V1.0.1: 12/12 Prüfungen des Lieferantenbestellungs-Hotfixes. Für V2 sind u. a. ST-76 (22/22 historische Feature-Abnahme), ST-79 (10/10 DEV), ST-72 (21/21 DEV inkl. Nachprüfung), ST-126 (9/9 DEV), ST-88 (19/20 DEV; produktiver Worker offen), ST-99 (28/28 DEV), ST-206 (20/20 DEV), ST-208 (13/13 DEV), ST-212 (7/7 DEV; Nachprüfung ST-212-05 offen), ST-215 (9/9 DEV), HC-01–11 (11/11) und die strikten HTTP-Audits (DEV und DEMO je 7/7) dokumentiert. Die Ergebnisse beruhen teilweise auf schriftlichen Sammelbestätigungen und unterschiedlichen Softwareständen; keine addierte Gesamtquote. Die externe Evaluation mit zwei Testpersonen vom 16.12. bleibt getrennt, ebenso die am 22.12. noch ausstehenden finalen DEV-/DEMO-/PROD-Prüfungen, HC-12 und die neue DEV-Banner-Sichtprüfung.
 
-**Freigabebestätigung 23.12.2026:** Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt. Die Netlify-Veröffentlichungen auf `main@01bae1d` sind durch die am 23.12.2026 bereitgestellten Screenshots belegt: [PROD](https://clubmatiq.netlify.app) 11:43 MEZ, [DEMO](https://clubmatiq-demo.netlify.app) 11:45 MEZ; automatische Builds in beiden Projekten gestoppt. Nach Korrektur der produktiven Reset-URL und einem erfolgreichen erneuten Build bestätigte die Verfasserin am 23.12.2026 die produktiven Smoke-Tests einschliesslich ST-ENV-03 und ST-88-18 als bestanden. Die Reset-E-Mail vom 23.12. um 12:12 MEZ und das Reset-Formular wurden per Screenshot belegt; die weitere Funktionsprüfung wurde schriftlich bestätigt. Exakte Deployment-ID des erneuten Deployments und separate Worker-Logs wurden nicht übermittelt.
+**Freigabebestätigung 23.12.2026:** Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt. Die Netlify-Veröffentlichungen auf `main@01bae1d` sind durch die am 23.12.2026 bereitgestellten Screenshots belegt: [PROD](https://clubmatiq.netlify.app) 11:43 MEZ, [DEMO](https://clubmatiq-demo.netlify.app) 11:45 MEZ; automatische Builds in beiden Projekten gestoppt. Nach Korrektur der produktiven Reset-URL und einem erfolgreichen erneuten Build bestätigte die Verfasserin am 23.12.2026 die produktiven Smoke-Tests einschliesslich ST-ENV-03 und ST-88-18 als bestanden. Die Reset-E-Mail um 12:12 MEZ, das Reset-Formular und die Sicherheitsbenachrichtigung um 12:13 MEZ vom 23.12. wurden mit anonymisierten Bildnachweisen belegt; die weitere Funktionsprüfung wurde schriftlich bestätigt. Exakte Deployment-ID des erneuten Deployments und separate Worker-Logs wurden nicht übermittelt.
 
 **Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Installation und Tests](docs/entwicklung/Installation.md)
 
