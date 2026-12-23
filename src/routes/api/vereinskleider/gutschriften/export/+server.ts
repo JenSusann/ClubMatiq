@@ -11,12 +11,17 @@ const rappen = (wert: unknown): number => {
   }
   return Math.round(wert * 100);
 };
-const feld = (wert: unknown) => '"' + String(wert ?? '').replace(/"/g, '""') + '"';
+/** Verhindert, dass Excel/LibreOffice importierte Textfelder als Formeln ausführen. */
+const feld = (wert: unknown) => {
+  const roh = String(wert ?? '');
+  const sicher = /^[\s\u0000-\u001f]*(?:[=+@]|-(?=\d|[.(]))/.test(roh) ? `'${roh}` : roh;
+  return '"' + sicher.replace(/"/g, '""') + '"';
+};
 const chf = (wert: number) => (wert / 100).toFixed(2).replace('.', ',');
 
 /** Buchhaltungs-Kontrollauszug, KEIN bestätigter ClubDesk-Import. */
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (zugriff) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
   try {
@@ -76,10 +81,10 @@ export const GET: RequestHandler = async ({ locals }) => {
       zeilen.push([
         g._id.toString(), g.gutschriftnummer, g.rechnungId, g.rechnungsnummer,
         g.verkaufId, g.retourId ?? '', datum.toISOString().slice(0, 10),
-        g.artikelname, g.typ === 'rabattkorrektur' ? '' : g.menge, g.grund, chf(betrag), chf(ausbezahlt),
+        g.typ === 'preiskorrektur' ? 'Artikelbezogene Preiskorrektur' : g.artikelname, ['rabattkorrektur', 'preiskorrektur'].includes(g.typ) ? '' : g.menge, g.grund, chf(betrag), chf(ausbezahlt),
         chf(offen), g.clubdeskExportStatus ?? 'nicht_exportiert', g.clubdeskVerbuchung ? 'Ja' : 'Nein',
         g.clubdeskVerbuchung?.datum ?? '', g.clubdeskVerbuchung?.referenz ?? '',
-        g.clubdeskVerbuchung?.erfasstVonName ?? '', g.typ === 'rabattkorrektur' ? 'Rabattkorrektur' : 'Gutschrift', g.korrekturId ?? ''
+        g.clubdeskVerbuchung?.erfasstVonName ?? '', g.typ === 'preiskorrektur' ? 'Preiskorrektur' : g.typ === 'rabattkorrektur' ? 'Rabattkorrektur' : 'Gutschrift', g.preiskorrekturAuftragId ?? g.korrekturId ?? ''
       ].map(feld).join(';'));
     }
     if ([...restNachRechnung.values()].some(rest => rest !== 0)) {
@@ -93,7 +98,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }
     });
   } catch (e) {
-    console.error('Gutschriftenabgleich exportieren:', e);
+    console.error('Gutschriftenabgleich exportieren:');
     return json({ fehler: 'Gutschriftenabgleich konnte nicht exportiert werden.' }, { status: 500 });
   }
 };

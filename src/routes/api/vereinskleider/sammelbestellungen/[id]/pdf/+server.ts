@@ -4,6 +4,9 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf
 import { db } from '../../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../../lib/server/berechtigungen';
 
+import { zeichneVereinsprofil } from '../../../../../../lib/server/pdf-vereinsprofil';
+import { erstelleAusstellerdaten } from '../../../../../../lib/server/vereinseinstellungen';
+
 type Position = { artikelId: string; groesseId: string | null; artikelname: string; menge: number };
 type Bestellung = {
   vereinId: string;
@@ -21,7 +24,7 @@ const pdfText = (wert: unknown): string => sauber(wert).replace(/[\u2013\u2014]/
 const datum = (wert: Date): string => new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeZone: 'Europe/Zurich' }).format(wert);
 
 export const GET: RequestHandler = async ({ params, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:exportieren');
   if (zugriff) return zugriff;
   if (!params.id || !/^[a-f\d]{24}$/i.test(params.id)) throw error(400, 'Ungültige Bestell-ID.');
   const vereinId = locals.benutzer!.vereinId;
@@ -113,7 +116,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 
     neueSeite();
     zeile('Lieferantenbestellung', { bold: true, size: 22 });
-    zeile(vereinsname, { bold: true, size: 13 });
+    y = await zeichneVereinsprofil(pdf, seite, erstelleAusstellerdaten({ ...verein, name: vereinsname }), normal, fett, rand, y, breite - 2 * rand, pdfText);
     y -= 5;
     zeile(`Bestellnummer: ${bestellung._id.toString().slice(-8).toUpperCase()}`);
     zeile(`Lieferant: ${lieferantName}`, { bold: true });
@@ -134,9 +137,10 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     tabellenKopf();
     let gesamt = 0;
     for (const p of positionen) {
-      const menge = Number(p.menge);
+      const menge = p.menge;
       if (!Number.isSafeInteger(menge) || menge < 1) throw error(409, 'Ungültige Bestellmenge.');
       gesamt += menge;
+      if (!Number.isSafeInteger(gesamt)) throw error(409, 'Bestellmenge zu gross.');
       const artikelZeilen = umbrechen(p.artikelname, normal, 10, 300);
       const groesse = p.groesseId === null ? '-' : (groessenNamen.get(p.groesseId) ?? 'Unbekannt');
       const groessenZeilen = umbrechen(groesse, normal, 10, 105);
@@ -166,7 +170,7 @@ export const GET: RequestHandler = async ({ params, locals }) => {
     });
   } catch (err) {
     if (err && typeof err === 'object' && 'status' in err) throw err;
-    console.error('Bestell-PDF erstellen:', err);
+    console.error('Bestell-PDF erstellen:');
     throw error(500, 'Bestell-PDF konnte nicht erstellt werden.');
   }
 };

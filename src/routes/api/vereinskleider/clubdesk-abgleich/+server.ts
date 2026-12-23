@@ -11,16 +11,16 @@ const gueltigesDatum = (v: unknown): v is string => typeof v === 'string' &&
 
 /** Manuelle Buchungsbestätigung, keine ClubDesk-Schnittstelle und keine Zahlung. */
 export const PATCH: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'buchhaltungsabgleich:verwalten');
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe)) {
     return json({ fehler: 'Ungültige Eingabe.' }, { status: 400 });
   }
   const d = eingabe as Record<string, unknown>;
-  if (!['rechnung', 'gutschrift'].includes(String(d.typ)) || !gueltigeId(d.id) ||
+  if ((d.typ !== 'rechnung' && d.typ !== 'gutschrift') || !gueltigeId(d.id) ||
       !gueltigesDatum(d.datum) || typeof d.referenz !== 'string' ||
-      d.referenz.trim().length > 120) {
+      d.referenz.trim().length === 0 || d.referenz.trim().length > 120) {
     return json({ fehler: 'Bitte gültigen Beleg, Datum und eine Buchungsreferenz eingeben.' }, { status: 400 });
   }
   const vereinId = locals.benutzer!.vereinId;
@@ -44,9 +44,9 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
         ? 'Dieser Beleg wurde bereits als in ClubDesk verbucht markiert.'
         : 'Beleg nicht gefunden.' }, { status: vorhanden ? 409 : 404 });
     }
-    return json({ erfolg: true, clubdeskVerbuchung: bestaetigung });
+    return json({ erfolg: true, clubdeskVerbuchung: bestaetigung }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
-    console.error('ClubDesk-Abgleich:', e);
+    console.error('ClubDesk-Abgleich:');
     return json({ fehler: 'Buchungsbestätigung konnte nicht gespeichert werden.' }, { status: 500 });
   }
 };

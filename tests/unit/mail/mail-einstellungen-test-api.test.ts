@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]) }));
 
 const mocks = vi.hoisted(() => ({
+  reservieren: vi.fn(),
   berechtigung: vi.fn(),
   laden: vi.fn(),
   entschluesseln: vi.fn(),
@@ -11,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   versendeMicrosoft365Mail: vi.fn()
 }));
 
+vi.mock('../../../src/lib/server/mailtest-limit', () => ({ reserviereMailtest: mocks.reservieren }));
 vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mocks.berechtigung }));
 vi.mock('../../../src/lib/server/mail-einstellungen', () => ({
   ladeMailKonfiguration: mocks.laden,
@@ -29,6 +32,7 @@ const kontext = (benutzer: unknown = admin) => ({ locals: { benutzer }, request:
 describe('SMTP-Testversand: Berechtigungen, Isolation und Versand', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    mocks.reservieren.mockResolvedValue(true);
     mocks.berechtigung.mockReturnValue(null);
     mocks.laden.mockResolvedValue({
       methode: 'smtp', smtp: {
@@ -49,14 +53,30 @@ describe('SMTP-Testversand: Berechtigungen, Isolation und Versand', () => {
     const antwort = await POST(kontext({ ...admin, rolle: 'mitglied' }));
     expect(antwort.status).toBe(403);
     expect(mocks.laden).not.toHaveBeenCalled();
+    expect(mocks.reservieren).not.toHaveBeenCalled();
   });
 
+  it('blockiert wiederholte Testversuche vor dem Laden der Konfiguration', async () => {
+    mocks.reservieren.mockResolvedValue(false);
+    const r = await POST(kontext());
+    expect(r.status).toBe(429);
+    expect(r.headers.get('Retry-After')).toBe('60');
+    expect(mocks.reservieren).toHaveBeenCalledWith(admin.vereinId);
+    expect(mocks.laden).not.toHaveBeenCalled();
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+    expect(mocks.versendeMicrosoft365Mail).not.toHaveBeenCalled();
+  });
+  it('verweigert Versand wenn die Reservierung fehlschlägt', async () => {
+    mocks.reservieren.mockRejectedValue(new Error('database unavailable'));
+    expect((await POST(kontext())).status).toBe(502);
+    expect(mocks.laden).not.toHaveBeenCalled();
+  });
   it('verwendet nur die Konfiguration des angemeldeten Vereins und die Admin-Adresse', async () => {
     const antwort = await POST(kontext());
     expect(antwort.status).toBe(200);
     expect(mocks.laden).toHaveBeenCalledWith(admin.vereinId);
     expect(mocks.createTransport).toHaveBeenCalledWith(expect.objectContaining({
-      host: 'smtp.verein.ch', requireTLS: true,
+      host: '93.184.216.34', tls: { servername: 'smtp.verein.ch', rejectUnauthorized: true }, requireTLS: true,
       auth: { user: 'konto@verein.ch', pass: 'geheim' }
     }));
     expect(mocks.sendMail).toHaveBeenCalledWith(expect.objectContaining({ to: admin.email }));
@@ -140,5 +160,21 @@ describe('SMTP-Testversand: Berechtigungen, Isolation und Versand', () => {
     mocks.laden.mockResolvedValue({methode:'microsoft365',microsoft365:{}});
     mocks.versendeMicrosoft365Mail.mockRejectedValue('secret');
     const r=await POST(kontext()); expect(r.status).toBe(502); expect(JSON.stringify(await r.json())).not.toContain('secret');
+  });
+});
+
+
+describe('SMTP-Netzwerkprüfung', () => {
+  it('öffnet bei nicht öffentlicher Namensauflösung keinen SMTP-Transport', async () => {
+    const { lookup } = await import('node:dns/promises');
+    vi.mocked(lookup).mockResolvedValueOnce([{address:'127.0.0.1',family:4}] as never);
+    vi.clearAllMocks();
+    mocks.reservieren.mockResolvedValue(true);
+    mocks.berechtigung.mockReturnValue(null);
+    mocks.laden.mockResolvedValue({methode:'smtp',smtp:{host:'smtp.example.ch',port:587,secure:false,benutzername:'konto',absender:'konto@example.ch',geheimnis:'encrypted'}});
+    const response = await POST(kontext());
+    expect(response.status).toBe(502);
+    expect(mocks.createTransport).not.toHaveBeenCalled();
+    expect(mocks.entschluesseln).not.toHaveBeenCalled();
   });
 });

@@ -108,6 +108,16 @@ describe('Lagerjournal – zusätzliche Filter und Exportzweige',()=>{
     expect((await exportGET(kontext())).status).toBe(500);
     expect((await gesamtGET(kontext())).status).toBe(500);
   });
+  it.each(['Ungültig – interne DB-Information TEST_INTERN', 'Suchbegriff – TEST_INTERN'])(
+    'behandelt technische Fehler nicht als Fachfehler: %s', async message => {
+      mocks.collection.mockImplementation(() => { throw new Error(message); });
+      for (const route of [exportGET, gesamtGET]) {
+        const antwort = await route(kontext());
+        expect(antwort.status).toBe(500);
+        expect(JSON.stringify(await antwort.json())).not.toContain('TEST_INTERN');
+      }
+    }
+  );
   it('maskiert Formeln und exportiert negative Mengen und unbekannte Typen',async()=>{
     mocks.addRow.mockClear();
     const movement={artikelId,groesseId:'g',benutzerId:'b',art:'alt',mengeDelta:-2,zeitpunkt:'2026-11-26',referenzTyp:'@test',referenzId:'  =1+1'};

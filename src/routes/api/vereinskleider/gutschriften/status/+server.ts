@@ -2,6 +2,8 @@ import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { client, db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
+import { ladeAktuellenTeilVerkaufsSaldo } from '../../../../../lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { zahlungsstandNachTeilPreiskorrektur } from '../../../../../lib/server/vereinskleider-teilzahlungen';
 import type { RequestHandler } from './$types';
 
 class StatusFehler extends Error {
@@ -19,11 +21,11 @@ const geld = (v: unknown): number => {
 
 /** Dokumentiert eine bereits ausgeführte Auszahlung – führt selbst keine Zahlung aus. */
 export const PATCH: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:gutschrift_bearbeiten');
   if (zugriff) return zugriff;
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || Array.isArray(body) || !idGueltig(body.gutschriftId) ||
-      !['erledigt', 'rueckerstattet'].includes(String(body.aktion))) {
+      typeof body.aktion !== 'string' || !['erledigt', 'rueckerstattet'].includes(body.aktion)) {
     return json({ fehler: 'Ungültige Statusänderung.' }, { status: 400 });
   }
   const vereinId = locals.benutzer!.vereinId;
@@ -77,7 +79,7 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
         status = bereits > 0 ? 'rueckerstattet' : 'erledigt';
       } else {
         if (typeof body.datum !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(body.datum) ||
-            !['bank', 'twint', 'bar'].includes(String(body.zahlungsart)) ||
+            typeof body.zahlungsart !== 'string' || !['bank', 'twint', 'bar'].includes(body.zahlungsart) ||
             typeof body.bemerkung !== 'string' || body.bemerkung.length > 1000) {
           throw new StatusFehler('Datum, Zahlungsweg oder Bemerkung ungültig.', 400);
         }
@@ -122,12 +124,25 @@ export const PATCH: RequestHandler = async ({ locals, request }) => {
         aktualisiertAm: jetzt
       } }, { session });
       if (rechnungsUpdate.modifiedCount !== 1) throw new StatusFehler('Rechnung wurde zwischenzeitlich geändert.');
+      if (rechnung.rechnungstranche === true && idGueltig(rechnung.verkaufId)) {
+        const verkaeufe = db.collection('vereinskleider_verkaeufe');
+        const filter = { _id: new ObjectId(rechnung.verkaufId), vereinId };
+        const verkauf = await verkaeufe.findOne(filter, { session });
+        if (verkauf?.preiskorrekturen?.some((k: { offenKorrekturRappen?: number }) => k.offenKorrekturRappen !== undefined)) {
+          const saldo = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, rechnung.verkaufId);
+          const belege = await rechnungen.find({ vereinId, verkaufId: rechnung.verkaufId }, { session }).toArray();
+          const eingang = geld(verkauf.bezahltBetrag ?? 0) + belege.reduce((s,b) => s + geld(b.bezahltBetrag ?? 0), 0);
+          const stand = zahlungsstandNachTeilPreiskorrektur(saldo, eingang);
+          const result = await verkaeufe.updateOne(filter, { $set: { ...stand, aktualisiertAm: jetzt } }, { session });
+          if (result.matchedCount !== 1) throw new StatusFehler('Verkauf wurde geändert.');
+        }
+      }
       return { status, rueckerstattungOffen };
     });
     return json({ erfolg: true, ...ergebnis });
   } catch (e) {
     if (e instanceof StatusFehler) return json({ fehler: e.message }, { status: e.status });
-    console.error('Gutschriftstatus:', e);
+    console.error('Gutschriftstatus:');
     return json({ fehler: 'Gutschrift konnte nicht abgeschlossen werden.' }, { status: 500 });
   } finally {
     await session.endSession();

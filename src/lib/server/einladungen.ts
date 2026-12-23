@@ -13,12 +13,15 @@ export type Einladung = {
   vorname: string;
   nachname: string;
   rolle: App.Benutzerrolle;
+  rollenprofilId?: string;
   tokenHash: string;
   erstelltAm: Date;
   ablaufdatum: Date;
   status: Einladungsstatus;
   versendetAm?: Date;
   resendId?: string;
+  versandReserviertBis?: Date;
+  versandReservierungId?: string;
 };
 
 export function erstelleEinladungstoken(): {

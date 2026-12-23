@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && pruefeBerechtigung(locals.benutzer, 'kategorien:lesen')) {
     return berechtigungsfehler;
   }
 
@@ -36,7 +36,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }))
     );
   } catch (error) {
-    console.error('Fehler beim Laden:', error);
+    console.error('Fehler beim Laden:');
 
     return json(
       {
@@ -58,7 +58,7 @@ export const POST: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'kategorien:erstellen'
   );
 
   if (berechtigungsfehler) {
@@ -110,7 +110,7 @@ export const POST: RequestHandler = async ({
       { status: 201 }
     );
   } catch (error) {
-    console.error('Fehler beim Speichern:', error);
+    console.error('Fehler beim Speichern:');
 
     return json(
       {

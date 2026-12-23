@@ -17,7 +17,7 @@ export const PATCH: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'groessen:bearbeiten'
   );
 
   if (berechtigungsfehler) {
@@ -147,10 +147,7 @@ export const PATCH: RequestHandler = async ({
       erfolg: true
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Bearbeiten der Grösse:',
-      error
-    );
+    console.error('Fehler beim Bearbeiten der Grösse:');
 
     return json(
       {
@@ -172,7 +169,7 @@ export const DELETE: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'groessen:loeschen'
   );
 
   if (berechtigungsfehler) {
@@ -217,7 +214,7 @@ export const DELETE: RequestHandler = async ({
     const anzahlVarianten = await db
       .collection('artikelvarianten')
       .countDocuments({
-        groesseId: id,
+        groesseId: objektId.toHexString(),
         vereinId
       });
 
@@ -252,10 +249,7 @@ export const DELETE: RequestHandler = async ({
       erfolg: true
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Löschen der Grösse:',
-      error
-    );
+    console.error('Fehler beim Löschen der Grösse:');
 
     return json(
       {

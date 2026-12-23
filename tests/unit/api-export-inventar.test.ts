@@ -34,11 +34,36 @@ const data={artikel:[{_id:'a',name:'Ball',kategorieId:'k',lagerortId:'l',liefera
 describe('Inventar CSV-Export',()=>{
  it('verlangt Anmeldung',async()=>{setup();expect((await GET({locals:{},url:new URL('http://localhost/')} as any)).status).toBe(401)});
  it.each(['mitglied','leiter'])('verweigert %s den Export',async rolle=>{setup();expect((await get('',rolle)).status).toBe(403)});
+ it('verweigert Profilrollen ohne explizites Exportrecht vor jedem Datenbankzugriff',async()=>{
+  const cols=setup(data);
+  const antwort=await GET({locals:{benutzer:{...user('mitglied'),profilrechte:['inventar:lesen']}},url:new URL('http://localhost/api/export/inventar')} as any);
+  expect(antwort.status).toBe(403);
+  for(const col of Object.values(cols))expect(col.find).not.toHaveBeenCalled();
+ });
+ it('verbirgt Inventarpreise bei explizitem Exportrecht ohne Finanzrechte',async()=>{
+  const cols=setup(data);
+  const antwort=await GET({locals:{benutzer:{...user('mitglied'),profilrechte:['inventar:exportieren']}},url:new URL('http://localhost/api/export/inventar')} as any);
+  expect(antwort.status).toBe(200);
+  const csv=await antwort.text();
+  expect(csv).toContain('"Ball"');
+  expect(csv).not.toContain('"12,50"');
+  expect(csv).not.toContain('"25,00"');
+  expect(antwort.headers.get('cache-control')).toBe('no-store');
+  expect(cols.artikel.find.mock.calls[0][1].projection).not.toHaveProperty('einzelwert');
+  expect(cols.artikelvarianten.find.mock.calls[0][1].projection).not.toHaveProperty('einzelwert');
+  for(const col of Object.values(cols))expect(col.find).toHaveBeenCalledWith({vereinId:'v1'}, { projection: expect.any(Object) });
+ });
+ it('verweigert Bewertungsexport trotz einfachem Inventar-Exportrecht',async()=>{
+  const cols=setup(data);
+  const antwort=await GET({locals:{benutzer:{...user('mitglied'),profilrechte:['inventar:exportieren']}},url:new URL('http://localhost/api/export/inventar?modus=bewertung')} as any);
+  expect(antwort.status).toBe(403);
+  for(const col of Object.values(cols))expect(col.find).not.toHaveBeenCalled();
+ });
  it('verwirft ungültigen Modus',async()=>{setup();expect((await get('modus=pdf')).status).toBe(400)});
  it.each(['admin','materialverantwortlich'])('exportiert CSV für %s',async rolle=>{
   const cols=setup(data);const r=await get('',rolle);expect(r.status).toBe(200);expect(r.headers.get('content-type')).toContain('text/csv');
   const csv=await r.text();expect(csv).toContain('"Ball"');expect(csv).toContain('"25,00"');expect(csv).toContain('"Lieferant"');
-  for(const col of Object.values(cols))expect(col.find).toHaveBeenCalledWith({vereinId:'v1'});
+  for(const col of Object.values(cols))expect(col.find).toHaveBeenCalledWith({vereinId:'v1'}, { projection: expect.any(Object) });
  });
  it('filtert Kategorie und Lagerort',async()=>{setup(data);expect(await (await get('kategorie=Andere')).text()).not.toContain('"Ball"');expect(await (await get('lagerort=Andere')).text()).not.toContain('"Ball"')});
  it('sucht im Inventarmodus auch Lieferanten',async()=>{setup(data);expect(await (await get('suche=lieferant')).text()).toContain('"Ball"')});

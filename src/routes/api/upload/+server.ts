@@ -2,7 +2,11 @@
 import { json } from '@sveltejs/kit';
 import { v2 as cloudinary } from 'cloudinary';
 import { env } from 'node:process';
+import { randomUUID } from 'node:crypto';
 import { db } from '../../../lib/server/mongodb';
+import { BildUploadZuGross, leseBildformular, istCloudinaryBildUrl, istCloudinaryPublicId, MAX_BILDDATEI_BYTES } from '../../../lib/server/bild-upload';
+import { reserviereBildUpload, BILD_UPLOAD_FENSTER_MS } from '../../../lib/server/bild-upload-limit';
+import { rechteEnthalten } from '../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 // ========================================
@@ -16,7 +20,7 @@ cloudinary.config({
   secure: true
 });
 
-const MAX_DATEIGROESSE = 5 * 1024 * 1024;
+const MAX_DATEIGROESSE = MAX_BILDDATEI_BYTES;
 
 const ERLAUBTE_DATEITYPEN = [
   'image/jpeg',
@@ -49,12 +53,24 @@ export const POST: RequestHandler = async ({
   // 2. Formulardaten lesen
   // ========================================
 
+  if (!rechteEnthalten(benutzer.rolle, 'meldungen:erfassen', locals.standardrollenSession ? undefined : (locals.effektiveBerechtigungen ?? benutzer.profilrechte))) {
+    return json({ fehler: 'Keine Berechtigung für diese Aktion.' }, { status: 403 });
+  }
+
   if (env.MONGODB_DB_NAME === 'clubmatiq_demo') return json({ fehler: 'Foto-Uploads sind in der Demo deaktiviert.' }, { status: 403 });
+  try {
+    if (!await reserviereBildUpload('foto', benutzer.vereinId, benutzer.id)) {
+      return json({ fehler: 'Zu viele Bild-Uploads. Bitte versuche es später erneut.' }, { status: 429, headers: { 'Retry-After': String(BILD_UPLOAD_FENSTER_MS / 1000) } });
+    }
+  } catch {
+    return json({ fehler: 'Bild-Upload momentan nicht verfügbar.' }, { status: 503 });
+  }
   let formular: FormData;
 
   try {
-    formular = await request.formData();
-  } catch {
+    formular = await leseBildformular(request);
+  } catch (error) {
+    if (error instanceof BildUploadZuGross) return json({ fehler: 'Das Bildformular ist zu gross.' }, { status: 413 });
     return json(
       { fehler: 'Ungültige Formulardaten.' },
       { status: 400 }
@@ -105,9 +121,9 @@ export const POST: RequestHandler = async ({
   // 4. Bildformat anhand der Datei prüfen
   // ========================================
 
-  const dateipuffer = Buffer.from(
-    await datei.arrayBuffer()
-  );
+  let dateipuffer: Buffer;
+  try { dateipuffer = Buffer.from(await datei.arrayBuffer()); }
+  catch { return json({ fehler: 'Ungültige Bilddatei.' }, { status: 400 }); }
 
   const istJPEG =
     dateipuffer.length >= 3 &&
@@ -147,25 +163,32 @@ export const POST: RequestHandler = async ({
   // 5. Upload zu Cloudinary
   // ========================================
 
+  const publicId = `clubmatiq/${benutzer.vereinId}/schadensmeldungen/${randomUUID()}`;
   let hochgeladenesBild:
     | {
         secure_url: string;
         public_id: string;
+        format: string;
+        type: string;
       }
     | undefined;
+  let referenzBestaetigt = false;
 
   try {
     hochgeladenesBild = await new Promise<{
       secure_url: string;
       public_id: string;
+      format: string;
+      type: string;
     }>((resolve, reject) => {
       const uploadStream =
         cloudinary.uploader.upload_stream(
           {
-            folder:
-              `clubmatiq/${benutzer.vereinId}/schadensmeldungen`,
+            public_id: publicId,
+            type: 'authenticated',
             resource_type: 'image',
-            overwrite: false
+            overwrite: false,
+            allowed_formats: [datei.type === 'image/jpeg' ? 'jpg' : datei.type === 'image/png' ? 'png' : 'webp']
           },
           (fehler, ergebnis) => {
             if (fehler) {
@@ -184,13 +207,27 @@ export const POST: RequestHandler = async ({
 
             resolve({
               secure_url: ergebnis.secure_url,
-              public_id: ergebnis.public_id
+              public_id: ergebnis.public_id,
+              format: ergebnis.format,
+              type: ergebnis.type
             });
           }
         );
 
+      uploadStream.on('error', reject);
       uploadStream.end(dateipuffer);
     });
+
+    const erwartetesFormat = datei.type === 'image/jpeg' ? 'jpg' : datei.type === 'image/png' ? 'png' : 'webp';
+    if (!istCloudinaryPublicId(hochgeladenesBild.public_id) ||
+        hochgeladenesBild.public_id !== publicId || hochgeladenesBild.type !== 'authenticated' ||
+        !istCloudinaryBildUrl(hochgeladenesBild.secure_url, env.CLOUDINARY_CLOUD_NAME, 'authenticated') ||
+        hochgeladenesBild.format !== erwartetesFormat) {
+      throw new Error('Cloudinary-Bildreferenz ungültig.');
+    }
+    referenzBestaetigt = true;
+    // Ausschliesslich eine unsignierte Referenz speichern und zurückgeben.
+    const referenzUrl = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/authenticated/${publicId}.${erwartetesFormat}`;
 
     // ========================================
     // 6. Upload in MongoDB registrieren
@@ -201,7 +238,9 @@ export const POST: RequestHandler = async ({
       benutzerId: benutzer.id,
 
       publicId: hochgeladenesBild.public_id,
-      url: hochgeladenesBild.secure_url,
+      url: referenzUrl,
+      zustellung: 'authenticated',
+      format: erwartetesFormat,
 
       verwendung: 'schadensmeldung',
       status: 'hochgeladen',
@@ -219,29 +258,29 @@ export const POST: RequestHandler = async ({
       {
         erfolg: true,
         foto: {
-          url: hochgeladenesBild.secure_url,
+          url: referenzUrl,
           publicId: hochgeladenesBild.public_id
         }
       },
-      { status: 201 }
+      { status: 201, headers: { 'Cache-Control': 'no-store' } }
     );
   } catch (error) {
-    console.error('Cloudinary-Upload:', error);
+    console.error('Cloudinary-Upload:', error instanceof Error ? error.name : 'Unbekannter Fehler');
 
     // Falls das Bild bereits hochgeladen wurde,
     // aber die MongoDB-Speicherung fehlschlägt,
     // versuchen wir es wieder zu entfernen.
 
-    if (hochgeladenesBild) {
+    if (hochgeladenesBild && referenzBestaetigt) {
       try {
         await cloudinary.uploader.destroy(
           hochgeladenesBild.public_id,
-          { resource_type: 'image' }
+          { resource_type: 'image', type: 'authenticated' }
         );
       } catch (loeschFehler) {
         console.error(
           'Cloudinary-Bild konnte nicht bereinigt werden:',
-          loeschFehler
+          loeschFehler instanceof Error ? loeschFehler.name : 'Unbekannter Fehler'
         );
       }
     }

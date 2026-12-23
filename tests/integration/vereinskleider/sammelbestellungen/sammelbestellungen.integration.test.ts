@@ -59,7 +59,7 @@ describe('Paket 16: Sammelbestellungen – Randfälle', () => {
       {artikelId:id3,groesseId:id2,artikelname:'Trainer',menge:5,verkaufsart:'bestellung'}
     ]}];
     h.rows.vereinskleider_sammelbestellungen=[{_id:new ObjectId(id2),status:'bestellt',positionen:[
-      {artikelId:id,groesseId:null,menge:4,geliefertMenge:2},
+      {artikelId:id,groesseId:null,menge:4,geliefertMenge:2,intern:'geheim',einzelpreis:42},
       {artikelId:id3,groesseId:id2,menge:2,geliefertMenge:1}
     ]}];
     const response=await get();expect(response.status).toBe(200);
@@ -68,6 +68,9 @@ describe('Paket 16: Sammelbestellungen – Randfälle', () => {
     expect(body.bedarf.find((x:any)=>x.artikelId===id).nachbestellen).toBe(3);
     expect(body.bedarf.find((x:any)=>x.artikelId===id3).nachbestellen).toBe(2);
     expect(body.sammelbestellungen[0].positionen[0].offenMenge).toBe(2);
+    expect(body.sammelbestellungen[0].positionen[0]).not.toHaveProperty('intern');
+    expect(body.sammelbestellungen[0].positionen[0]).not.toHaveProperty('einzelpreis');
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
   });
   it('weist Bestellung ohne gültigen Standardlieferanten zurück',async()=>{
     h.rows.artikel=[{_id:new ObjectId(id),name:'Shirt',menge:1,hatGroessen:false}];

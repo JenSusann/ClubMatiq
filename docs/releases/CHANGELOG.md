@@ -4,12 +4,35 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
+### V2.0.0 – Release-Vorbereitung (21.12.2026)
+
+Noch nicht veröffentlicht. Alle 12 Entwicklungsissues des V2-Meilensteins sind geschlossen.
+
+- #76: Vereinseinstellungen und Vereinslogo.
+- #145: Reproduzierbare DEV-Testdaten und sicheres Seed-Script.
+- #79: Kassierrolle und finanzbezogene Berechtigungen.
+- #72: Manuelle Mitgliederverwaltung ohne ClubDesk.
+- #126: Verbesserte ClubDesk-Gruppenzuordnung.
+- #88: Selbstständige Passwortzurücksetzung per E-Mail.
+- #99: Vereinsbezogene Rollenprofile mit Einzelberechtigungen, geschützten Standardrollen, Audit-Historie, serverseitiger Rollenauflösung, Sessionwiderruf und Revisionskonflikten. DEV-Abnahme 28/28 gemäss dokumentierter Ergebnisbestätigung; technische DEV-Testfreigabe zurückgenommen. PR #218 gemergt; [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich.
+- #206: Artikelbezogene Massenpreiskorrekturen und Gutschriften.
+- #208: Konfigurierbare Kleiderbestellformulare mit PDF-Ausgabe.
+- #212: Rollenbasierte Dashboard-Kennzahlen, Aufgaben und Schnellzugriffe.
+- #215: Bestellbeschreibungen und Bemerkungen in Übersicht und Historie.
+
+- #295: Getrennte Rechte für Lesen, Erstellen, Bearbeiten und Löschen von Rollenprofilen mit serverseitiger Delegationsgrenze.
+- #41: Sicherheits-Audit und CSP-Härtung; HTTP-Prüfung in DEV und DEMO je 7/7 mit verpflichtender CSP, separate Hosting-/Provider-Prüfung gemäss manueller Sammelbestätigung bestanden.
+- DEV-Umgebungskennzeichnung: sichtbarer Banner auf allen Seiten bei exakt `clubmatiq_dev`; DEMO und PROD unverändert. Automatisierte Prüfungen ergänzt; visuelle Abnahme separat vor Release.
+- Hilfe-Center: 95 Abbildungen in 34 von 36 Artikeln; Bildumfang bestätigt. PR #297 gemergt, [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich.
+
+V1.0.1 ist integriert. Versionsdateien auf 2.0.0 vorbereitet. Persönliche redaktionelle Dokumentationsprüfung, finale Regression einschliesslich HC-12, DEMO-Abnahme und produktive Abnahme einschliesslich Passwort-Reset-Worker bleiben Release-Voraussetzungen. Siehe [Systemabnahme](../testing/System-Abnahmetestprotokoll.md) und [Release-Checkliste](Release-Checkliste.md).
+
 ## [1.0.1] – Lieferantenbestellungen (15.12.2026)
 
 - PR #272: Reguläre Lieferantenbestellungsentwürfe mit explizitem Standardlieferanten wieder möglich.
 - Entwürfe bearbeiten und löschen; Mengen, Positionen und Bemerkungen anpassen. Vereins- und Statusprüfung serverseitig.
-- CI-Lauf [1931](https://github.com/JenSusann/ClubMatiq/actions/runs/49520455766) erfolgreich; 12/12 manuelle Abnahmetests gemäss Anwenderbestätigung bestanden.
-- DEV und Produktion am 15.12.2026 veröffentlicht und abgenommen gemäss Anwenderbestätigung.
+- CI-Lauf [1931](https://github.com/JenSusann/ClubMatiq/actions/runs/49520455766) erfolgreich; 12/12 manuelle Abnahmetests gemäss dokumentierter Ergebnisbestätigung bestanden.
+- DEV und Produktion am 15.12.2026 veröffentlicht und abgenommen gemäss dokumentierter Ergebnisbestätigung.
 - [Release-CI](https://github.com/JenSusann/ClubMatiq/actions/runs/49522328501) erfolgreich; [V1.0.1](https://github.com/JenSusann/ClubMatiq/releases/tag/v1.0.1) veröffentlicht.
 - Synchronisation V2 (PR #276) und V3 (PR #275) abgeschlossen; beide Merge-CIs erfolgreich.
 
@@ -18,8 +41,8 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 - Inventar, Ausleihen, Inventur, Vereinskleider, Verrechnung und Stammdaten bilden den funktionalen Umfang der Erstversion.
 - #165: Nachträgliche Rabattkorrektur mit Korrekturbeleg; #166: Korrektur falsch erfasster Zahlungen mit nachvollziehbarer Historie.
 - Sechs zusätzliche Integrationstests für Verrechnungskorrekturen; PR #191 erfolgreich geprüft und gemergt. Neun manuelle Prüfungen bestätigt.
-- Security-Fix #197: cross-spawn 7.1.2; PR-CI #1301 erfolgreich. Finale Audits, Datensicherungen, Schemaprüfungen sowie Main- und Tag-CI gemäss Anwenderbestätigung erfolgreich.
-- Release-CI [46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202): 6'071 Tests bestanden; kombinierte Coverage 97,80 % / 95,09 % / 95,22 % / 98,78 % (Statements / Branches / Functions / Lines). [Qualitätsnachweise](../testing/Qualitaetsnachweise-V1.md).
+- Security-Fix #197: cross-spawn 7.1.2; PR-CI #1301 erfolgreich. Finale Audits, Datensicherungen, Schemaprüfungen sowie Main- und Tag-CI gemäss dokumentierter Ergebnisbestätigung erfolgreich.
+- Release-CI [46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202): 6'071 Tests bestanden; kombinierte Coverage 97,80 % / 95,09 % / 95,22 % / 98,78 % (Statements / Branches / Functions / Lines). [Qualitätsnachweise](../testing/Qualitaetsnachweise.md).
 - Demo und Produktion am 02.12.2026 veröffentlicht; 13/13 Demo- und 15/15 Produktivprüfungen bestanden. Siehe [System-Abnahmetestprotokoll](../testing/System-Abnahmetestprotokoll.md).
 
 ## [0.9.3] – Inventur-Hotfix (produktive Abnahme 30.11.2026)
@@ -28,7 +51,7 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 - Verständliche Meldungen bei HTTP 504 und ungültigen Abschlussantworten; Statusprüfung vor erneutem Versuch.
 - Lokaler Nachweis vom 30.11.2026: Svelte-Check 0 Fehler/0 Warnungen, 30 Unit-Tests und 49 unterschiedliche Integrationstests bestanden (48 im vollständigen Dateilauf, fünf im anschliessenden gefilterten Lauf inklusive eines neuen Grössenlasttests).
 - Gemessene API-Laufzeiten ohne Grössenvarianten: 100 Positionen 2,483 s; 500 Positionen 5,204 s; 1000 Positionen 10,416 s. Ziel unter 10 s bei 1000 Positionen knapp verfehlt. Grössenlasttest mit 1000 Positionen und reaktivierten Nullbeständen: gesamter Testfall 20,397 s, reine API-Laufzeit noch nicht dokumentiert.
-- Rollback bei Protokollfehler, Doppelabschluss und 900 Grössenkorrekturen erfolgreich geprüft. PR-, Main- und Tag-CI erfolgreich (Main-CI nach Wiederholung wegen MongoDB-Containerstart). Produktiver Abschluss mit 172 Positionen und Nachprüfungen gemäss Anwenderbestätigung erfolgreich. Siehe [Pilotbetrieb](../testing/Pilotbetrieb.md).
+- Rollback bei Protokollfehler, Doppelabschluss und 900 Grössenkorrekturen erfolgreich geprüft. PR-, Main- und Tag-CI erfolgreich (Main-CI nach Wiederholung wegen MongoDB-Containerstart). Produktiver Abschluss mit 172 Positionen und Nachprüfungen gemäss dokumentierter Ergebnisbestätigung erfolgreich. Siehe [Pilotbetrieb](../testing/Pilotbetrieb.md).
 
 
 ## [0.9.2] – Pilot-Hotfix (produktive Abnahme 27.11.2026)

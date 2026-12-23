@@ -47,3 +47,7 @@ ClubMatiq ist eine mandantenfähige Webanwendung zur Material-, Inventar- und Ve
 - Vorhandene Testnachweise mit konkreten IDs referenzieren; Teilabdeckung und offene Kriterien sichtbar lassen.
 - Bei Dokumentationsänderungen Dateipfade, Links und fachliche Aussagen prüfen; keine CI- oder lokale Testausführung ohne tatsächlichen Nachweis behaupten.
 - Projektinterne Arbeitsanleitungen unter `docs/agent-skills/` bei passenden Aufgaben explizit lesen und die Anwendung im Arbeitsnachweis dokumentieren. Diese Markdown-Anleitungen sind nicht automatisch registrierte Laufzeit-Skills.
+
+## Versionsübergreifende Dokumentation
+
+Bestehende fachliche Dokumente fortführen statt pro Release neue Dateien anzulegen. Allgemeingültige Dateinamen ohne Versionssuffix verwenden; historische Nachweise mit Version, Datum und Umgebung innerhalb des Dokuments erhalten. Bei Umbenennungen alle Verweise aktualisieren und erst danach die alte Datei entfernen.

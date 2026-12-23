@@ -4,10 +4,10 @@ import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderretouren:lesen');
   if (zugriff) return zugriff;
   const seiteText = url.searchParams.get('seite') ?? '1';
-  if (!/^[1-9]\d*$/.test(seiteText) || !Number.isSafeInteger(Number(seiteText))) {
+  if (!/^[1-9]\d*$/.test(seiteText) || !Number.isSafeInteger(Number(seiteText)) || Number(seiteText) > 10000) {
     return json({ fehler: 'Ungültige Seitennummer.' }, { status: 400 });
   }
   const seite = Number(seiteText);
@@ -38,9 +38,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     ];
     const [ergebnis] = await db.collection('vereinskleider_verkaeufe').aggregate(pipeline).toArray();
     const total = ergebnis?.anzahl?.[0]?.total ?? 0;
-    return json({ retouren: ergebnis?.daten ?? [], seite, seiten: Math.max(1, Math.ceil(total / proSeite)), total });
+    return json({ retouren: ergebnis?.daten ?? [], seite, seiten: Math.max(1, Math.ceil(total / proSeite)), total }, { headers: { 'Cache-Control': 'private, no-store' } });
   } catch (e) {
-    console.error('Retourenhistorie:', e);
+    console.error('Retourenhistorie:');
     return json({ fehler: 'Retourenhistorie konnte nicht geladen werden.' }, { status: 500 });
   }
 };

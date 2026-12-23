@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import { ObjectId, type Document } from 'mongodb';
 import { client, db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
+import { erstelleAusstellerdaten } from '../../../../lib/server/vereinseinstellungen';
 import type { RequestHandler } from './$types';
 
 type Verkaufsposition = {
@@ -67,11 +68,12 @@ function gueltigeId(wert: unknown): wert is string {
 
 function gueltigerBetrag(wert: unknown): wert is number {
   return typeof wert === 'number' && Number.isFinite(wert) && wert >= 0 &&
+    Number.isSafeInteger(Math.round(wert * 100)) &&
     Math.abs(wert * 100 - Math.round(wert * 100)) < 0.000001;
 }
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
   if (zugriff) return zugriff;
   const vereinId = locals.benutzer!.vereinId;
 
@@ -115,13 +117,13 @@ export const GET: RequestHandler = async ({ locals }) => {
       begrenzt: rechnungen.length === 1000 || verkaeufe.length === 1000
     });
   } catch (fehler) {
-    console.error('Verrechnung laden:', fehler);
+    console.error('Verrechnung laden:');
     return json({ fehler: 'Verrechnungsdaten konnten nicht geladen werden.' }, { status: 500 });
   }
 };
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:rechnung_erstellen');
   if (zugriff) return zugriff;
 
   const eingabe: unknown = await request.json().catch(() => null);
@@ -227,7 +229,11 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
       const rechnungsnummer = `${jahr}-${String(zaehler.nummer).padStart(5, '0')}`;
       const rechnungId = new ObjectId();
+      const verein = ObjectId.isValid(vereinId)
+        ? await db.collection('vereine').findOne({ _id: new ObjectId(vereinId) }, { session })
+        : null;
       const dokument = {
+        aussteller: erstelleAusstellerdaten(verein),
         _id: rechnungId,
         vereinId,
         verkaufId,
@@ -271,7 +277,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     if (fehler instanceof Rechnungsfehler) {
       return json({ fehler: fehler.message }, { status: fehler.statusCode });
     }
-    console.error('Rechnung erstellen:', fehler);
+    console.error('Rechnung erstellen:');
     return json({ fehler: 'Rechnung konnte nicht erstellt werden.' }, { status: 500 });
   } finally {
     await session.endSession();

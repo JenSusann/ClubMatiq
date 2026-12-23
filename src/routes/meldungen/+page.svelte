@@ -12,10 +12,9 @@
   const angezeigteRolle = $derived(
     echteRolle === 'admin' ? rollenVorschau.rolle : echteRolle
   );
-  let darfBearbeiten = $derived(
-    angezeigteRolle === 'admin' ||
-    angezeigteRolle === 'materialverantwortlich'
-  );
+  const profil = $derived(echteRolle === 'admin' && rollenVorschau.profil ? rollenVorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const darfBearbeiten = $derived(profil !== null ? profil.includes('meldungen:bearbeiten') : angezeigteRolle === 'admin' || angezeigteRolle === 'materialverantwortlich');
+  const darfErfassen = $derived(profil !== null ? profil.includes('meldungen:erfassen') && profil.includes('inventar:lesen') : true);
 
   type Artikel = {
     _id: string;
@@ -232,11 +231,11 @@
     try {
       const [artikelAntwort, meldungenAntwort] =
         await Promise.all([
-          fetch('/api/inventar-uebersicht'),
+          darfErfassen ? fetch('/api/inventar-uebersicht') : Promise.resolve(null),
           fetch('/api/meldungen')
         ]);
 
-      if (!artikelAntwort.ok) {
+      if (artikelAntwort && !artikelAntwort.ok) {
         throw new Error(
           'Inventarartikel konnten nicht geladen werden.'
         );
@@ -248,7 +247,7 @@
         );
       }
 
-      artikel = await artikelAntwort.json();
+      artikel = artikelAntwort ? await artikelAntwort.json() : [];
       meldungen = await meldungenAntwort.json();
     } catch (error) {
       fehlermeldung =
@@ -273,7 +272,7 @@
   // ========================================
 
   async function meldungSpeichern() {
-    if (wirdGespeichert) return;
+    if (!darfErfassen || wirdGespeichert) return;
 
     fehlermeldung = '';
     erfolgsmeldung = '';
@@ -376,6 +375,7 @@
     <p>Schadensmeldungen werden geladen ...</p>
   {:else}
     <!-- Neue Schadensmeldung -->
+    {#if darfErfassen}
     <section class="bereich">
       <h2>Neuen Schaden melden</h2>
 
@@ -475,6 +475,7 @@
         </div>
       </form>
     </section>
+    {/if}
 
     <!-- Bestehende Meldungen -->
     <section class="bereich">

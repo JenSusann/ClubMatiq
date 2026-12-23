@@ -5,16 +5,16 @@ import type { RequestHandler } from './$types';
 
 type Stornierung = { positionsIndex?: number; menge?: number; grund?: string; storniertAm?: Date | string; storniertVon?: string; storniertVonName?: string };
 type Position = { artikelId?: string; artikelname?: string; groesseId?: string | null; verkaufsart?: string };
-type Verkauf = { _id: import('mongodb').ObjectId; vereinId: string; kaeufer?: string; riegen?: string[]; positionen?: Position[]; stornierungen?: Stornierung[] };
+type Verkauf = { _id: import('mongodb').ObjectId; vereinId: string; kaeufer?: string; bemerkung?: string; riegen?: string[]; positionen?: Position[]; stornierungen?: Stornierung[] };
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
-  if (zugriff) return zugriff;
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
+  if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:lesen')) return zugriff;
   try {
     const vereinId = locals.benutzer!.vereinId;
     const vorgaenge = await db.collection<Verkauf>('vereinskleider_verkaeufe')
       .find({ vereinId, 'stornierungen.0': { $exists: true } })
-      .project<Verkauf>({ kaeufer: 1, riegen: 1, positionen: 1, stornierungen: 1 })
+      .project<Verkauf>({ kaeufer: 1, bemerkung: 1, riegen: 1, positionen: 1, stornierungen: 1 })
       .toArray();
 
     const historie = vorgaenge.flatMap((vorgang) => {
@@ -31,6 +31,7 @@ export const GET: RequestHandler = async ({ locals }) => {
           vorgangId: vorgang._id.toString(),
           positionsIndex: eintrag.positionsIndex as number,
           kaeufer: vorgang.kaeufer ?? 'Unbekannt',
+          bemerkung: typeof vorgang.bemerkung === 'string' ? vorgang.bemerkung : '',
           riegen: Array.isArray(vorgang.riegen) ? vorgang.riegen : [],
           artikelId: position.artikelId ?? '',
           artikelname: position.artikelname ?? 'Unbekannter Artikel',
@@ -44,9 +45,9 @@ export const GET: RequestHandler = async ({ locals }) => {
       });
     });
     historie.sort((a, b) => b.storniertAm.localeCompare(a.storniertAm));
-    return json({ historie });
+    return json({ historie }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (fehler) {
-    console.error('Fehler beim Laden der Stornierungshistorie:', fehler);
+    console.error('Fehler beim Laden der Stornierungshistorie:');
     return json({ fehler: 'Stornierungshistorie konnte nicht geladen werden.' }, { status: 500 });
   }
 };

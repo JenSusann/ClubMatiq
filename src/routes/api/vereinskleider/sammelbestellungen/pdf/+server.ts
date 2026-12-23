@@ -4,6 +4,9 @@ import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from 'pdf
 import { db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 
+import { zeichneVereinsprofil } from '../../../../../lib/server/pdf-vereinsprofil';
+import { erstelleAusstellerdaten } from '../../../../../lib/server/vereinseinstellungen';
+
 type Position = {
   artikelId: string;
   groesseId: string | null;
@@ -28,14 +31,14 @@ function pdfText(wert: unknown): string {
 }
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:exportieren');
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe)) throw error(400, 'Ungültige Eingabe.');
   const ids = (eingabe as Record<string, unknown>).bestellungIds;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > 50 || !ids.every(gueltigeId))
     throw error(400, 'Bitte 1 bis 50 gültige Bestellungen auswählen.');
-  const eindeutig = [...new Set(ids as string[])];
+  const eindeutig = [...new Set(ids.map(id => new ObjectId(id).toHexString()))];
   if (eindeutig.length !== ids.length) throw error(400, 'Bestellungen dürfen nicht doppelt ausgewählt werden.');
 
   const vereinId = locals.benutzer!.vereinId;
@@ -144,7 +147,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
     neueSeite();
     textzeile('Lieferantenbestellungen', true, 22);
-    textzeile(`Verein: ${vereinsname}`, true);
+    y = await zeichneVereinsprofil(pdf, seite, erstelleAusstellerdaten({ ...verein, name: vereinsname }), normal, fett, rand, y, breite - 2 * rand, pdfText);
     textzeile(`Lieferant: ${lieferantName}`, true);
     textzeile(`Enthaltene Bestellungen: ${eindeutig.map((id) => id.slice(-8).toUpperCase()).join(', ')}`);
     textzeile(`Erstellt am: ${new Intl.DateTimeFormat('de-CH', { dateStyle: 'medium', timeZone: 'Europe/Zurich' }).format(new Date())}`);
@@ -153,6 +156,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     let gesamt = 0;
     for (const p of positionen) {
       gesamt += p.menge;
+      if (!Number.isSafeInteger(gesamt)) throw error(409, 'Bestellmenge zu gross.');
       const artikelZeilen = umbrechen(p.artikelname, normal, 10, 300);
       const groesse = p.groesseId === null ? '-' : (groessenNamen.get(p.groesseId) ?? 'Unbekannt');
       const groessenZeilen = umbrechen(groesse, normal, 10, 105);
@@ -177,7 +181,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     });
   } catch (err) {
     if (err && typeof err === 'object' && 'status' in err) throw err;
-    console.error('Gesamt-PDF erstellen:', err);
+    console.error('Gesamt-PDF erstellen:');
     throw error(500, 'Gesamt-PDF konnte nicht erstellt werden.');
   }
 };

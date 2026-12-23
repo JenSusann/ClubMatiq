@@ -288,7 +288,8 @@ describe('ClubMatiq Materialrückgabe', () => {
     try {
       const response = await POST(kontext());
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(500);
+      expect((await response.json()).fehler).toBe('Materialrückgabe konnte nicht gespeichert werden.');
       expect(mocks.endSession).toHaveBeenCalledOnce();
     } finally {
       spy.mockRestore();
@@ -398,7 +399,7 @@ describe('ClubMatiq Materialrückgabe', () => {
       const response = await POST(kontext(admin, 3));
       const daten = await response.json();
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(500);
       expect(daten.fehler).toBe(
         'Materialrückgabe konnte nicht gespeichert werden.'
       );

@@ -1,3 +1,5 @@
+import { ladeKleiderreservierungen, Reservierungsfehler } from '../../../lib/server/kleiderreservierungen';
+import { sichererBestandsfilter } from '../../../lib/server/lagerbestand';
 import { erstellePositionsRabatte, verteileRegelRabatt } from '../../../lib/rabattzuordnung';
 import { verteileRabatte, type RabattAbschnitt } from '../../../lib/rabattverteilung';
 import { json } from '@sveltejs/kit';
@@ -91,7 +93,7 @@ function pruefeEingabe(daten: unknown) {
         (p.preisOffen !== undefined && typeof p.preisOffen !== 'boolean')) {
       throw new Verkaufsfehler('Eine Warenkorbposition ist ungültig.');
     }
-    positionen.push({ artikelId: p.artikelId, groesseId: p.groesseId, menge: p.menge, einzelpreis: p.einzelpreis, preisOffen: p.preisOffen === true });
+    positionen.push({ artikelId: p.artikelId.toLowerCase(), groesseId: p.groesseId?.toLowerCase() ?? null, menge: p.menge, einzelpreis: p.einzelpreis, preisOffen: p.preisOffen === true });
   }
   if (d.mitgliedId != null && !gueltigeId(d.mitgliedId)) throw new Verkaufsfehler('Ungültige Mitglieder-ID.');
   const rabattIds = d.rabattIds ?? [];
@@ -116,7 +118,7 @@ function pruefeEingabe(daten: unknown) {
 }
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'kleiderverkauf:erfassen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   let eingabe: ReturnType<typeof pruefeEingabe>;
@@ -126,6 +128,14 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ fehler: error instanceof Error ? error.message : 'Ungültige Eingabe.' }, { status: 400 });
   }
 
+  if (eingabe.zahlungErhalten) {
+    const zahlungszugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:zahlung_erfassen');
+    if (zahlungszugriff) return zahlungszugriff;
+  }
+  if (eingabe.zusaetzlicherRabatt > 0) {
+    const rabattzugriff = pruefeBerechtigung(locals.benutzer, 'kleiderverkauf:rabatt');
+    if (rabattzugriff) return rabattzugriff;
+  }
   const vereinId = locals.benutzer!.vereinId;
   const session = client.startSession();
   try {
@@ -219,6 +229,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       let regelRabatteJePosition = geprueft.map(() => 0);
       const regelDetailsJePosition = geprueft.map(() => [] as { rabattId: string; rabattRappen: number; berechtigteMenge: number }[]);
       const angewendeteRabatte: Array<{ rabattId: string; name: string; betrag: number; einmaligProMitglied?: boolean }> = [];
+      // Historische Regelparameter unabhängig von späteren Stammdatenänderungen speichern.
+      const rabattRegelSnapshot: { rabattId: string; rabattart: Rabattregel['rabattart']; wert: number; geltungsbereich: Rabattregel['geltungsbereich']; einmaligProMitglied: boolean }[] = [];
       const erstbezugsIds: string[] = [];
       const erstbezugsZuordnungen: { anspruch: string; rabattId: string; warenkorbIndex: number; rabattRappen: number }[] = [];
       let rabattAbschnitte: RabattAbschnitt[] = [];
@@ -352,6 +364,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
           if (erstbezugsAnspruch !== undefined) {
             erstbezugsZuordnungen.push({ anspruch: erstbezugsAnspruch, rabattId: regel._id.toString(), warenkorbIndex: geprueft.indexOf(passend[0]), rabattRappen: rabatt });
           }
+          rabattRegelSnapshot.push({ rabattId: regel._id.toString(), rabattart: regel.rabattart,
+            wert: regel.wert, geltungsbereich: regel.geltungsbereich, einmaligProMitglied: regel.einmaligProMitglied === true });
           angewendeteRabatte.push({ rabattId: regel._id.toString(), name: regel.name, betrag: rabatt / 100, ...(regel.einmaligProMitglied ? { einmaligProMitglied: true } : {}) });
         }
       }
@@ -361,11 +375,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
 
        // Pro Artikel und Grösse wird nur der tatsächlich verfügbare Bestand
-       // (abzüglich eines Stücks Anprobierreserve) direkt verkauft.
+       // (abzüglich Kundenreservierungen und eines Stücks Anprobierreserve) direkt verkauft.
        const direkteMengen = new Map<string, number>();
        const offeneVarianten = new Set(geprueft.filter((p) => p.preisOffen).map((p) => `${p.artikelId}:${p.groesseId ?? ''}`));
+       const reservierungen = await ladeKleiderreservierungen(vereinId, session,
+         new Set(eingabe.verkaufsart === 'bestellung' ? [] : [...mengen.keys()].filter(key => !offeneVarianten.has(key))));
+       const direktGebuchteArtikel = new Set<string>();
        for (const [schluessel, eintrag] of mengen) {
          let direkt = 0;
+         const reserviert = reservierungen.get(schluessel) ?? 0;
          if (eingabe.verkaufsart !== 'bestellung' && !offeneVarianten.has(schluessel)) {
            const bestandDokument = eintrag.groesseId !== null
              ? await variantenCollection.findOne({
@@ -376,31 +394,35 @@ export const POST: RequestHandler = async ({ request, locals }) => {
                  _id: new ObjectId(eintrag.artikelId), vereinId
                }, { session });
            if (!bestandDokument) throw new Verkaufsfehler('Lagerbestand nicht gefunden.', 409);
-           const verfuegbar = Math.max(0, (Number(bestandDokument.menge) || 0) - 1);
+           if (!Number.isSafeInteger(bestandDokument.menge) || bestandDokument.menge < 0) {
+             throw new Verkaufsfehler('Lagerbestand ist ungültig.', 409);
+           }
+           const verfuegbar = Math.max(0, bestandDokument.menge - reserviert - 1);
            direkt = eingabe.verkaufsart === 'direkt'
              ? eintrag.menge
              : Math.min(eintrag.menge, verfuegbar);
            if (eingabe.verkaufsart === 'direkt' && direkt > verfuegbar) {
-             throw new Verkaufsfehler('Nicht genügend Lagerbestand nach Abzug der Anprobierreserve.', 409);
+             throw new Verkaufsfehler('Nicht genügend Lagerbestand nach Abzug der Anprobierreserve und Kundenreservierungen.', 409);
            }
          }
          direkteMengen.set(schluessel, direkt);
          if (direkt === 0) continue;
 
+         direktGebuchteArtikel.add(eintrag.artikelId);
          // Bedingte Updates schützen vor konkurrierenden Verkäufen.
          if (eintrag.groesseId !== null) {
            const aktualisiert = await variantenCollection.updateOne({
              vereinId, artikelId: eintrag.artikelId, groesseId: eintrag.groesseId,
-             aktiv: { $ne: false }, menge: { $gte: direkt + 1 }
+             aktiv: { $ne: false }, ...sichererBestandsfilter(direkt + reserviert + 1)
            }, { $inc: { menge: -direkt } }, { session });
            if (aktualisiert.modifiedCount !== 1) throw new Verkaufsfehler('Bestand der Grösse wurde zwischenzeitlich geändert.', 409);
            const artikelAktualisiert = await artikelCollection.updateOne({
-             _id: new ObjectId(eintrag.artikelId), vereinId, menge: { $gte: direkt }
+             _id: new ObjectId(eintrag.artikelId), vereinId, ...sichererBestandsfilter(direkt)
            }, { $inc: { menge: -direkt }, $set: { aktualisiertAm: new Date() } }, { session });
            if (artikelAktualisiert.modifiedCount !== 1) throw new Verkaufsfehler('Artikelbestand konnte nicht aktualisiert werden.', 409);
          } else {
            const aktualisiert = await artikelCollection.updateOne({
-             _id: new ObjectId(eintrag.artikelId), vereinId, menge: { $gte: direkt + 1 }
+             _id: new ObjectId(eintrag.artikelId), vereinId, ...sichererBestandsfilter(direkt + reserviert + 1)
            }, { $inc: { menge: -direkt }, $set: { aktualisiertAm: new Date() } }, { session });
            if (aktualisiert.modifiedCount !== 1) throw new Verkaufsfehler('Lagerbestand wurde zwischenzeitlich geändert.', 409);
          }
@@ -525,6 +547,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         bemerkung: eingabe.bemerkung,
         positionen: aufgeteiltePositionen.map(({ kategorieId, positionsbetrag, ...p }) => ({ ...p, positionsbetrag: positionsbetrag / 100 })),
         rabatte: angewendeteRabatte,
+        ...(rabattRegelSnapshot.length ? { rabattRegelSnapshot } : {}),
         ...(positionsRabatte ? {
           positionsRabatte,
           rabattUrsprungsbasis: positionsRabatte.map((z, i) => ({
@@ -545,6 +568,17 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         erstelltAm: jetzt,
         aktualisiertAm: jetzt
       };
+      // Auch reine Bestellungen brauchen einen Schreibkonflikt mit Löschung,
+      // Archivierung und Variantenbearbeitung. Bei Direktbuchungen besteht er bereits.
+      const bestellteArtikel = [...new Set([...mengen.values()].map(p => p.artikelId))].sort();
+      for (const artikelId of bestellteArtikel) {
+        if (direktGebuchteArtikel.has(artikelId)) continue;
+        const sperre = await artikelCollection.updateOne({
+          _id: new ObjectId(artikelId), vereinId, archiviert: { $ne: true }
+        }, { $set: { referenzMarkierung: new ObjectId() } }, { session });
+        if (sperre.modifiedCount !== 1) throw new Verkaufsfehler('Artikel wurde zwischenzeitlich geändert oder archiviert.', 409);
+      }
+
       const gespeichert = await db.collection('vereinskleider_verkaeufe').insertOne(dokument, { session });
       for (const [schluessel, eintrag] of mengen) {
         const direkt = direkteMengen.get(schluessel) ?? 0;
@@ -560,7 +594,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, verkauf: ergebnis }, { status: 201 });
   } catch (error) {
     if (error instanceof Verkaufsfehler) return json({ fehler: error.message }, { status: error.status });
-    console.error('Fehler beim Speichern des Verkaufs:', error);
+    if (error instanceof Reservierungsfehler) return json({ fehler: error.message }, { status: 409 });
+    console.error('Fehler beim Speichern des Verkaufs:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json({ fehler: 'Verkauf konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();
@@ -570,7 +605,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 // Verkaufshistorie: serverseitige Suche und Filter, ohne die Verkaufslogik zu verändern.
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:lesen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const vereinId = locals.benutzer!.vereinId;
@@ -641,7 +676,13 @@ export const GET: RequestHandler = async ({ locals, url }) => {
             { $eq: ['$verkaufId', '$$verkaufSchluessel'] }, { $eq: ['$vereinId', '$$verein'] }
           ] } } },
           { $project: { rechnungsnummer: 1, status: 1, gesamtbetrag: 1, bezahltBetrag: 1,
-            gutgeschriebenBetrag: 1, rueckerstattungOffen: 1 } },
+            gutgeschriebenBetrag: 1, rueckerstattungOffen: 1,
+            verkaufszahlung: { $cond: [
+              { $gt: [{ $size: { $ifNull: ['$zahlungen', []] } }, 0] },
+              { $sum: { $map: { input: { $filter: { input: '$zahlungen', as: 'z',
+                cond: { $and: [{ $eq: ['$z.quelle', 'verkauf'] }, { $ne: [{ $ifNull: ['$z.korrigiert', false] }, true] }] } } }, as: 'z', in: '$z.betrag' } } },
+              { $ifNull: ['$bezahltBetrag', 0] }
+            ] } } },
           { $sort: { _id: 1 } }
         ], as: 'rechnungsTreffer'
       } },
@@ -649,12 +690,28 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       { $set: {
         gutschriftFilter: { $sum: '$rechnungen.gutgeschriebenBetrag' },
         offenFilter: { $cond: [
+          { $gt: [{ $size: { $ifNull: ['$trancheRechnungIds', []] } }, 0] },
+          { $add: [
+            { $max: [0, { $subtract: [
+              { $subtract: [{ $ifNull: ['$endbetrag', 0] }, { $sum: '$rechnungen.gesamtbetrag' }] },
+              { $add: [
+                { $subtract: [{ $ifNull: ['$bezahltBetrag', 0] }, { $sum: '$rechnungen.verkaufszahlung' }] },
+                { $divide: [{ $sum: '$preiskorrekturen.offenKorrekturRappen' }, 100] }
+              ] }
+            ] }] },
+            { $sum: { $map: { input: '$rechnungen', as: 'r', in: { $max: [0, { $subtract: [
+              { $subtract: [{ $ifNull: ['$r.gesamtbetrag', 0] }, { $ifNull: ['$r.gutgeschriebenBetrag', 0] }] },
+              { $ifNull: ['$r.bezahltBetrag', 0] }
+            ] }] } } } }
+          ] },
+          { $cond: [
           { $gt: [{ $size: '$rechnungen' }, 0] },
           { $sum: { $map: { input: '$rechnungen', as: 'r', in: { $max: [0, { $subtract: [
             { $subtract: [{ $ifNull: ['$$r.gesamtbetrag', 0] }, { $ifNull: ['$$r.gutgeschriebenBetrag', 0] }] },
             { $ifNull: ['$$r.bezahltBetrag', 0] }
           ] }] } } } },
           { $max: [0, { $subtract: [{ $ifNull: ['$endbetrag', 0] }, { $ifNull: ['$bezahltBetrag', 0] }] }] }
+        ] }
         ] }
       } }
     ];
@@ -665,7 +722,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       eintraege: [
         { $sort: { erstelltAm: -1, _id: -1 } },
         { $skip: (seite - 1) * limit }, { $limit: limit },
-        { $project: { rechnungsTreffer: 0, gutschriftFilter: 0, offenFilter: 0 } }
+        { $project: { kaeufer: 1, erstelltAm: 1, verkaufsart: 1, status: 1, zahlungsart: 1, zahlungsstatus: 1, bezahltBetrag: 1, endbetrag: 1, zwischentotal: 1, rabattTotal: 1, zusaetzlicherRabatt: 1, bemerkung: 1, riegen: 1, positionen: 1, rabatte: 1, rechnung: 1, rechnungen: 1, uebergaben: 1, retouren: 1, stornierungen: 1 } }
       ],
       zaehler: [{ $count: 'anzahl' }]
     } });
@@ -685,7 +742,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     });
     return json({ verkaeufe, seite, proSeite: limit, gesamt, seiten: Math.ceil(gesamt / limit) });
   } catch (error) {
-    console.error('Fehler beim Laden der Verkaufshistorie:', error);
+    console.error('Fehler beim Laden der Verkaufshistorie:');
     return json({ fehler: 'Verkaufshistorie konnte nicht geladen werden.' }, { status: 500 });
   }
 };

@@ -3,11 +3,11 @@ import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
   withTransaction: vi.fn(), endSession: vi.fn(), collection: vi.fn(), createIndex: vi.fn(), find: vi.fn(), toArray: vi.fn(),
-  findOne: vi.fn(), updateOne: vi.fn(), pruefeBerechtigung: vi.fn()
+  findOne: vi.fn(), updateOne: vi.fn(), pruefeBerechtigung: vi.fn(), hatBerechtigung: vi.fn()
 }));
 
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: mocks.collection }, client: { startSession: () => ({ withTransaction: mocks.withTransaction, endSession: mocks.endSession }) } }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mocks.pruefeBerechtigung }));
+vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mocks.pruefeBerechtigung, hatBerechtigung: mocks.hatBerechtigung }));
 import { GET, PUT, POST } from '../../../src/routes/api/vereinskleider/preise/+server';
 
 const artikelId = new ObjectId().toHexString();
@@ -32,6 +32,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   mocks.pruefeBerechtigung.mockReturnValue(null);
+  mocks.hatBerechtigung.mockReturnValue(false);
   mocks.collection.mockImplementation((name: string) => {
     if (name === 'vereinskleider_preise') return {
       createIndex: mocks.createIndex, find: mocks.find, updateOne: mocks.updateOne
@@ -67,9 +68,12 @@ describe('GET /api/vereinskleider/preise', () => {
   it('filtert nach Verein und gibt eine leere Liste zurück', async () => {
     const response = await get();
     expect(await response.json()).toEqual([]);
-    expect(mocks.find).toHaveBeenCalledWith({ vereinId });
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId }, { projection: {
+      _id: 1, artikelId: 1, groesseId: 1, preistyp: 1, verkaufspreis: 1, preisOffen: 1
+    } });
   });
   it('serialisiert Preise und normalisiert fehlende Werte', async () => {
+    mocks.hatBerechtigung.mockImplementation((_b, recht) => recht === 'kleiderbestand:einkaufspreise_lesen');
     const id1 = new ObjectId();
     const id2 = new ObjectId();
     mocks.toArray.mockResolvedValue([
@@ -125,12 +129,12 @@ describe('PUT /api/vereinskleider/preise', () => {
     expect(response.status).toBe(400);
     expect((await response.json()).fehler).toBe('Ungültiger Preistyp.');
   });
-  it.each([-1, 1.234, null, undefined, '3.50', Infinity, NaN])('lehnt Druckkosten %j ab', async (wert) => {
+  it.each([-1, 1.234, null, undefined, '3.50', Infinity, NaN, Number.MAX_SAFE_INTEGER])('lehnt Druckkosten %j ab', async (wert) => {
     const response = await put({ ...standard, druckkosten: wert });
     expect(response.status).toBe(400);
     expect((await response.json()).fehler).toBe('Ungültige Druckkosten.');
   });
-  it.each([-1, 1.234, undefined, '20', true, Infinity, NaN])('lehnt Verkaufspreis %j ab', async (wert) => {
+  it.each([-1, 1.234, undefined, '20', true, Infinity, NaN, Number.MAX_SAFE_INTEGER])('lehnt Verkaufspreis %j ab', async (wert) => {
     const response = await put({ ...standard, verkaufspreis: wert });
     expect(response.status).toBe(400);
     expect((await response.json()).fehler).toBe(
@@ -214,6 +218,15 @@ describe('PUT /api/vereinskleider/preise', () => {
     expect(update.$setOnInsert).toMatchObject({ vereinId, artikelId, groesseId, erstelltAm: expect.any(Date) });
     expect(options).toEqual({ upsert: true });
   });
+  it('kanonisiert Artikel- und Grössen-ID vor Variante und Upsert', async () => {
+    mocks.findOne.mockResolvedValueOnce({ istVereinskleidung: true, hatGroessen: true });
+    mocks.findOne.mockResolvedValueOnce({ menge: 5 });
+    const res = await put({ ...standard, artikelId: artikelId.toUpperCase(), groesseId: groesseId.toUpperCase() });
+    expect(res.status).toBe(200);
+    expect(mocks.findOne).toHaveBeenCalledWith({ artikelId, groesseId, vereinId });
+    expect(mocks.updateOne.mock.calls[0][0]).toEqual({ vereinId, artikelId, groesseId });
+    expect(mocks.updateOne.mock.calls[0][1].$setOnInsert).toMatchObject({ vereinId, artikelId, groesseId });
+  });
   it('speichert einen Preis ohne Grössenvariante', async () => {
     const response = await put();
     expect(response.status).toBe(200);
@@ -278,9 +291,29 @@ describe('POST – Issue #128', () => {
     expect((await send()).status).toBe(403);
     expect(mocks.withTransaction).not.toHaveBeenCalled();
   });
-  it.each([-1, 1.234, null, '115'])('verweigert ungültigen VP %j', async verkaufspreis => {
+  it.each([-1, 1.234, null, '115', Number.MAX_SAFE_INTEGER])('verweigert ungültigen VP %j', async verkaufspreis => {
     expect((await send({ artikelId, preistyp:'fix', verkaufspreis })).status).toBe(400);
     expect(mocks.updateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert Druckkosten ausserhalb des sicheren Rappenbereichs', async () => {
+    expect((await send({ artikelId, preistyp: 'fix', verkaufspreis: 115, druckkosten: Number.MAX_SAFE_INTEGER })).status).toBe(400);
+    expect(mocks.withTransaction).not.toHaveBeenCalled();
+  });
+  it('kanonisiert Artikel und Varianten und dedupliziert Grossschreibung', async () => {
+    mocks.toArray.mockResolvedValue([{ groesseId }, { groesseId: groesseId.toUpperCase() }, { groesseId: zweite }]);
+    const res = await send({ artikelId: artikelId.toUpperCase(), preistyp: 'fix', verkaufspreis: 115 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ erfolg: true, anzahl: 2 });
+    expect(mocks.find).toHaveBeenCalledWith({ artikelId, vereinId, aktiv: { $ne: false } }, expect.anything());
+    expect(mocks.updateOne.mock.calls.map(([filter]) => filter)).toEqual([
+      { vereinId, artikelId, groesseId }, { vereinId, artikelId, groesseId: zweite }
+    ]);
+  });
+  it('verweigert inkonsistente Grössenreferenzen vor dem ersten Schreiben', async () => {
+    mocks.toArray.mockResolvedValue([{ groesseId }, { groesseId: 'ungueltig' }]);
+    expect((await send()).status).toBe(409);
+    expect(mocks.updateOne).not.toHaveBeenCalled();
+    expect(mocks.endSession).toHaveBeenCalledOnce();
   });
   it('verweigert fehlenden oder fremden Artikel', async () => {
     mocks.findOne.mockResolvedValue(null);
@@ -298,4 +331,36 @@ describe('POST – Issue #128', () => {
     expect(mocks.withTransaction).toHaveBeenCalledOnce();
     expect(mocks.endSession).toHaveBeenCalledOnce();
   });
+});
+
+it('erlaubt Preislesen mit eigenständigem Preisbearbeitungsrecht', async () => {
+  mocks.pruefeBerechtigung.mockReturnValue(new Response(null, { status: 403 }));
+  mocks.hatBerechtigung.mockReturnValue(true);
+  expect((await get()).status).toBe(200);
+  expect(mocks.hatBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderbestand:preise_bearbeiten');
+});
+it('erlaubt Preisänderung mit eigenständigem Preisbearbeitungsrecht', async () => {
+  mocks.pruefeBerechtigung.mockReturnValue(new Response(null, { status: 403 }));
+  mocks.hatBerechtigung.mockReturnValue(true);
+  expect((await put()).status).toBe(200);
+  expect(mocks.hatBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderbestand:preise_bearbeiten');
+});
+
+
+it.each(['kleiderbestand:einkaufspreise_lesen','kleiderbestand:preise_bearbeiten',null])('schützt Druckkosten bei Recht %s', async recht => {
+  mocks.hatBerechtigung.mockImplementation((_b, r) => r === recht);
+  mocks.toArray.mockResolvedValue([{ _id: new ObjectId(), ...standard, vereinId, intern: 'nicht freigegeben' }]);
+  const response = await get();
+  expect(response.status).toBe(200);
+  const [preis] = await response.json();
+  expect(preis.verkaufspreis).toBe(25);
+  expect(preis).not.toHaveProperty('intern');
+  expect(preis).not.toHaveProperty('vereinId');
+  expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  expect(mocks.find).toHaveBeenCalledWith({ vereinId }, { projection: {
+    _id: 1, artikelId: 1, groesseId: 1, preistyp: 1, verkaufspreis: 1, preisOffen: 1,
+    ...(recht ? { druckkosten: 1 } : {})
+  } });
+  if (recht) expect(preis.druckkosten).toBe(3.5);
+  else expect(preis).not.toHaveProperty('druckkosten');
 });

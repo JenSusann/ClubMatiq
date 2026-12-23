@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({ insertOne: vi.fn(), uploadStream: vi.fn(), destroy: vi.fn() }));
 vi.mock('cloudinary', () => ({ v2: { config: vi.fn(), uploader: { upload_stream: m.uploadStream, destroy: m.destroy } } }));
 vi.mock('../../../src/lib/server/mongodb', () => ({ db: { collection: vi.fn(() => ({ insertOne: m.insertOne })) } }));
@@ -12,18 +12,20 @@ function evt(data?: Uint8Array, type='image/png', logged=true, field='foto') {
  return { locals: { benutzer: logged ? { id:'u1', vereinId:'v1', rolle:'mitglied' } : null },
    request: new Request('http://localhost/api/upload', { method:'POST', body:fd }) };
 }
-beforeEach(() => { vi.clearAllMocks(); m.insertOne.mockResolvedValue({ insertedId: 'x' });
- m.uploadStream.mockImplementation((_opts, cb) => ({ end: () => cb(null,{secure_url:'https://res.cloudinary.com/test/image.png',public_id:'test/1'}) }));
+beforeEach(() => { vi.clearAllMocks(); vi.stubEnv('CLOUDINARY_CLOUD_NAME', 'test'); m.insertOne.mockResolvedValue({ insertedId: 'x' });
+ m.uploadStream.mockImplementation((opts, cb) => ({ on: vi.fn(), end: () => cb(null,{secure_url:'https://res.cloudinary.com/test/image/authenticated/v1/'+opts.public_id+'.'+opts.allowed_formats[0],public_id:opts.public_id,format:opts.allowed_formats[0],type:'authenticated'}) }));
  m.destroy.mockResolvedValue({ result:'ok' });
 });
+afterEach(() => vi.unstubAllEnvs());
+vi.mock('../../../src/lib/server/bild-upload-limit', () => ({ reserviereBildUpload: async () => true, BILD_UPLOAD_FENSTER_MS: 900000 }));
 import * as route0 from '../../../src/routes/api/upload/+server';
 
 // Ursprüngliche Datei: 22-upload-cloudinary-error.integration.test.ts
-describe('Cloudinary-Ausfall',()=>{it('liefert 500 und registriert kein Bild',async()=>{const spy=vi.spyOn(console,'error').mockImplementation(()=>{});try {m.uploadStream.mockImplementation((_opts,cb)=>({end:()=>cb(new Error('cloud unavailable'))}));const response=await route0.POST(evt(png) as never);expect(response.status).toBe(500);expect(m.insertOne).not.toHaveBeenCalled();}finally{spy.mockRestore();}});});
+describe('Cloudinary-Ausfall',()=>{it('liefert 500 und registriert kein Bild',async()=>{const spy=vi.spyOn(console,'error').mockImplementation(()=>{});try {m.uploadStream.mockImplementation((_opts,cb)=>({on:vi.fn(),end:()=>cb(new Error('cloud unavailable'))}));const response=await route0.POST(evt(png) as never);expect(response.status).toBe(500);expect(m.insertOne).not.toHaveBeenCalled();}finally{spy.mockRestore();}});});
 import * as route1 from '../../../src/routes/api/upload/+server';
 
 // Ursprüngliche Datei: 22-upload-db-rollback.integration.test.ts
-describe('DB-Fehler nach Upload',()=>{it('löscht Cloudinary-Bild nach DB-Fehler',async()=>{const spy=vi.spyOn(console,'error').mockImplementation(()=>{});try {m.insertOne.mockRejectedValue(new Error('DB offline'));const response=await route1.POST(evt(png) as never);expect(response.status).toBe(500);expect(m.destroy).toHaveBeenCalledWith('test/1',{resource_type:'image'});}finally{spy.mockRestore();}});});
+describe('DB-Fehler nach Upload',()=>{it('löscht Cloudinary-Bild nach DB-Fehler',async()=>{const spy=vi.spyOn(console,'error').mockImplementation(()=>{});try {m.insertOne.mockRejectedValue(new Error('DB offline'));const response=await route1.POST(evt(png) as never);expect(response.status).toBe(500);expect(m.destroy).toHaveBeenCalledWith(m.uploadStream.mock.calls[0][0].public_id,{resource_type:'image',type:'authenticated'});}finally{spy.mockRestore();}});});
 import * as route2 from '../../../src/routes/api/upload/+server';
 
 // Ursprüngliche Datei: 22-upload-empty.integration.test.ts
@@ -66,7 +68,7 @@ describe('Upload success-jpeg', () => { it('prüft Upload', async () => { const 
 import * as route10 from '../../../src/routes/api/upload/+server';
 
 // Ursprüngliche Datei: 22-upload-success-png.integration.test.ts
-describe('Upload success-png', () => { it('prüft Upload', async () => { const response=await route10.POST(evt(png) as never); expect(response.status).toBe(201); expect(m.insertOne).toHaveBeenCalledOnce(); expect((await response.json()).foto.publicId).toBe('test/1'); }); });
+describe('Upload success-png', () => { it('prüft Upload', async () => { const response=await route10.POST(evt(png) as never); expect(response.status).toBe(201); expect(m.insertOne).toHaveBeenCalledOnce(); expect((await response.json()).foto.publicId).toBe(m.uploadStream.mock.calls[0][0].public_id); }); });
 
 import * as route11 from '../../../src/routes/api/upload/+server';
 

@@ -13,15 +13,15 @@ type Zuordnung = {
 };
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'riegen:lesen');
   if (zugriff) return zugriff;
   const daten = await db.collection<Zuordnung>('clubdesk_gruppenzuordnungen')
     .find({ vereinId: locals.benutzer!.vereinId }).sort({ gruppe: 1, funktion: 1 }).toArray();
-  return json(daten.map(z => ({ ...z, _id: z._id.toString(), riegeId: z.riegeId.toString() })));
+  return json(daten.map(z => ({ _id: z._id.toString(), vereinId: z.vereinId, gruppe: z.gruppe, funktion: z.funktion, riegeId: z.riegeId.toString(), erstelltAm: z.erstelltAm })), { headers: { 'Cache-Control': 'private, no-store' } });
 };
 
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'riegen:zuordnen');
   if (zugriff) return zugriff;
   const d = await request.json().catch(() => null);
   if (!d || typeof d.gruppe !== 'string' || !d.gruppe.trim() || d.gruppe.length > 250 ||
@@ -46,7 +46,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 };
 
 export const DELETE: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'stammdaten:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'riegen:zuordnung_entfernen');
   if (zugriff) return zugriff;
   const id = url.searchParams.get('id');
   if (!id || !ObjectId.isValid(id)) return json({ fehler: 'Ungültige Zuordnungs-ID.' }, { status: 400 });

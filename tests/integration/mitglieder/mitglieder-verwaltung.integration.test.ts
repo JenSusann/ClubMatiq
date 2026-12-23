@@ -68,5 +68,13 @@ describe('ClubDesk-Mitglieder', () => {
   it('weist CSV ohne Pflichtspalten zurück', async () => {
     await expect(route0.POST(upload('Vorname;Nachname\nAnna;Test'))).rejects.toMatchObject({ status: 400 });
   });
+  it('überschreibt beim Import dieselbe ClubDesk-ID eines fremden Vereins nicht', async () => {
+    const clubdeskId = `${prefix}-fremd`;
+    const antwort = await route0.POST(upload(csv([`${clubdeskId};Eigen;Mitglied;Aktiv`])));
+    expect(antwort.status).toBe(200);
+    expect((await db.collection('clubdesk_mitglieder').findOne({ vereinId: fremdVereinId, clubdeskId }))?.vorname).toBe('Fremd');
+    expect((await db.collection('clubdesk_mitglieder').findOne({ vereinId, clubdeskId }))?.vorname).toBe('Eigen');
+  });
+
 });
 

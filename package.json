@@ -1,6 +1,6 @@
 {
 	"name": "clubmatiq",
-	"version": "1.0.1",
+	"version": "2.0.0",
 	"private": true,
 	"type": "module",
 	"imports": {
@@ -9,11 +9,16 @@
 	},
 	"overrides": {
 		"exceljs": {
-			"uuid": "^11.1.1"
+			"uuid": "^11.1.1",
+			"unzipper": "^0.12.5"
+		},
+		"archiver-utils": {
+			"glob": "^15.0.5"
 		}
 	},
 	"scripts": {
 		"dev": "vite dev",
+		"dev:reset-worker": "node scripts/dev-reset-worker.mjs",
 		"dev:demo": "node scripts/dev-demo.mjs",
 		"build": "vite build",
 		"preview": "vite preview",
@@ -27,6 +32,8 @@
 		"coverage:merge": "node scripts/merge-coverage.mjs",
 		"test:all": "npm run test:coverage && npm run test:integration && npm run coverage:merge",
 		"db:init:dev": "node scripts/init-database.mjs --environment=dev",
+		"db:seed:dev": "node scripts/seed-dev.mjs",
+		"db:reset:dev": "node scripts/seed-dev.mjs --reset",
 		"db:seed:demo": "node scripts/seed-demo.mjs",
 		"db:reset:demo": "node scripts/seed-demo.mjs --reset",
 		"db:init:demo": "node scripts/init-database.mjs --environment=demo",
@@ -35,7 +42,9 @@
 		"db:backup:prod": "node scripts/backup-database.mjs prod",
 		"db:backup:dev": "node scripts/backup-database.mjs dev",
 		"db:backup:demo": "node scripts/backup-database.mjs demo",
-		"db:restore:test": "node scripts/restore-database.mjs"
+		"db:restore:test": "node scripts/restore-database.mjs",
+		"db:audit:schadensbilder": "node scripts/audit-schadensbilder.mjs",
+		"audit:http": "node scripts/audit-http-sicherheit.mjs"
 	},
 	"devDependencies": {
 		"@sveltejs/adapter-auto": "^8.0.0",
@@ -60,7 +69,7 @@
 		"cloudinary": "^2.11.0",
 		"dotenv": "^18.0.10",
 		"exceljs": "^4.4.0",
-		"mongodb": "^7.8.0",
+		"mongodb": "^7.10.0",
 		"nodemailer": "^10.0.10",
 		"pdf-lib": "^1.17.1",
 		"qrcode": "^1.5.4"

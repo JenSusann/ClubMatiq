@@ -1,24 +1,34 @@
 import { json } from '@sveltejs/kit';
 import { db } from '../../../lib/server/mongodb';
+import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
+import { inventarWerteSichtbar } from '../../../lib/server/inventarwert-sichtbarkeit';
 import type { RequestHandler } from './$types';
 
 // Gemeinsame Inventardaten für Inventarverwaltung und Inventarbewertung.
 // Fehlende Preise bleiben in den bisherigen numerischen Feldern 0,
 // werden aber zusätzlich explizit gekennzeichnet.
-export const GET: RequestHandler = async ({ locals }) => {
-  if (!locals.benutzer) {
-    return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  }
+export const GET: RequestHandler = async ({ locals, url }) => {
+  const bewertung = url?.searchParams.get('ansicht') === 'bewertung';
+  const fehler = pruefeBerechtigung(locals.benutzer, bewertung ? 'inventarbewertung:lesen' : 'inventar:lesen');
+  if (fehler) return fehler;
 
-  const vereinId = locals.benutzer.vereinId;
+  const werteSichtbar = bewertung || inventarWerteSichtbar(locals.benutzer);
+  const vereinId = locals.benutzer!.vereinId;
 
   try {
     const [artikel, kategorien, lagerorte, groessen, varianten] = await Promise.all([
-      db.collection('artikel').find({ vereinId }).sort({ name: 1 }).toArray(),
-      db.collection('kategorien').find({ vereinId }).toArray(),
-      db.collection('lagerorte').find({ vereinId }).toArray(),
-      db.collection('groessen').find({ vereinId }).toArray(),
-      db.collection('artikelvarianten').find({ vereinId }).toArray()
+      db.collection('artikel').find({ vereinId }, { projection: {
+        _id: 1, name: 1, archiviert: 1, archiviertAm: 1, kategorieId: 1, lagerortId: 1, hatGroessen: 1,
+        menge: 1, mindestbestand: 1, ...(!bewertung ? { archiviertVonName: 1, beschreibung: 1 } : {}),
+        ...(werteSichtbar ? { einzelwert: 1 } : {})
+      } }).sort({ name: 1 }).toArray(),
+      db.collection('kategorien').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray(),
+      db.collection('lagerorte').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray(),
+      db.collection('groessen').find({ vereinId }, { projection: { _id: 1, bezeichnung: 1, sortierung: 1 } }).toArray(),
+      db.collection('artikelvarianten').find({ vereinId }, { projection: {
+        artikelId: 1, groesseId: 1, menge: 1, mindestbestand: 1, aktiv: 1,
+        ...(werteSichtbar ? { einzelwert: 1 } : {})
+      } }).toArray()
     ]);
 
     const kategorieNamen = new Map(kategorien.map((k) => [k._id.toString(), k.name]));
@@ -80,16 +90,16 @@ export const GET: RequestHandler = async ({ locals }) => {
         unterMindestbestand: eintrag.hatGroessen
           ? artikelVarianten.some((v) => v.unterMindestbestand)
           : Number.isSafeInteger(eintrag.mindestbestand) && eintrag.mindestbestand > 0 && gesamtmenge < eintrag.mindestbestand,
-        inventarwert,
-        einzelwert,
-        preisFehlt,
-        varianten: artikelVarianten
+        inventarwert: werteSichtbar ? inventarwert : undefined,
+        einzelwert: werteSichtbar ? einzelwert : undefined,
+        preisFehlt: werteSichtbar ? preisFehlt : undefined,
+        varianten: werteSichtbar ? artikelVarianten : artikelVarianten.map(v => ({ ...v, einzelwert: undefined, preisFehlt: undefined }))
       };
     });
 
-    return json(daten);
-  } catch (error) {
-    console.error('Inventarübersicht:', error);
+    return json(bewertung ? daten.map(({ archiviertVonName: _name, beschreibung: _beschreibung, ...eintrag }) => eintrag) : daten, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Inventarübersicht konnte nicht geladen werden.');
     return json({ fehler: 'Inventarübersicht konnte nicht geladen werden.' }, { status: 500 });
   }
 };

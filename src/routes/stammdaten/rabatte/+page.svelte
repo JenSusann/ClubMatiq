@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  import type { Berechtigung } from '../../../lib/server/berechtigungen';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  function darf(recht: Berechtigung) { return profil !== null ? profil.includes(recht) || profil.includes('rabatte:verwalten') : rolle === 'admin' || rolle === 'materialverantwortlich'; }
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
 
@@ -84,6 +91,7 @@
   }
 
   function bearbeiten(regel: Rabattregel) {
+    if (!darf('rabatte:bearbeiten')) return;
     bearbeiteteId = regel._id;
     anspruchsmodus = regel.anspruchsgruppe ? 'bestehend' : 'einzeln';
     anspruchsname = '';
@@ -120,7 +128,7 @@
     fehler = '';
     try {
       const [rabattAntwort, artikelAntwort, kategorienAntwort, riegenAntwort] = await Promise.all([
-        fetch('/api/rabatte'), fetch('/api/artikel'), fetch('/api/kategorien'), fetch('/api/riegen')
+        fetch('/api/rabatte'), fetch('/api/rabatte/auswahl?typ=artikel'), fetch('/api/rabatte/auswahl?typ=kategorien'), fetch('/api/rabatte/auswahl?typ=riegen')
       ]);
       const [rabattDaten, artikelDaten, kategorieDaten, riegenDaten] = await Promise.all([
         leseAntwort(rabattAntwort), leseAntwort(artikelAntwort), leseAntwort(kategorienAntwort), leseAntwort(riegenAntwort)
@@ -140,7 +148,7 @@
   }
 
   async function speichernRegel() {
-    if (speichern || !istGueltig) return;
+    if (!darf(bearbeiteteId ? 'rabatte:bearbeiten' : 'rabatte:erstellen') || speichern || !istGueltig) return;
     speichern = true;
     fehler = '';
     meldung = '';
@@ -190,7 +198,8 @@
   
   
 
-  <section class="karte">
+  {#if bearbeiteteId ? darf('rabatte:bearbeiten') : darf('rabatte:erstellen')}
+<section class="karte">
     <div class="titelzeile">
       <h2>{bearbeiteteId ? 'Rabattregel bearbeiten' : 'Neue Rabattregel'}</h2>
       {#if bearbeiteteId}<button type="button" class="sekundaer" onclick={neu}>Neue Regel</button>{/if}
@@ -308,6 +317,7 @@
       </div>
     </form>
   </section>
+{/if}
 
   <section class="karte">
     <div class="titelzeile"><h2>Gespeicherte Rabattregeln</h2><button type="button" class="sekundaer" onclick={() => void ladenAlle()} disabled={laden}>Aktualisieren</button></div>
@@ -324,7 +334,7 @@
               <div class="meta">{wertText(regel)} · {regel.geltungsbereich === 'warenkorb' ? 'Warenkorb' : regel.geltungsbereich === 'artikel' ? 'Artikel' : 'Kategorie'} · {regel.aktiv ? 'Aktiv' : 'Inaktiv'}{regel.einmaligProMitglied ? ' · Erstbezug' : ''}{regel.anspruchsgruppe ? ` · Gemeinsamer Erstbezugsanspruch: ${regel.anspruchsgruppe}` : ''}</div>
               <div class="meta">{regel.riegen?.length ? regel.riegen.join(', ') : 'Alle Riegen'}{regel.maximaleMenge ? ` · Max. ${regel.maximaleMenge} Stück` : ''}</div>
             </div>
-            <button type="button" class="sekundaer cm-aktion-primaer" onclick={() => bearbeiten(regel)}>Bearbeiten</button>
+            {#if darf('rabatte:bearbeiten')}<button type="button" class="sekundaer cm-aktion-primaer" onclick={() => bearbeiten(regel)}>Bearbeiten</button>{/if}
           </div>
         {/each}
       </div>

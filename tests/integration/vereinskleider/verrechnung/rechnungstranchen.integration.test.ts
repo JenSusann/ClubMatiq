@@ -108,6 +108,29 @@ describe('Issue #68 – mehrere Teilrechnungen zur selben Bestellung', () => {
     expect(res.status).toBe(409);
     expect(rechnungen).toHaveLength(2);
   });
+  it('verweigert Teilrechnungen für vollständig stornierte Verkäufe', async () => {
+    Object.assign(bestellung, { status: 'storniert' });
+    const res = await POST(event() as never);
+    expect(res.status).toBe(409);
+    expect(m.zaehler).not.toHaveBeenCalled();
+    expect(m.updateOne).not.toHaveBeenCalled();
+    expect(m.insertOne).not.toHaveBeenCalled();
+  });
+  it('verweigert einen Rabatt ausserhalb des sicheren Rappenbereichs', async () => {
+    bestellung.rabattTotal = Number.MAX_SAFE_INTEGER;
+    const res = await POST(event() as never);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ fehler: 'Ungültiger Betrag.' });
+    expect(m.zaehler).not.toHaveBeenCalled();
+    expect(m.updateOne).not.toHaveBeenCalled();
+    expect(m.insertOne).not.toHaveBeenCalled();
+  });
+  it('schliesst vollständig stornierte Verkäufe auch beim atomaren Update aus', async () => {
+    expect((await POST(event() as never)).status).toBe(201);
+    expect(m.updateOne).toHaveBeenCalledWith('vereinskleider_verkaeufe',
+      expect.objectContaining({ vereinId, status: { $ne: 'storniert' } }),
+      expect.any(Object), expect.any(Object));
+  });
   it('verhindert Rechnungen, wenn der Verkauf zwischenzeitlich geändert wurde', async () => {
     m.updateOne.mockResolvedValue({ modifiedCount: 0 });
     const res = await POST(event() as never);

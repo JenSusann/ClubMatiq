@@ -1,8 +1,9 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '../../../src/lib/server/mongodb';
 
 const berechtigung = vi.hoisted(() => vi.fn());
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: berechtigung }));
+vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => ({ ...await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>(), pruefeBerechtigung: berechtigung }));
 vi.mock('../../../src/lib/server/mongodb', () => ({
   db: { collection: vi.fn() },
   client: { startSession: vi.fn() }

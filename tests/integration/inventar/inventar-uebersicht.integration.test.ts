@@ -8,7 +8,7 @@ import { GET } from '../../../src/routes/api/inventar-uebersicht/+server';
 const vereinId = 'verein-p10';
 const id = (n: number) => new ObjectId(n.toString(16).padStart(24, '0'));
 const docs: Record<string, any[]> = {};
-const call = (benutzer: any = { vereinId }) => GET({ locals: { benutzer } } as Parameters<typeof GET>[0]);
+const call = (benutzer: any = { vereinId, rolle: 'admin' }) => GET({ locals: { benutzer } } as Parameters<typeof GET>[0]);
 const basis = (extra: Record<string, unknown> = {}) => ({
   _id: id(1), name: 'Trainingsjacke', kategorieId: id(2).toString(), lagerortId: id(3).toString(),
   hatGroessen: false, menge: 3, einzelwert: 20, mindestbestand: 5, ...extra
@@ -18,8 +18,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => {});
   for (const name of ['artikel', 'kategorien', 'lagerorte', 'groessen', 'artikelvarianten']) docs[name] = [];
-  mocks.collection.mockImplementation((name: string) => ({ find: (filter: unknown) => {
-    mocks.find(name, filter);
+  mocks.collection.mockImplementation((name: string) => ({ find: (filter: unknown, options: unknown) => {
+    mocks.find(name, filter, options);
     return { sort: (order: unknown) => { mocks.sort(name, order); return { toArray: () => mocks.toArray(name) }; }, toArray: () => mocks.toArray(name) };
   } }));
   mocks.toArray.mockImplementation(async (name: string) => docs[name]);
@@ -30,10 +30,17 @@ describe('Inventarübersicht – zusätzliche Branches', () => {
     expect((await call(null)).status).toBe(401);
     expect(mocks.collection).not.toHaveBeenCalled();
   });
+  it('verweigert unbekannte Rollen ohne Datenbankabfrage', async () => {
+    expect((await call({ vereinId, rolle: 'unbekannt' })).status).toBe(403);
+    expect(mocks.collection).not.toHaveBeenCalled();
+  });
   it('filtert alle fünf Collections auf den Verein', async () => {
     expect((await call()).status).toBe(200);
     expect(mocks.find).toHaveBeenCalledTimes(5);
-    for (const [, filter] of mocks.find.mock.calls) expect(filter).toEqual({ vereinId });
+    for (const [, filter, options] of mocks.find.mock.calls) {
+      expect(filter).toEqual({ vereinId });
+      expect(options.projection).toBeDefined();
+    }
   });
   it('liefert bei leerer Datenbank eine leere Liste', async () => {
     expect(await (await call()).json()).toEqual([]);

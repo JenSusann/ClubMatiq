@@ -17,7 +17,7 @@ export const PATCH: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'lagerorte:bearbeiten'
   );
 
   if (berechtigungsfehler) {
@@ -121,10 +121,7 @@ export const PATCH: RequestHandler = async ({
       name: bereinigterName
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Bearbeiten des Lagerorts:',
-      error
-    );
+    console.error('Fehler beim Bearbeiten des Lagerorts:');
 
     return json(
       {
@@ -146,7 +143,7 @@ export const DELETE: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'lagerorte:loeschen'
   );
 
   if (berechtigungsfehler) {
@@ -186,7 +183,7 @@ export const DELETE: RequestHandler = async ({
     const anzahlArtikel = await db
       .collection('artikel')
       .countDocuments({
-        lagerortId: id,
+        lagerortId: objektId.toHexString(),
         vereinId
       });
 
@@ -220,10 +217,7 @@ export const DELETE: RequestHandler = async ({
       meldung: 'Lagerort wurde erfolgreich gelöscht.'
     });
   } catch (error) {
-    console.error(
-      'Fehler beim Löschen des Lagerorts:',
-      error
-    );
+    console.error('Fehler beim Löschen des Lagerorts:');
 
     return json(
       {

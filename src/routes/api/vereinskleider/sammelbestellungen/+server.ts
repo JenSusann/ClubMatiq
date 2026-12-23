@@ -7,18 +7,20 @@ import type { RequestHandler } from './$types';
 import { ladeUebersicht, gueltigeId, schluessel, type SammelPosition, type Sammelbestellung } from '../../../../lib/server/bestellbedarf-uebersicht';
 
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:lesen');
   if (zugriff) return zugriff;
   try {
-    return json(await ladeUebersicht(locals.benutzer!.vereinId));
-  } catch (fehler) {
-    console.error('Lieferantenbestellungen laden:', fehler);
+    return json(await ladeUebersicht(locals.benutzer!.vereinId), { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Lieferantenbestellungen konnten nicht geladen werden.');
     return json({ fehler: 'Lieferantenbestellungen konnten nicht geladen werden.' }, { status: 500 });
   }
 };
 
+class ArtikelBestellkonflikt extends Error {}
+
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderlieferantenbestellungen:erstellen');
   if (zugriff) return zugriff;
   const eingabe: unknown = await request.json().catch(() => null);
   if (!eingabe || typeof eingabe !== 'object' || Array.isArray(eingabe))
@@ -42,10 +44,12 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     if (!gueltigeId(p.artikelId) || (p.groesseId !== null && !gueltigeId(p.groesseId)) ||
         !Number.isSafeInteger(p.menge) || (p.menge as number) < 1 || (p.menge as number) > 10000)
       return json({ fehler: 'Artikel, Grösse oder Menge ungültig.' }, { status: 400 });
-    const key = schluessel(p.artikelId, p.groesseId as string | null);
+    const artikelId = p.artikelId.toLowerCase();
+    const groesseId = p.groesseId === null ? null : (p.groesseId as string).toLowerCase();
+    const key = schluessel(artikelId, groesseId);
     if (verwendet.has(key)) return json({ fehler: 'Eine Position wurde doppelt angegeben.' }, { status: 400 });
     verwendet.add(key);
-    positionen.push({ artikelId: p.artikelId, groesseId: p.groesseId as string | null,
+    positionen.push({ artikelId, groesseId,
       artikelname: '', menge: p.menge as number });
   }
 
@@ -81,12 +85,19 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     }
     if (!lieferantId) return json({ fehler: 'Kein gültiger Lieferant ermittelt.' }, { status: 400 });
     if (typeof daten.lieferantId === 'string') {
-      if (daten.nurBestellbedarf !== true && daten.lieferantId !== lieferantId)
+      if (daten.nurBestellbedarf !== true && daten.lieferantId.toLowerCase() !== lieferantId)
         return json({ fehler: 'Lieferant stimmt nicht mit dem Standardlieferanten der Artikel überein.' }, { status: 400 });
       const alternativ = await db.collection('lieferanten').findOne({ vereinId, _id: new ObjectId(daten.lieferantId) }, { session });
       if (!alternativ) return json({ fehler: 'Lieferant nicht gefunden.' }, { status: 409 });
       lieferantId = alternativ._id.toString();
       lieferantName = String(alternativ.name ?? '');
+    }
+    // Auch Referenzen ohne Lagerzugang müssen mit der Artikellöschung konkurrieren.
+    for (const artikelId of [...new Set(positionen.map(p => p.artikelId))].sort()) {
+      const artikelSperre = await db.collection('artikel').updateOne({
+        _id: new ObjectId(artikelId), vereinId, archiviert: { $ne: true }
+      }, { $set: { referenzMarkierung: new ObjectId() } }, { session });
+      if (artikelSperre.matchedCount !== 1) throw new ArtikelBestellkonflikt();
     }
     const jetzt = new Date();
     const ergebnis = await db.collection<Sammelbestellung>('vereinskleider_sammelbestellungen').insertOne({
@@ -97,7 +108,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, id: ergebnis.insertedId.toString(), status: 'entwurf', lieferantId }, { status: 201 });
     });
   } catch (fehler) {
-    console.error('Lieferantenbestellung erstellen:', fehler);
+    if (fehler instanceof ArtikelBestellkonflikt) return json({ fehler: 'Artikel wurde zwischenzeitlich geändert oder archiviert.' }, { status: 409 });
+    console.error('Lieferantenbestellung konnte nicht erstellt werden.');
     return json({ fehler: 'Lieferantenbestellung konnte nicht erstellt werden.' }, { status: 500 });
   } finally { await session.endSession(); }
 };

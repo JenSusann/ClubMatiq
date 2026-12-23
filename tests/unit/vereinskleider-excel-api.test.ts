@@ -35,8 +35,21 @@ describe('Vereinskleider Excel API', () => {
   it.each([401,403])('verweigert Zugriff mit %s vor Datenbankzugriff', async status => {
     mocks.zugriff.mockReturnValue(new Response(null,{status}));
     expect((await anfrage({positionen:[position]})).status).toBe(status);
-    expect(mocks.zugriff).toHaveBeenCalledWith({vereinId:'verein-a'},'verkauf:verwalten');
+    expect(mocks.zugriff).toHaveBeenCalledWith({vereinId:'verein-a'},'kleiderhistorie:exportieren');
     expect(mocks.collection).not.toHaveBeenCalled();
+  });
+  it('verweigert Export ohne Finanzleserecht vor jedem Datenbankzugriff', async () => {
+    mocks.zugriff.mockImplementation((_benutzer: unknown, recht: string) =>
+      recht === 'finanzen:lesen' ? new Response(null, { status: 403 }) : null);
+    const response = await anfrage({ positionen: [position] });
+    expect(response.status).toBe(403);
+    expect(mocks.zugriff).toHaveBeenCalledWith({ vereinId: 'verein-a' }, 'finanzen:lesen');
+    expect(mocks.collection).not.toHaveBeenCalled();
+    expect(mocks.excel).not.toHaveBeenCalled();
+  });
+  it('prüft Finanzleserecht bei erlaubtem Export', async () => {
+    expect((await anfrage({ positionen: [position] })).status).toBe(200);
+    expect(mocks.zugriff).toHaveBeenCalledWith({ vereinId: 'verein-a' }, 'finanzen:lesen');
   });
   it.each([null, {}, {positionen:[]}, {positionen:[null]}, {positionen:[{...position,vorgangId:'falsch'}]}, {positionen:[{...position,positionsIndex:-1}]}, {positionen:[{...position,positionsIndex:0.5}]}, {positionen:[position,{...position,vorgangId:id.toUpperCase()}]}, {positionen:Array(5001).fill(position)}])('weist ungültige Auswahl zurück: %#', async body => {
     expect((await anfrage(body)).status).toBe(400);

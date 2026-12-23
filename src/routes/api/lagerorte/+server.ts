@@ -15,7 +15,7 @@ export const GET: RequestHandler = async ({ locals }) => {
     'inventar:lesen'
   );
 
-  if (berechtigungsfehler) {
+  if (berechtigungsfehler && pruefeBerechtigung(locals.benutzer, 'lagerorte:lesen') && pruefeBerechtigung(locals.benutzer, 'inventur:lesen')) {
     return berechtigungsfehler;
   }
 
@@ -36,10 +36,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       }))
     );
   } catch (error) {
-    console.error(
-      'Fehler beim Laden der Lagerorte:',
-      error
-    );
+    console.error('Fehler beim Laden der Lagerorte:');
 
     return json(
       {
@@ -61,7 +58,7 @@ export const POST: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'lagerorte:erstellen'
   );
 
   if (berechtigungsfehler) {
@@ -141,10 +138,7 @@ export const POST: RequestHandler = async ({
       { status: 201 }
     );
   } catch (error) {
-    console.error(
-      'Fehler beim Speichern des Lagerorts:',
-      error
-    );
+    console.error('Fehler beim Speichern des Lagerorts:');
 
     return json(
       {

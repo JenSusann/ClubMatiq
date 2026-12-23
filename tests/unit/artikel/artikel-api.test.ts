@@ -102,6 +102,22 @@ describe('ClubMatiq Inventarverwaltung', () => {
   });
 
 
+  it('ignoriert manipulierte Systemfelder in Grössenvarianten', async () => {
+    const response = await POST(kontext(admin, { ...gueltigerArtikel(), hatGroessen: true,
+      varianten: [{ groesseId: groesseId.toUpperCase(), menge: 2, einzelwert: 1, mindestbestand: 0,
+        vereinId: 'fremder-verein', artikelId: new ObjectId().toString(), aktiv: false, _id: new ObjectId().toString(), geheim: 'unerlaubt' }] }));
+    expect(response.status).toBe(201);
+    expect(mocks.insertMany).toHaveBeenCalledWith([{ vereinId, artikelId, groesseId, menge: 2, einzelwert: 1, mindestbestand: 0 }], expect.anything());
+  });
+  it('verhindert doppelte Grössen mit unterschiedlicher Schreibweise', async () => {
+    const id = 'abcdef0123456789abcdef01';
+    const response = await POST(kontext(admin, { ...gueltigerArtikel(), hatGroessen: true,
+      varianten: [id, id.toUpperCase()].map(groesseId => ({ groesseId, menge: 2, einzelwert: 1, mindestbestand: 0 })) }));
+    expect(response.status).toBe(400);
+    expect(mocks.insertMany).not.toHaveBeenCalled();
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+  });
+
   it('legt Nullbestand ohne Journalbuchung an', async () => {
     expect((await POST(kontext(admin, { ...gueltigerArtikel(), menge: 0 }))).status).toBe(201);
     expect(mocks.journal).not.toHaveBeenCalled();
@@ -146,12 +162,22 @@ describe('ClubMatiq Inventarverwaltung', () => {
     const daten = await response.json();
 
     expect(response.status).toBe(200);
-    expect(mocks.find).toHaveBeenCalledWith({ vereinId });
+    expect(mocks.find).toHaveBeenCalledWith({ vereinId }, { projection: expect.objectContaining({ einzelwert: 1, name: 1 }) });
     expect(sort).toHaveBeenCalledWith({ name: 1 });
     expect(daten[0]._id).toBe(artikelId);
     expect(daten[0].lieferantId).toBeNull();
   });
 
+  it('versteckt Einzelwerte für reine Inventar-Leseprofile', async () => {
+    mocks.find.mockReturnValue({ sort: () => ({ toArray: async () => [{ _id: new ObjectId(artikelId), name: 'Ball', einzelwert: 25, intern: 'nicht freigegeben' }] }) });
+    const r = await GET({ locals: { benutzer: { ...mitglied, profilrechte: ['inventar:lesen'] } } } as never);
+    expect(r.status).toBe(200);
+    const [a] = await r.json();
+    expect(a).not.toHaveProperty('einzelwert');
+    expect(a).not.toHaveProperty('intern');
+    expect(mocks.find.mock.calls[0][1].projection).not.toHaveProperty('einzelwert');
+    expect(r.headers.get('Cache-Control')).toBe('private, no-store');
+  });
   it('erstellt einen gültigen Inventarartikel', async () => {
     const response = await POST(
       kontext(admin, gueltigerArtikel())

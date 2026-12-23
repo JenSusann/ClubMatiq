@@ -10,6 +10,8 @@ const sichereZelle = (wert: unknown) => {
   return /^[\s]*[=+@\-]/.test(text) ? "'" + text : text;
 };
 
+export class LagerjournalFilterfehler extends Error {}
+
 export function leseJournalFilter(url: URL): { filter: Record<string, unknown>; suche: string } {
   const art = url.searchParams.get('art') ?? '';
   const artikelId = url.searchParams.get('artikelId') ?? '';
@@ -17,11 +19,11 @@ export function leseJournalFilter(url: URL): { filter: Record<string, unknown>; 
   const von = url.searchParams.get('von') ?? '';
   const bis = url.searchParams.get('bis') ?? '';
   const suche = (url.searchParams.get('suche') ?? '').trim().toLocaleLowerCase('de-CH');
-  if (art && !bewegungsarten.includes(art as typeof bewegungsarten[number])) throw new Error('Ungültiger Bewegungstyp.');
-  if (artikelId && !ObjectId.isValid(artikelId)) throw new Error('Ungültige Artikel-ID.');
-  if (groesseId && !ObjectId.isValid(groesseId)) throw new Error('Ungültige Grössen-ID.');
-  if ((von && !datumGueltig(von)) || (bis && !datumGueltig(bis)) || (von && bis && von > bis)) throw new Error('Ungültiger Zeitraum.');
-  if (suche.length > 200) throw new Error('Suchbegriff ist zu lang.');
+  if (art && !bewegungsarten.includes(art as typeof bewegungsarten[number])) throw new LagerjournalFilterfehler('Ungültiger Bewegungstyp.');
+  if (artikelId && !ObjectId.isValid(artikelId)) throw new LagerjournalFilterfehler('Ungültige Artikel-ID.');
+  if (groesseId && !ObjectId.isValid(groesseId)) throw new LagerjournalFilterfehler('Ungültige Grössen-ID.');
+  if ((von && !datumGueltig(von)) || (bis && !datumGueltig(bis)) || (von && bis && von > bis)) throw new LagerjournalFilterfehler('Ungültiger Zeitraum.');
+  if (suche.length > 200) throw new LagerjournalFilterfehler('Suchbegriff ist zu lang.');
   const filter: Record<string, unknown> = {};
   if (art) filter.art = art;
   if (artikelId) filter.artikelId = artikelId;

@@ -16,7 +16,6 @@ Thumbs.db
 .env
 .env.*
 !.env.example
-!.env.test
 
 # Vite
 vite.config.js.timestamp-*
@@ -28,7 +27,9 @@ coverage/
 # Private certificates and keys
 certs/
 *.key
-*-private.pem
+*.pem
+*.pfx
+*.p12
 
 # Sensitive migration backups (never commit club inventory data)
 migration-backups/

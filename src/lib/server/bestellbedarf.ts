@@ -13,6 +13,7 @@ export function berechneBestellbedarf(daten: {
   for (const menge of [offen, reserviert, ausstehend, entwurf, ...(bestand === null ? [] : [bestand])]) {
     if (!Number.isSafeInteger(menge) || menge < 0) throw new RangeError('Ungültige Bedarfsmenge.');
   }
+  if (!Number.isSafeInteger(ausstehend + entwurf)) throw new RangeError('Ungültige Bedarfsmenge.');
   if (reserviert > offen) throw new RangeError('Reservierung übersteigt offene Menge.');
   const verfuegbar = bestand === null ? 0 : Math.max(0, bestand - 1 - reserviert);
   const fehlmenge = Math.max(0, offen - Math.min(reserviert, Math.max(0, (bestand ?? 0) - 1)) - verfuegbar);

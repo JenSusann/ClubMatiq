@@ -142,6 +142,8 @@
         : 'Anmelden'}
     </button>
 
+    <p class="registrieren-hinweis"><a href="/passwort-vergessen">Passwort vergessen?</a></p>
+
     <div class="trennlinie"></div>
 
     <p class="registrieren-hinweis">

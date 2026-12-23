@@ -3,9 +3,12 @@ import { ObjectId } from 'mongodb';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { db } from '../../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../../lib/server/berechtigungen';
+import { erstelleAusstellerdaten, type Ausstellerdaten } from '../../../../../../lib/server/vereinseinstellungen';
+import { zeichneVereinsprofil } from '../../../../../../lib/server/pdf-vereinsprofil';
 import type { RequestHandler } from './$types';
 
 type Position = {
+  positionsIndex?: number;
   artikelname?: string;
   groesseId?: string | null;
   menge?: number;
@@ -15,7 +18,9 @@ type Position = {
 
 type Zahlung = { betrag: number; datum: Date | string; zahlungsart: string; korrigiert?: boolean };
 type Gutschrift = {
+  aussteller?: Ausstellerdaten;
   typ?: string;
+  positionsKorrekturen?: { positionsIndex: number; belegId: string; menge: number; bisherNettoRappen: number; neuNettoRappen: number; nettoDifferenzRappen: number }[];
   nettoVorher?: number;
   nettoNachher?: number;
   vereinId: string;
@@ -31,6 +36,7 @@ type Gutschrift = {
   erstelltAm: Date;
 };
 type Rechnung = {
+  aussteller?: Ausstellerdaten;
   vereinId: string;
   rechnungsnummer: string;
   empfaenger: string;
@@ -76,8 +82,8 @@ function zahlungsartText(art: string | undefined): string {
 }
 
 export const GET: RequestHandler = async ({ locals, params, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
-  if (zugriff) return zugriff;
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:pdf');
+  if (zugriff && pruefeBerechtigung(locals.benutzer, 'finanzen:lesen')) return zugriff;
 
   if (!/^[a-f\d]{24}$/i.test(params.id)) {
     return json({ fehler: 'Ungueltige Rechnungs-ID.' }, { status: 400 });
@@ -96,16 +102,16 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
         return json({ fehler: 'Ungueltige Gutschrift-ID.' }, { status: 400 });
       }
       const gutschrift = await db.collection<Gutschrift>('vereinskleider_gutschriften').findOne({
-        _id: new ObjectId(gutschriftId), vereinId, rechnungId: params.id
+        _id: new ObjectId(gutschriftId), vereinId, rechnungId: new ObjectId(params.id).toHexString()
       });
       if (!gutschrift) return json({ fehler: 'Gutschrift nicht gefunden.' }, { status: 404 });
-      const vereinFuerGutschrift = await db.collection('vereine').findOne({
+      const vereinFuerGutschrift = gutschrift.aussteller || rechnung.aussteller ? null : await db.collection('vereine').findOne({
         $or: [
           ...(ObjectId.isValid(vereinId) ? [{ _id: new ObjectId(vereinId) }] : []),
           { vereinId }
         ]
       });
-      const vereinsnameGutschrift = String(vereinFuerGutschrift?.name ?? 'Verein');
+      const ausstellerGutschrift = erstelleAusstellerdaten(gutschrift.aussteller ?? rechnung.aussteller ?? vereinFuerGutschrift?.ausstellerVorErsterAenderung ?? vereinFuerGutschrift);
       const groesse = gutschrift.groesseId && /^[a-f\d]{24}$/i.test(gutschrift.groesseId)
         ? await db.collection('groessen').findOne({ _id: new ObjectId(gutschrift.groesseId), vereinId })
         : null;
@@ -113,7 +119,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
       const pdfGutschrift = await PDFDocument.create();
       const normal = await pdfGutschrift.embedFont(StandardFonts.Helvetica);
       const fettGutschrift = await pdfGutschrift.embedFont(StandardFonts.HelveticaBold);
-      const seiteGutschrift = pdfGutschrift.addPage([595.28, 841.89]);
+      let seiteGutschrift = pdfGutschrift.addPage([595.28, 841.89]);
       const dunkel = rgb(0.13, 0.19, 0.29);
       const grauGutschrift = rgb(0.36, 0.42, 0.50);
       let yGutschrift = 785;
@@ -127,22 +133,45 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
           while (teil.length > 1 && font.widthOfTextAtSize(teil, groesseSchrift) > 495) {
             teil = teil.slice(0, -1);
           }
+          if (yGutschrift < 75) {
+            seiteGutschrift = pdfGutschrift.addPage([595.28, 841.89]);
+            yGutschrift = 785;
+          }
           seiteGutschrift.drawText(teil, {
             x: 48, y: yGutschrift, size: groesseSchrift, font, color: fettSchrift ? dunkel : grauGutschrift
           });
           yGutschrift -= abstand;
           rest = rest.slice(teil.length);
-        } while (rest.length > 0 && yGutschrift > 75);
+        } while (rest.length > 0);
       };
-      zeile(vereinsnameGutschrift, 17, true, 42);
+      yGutschrift = await zeichneVereinsprofil(pdfGutschrift, seiteGutschrift, ausstellerGutschrift, normal, fettGutschrift, 48, yGutschrift, 495, pdfText);
       const istRabatt = gutschrift.typ === 'rabattkorrektur';
-      zeile(istRabatt ? 'RABATTKORREKTUR' : 'GUTSCHRIFT', 22, true, 36);
+      const istPreis = gutschrift.typ === 'preiskorrektur';
+      zeile(istPreis ? 'PREISKORREKTUR / GUTSCHRIFT' : istRabatt ? 'RABATTKORREKTUR' : 'GUTSCHRIFT', 22, true, 36);
       zeile(`Gutschriftnummer: ${gutschrift.gutschriftnummer}`);
       zeile(`Zur Rechnung / Quittung: ${gutschrift.rechnungsnummer}`);
       zeile(`Ausstellungsdatum: ${datum(new Date(gutschrift.erstelltAm))}`);
       yGutschrift -= 15;
       zeile(`Empfaenger: ${rechnung.empfaenger}`, 11, true, 35);
-      if (istRabatt) {
+      if (istPreis) {
+        const korrekturen = gutschrift.positionsKorrekturen;
+        if (!korrekturen?.length || korrekturen.reduce((s,p) => s + p.nettoDifferenzRappen, 0) !== Math.round(gutschrift.betrag * 100))
+          return json({ fehler: 'Inkonsistente Preiskorrektur.' }, { status: 409 });
+        for (const p of korrekturen) {
+          const original = rechnung.positionen.find((r,i) => (r.positionsIndex ?? i) === p.positionsIndex);
+          if (!original || p.belegId !== new ObjectId(params.id).toHexString() || ![p.bisherNettoRappen,p.neuNettoRappen,p.nettoDifferenzRappen].every(n => Number.isSafeInteger(n) && n >= 0) ||
+              p.bisherNettoRappen - p.neuNettoRappen !== p.nettoDifferenzRappen || p.nettoDifferenzRappen <= 0)
+            return json({ fehler: 'Inkonsistente Preiskorrekturposition.' }, { status: 409 });
+          const korrekturGroesse = original.groesseId && /^[a-f\d]{24}$/i.test(original.groesseId)
+            ? await db.collection('groessen').findOne({ _id: new ObjectId(original.groesseId), vereinId })
+            : null;
+          const korrekturGroessenname = String(korrekturGroesse?.bezeichnung ?? (original.groesseId ? 'Unbekannt' : 'Ohne Groesse'));
+          zeile(original.artikelname ?? 'Artikel', 12, true);
+          zeile(`Menge: ${p.menge} | Groesse: ${korrekturGroessenname}`);
+          zeile(`Netto vorher: ${chf(p.bisherNettoRappen / 100)} | Netto nachher: ${chf(p.neuNettoRappen / 100)}`);
+          zeile(`Gutschrift Position: ${chf(p.nettoDifferenzRappen / 100)}`, 10, true, 30);
+        }
+      } else if (istRabatt) {
         zeile('Nachtraeglicher Rabatt', 12, true, 28);
         zeile(`Forderung vorher: ${chf(gutschrift.nettoVorher ?? 0)}`);
         zeile(`Forderung nachher: ${chf(gutschrift.nettoNachher ?? 0)}`);
@@ -153,7 +182,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
         zeile(`Einzelpreis: ${chf(gutschrift.einzelpreis)}`);
       }
       zeile(`Gutschriftbetrag: ${chf(gutschrift.betrag)}`, 13, true, 35);
-      zeile(istRabatt ? 'Korrekturgrund:' : 'Stornierungsgrund:', 10, true);
+      zeile(istRabatt || istPreis ? 'Korrekturgrund:' : 'Stornierungsgrund:', 10, true);
       zeile(gutschrift.grund || 'Nicht angegeben');
       yGutschrift -= 20;
       zeile('Diese Gutschrift korrigiert den oben genannten Originalbeleg.', 9);
@@ -163,19 +192,20 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
       return new Response(new Uint8Array(bytesGutschrift), {
         headers: {
           'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="${istRabatt ? 'Rabattkorrektur' : 'Gutschrift'}-${dateiname}.pdf"`,
+          'Content-Disposition': `attachment; filename="${istPreis ? 'Preiskorrektur' : istRabatt ? 'Rabattkorrektur' : 'Gutschrift'}-${dateiname}.pdf"`,
           'Cache-Control': 'no-store'
         }
       });
     }
 
-    const verein = await db.collection('vereine').findOne({
+    const verein = rechnung.aussteller ? null : await db.collection('vereine').findOne({
       $or: [
         ...(ObjectId.isValid(vereinId) ? [{ _id: new ObjectId(vereinId) }] : []),
         { vereinId }
       ]
     });
-    const vereinsname = String(verein?.name ?? 'Verein');
+    const aussteller = erstelleAusstellerdaten(rechnung.aussteller ?? verein?.ausstellerVorErsterAenderung ?? verein);
+    const vereinsname = aussteller.name;
 
     const gesamtRappen = Math.round(rechnung.gesamtbetrag * 100);
     const bezahltRappen = Math.max(0, Math.round((rechnung.bezahltBetrag ?? 0) * 100));
@@ -227,8 +257,7 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
     };
     const platz = (hoehe: number) => { if (y - hoehe < 75) neueSeite(); };
 
-    schreiben(vereinsname, rand, y, 17, true);
-    y -= 48;
+    y = await zeichneVereinsprofil(pdf, seite, aussteller, regular, fett, rand, y, seitenBreite - 2 * rand, pdfText);
     schreiben(bezeichnung, rand, y, 21, true);
     y -= 28;
     schreiben(`${dokumentName}snummer: ${rechnung.rechnungsnummer}`, rand, y, 10);
@@ -392,12 +421,12 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
     return new Response(new Uint8Array(bytes), {
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="${dokumentName}-${rechnung.rechnungsnummer}.pdf"`,
+        'Content-Disposition': `attachment; filename="${dokumentName}-${rechnung.rechnungsnummer.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 120)}.pdf"`,
         'Cache-Control': 'no-store'
       }
     });
   } catch (fehler) {
-    console.error('Rechnungs-/Quittungs-PDF erstellen:', fehler);
+    console.error('Rechnungs-/Quittungs-PDF erstellen:');
     return json({ fehler: 'PDF konnte nicht erstellt werden.' }, { status: 500 });
   }
 };

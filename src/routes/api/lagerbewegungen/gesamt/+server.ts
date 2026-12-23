@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import { ObjectId } from 'mongodb';
 import { db } from '../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../lib/server/berechtigungen';
-import { leseJournalFilter } from '../../../../lib/server/lagerjournal-export';
+import { leseJournalFilter, LagerjournalFilterfehler } from '../../../../lib/server/lagerjournal-export';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
@@ -47,7 +47,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
     }
     return json({ bewegungen: zeilen, hinweis: 'Vorschau: maximal 200 passende Einträge. Der Excel-Export enthält alle passenden Bewegungen.' });
   } catch (error) {
-    if (error instanceof Error && /^(Ungültig|Suchbegriff)/.test(error.message)) return json({ fehler: error.message }, { status: 400 });
+    if (error instanceof LagerjournalFilterfehler) return json({ fehler: error.message }, { status: 400 });
     console.error('Gesamtjournal:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json({ fehler: 'Lagerbewegungen konnten nicht geladen werden.' }, { status: 500 });
   }

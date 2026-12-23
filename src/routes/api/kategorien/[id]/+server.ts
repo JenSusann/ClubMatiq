@@ -17,7 +17,7 @@ export const PATCH: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'kategorien:bearbeiten'
   );
 
   if (berechtigungsfehler) {
@@ -78,7 +78,7 @@ export const PATCH: RequestHandler = async ({
       name: bereinigterName
     });
   } catch (error) {
-    console.error('Fehler beim Bearbeiten:', error);
+    console.error('Fehler beim Bearbeiten:');
 
     return json(
       {
@@ -100,7 +100,7 @@ export const DELETE: RequestHandler = async ({
   // Berechtigung zur Stammdatenverwaltung prüfen
   const berechtigungsfehler = pruefeBerechtigung(
     locals.benutzer,
-    'stammdaten:verwalten'
+    'kategorien:loeschen'
   );
 
   if (berechtigungsfehler) {
@@ -141,7 +141,7 @@ export const DELETE: RequestHandler = async ({
     const anzahlArtikel = await db
       .collection('artikel')
       .countDocuments({
-        kategorieId: id,
+        kategorieId: objektId.toHexString(),
         vereinId
       });
 
@@ -175,7 +175,7 @@ export const DELETE: RequestHandler = async ({
       meldung: 'Kategorie wurde erfolgreich gelöscht.'
     });
   } catch (error) {
-    console.error('Fehler beim Löschen:', error);
+    console.error('Fehler beim Löschen:');
 
     return json(
       {

@@ -1,9 +1,14 @@
+import { sichererBestandsfilter } from '../../../../../lib/server/lagerbestand';
 import { json } from '@sveltejs/kit';
 import { ObjectId, type AnyBulkWriteOperation, type Document } from 'mongodb';
 import { db, client } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 import { type Lagerbewegung } from '../../../../../lib/server/lagerbewegungen';
+
+import { erstelleAusstellerdaten } from '../../../../../lib/server/vereinseinstellungen';
+
+class Inventurabschlussfehler extends Error {}
 
 export const POST: RequestHandler = async ({ params, locals }) => {
   const berechtigungsfehler = pruefeBerechtigung(
@@ -14,12 +19,11 @@ export const POST: RequestHandler = async ({ params, locals }) => {
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const vereinId = locals.benutzer!.vereinId;
-  const inventurId = params.id;
-
-  if (!ObjectId.isValid(inventurId)) {
+  if (!ObjectId.isValid(params.id)) {
     return json({ fehler: 'Ungültige Inventur-ID.' }, { status: 400 });
   }
 
+  const inventurId = new ObjectId(params.id).toHexString();
   const session = client.startSession();
 
   try {
@@ -32,31 +36,45 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         { session }
       );
 
-      if (!inventur) throw new Error('Inventur nicht gefunden.');
+      if (!inventur) throw new Inventurabschlussfehler('Inventur nicht gefunden.');
       if (inventur.status !== 'offen') {
-        throw new Error('Diese Inventur wurde bereits abgeschlossen.');
+        throw new Inventurabschlussfehler('Diese Inventur wurde bereits abgeschlossen.');
       }
 
-      const positionen = await db.collection('inventurpositionen')
+      const versionVorher = inventur.version === undefined ? 0 : inventur.version;
+      if (!Number.isSafeInteger(versionVorher) || versionVorher < 0 || versionVorher >= Number.MAX_SAFE_INTEGER) {
+        throw new Inventurabschlussfehler('Ungültige Inventurversion.');
+      }
+      const gespeichertePositionen = await db.collection('inventurpositionen')
         .find({ inventurId, vereinId }, { session })
         .toArray();
 
+      const positionen = gespeichertePositionen.map(position => ({ ...position }));
       if (positionen.length === 0) {
-        throw new Error('Diese Inventur enthält keine Positionen.');
+        throw new Inventurabschlussfehler('Diese Inventur enthält keine Positionen.');
       }
 
       const offenePositionen = positionen.filter(
         (position) => position.istBestand === null
       );
       if (offenePositionen.length > 0) {
-        throw new Error(`Es sind noch ${offenePositionen.length} Positionen nicht gezählt.`);
+        throw new Inventurabschlussfehler(`Es sind noch ${offenePositionen.length} Positionen nicht gezählt.`);
       }
 
       // Artikel und Varianten gesammelt innerhalb derselben Transaktion laden.
       for (const position of positionen) {
-        if (!ObjectId.isValid(position.artikelId)) {
-          throw new Error(`Ungültige Artikel-ID bei "${position.artikelName}".`);
+        if (![position.istBestand, position.sollBestand].every(wert =>
+          typeof wert === 'number' && Number.isSafeInteger(wert) && wert >= 0)) {
+          throw new Inventurabschlussfehler('Ungültiger Soll- oder Ist-Bestand.');
         }
+        if (typeof position.artikelId !== 'string' || !ObjectId.isValid(position.artikelId)) {
+          throw new Inventurabschlussfehler(`Ungültige Artikel-ID bei "${position.artikelName}".`);
+        }
+        if (position.groesseId != null && (typeof position.groesseId !== 'string' || !ObjectId.isValid(position.groesseId))) {
+          throw new Inventurabschlussfehler('Ungültige Grösse in der Inventurposition.');
+        }
+        position.artikelId = new ObjectId(position.artikelId).toHexString();
+        position.groesseId = position.groesseId == null ? null : new ObjectId(position.groesseId).toHexString();
       }
       const artikelIds = [...new Set<string>(positionen.map(p => p.artikelId))];
       const artikelListe = await db.collection('artikel').find(
@@ -76,7 +94,7 @@ export const POST: RequestHandler = async ({ params, locals }) => {
       for (const variante of variantenListe) {
         const key = JSON.stringify([variante.artikelId, variante.groesseId]);
         if (variantenMap.has(key)) {
-          throw new Error('Mehrdeutige Artikelgrössenvariante. Bitte Inventur überprüfen.');
+          throw new Inventurabschlussfehler('Mehrdeutige Artikelgrössenvariante. Bitte Inventur überprüfen.');
         }
         variantenMap.set(key, variante);
       }
@@ -85,12 +103,12 @@ export const POST: RequestHandler = async ({ params, locals }) => {
       for (const position of positionen) {
         const artikel = artikelMap.get(new ObjectId(position.artikelId).toHexString());
         if (!artikel) {
-          throw new Error(`Artikel "${position.artikelName}" existiert nicht mehr.`);
+          throw new Inventurabschlussfehler(`Artikel "${position.artikelName}" existiert nicht mehr.`);
         }
 
         if (position.groesseId) {
           if (!artikel.hatGroessen) {
-            throw new Error(
+            throw new Inventurabschlussfehler(
               `Die Grössenverwaltung von "${position.artikelName}" wurde seit Inventurbeginn verändert. Bitte Inventur überprüfen.`
             );
           }
@@ -99,27 +117,27 @@ export const POST: RequestHandler = async ({ params, locals }) => {
             JSON.stringify([position.artikelId, position.groesseId])
           );
           if (!variante) {
-            throw new Error(`Eine Grösse von "${position.artikelName}" existiert nicht mehr.`);
+            throw new Inventurabschlussfehler(`Eine Grösse von "${position.artikelName}" existiert nicht mehr.`);
           }
           if (variante.aktiv === false) {
-            throw new Error(
+            throw new Inventurabschlussfehler(
               `Eine Grösse von "${position.artikelName}" wurde seit Inventurbeginn deaktiviert. ` +
               'Bitte die Grössenverwaltung und Inventur überprüfen, bevor du abschliesst.'
             );
           }
           if (variante.menge !== position.sollBestand) {
-            throw new Error(
+            throw new Inventurabschlussfehler(
               `Der Bestand von "${position.artikelName}" hat sich seit Inventurbeginn verändert. Bitte Inventur überprüfen.`
             );
           }
         } else {
           if (artikel.hatGroessen) {
-            throw new Error(
+            throw new Inventurabschlussfehler(
               `Die Grössenverwaltung von "${position.artikelName}" wurde seit Inventurbeginn verändert. Bitte Inventur überprüfen.`
             );
           }
           if (artikel.menge !== position.sollBestand) {
-            throw new Error(
+            throw new Inventurabschlussfehler(
               `Der Bestand von "${position.artikelName}" hat sich seit Inventurbeginn verändert. Bitte Inventur überprüfen.`
             );
           }
@@ -132,25 +150,26 @@ export const POST: RequestHandler = async ({ params, locals }) => {
       const gesehen = new Set<string>();
       for (const position of positionen) {
         const key = JSON.stringify([new ObjectId(position.artikelId).toHexString(), position.groesseId ?? null]);
-        if (gesehen.has(key)) throw new Error('Doppelte Inventurposition. Bitte Inventur überprüfen.');
+        if (gesehen.has(key)) throw new Inventurabschlussfehler('Doppelte Inventurposition. Bitte Inventur überprüfen.');
         gesehen.add(key);
         const differenz = position.istBestand - position.sollBestand;
         if (differenz === 0) continue;
-        if (!Number.isSafeInteger(differenz)) throw new Error('Ungültige Bestandskorrektur.');
+        if (!Number.isSafeInteger(differenz)) throw new Inventurabschlussfehler('Ungültige Bestandskorrektur.');
         const artikelId = new ObjectId(position.artikelId);
         if (position.groesseId) {
           variantenWrites.push({ updateOne: {
             filter: { artikelId: position.artikelId, groesseId: position.groesseId,
-              vereinId, aktiv: { $ne: false }, menge: position.sollBestand },
+              vereinId, aktiv: { $ne: false }, menge: position.sollBestand, $expr: sichererBestandsfilter().$expr },
             update: { $inc: { menge: differenz } }
           } });
           artikelWrites.push({ updateOne: {
-            filter: { _id: artikelId, vereinId, hatGroessen: true },
+            filter: { _id: artikelId, vereinId, hatGroessen: true,
+              ...sichererBestandsfilter(Math.max(0, -differenz), Number.MAX_SAFE_INTEGER - Math.max(0, differenz)) },
             update: { $inc: { menge: differenz } }
           } });
         } else {
           artikelWrites.push({ updateOne: {
-            filter: { _id: artikelId, vereinId, hatGroessen: { $ne: true }, menge: position.sollBestand },
+            filter: { _id: artikelId, vereinId, hatGroessen: { $ne: true }, menge: position.sollBestand, $expr: sichererBestandsfilter().$expr },
             update: { $set: { menge: position.istBestand } }
           } });
         }
@@ -160,11 +179,11 @@ export const POST: RequestHandler = async ({ params, locals }) => {
       }
       if (variantenWrites.length) {
         const result = await db.collection('artikelvarianten').bulkWrite(variantenWrites, { session, ordered: true });
-        if (result.modifiedCount !== variantenWrites.length) throw new Error('Bestandskorrektur der Grössenvarianten fehlgeschlagen.');
+        if (result.modifiedCount !== variantenWrites.length) throw new Inventurabschlussfehler('Bestandskorrektur der Grössenvarianten fehlgeschlagen.');
       }
       if (artikelWrites.length) {
         const result = await db.collection('artikel').bulkWrite(artikelWrites, { session, ordered: true });
-        if (result.modifiedCount !== artikelWrites.length) throw new Error('Bestandskorrektur der Artikel fehlgeschlagen.');
+        if (result.modifiedCount !== artikelWrites.length) throw new Inventurabschlussfehler('Bestandskorrektur der Artikel fehlgeschlagen.');
       }
       if (bewegungen.length) {
         const groesseIds = [...new Set(bewegungen.map(b => b.groesseId).filter((id): id is string => !!id && ObjectId.isValid(id)))];
@@ -174,7 +193,7 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         ).toArray() : [];
         const groessenMap = new Map(groessen.map(g => [g._id.toString(), g.bezeichnung]));
         const benutzerId = locals.benutzer!.id;
-        if (!vereinId || !benutzerId || !inventurId) throw new Error('Unvollständige Lagerbewegung.');
+        if (!vereinId || !benutzerId || !inventurId) throw new Inventurabschlussfehler('Unvollständige Lagerbewegung.');
         const benutzer = ObjectId.isValid(benutzerId) ? await db.collection('benutzer').findOne(
           { vereinId, _id: new ObjectId(benutzerId) }, { session, projection: { vorname: 1, nachname: 1 } }
         ) : null;
@@ -192,8 +211,9 @@ export const POST: RequestHandler = async ({ params, locals }) => {
       }
       anzahlKorrekturen = bewegungen.length;
 
+      const verein = ObjectId.isValid(vereinId) ? await db.collection('vereine').findOne({ _id: new ObjectId(vereinId) }, { session }) : null;
+      const aussteller = erstelleAusstellerdaten(verein);
       const jetzt = new Date();
-      const versionVorher = inventur.version ?? 0;
       const abschluss = await db.collection('inventuren').updateOne(
         {
           _id: new ObjectId(inventurId),
@@ -206,6 +226,7 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         {
           $set: {
             status: 'abgeschlossen',
+            aussteller,
             abgeschlossenAm: jetzt,
             abgeschlossenVon: locals.benutzer!.id,
             anzahlKorrekturen,
@@ -216,7 +237,7 @@ export const POST: RequestHandler = async ({ params, locals }) => {
         { session }
       );
       if (abschluss.modifiedCount !== 1) {
-        throw new Error('Inventur konnte nicht abgeschlossen werden.');
+        throw new Inventurabschlussfehler('Inventur konnte nicht abgeschlossen werden.');
       }
 
       // Originalzählung unveränderlich protokollieren.
@@ -225,6 +246,7 @@ export const POST: RequestHandler = async ({ params, locals }) => {
           vereinId,
           inventurId,
           aktion: 'abgeschlossen',
+          aussteller,
           ausgefuehrtAm: jetzt,
           ausgefuehrtVon: locals.benutzer!.id,
           anzahlPositionen: positionen.length,
@@ -251,10 +273,10 @@ export const POST: RequestHandler = async ({ params, locals }) => {
       anzahlKorrekturen
     });
   } catch (error) {
-    console.error('Inventur abschliessen:', error);
+    console.error('Inventur abschliessen:', error instanceof Error ? error.name : 'Unbekannter Fehler');
     return json(
       {
-        fehler: error instanceof Error
+        fehler: error instanceof Inventurabschlussfehler
           ? error.message
           : 'Inventur konnte nicht abgeschlossen werden.'
       },

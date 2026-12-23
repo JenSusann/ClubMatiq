@@ -153,7 +153,7 @@ export const POST: RequestHandler = async ({
         ergebnis.anzahlZurueckgesetzt
     });
   } catch (error) {
-    console.error('Inventur zurücksetzen:', error);
+    console.error('Inventur zurücksetzen:');
 
     return json(
       {

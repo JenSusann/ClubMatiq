@@ -2,7 +2,11 @@
 import { json } from '@sveltejs/kit';
 import { db } from '../../../lib/server/mongodb';
 
-export async function GET() {
+export async function GET({ locals }: { locals: App.Locals }) {
+  if (!locals.benutzer) return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
+  if (locals.benutzer.rolle !== 'admin' || locals.benutzer.profilrechte !== undefined) {
+    return json({ fehler: 'Administrator erforderlich.' }, { status: 403 });
+  }
   try {
     await db.command({ ping: 1 });
 
@@ -11,7 +15,7 @@ export async function GET() {
       nachricht: 'ClubMatiq ist mit MongoDB verbunden!'
     });
   } catch (error) {
-    console.error('MongoDB-Fehler:', error);
+    console.error('MongoDB-Fehler:');
 
     return json(
       {

@@ -2,6 +2,15 @@
 <script lang="ts">
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { verwendeBestaetigung } from '../../../lib/bestaetigung';
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle : page.data.benutzer?.rolle);
+  const standard = $derived(rolle === 'admin' || rolle === 'materialverantwortlich');
+  const darfErstellen = $derived(profil !== null ? profil.includes('kategorien:erstellen') : standard);
+  const darfBearbeiten = $derived(profil !== null ? profil.includes('kategorien:bearbeiten') : standard);
+  const darfLoeschen = $derived(profil !== null ? profil.includes('kategorien:loeschen') : standard);
   const bestaetigen = verwendeBestaetigung();
   type Kategorie = {
     _id: string;
@@ -34,6 +43,7 @@
 
   // Neue Kategorie erstellen
   async function kategorieHinzufuegen() {
+    if (!darfErstellen) return;
     if (!neuerName.trim()) {
       fehlermeldung = 'Bitte einen Kategorienamen eingeben.';
       return;
@@ -66,6 +76,7 @@
 
   // Bearbeitungsmodus aktivieren
   function bearbeitenStarten(kategorie: Kategorie) {
+    if (!darfBearbeiten) return;
     bearbeitenId = kategorie._id;
     bearbeitenName = kategorie.name;
     fehlermeldung = '';
@@ -74,6 +85,7 @@
 
   // Kategorie bearbeiten
   async function kategorieSpeichern(id: string) {
+    if (!darfBearbeiten) return;
     if (!bearbeitenName.trim()) {
       fehlermeldung = 'Der Kategoriename darf nicht leer sein.';
       return;
@@ -108,6 +120,7 @@
 
   // Kategorie löschen
   async function kategorieLoeschen(kategorie: Kategorie) {
+    if (!darfLoeschen) return;
     const bestaetigt = await bestaetigen(
       `Möchtest du die Kategorie "${kategorie.name}" wirklich löschen?`, 'Löschen', true
     );
@@ -155,7 +168,7 @@
   <h1>Kategorienverwaltung</h1>
   <p>Erstelle, bearbeite und verwalte deine Materialkategorien.</p>
 
-  <section class="bereich">
+  {#if darfErstellen}<section class="bereich">
     <h2>Neue Kategorie erfassen</h2>
 
     <form
@@ -174,7 +187,7 @@
         Hinzufügen
       </button>
     </form>
-  </section>
+  </section>{/if}
 
   
 
@@ -189,7 +202,7 @@
       <div class="liste">
         {#each kategorien as kategorie (kategorie._id)}
           <div class="kategorie">
-            {#if bearbeitenId === kategorie._id}
+            {#if darfBearbeiten && bearbeitenId === kategorie._id}
               <input
                 type="text"
                 bind:value={bearbeitenName}
@@ -212,19 +225,19 @@
             {:else}
               <span class="name">{kategorie.name}</span>
 
-              <button
+              {#if darfBearbeiten}<button
                 class="sekundaer cm-aktion-primaer"
                 onclick={() => bearbeitenStarten(kategorie)}
               >
                 Bearbeiten
-              </button>
+              </button>{/if}
 
-              <button
+              {#if darfLoeschen}<button
                 class="loeschen cm-aktion-gefahr"
                 onclick={() => kategorieLoeschen(kategorie)}
               >
                 Löschen
-              </button>
+              </button>{/if}
             {/if}
           </div>
         {/each}

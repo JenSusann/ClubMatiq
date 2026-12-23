@@ -2,6 +2,8 @@ import { json } from '@sveltejs/kit';
 import { ObjectId, type Document } from 'mongodb';
 import { client, db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
+import { ladeAktuellenTeilVerkaufsSaldo } from '../../../../../lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { zahlungsstandNachTeilPreiskorrektur } from '../../../../../lib/server/vereinskleider-teilzahlungen';
 import type { RequestHandler } from './$types';
 
 type Zahlung = {
@@ -27,7 +29,7 @@ class Zahlungsfehler extends Error {
 function rappen(wert: unknown, positiv = false): number | null {
   if (typeof wert !== 'number' || !Number.isFinite(wert) || wert < 0 || (positiv && wert === 0)) return null;
   const ergebnis = Math.round(wert * 100);
-  return Number.isSafeInteger(ergebnis) && Math.abs(wert * 100 - ergebnis) < 0.000001 ? ergebnis : null;
+  return Number.isSafeInteger(ergebnis) && (!positiv || ergebnis > 0) && Math.abs(wert * 100 - ergebnis) < 0.000001 ? ergebnis : null;
 }
 
 function zahlungsdatum(wert: unknown): Date | null {
@@ -41,7 +43,7 @@ function zahlungsdatum(wert: unknown): Date | null {
 // Bereits ausgestellte Gutschriften reduzieren die noch zulässigen Zahlungseingänge.
 // Rückerstattungen werden bewusst NICHT als negative Zahlung erfasst.
 export const PATCH: RequestHandler = async ({ locals, params, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:zahlung_erfassen');
   if (zugriff) return zugriff;
 
   if (!/^[0-9a-fA-F]{24}$/.test(params.id)) {
@@ -135,6 +137,17 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
       if (aktualisiert.modifiedCount !== 1) {
         throw new Zahlungsfehler('Die Rechnung wurde zwischenzeitlich verändert. Bitte neu laden.', 409);
       }
+      if (rechnung.rechnungstranche === true && ObjectId.isValid(rechnung.verkaufId)) {
+        const verkaeufe = db.collection('vereinskleider_verkaeufe');
+        const filter = { _id: new ObjectId(rechnung.verkaufId), vereinId };
+        const verkauf = await verkaeufe.findOne(filter, { session });
+        if (verkauf?.preiskorrekturen?.some((k: { offenKorrekturRappen?: number }) => k.offenKorrekturRappen !== undefined)) {
+          const saldo = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, rechnung.verkaufId);
+          const stand = zahlungsstandNachTeilPreiskorrektur(saldo, Math.max(1, Math.round((verkauf.bezahltBetrag ?? 0) * 100)));
+          const update = await verkaeufe.updateOne(filter, { $set: { ...stand, aktualisiertAm: jetzt } }, { session });
+          if (update.matchedCount !== 1) throw new Zahlungsfehler('Verkauf wurde geändert.', 409);
+        }
+      }
       return { bereitsErfasst: false, bezahltBetrag: neuerBetrag / 100, status: neuerStatus };
     });
 
@@ -143,7 +156,7 @@ export const PATCH: RequestHandler = async ({ locals, params, request }) => {
     if (fehler instanceof Zahlungsfehler) {
       return json({ fehler: fehler.message }, { status: fehler.statusCode });
     }
-    console.error('Zahlungseingang erfassen:', fehler);
+    console.error('Zahlungseingang erfassen:');
     return json({ fehler: 'Zahlungseingang konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();

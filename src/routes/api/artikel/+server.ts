@@ -3,6 +3,8 @@ import { ObjectId } from 'mongodb';
 import { db, client } from '../../../lib/server/mongodb';
 import { protokolliereLagerbewegung } from '../../../lib/server/lagerbewegungen';
 import { pruefeBerechtigung } from '../../../lib/server/berechtigungen';
+import { inventarWerteSichtbar } from '../../../lib/server/inventarwert-sichtbarkeit';
+import { artikelLesefelder, artikelLeseantwort } from '../../../lib/server/artikel-lesefelder';
 import type { RequestHandler } from './$types';
 
 type Variante = {
@@ -19,21 +21,21 @@ export const GET: RequestHandler = async ({ locals }) => {
   const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventar:lesen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
+  const werteSichtbar = inventarWerteSichtbar(locals.benutzer);
   const vereinId = locals.benutzer!.vereinId;
   try {
     const artikel = await db.collection('artikel')
-      .find({ vereinId })
+      .find({ vereinId }, { projection: artikelLesefelder(werteSichtbar) })
       .sort({ name: 1 })
       .toArray();
 
     return json(artikel.map((eintrag) => ({
-      ...eintrag,
-      _id: eintrag._id.toString(),
+      ...artikelLeseantwort(eintrag, werteSichtbar),
       // Alte Artikel ohne Lieferanten bleiben kompatibel.
       lieferantId: typeof eintrag.lieferantId === 'string' ? eintrag.lieferantId : null
-    })));
-  } catch (error) {
-    console.error('Fehler beim Laden:', error);
+    })), { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch {
+    console.error('Fehler beim Laden der Inventarartikel.');
     return json({ fehler: 'Inventarartikel konnten nicht geladen werden.' }, { status: 500 });
   }
 };
@@ -42,7 +44,7 @@ export const GET: RequestHandler = async ({ locals }) => {
 // POST: Neuen Inventarartikel speichern
 // ========================================
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventar:bearbeiten');
+  const berechtigungsfehler = pruefeBerechtigung(locals.benutzer, 'inventar:erstellen');
   if (berechtigungsfehler) return berechtigungsfehler;
 
   const vereinId = locals.benutzer!.vereinId;
@@ -118,7 +120,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       }
     }
 
-    gepruefteVarianten = varianten as Variante[];
+    gepruefteVarianten = varianten.map(({ groesseId, menge, einzelwert, mindestbestand }) => ({
+      groesseId: new ObjectId(groesseId).toHexString(), menge, einzelwert, mindestbestand
+    }));
     const groessenIds = gepruefteVarianten.map((variante) => variante.groesseId);
     if (new Set(groessenIds).size !== groessenIds.length) {
       return json({ fehler: 'Eine Grösse wurde mehrfach angegeben.' }, { status: 400 });
@@ -170,9 +174,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     const ergebnis = await db.collection('artikel').insertOne({
       vereinId,
       name: name.trim(),
-      kategorieId,
-      lagerortId,
-      lieferantId: normalisierteLieferantId,
+      kategorieId: new ObjectId(kategorieId).toHexString(),
+      lagerortId: new ObjectId(lagerortId).toHexString(),
+      lieferantId: normalisierteLieferantId === null ? null : new ObjectId(normalisierteLieferantId as string).toHexString(),
       menge: gesamtmenge,
       mindestbestand: hatGroessen ? 0 : mindestbestand,
       einzelwert: hatGroessen ? 0 : einzelwert,
@@ -186,7 +190,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const id = ergebnis.insertedId.toString();
         if (hatGroessen) {
           await db.collection('artikelvarianten').insertMany(
-            gepruefteVarianten.map(v => ({ vereinId, artikelId: id, ...v })), { session }
+            gepruefteVarianten.map(v => ({
+              vereinId, artikelId: id, groesseId: v.groesseId, menge: v.menge,
+              einzelwert: v.einzelwert, mindestbestand: v.mindestbestand
+            })), { session }
           );
         }
         for (const v of hatGroessen ? gepruefteVarianten : [{ groesseId: null, menge: gesamtmenge }]) {
@@ -204,7 +211,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       await session.endSession();
     }
   } catch (error) {
-    console.error('Fehler beim Speichern:', error);
+    console.error('Fehler beim Speichern:');
     return json({ fehler: 'Inventarartikel konnte nicht gespeichert werden.' }, { status: 500 });
   }
 };

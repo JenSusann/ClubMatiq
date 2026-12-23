@@ -19,8 +19,8 @@ type Bestellposition = {
 type Positionsstatus = 'offen' | 'teilweise' | 'abgeschlossen' | 'storniert';
 
 export const GET: RequestHandler = async ({ locals, url }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
-  if (zugriff) return zugriff;
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:lesen');
+  if (zugriff && pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:lesen')) return zugriff;
 
   const vereinId = locals.benutzer!.vereinId;
   const suche = (url.searchParams.get('suche') ?? '').trim().toLocaleLowerCase('de-CH');
@@ -62,6 +62,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
           positionsIndex: index,
           erstelltAm: vorgang.erstelltAm,
           kaeufer: String(vorgang.kaeufer ?? ''),
+          bemerkung: typeof vorgang.bemerkung === 'string' ? vorgang.bemerkung : '',
           riegen: Array.isArray(vorgang.riegen) ? vorgang.riegen : [],
           zahlungsart: vorgang.zahlungsart,
           zahlungsstatus: vorgang.zahlungsstatus ?? 'offen',
@@ -87,7 +88,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
         };
         if (status !== 'alle' && status !== positionsstatus &&
             !(status === 'offen' && positionsstatus === 'teilweise')) return [];
-        if (suche && ![eintrag.kaeufer, eintrag.artikelname, ...eintrag.riegen]
+        if (suche && ![eintrag.kaeufer, eintrag.artikelname, eintrag.bemerkung, ...eintrag.riegen]
           .some((wert) => String(wert).toLocaleLowerCase('de-CH').includes(suche))) return [];
         return [eintrag];
       });
@@ -95,7 +96,7 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
     return json({ bestellungen, anzahl: bestellungen.length, begrenzt: false });
   } catch (fehler) {
-    console.error('Fehler beim Laden der Vereinskleiderbestellungen:', fehler);
+    console.error('Fehler beim Laden der Vereinskleiderbestellungen:');
     return json({ fehler: 'Bestellungen konnten nicht geladen werden.' }, { status: 500 });
   }
 };

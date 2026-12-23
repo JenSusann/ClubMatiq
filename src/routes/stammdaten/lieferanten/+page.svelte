@@ -1,4 +1,11 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { verwendeRollenVorschau } from '../../../lib/rollenVorschau.svelte';
+  import type { Berechtigung } from '../../../lib/server/berechtigungen';
+  const vorschau = verwendeRollenVorschau();
+  const profil = $derived(page.data.benutzer?.rolle === 'admin' && vorschau.profil ? vorschau.profil.berechtigungen : page.data.eigenesRollenprofil ? page.data.effektiveBerechtigungen ?? [] : null);
+  const rolle = $derived(page.data.benutzer?.rolle === 'admin' ? vorschau.rolle ?? 'admin' : page.data.benutzer?.rolle);
+  function darf(recht: Berechtigung) { return profil !== null ? profil.includes(recht) : rolle === 'admin' || rolle === 'materialverantwortlich'; }
   import Aktionsmeldung from '../../../lib/Aktionsmeldung.svelte';
   import { onMount } from 'svelte';
 
@@ -62,6 +69,7 @@
   }
 
   function neu(): void {
+    if (!darf('lieferanten:erstellen')) return;
     bearbeitenId = null;
     formular = leer();
     fehler = '';
@@ -70,6 +78,7 @@
   }
 
   function bearbeiten(l: Lieferant): void {
+    if (!darf('lieferanten:bearbeiten')) return;
     bearbeitenId = l._id;
     formular = {
       name: l.name,
@@ -84,7 +93,7 @@
   }
 
   async function speichernAusFormular(): Promise<void> {
-    if (speichern) return;
+    if (speichern || !darf(bearbeitenId ? 'lieferanten:bearbeiten' : 'lieferanten:erstellen')) return;
     if (!formular.name.trim()) { fehler = 'Bitte einen Lieferantennamen eingeben.'; return; }
     speichern = true;
     fehler = '';
@@ -111,7 +120,7 @@
   }
 
   async function loeschen(): Promise<void> {
-    if (!loeschenId || speichern) return;
+    if (!darf('lieferanten:loeschen') || !loeschenId || speichern) return;
     speichern = true;
     fehler = '';
     erfolg = '';
@@ -143,7 +152,7 @@
   <a class="zurueck" href="/stammdaten">← Zurück zu Stammdaten</a>
   <header>
     <div><h1>Lieferanten</h1><p>Lieferanten für Vereinskleider erfassen und verwalten.</p></div>
-    <button class="primaer" type="button" onclick={neu}>+ Lieferant erfassen</button>
+    {#if darf('lieferanten:erstellen')}<button class="primaer" type="button" onclick={neu}>+ Lieferant erfassen</button>{/if}
   </header>
 
   
@@ -174,7 +183,7 @@
                   {#if !l.email && !l.telefon}–{/if}
                 </td>
                 <td class="bemerkung">{l.bemerkungen || l.bemerkung || '–'}</td>
-                <td><div class="aktionen"><button type="button" class="sekundaer cm-aktion-primaer" onclick={() => bearbeiten(l)}>Bearbeiten</button><button type="button" class="gefahr" onclick={() => { loeschenId = l._id; fehler = ''; }}>Löschen</button></div></td>
+                <td><div class="aktionen">{#if darf('lieferanten:bearbeiten')}<button type="button" class="sekundaer cm-aktion-primaer" onclick={() => bearbeiten(l)}>Bearbeiten</button>{/if}{#if darf('lieferanten:loeschen')}<button type="button" class="gefahr" onclick={() => { loeschenId = l._id; fehler = ''; }}>Löschen</button>{/if}</div></td>
               </tr>
             {/each}
           </tbody>

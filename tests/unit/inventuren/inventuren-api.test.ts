@@ -240,6 +240,13 @@ describe('ClubMatiq Inventurverwaltung', () => {
     expect(mocks.insertOne).not.toHaveBeenCalled();
   });
 
+  it.each([1.5, -1, '10', [10], Number.MAX_SAFE_INTEGER + 1])('verweigert ungültige Soll-Bestände %j', async (menge) => {
+    mocks.find.mockReturnValue({ sort: () => ({ toArray: async () => [{ ...artikel(), menge }] }) });
+    expect((await POST(kontext())).status).toBe(409);
+    expect(mocks.insertOne).not.toHaveBeenCalled();
+    expect(mocks.insertMany).not.toHaveBeenCalled();
+  });
+
   it('erstellt Inventurpositionen für Grössenvarianten', async () => {
     mocks.find.mockImplementation((name: string) => ({
       sort: vi.fn().mockReturnValue({
@@ -465,4 +472,19 @@ describe('ClubMatiq Inventurverwaltung', () => {
   });
 
 
+});
+
+describe('Granulare Inventur-Löschrechte', () => {
+  it.each([
+    ['inventur:erstellen', false],
+    ['inventur:loeschen', true]
+  ] as const)('prüft %s unabhängig vom Erstellungsrecht', async (recht, erwartet) => {
+    mocks.find.mockReturnValue({ sort: () => ({ toArray: async () => [
+      { _id: new ObjectId(), vereinId, status: 'offen', zaehlungBegonnen: false }
+    ] }) });
+    const benutzer = { ...admin, rolle: 'mitglied', profilrechte: ['inventur:lesen', recht] };
+    const antwort = await GET(kontext(benutzer));
+    expect(antwort.status).toBe(200);
+    expect((await antwort.json())[0].loeschbar).toBe(erwartet);
+  });
 });

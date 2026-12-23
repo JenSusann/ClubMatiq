@@ -71,7 +71,7 @@ const gueltigeRappen = (wert: unknown): wert is number =>
 // Bereits bezahlte Beträge bleiben erhalten; Rückerstattungen werden vorgemerkt.
 // Ein PDF für die Gutschrift und die Auszahlung sind separate Folgeschritte.
 export const POST: RequestHandler = async ({ request, locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:stornieren');
   if (zugriff) return zugriff;
   const roh: unknown = await request.json().catch(() => null);
   if (!roh || typeof roh !== 'object' || Array.isArray(roh)) {
@@ -95,6 +95,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
       const sammlung = db.collection<Verkauf>('vereinskleider_verkaeufe');
       const verkauf = await sammlung.findOne({ _id: verkaufId, vereinId }, { session });
       if (!verkauf) throw new Stornierungsfehler('Verkauf nicht gefunden.', 404);
+      if (verkauf.positionen?.[index] && verkauf.positionen[index].verkaufsart !== 'bestellung') {
+        throw new Stornierungsfehler('Nur Bestellartikel können hier storniert werden.', 409);
+      }
       if (verkauf.status === 'storniert') throw new Stornierungsfehler('Der Verkauf ist bereits storniert.', 409);
       if (verkauf.hatNachtraeglicheRabattkorrektur === true && (!verkauf.rechnungId || (verkauf.trancheRechnungIds ?? []).length > 0 || verkauf.rabattTotal !== 0 || (verkauf.zusaetzlicherRabatt ?? 0) !== 0 || (verkauf.rabatte ?? []).length > 0 || (verkauf.erstbezugsIds ?? []).length > 0 || (verkauf.retouren ?? []).length > 0)) {
         throw new Stornierungsfehler('Stornierung nach nachträglicher Rabattkorrektur benötigt eine eindeutige Rabattzuordnung.', 409);
@@ -512,6 +515,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const gutschrift = differenz > 0 ? new ObjectId() : null;
         if (gutschrift) {
         await db.collection('vereinskleider_gutschriften').insertOne({
+          ...(rechnung.aussteller ? { aussteller: rechnung.aussteller } : {}),
           _id: gutschrift, vereinId, verkaufId: verkaufId.toString(),
           rechnungId: rechnung._id.toString(), rechnungsnummer: rechnung.rechnungsnummer,
           gutschriftnummer: `GS-${gutschrift.toString().slice(-12).toUpperCase()}`,
@@ -565,6 +569,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             const gs = new ObjectId();
             gutschriftId = gs.toString();
             await db.collection('vereinskleider_gutschriften').insertOne({
+              ...(rechnung.aussteller ? { aussteller: rechnung.aussteller } : {}),
               _id: gs, vereinId, verkaufId: verkaufId.toString(), rechnungId: rechnung._id.toString(),
               rechnungsnummer: rechnung.rechnungsnummer, gutschriftnummer: `GS-${gs.toString().slice(-12).toUpperCase()}`,
               positionsIndex: index, artikelId: p.artikelId, groesseId: p.groesseId, artikelname: p.artikelname ?? '',
@@ -679,6 +684,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
             const gs = new ObjectId();
             gutschriftId = gs.toString();
             await db.collection('vereinskleider_gutschriften').insertOne({
+              ...(rechnung.aussteller ? { aussteller: rechnung.aussteller } : {}),
               _id: gs, vereinId, verkaufId: verkaufId.toString(), rechnungId: rechnung._id.toString(),
               rechnungsnummer: rechnung.rechnungsnummer, gutschriftnummer: `GS-${gs.toString().slice(-12).toUpperCase()}`,
               positionsIndex: index, artikelId: p.artikelId, groesseId: p.groesseId, artikelname: p.artikelname ?? '',
@@ -920,6 +926,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
         const gutschrift = new ObjectId();
         gutschriftId = gutschrift.toString();
         await db.collection('vereinskleider_gutschriften').insertOne({
+          ...(rechnung.aussteller ? { aussteller: rechnung.aussteller } : {}),
           _id: gutschrift, vereinId, verkaufId: verkaufId.toString(),
           rechnungId: rechnung._id.toString(), rechnungsnummer: rechnung.rechnungsnummer,
           gutschriftnummer: `GS-${gutschrift.toString().slice(-12).toUpperCase()}`,
@@ -967,7 +974,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
     return json({ erfolg: true, stornierung: ergebnis });
   } catch (fehler) {
     if (fehler instanceof Stornierungsfehler) return json({ fehler: fehler.message }, { status: fehler.statusCode });
-    console.error('Stornierung Vereinskleider:', fehler);
+    console.error('Stornierung Vereinskleider:', fehler instanceof Error ? fehler.name : 'Unbekannter Fehler');
     return json({ fehler: 'Stornierung konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();
@@ -977,7 +984,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 // Gutschriften für die Verrechnungsübersicht laden.
 export const GET: RequestHandler = async ({ locals }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderhistorie:lesen');
   if (zugriff) return zugriff;
   try {
     const vereinId = locals.benutzer!.vereinId;
@@ -992,7 +999,7 @@ export const GET: RequestHandler = async ({ locals }) => {
       begrenzt: gutschriften.length === 1000
     });
   } catch (fehler) {
-    console.error('Gutschriften laden:', fehler);
+    console.error('Gutschriften laden:', fehler instanceof Error ? fehler.name : 'Unbekannter Fehler');
     return json({ fehler: 'Gutschriften konnten nicht geladen werden.' }, { status: 500 });
   }
 };

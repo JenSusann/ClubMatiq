@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { replaceState } from '$app/navigation';
   let token = $state('');
   let vorname = $state('');
   let email = $state('');
@@ -11,7 +12,8 @@
   let erfolg = $state(false);
 
   onMount(async () => {
-    token = new URLSearchParams(window.location.search).get('token') ?? '';
+    token = window.location.hash.slice(1) || new URLSearchParams(window.location.search).get('token') || '';
+    if (token) replaceState(window.location.pathname, {});
     if (!token) { fehler = 'Einladungslink fehlt.'; laden = false; return; }
     try {
       const antwort = await fetch(`/api/einladung?token=${encodeURIComponent(token)}`);
@@ -46,7 +48,7 @@
   }
 </script>
 
-<svelte:head><title>Einladung annehmen | ClubMatiq</title><meta name="robots" content="noindex,nofollow" /></svelte:head>
+<svelte:head><title>Einladung annehmen | ClubMatiq</title><meta name="robots" content="noindex,nofollow" /><meta name="referrer" content="no-referrer" /></svelte:head>
 <main class="karte">
   <h1>Einladung zu ClubMatiq</h1>
   {#if laden}

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('node:dns/promises', () => ({ lookup: vi.fn(async () => [{ address: '93.184.216.34', family: 4 }]) }));
 import { versendeEinladung } from '../../../src/lib/server/email';
 const daten = { email: 'ada@example.ch', vorname: 'Ada & <Test> "Hallo" \'', verein: 'TV <Weiningen> & Co.', link: 'https://clubmatiq.test/einladung?token=a&b="x"', ablaufdatum: new Date('2030-01-01') };
 const originalFetch = globalThis.fetch;
@@ -10,7 +11,7 @@ describe('Resend-Einladungsmail', () => {
   it('versendet Text und korrekt HTML-escaped', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ id: 'mail-123' }) }); globalThis.fetch = fetchMock as any;
     expect(await versendeEinladung(daten)).toEqual({ id: 'mail-123' });
-    expect(fetchMock).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({ method: 'POST', headers: { Authorization: 'Bearer test-key', 'Content-Type': 'application/json' } }));
+    expect(fetchMock).toHaveBeenCalledWith('https://api.resend.com/emails', expect.objectContaining({ method: 'POST', redirect: 'error', headers: { Authorization: 'Bearer test-key', 'Content-Type': 'application/json' } }));
     const payload = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(payload.to).toEqual(['ada@example.ch']); expect(payload.from).toBe('noreply@example.ch');
     expect(payload.html).toContain('Ada &amp; &lt;Test&gt; &quot;Hallo&quot; &#39;'); expect(payload.html).toContain('TV &lt;Weiningen&gt; &amp; Co.');
@@ -23,7 +24,7 @@ describe('Resend-Einladungsmail', () => {
 
 import { ObjectId } from 'mongodb';
 import { verschluesseln, entschluesseln, ladeMailKonfiguration } from '../../../src/lib/server/mail-einstellungen';
-const mailMocks = vi.hoisted(() => ({findOne:vi.fn(),sendMail:vi.fn(),createTransport:vi.fn(),m365:vi.fn()}));
+const mailMocks = vi.hoisted(() => ({findOne:vi.fn(),sendMail:vi.fn(),close:vi.fn(),createTransport:vi.fn(),m365:vi.fn()}));
 vi.mock('../../../src/lib/server/mongodb',()=>({db:{collection:()=>({findOne:mailMocks.findOne})}}));
 vi.mock('nodemailer',()=>({default:{createTransport:mailMocks.createTransport}}));
 vi.mock('../../../src/lib/server/microsoft365',()=>({versendeMicrosoft365Mail:mailMocks.m365}));
@@ -34,7 +35,8 @@ describe('Vereinsbezogene Mail-Konfiguration und Versand',()=>{
     vi.stubEnv('MAIL_ENCRYPTION_KEY','ab'.repeat(32));
     mailMocks.findOne.mockReset().mockResolvedValue(null);
     mailMocks.sendMail.mockReset().mockResolvedValue({messageId:'smtp-id'});
-    mailMocks.createTransport.mockReset().mockReturnValue({sendMail:mailMocks.sendMail});
+    mailMocks.close.mockReset();
+    mailMocks.createTransport.mockReset().mockReturnValue({sendMail:mailMocks.sendMail,close:mailMocks.close});
     mailMocks.m365.mockReset().mockResolvedValue(undefined);
   });
   afterEach(()=>vi.unstubAllEnvs());
@@ -52,6 +54,18 @@ describe('Vereinsbezogene Mail-Konfiguration und Versand',()=>{
   it.each(['','a','a.b','a..c'])('verweigert ungültiges Geheimnis',wert=>{
     expect(()=>entschluesseln(wert)).toThrow();
   });
+  it('verweigert manipulierte AES-GCM-Umschläge',()=>{
+    const wert=verschluesseln('test');
+    const [iv,tag,inhalt]=wert.split('.');
+    const kurzTag=Buffer.from(tag,'base64url').subarray(0,4).toString('base64url');
+    const kurzIv=Buffer.from(iv,'base64url').subarray(0,8).toString('base64url');
+    const manipuliert=Buffer.from(inhalt,'base64url');
+    manipuliert[0]^=1;
+    for(const ungueltig of [wert+'.extra', iv+'.'+kurzTag+'.'+inhalt, kurzIv+'.'+tag+'.'+inhalt,
+      iv+'.'+tag+'.'+manipuliert.toString('base64url'), iv+'=.'+tag+'.'+inhalt]){
+      expect(()=>entschluesseln(ungueltig)).toThrow();
+    }
+  });
   it('verweigert Entschlüsselung mit falschem Schlüssel',()=>{
     const wert=verschluesseln('test');
     vi.stubEnv('MAIL_ENCRYPTION_KEY','cd'.repeat(32));
@@ -63,10 +77,17 @@ describe('Vereinsbezogene Mail-Konfiguration und Versand',()=>{
     expect(mailMocks.findOne).toHaveBeenCalledWith({_id:new ObjectId(vereinId)});
   });
   it.each([true,false])('versendet SMTP mit secure=%s',async secure=>{
-    mailMocks.findOne.mockResolvedValue({mailEinstellungen:{methode:'smtp',smtp:{host:'smtp.example.ch',port:587,secure,benutzername:'user',absender:'mail@example.ch',geheimnis:verschluesseln('pw')}}});
+    mailMocks.findOne.mockResolvedValue({mailEinstellungen:{methode:'smtp',smtp:{host:'smtp.example.ch',port:secure ? 465 : 587,secure,benutzername:'user',absender:'mail@example.ch',geheimnis:verschluesseln('pw')}}});
     expect(await versendeEinladung({...daten,vereinId})).toEqual({id:'smtp-id'});
     expect(mailMocks.createTransport).toHaveBeenCalledWith(expect.objectContaining({secure,requireTLS:!secure,auth:{user:'user',pass:'pw'}}));
     expect(mailMocks.sendMail).toHaveBeenCalledWith(expect.objectContaining({to:daten.email,from:'mail@example.ch'}));
+    expect(mailMocks.close).toHaveBeenCalledTimes(1);
+  });
+  it('schliesst SMTP auch bei einem Versandfehler',async()=>{
+    mailMocks.findOne.mockResolvedValue({mailEinstellungen:{methode:'smtp',smtp:{host:'smtp.example.ch',port:587,secure:false,benutzername:'user',absender:'mail@example.ch',geheimnis:verschluesseln('pw')}}});
+    mailMocks.sendMail.mockRejectedValueOnce(new Error('Versandfehler'));
+    await expect(versendeEinladung({...daten,vereinId})).rejects.toThrow('Versandfehler');
+    expect(mailMocks.close).toHaveBeenCalledTimes(1);
   });
   it.each([undefined,{}])('verweigert unvollständiges SMTP',async smtp=>{
     mailMocks.findOne.mockResolvedValue({mailEinstellungen:{methode:'smtp',smtp}});

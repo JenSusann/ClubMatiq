@@ -9,7 +9,7 @@ vi.mock('../../../src/lib/server/mongodb', () => ({
   db: { collection: (name: string) => mocks.collections[name] },
   client: { startSession: mocks.startSession }
 }));
-vi.mock('../../../src/lib/server/berechtigungen', () => ({ pruefeBerechtigung: mocks.check }));
+vi.mock('../../../src/lib/server/berechtigungen', async (importOriginal) => ({ ...await importOriginal<typeof import('../../../src/lib/server/berechtigungen')>(), pruefeBerechtigung: mocks.check }));
 const ID = '507f1f77bcf86cd799439011';
 const PID = '507f1f77bcf86cd799439012';
 const AID = '507f1f77bcf86cd799439013';
@@ -30,7 +30,7 @@ const input={artikelId:AID,beschreibung:'Defekte Naht',fotos:[]};
 const foto={url:'https://res.cloudinary.com/demo/image/upload/a',publicId:'clubmatiq/v1/schadensmeldungen/bild'};
 function setup(){
   mocks.collections.schadensmeldungen={find:vi.fn(()=>({sort:()=>({toArray:async()=>[{_id:new ObjectId(ID),status:'offen'}]})})),insertOne:vi.fn(async()=>({insertedId:new ObjectId(ID)}))};
-  mocks.collections.artikel={findOne:vi.fn(async()=>({name:'Trikot'}))};
+  mocks.collections.artikel={findOne:vi.fn(async()=>({name:'Trikot'})),updateOne:vi.fn(async()=>({matchedCount:1}))};
   mocks.collections.bildUploads={find:vi.fn(()=>({toArray:async()=>[{...foto}]})),updateMany:vi.fn(async()=>({modifiedCount:1}))};
 }
 import * as route0 from '../../../src/routes/api/meldungen/+server';

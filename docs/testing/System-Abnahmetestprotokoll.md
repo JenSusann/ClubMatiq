@@ -9,10 +9,12 @@ ZHAW · Prototyping HS2026 · Laufende Dokumentation
 | Automatisierte Tests | 5'013/5'013 | CI 26.11., v0.9.0 |
 | Quantifizierte Issue-Abnahmen | 463/463 | Summe der Übersicht unten |
 | Demo-Prüfungen | 32/32 | 27.11., teilweise überlappend |
-| Release-Abnahme v1.0.0 | 13/13 Demo; 15/15 Produktion | 02.12.2026, Anwenderbestätigung |
+| Release-Abnahme v1.0.0 | 13/13 Demo; 15/15 Produktion | 02.12.2026, schriftliche Ergebnisbestätigung |
 | Produktive Abnahmen und Backup | separat | [Pilotbetrieb](Pilotbetrieb.md) |
 
 Keine gemeinsame Gesamtquote über unterschiedliche Testarten oder Softwarestände.
+
+**Nachweisarten:** Die manuellen System- und Abnahmetests sind eigene fachliche Prüfungen. Historische Ergebnisse wurden mit KI-Unterstützung anhand der schriftlichen Einzel- oder Sammelbestätigungen im Projektchat, vorhandener Screenshots, Konsolenausgaben und CI-Nachweise dokumentiert. Eine Ergebnisbestätigung ohne separaten Log oder Einzelprotokoll ist kein unabhängiger technischer Nachweis; solche Einschränkungen bleiben bei den jeweiligen Testfällen ausgewiesen. Die externe Nutzerevaluation ist davon getrennt.
 
 ## Inhaltsverzeichnis
 
@@ -55,7 +57,7 @@ Separater Nachweis, nicht Bestandteil der manuellen Abnahmequote.
 | Functions | 96,42 % | ≥ 95 % |
 | Lines | 98,94 % | ≥ 95 % |
 
-Quality Gate bestanden. Nachweis anhand der CI-Ausgabe und des erfolgreichen Workflow-Status. Ausführung lokal mit `npm run test:all`; kombinierter Bericht unter `coverage/combined/`. Details und Messumfang: [README, Kapitel 9.4](Qualitaetsnachweise-V1.md). Keine zusätzliche manuelle Abnahme oder vollständige UI-Abdeckung daraus ableitbar.
+Quality Gate bestanden. Nachweis anhand der CI-Ausgabe und des erfolgreichen Workflow-Status. Ausführung lokal mit `npm run test:all`; kombinierter Bericht unter `coverage/combined/`. Details und Messumfang: [Qualitätsnachweise](Qualitaetsnachweise.md). Keine zusätzliche manuelle Abnahme oder vollständige UI-Abdeckung daraus ableitbar.
 
 ## 2. Bisherige Abnahmen
 
@@ -229,7 +231,7 @@ Abnahme: 10/10 bestanden. Zusätzlich 10 Unit- und 4 Integrationstests dokumenti
 #### Teilabnahme 2 – Rabattstammdaten und Verkauf
 
 - Testdatum: 25.11.2026
-- Nachweis: Einzelbestätigung aller zehn Testfälle durch die Entwicklerin im Chat; [GitHub-Abnahme](https://github.com/JenSusann/ClubMatiq/issues/71#issuecomment-7170658320).
+- Nachweis: schriftliche Einzelbestätigung aller zehn Testfälle im Projektchat; [GitHub-Abnahme](https://github.com/JenSusann/ClubMatiq/issues/71#issuecomment-7170658320).
 - Testumgebung: lokale Browseranwendung; exakter getesteter Commit nicht separat protokolliert.
 
 | ID | Testfall | Aufgabe | Erwartung | Ergebnis |
@@ -247,13 +249,13 @@ Abnahme: 10/10 bestanden. Zusätzlich 10 Unit- und 4 Integrationstests dokumenti
 
 **Fehler und Korrekturen:** Die Deklarationsreihenfolge im Rabattformular verursachte zwei TypeScript-Fehler (Korrektur: 9199584). Die Bedienung des einmaligen Bezugs wurde durch automatische Vorkonfiguration und Validierungshinweise verbessert (03fedd9). Gemeinsame Erstbezugsansprüche werden über eine verständliche Auswahl statt eines technischen Schlüssels konfiguriert (ae5ebcd).
 
-**Automatisierte Prüfungen:** Erfolgreiche lokale Prüfungen durch die Entwicklerin bestätigt, zuletzt auch nach der Formularänderung. Erwarteter Gesamtumfang gemäss vorherigem Teststand: 2’561 Tests in 100 Dateien; kein separater abschliessender Konsolenauszug vorgelegt. Neue Tests umfassen Riegenzuordnung, CSV-Duplikate, serverseitige Erstbezugsberechtigung und eingeschränkte Mitgliedersuche. Datenbankzugriffe in den neuen Integrationstests sind simuliert.
+**Automatisierte Prüfungen:** Erfolgreiche lokale Prüfungen schriftlich bestätigt, zuletzt auch nach der Formularänderung. Erwarteter Gesamtumfang gemäss vorherigem Teststand: 2’561 Tests in 100 Dateien; kein separater abschliessender Konsolenauszug vorgelegt. Neue Tests umfassen Riegenzuordnung, CSV-Duplikate, serverseitige Erstbezugsberechtigung und eingeschränkte Mitgliedersuche. Datenbankzugriffe in den neuen Integrationstests sind simuliert.
 
 **Auswertung und Abnahmeentscheidung:** Beide manuellen Durchläufe zusammen 20/20 bestanden, 0 fehlgeschlagen, 0 blockiert. Die dokumentierte funktionale Abnahme ist erfolgreich. Nicht separat belegte Randfälle, reale Parallelzugriffe und unabhängige Usability-Tests sind dadurch nicht nachgewiesen.
 
 ### Issue #34 – Vereinskleiderverwaltung und Erstbezüge
 
-Testdatum: 25.11.2026. Einzelbestätigung durch die Entwicklerin; genauer Commit nicht separat angegeben.
+Testdatum: 25.11.2026. Schriftliche Einzelbestätigung; genauer Commit nicht separat angegeben.
 
 | ID | Testfall | Aufgabe | Erwartung | Ergebnis |
 |---|---|---|---|---|
@@ -322,7 +324,7 @@ ST-35-04: Die Erfassungsmaske setzte fehlende Einzelwerte automatisch auf CHF 0.
 
 #### Nachprüfung Stichtagsfilter (26.11.2026)
 
-Implementierung: Commit [5ab1618](https://github.com/JenSusann/ClubMatiq/commit/5ab1618a523ebb17740851f077e7db91f93311ac). Ergebnis gemäss Sammelbestätigung der Entwicklerin: alle fünf Fälle bestanden.
+Implementierung: Commit [5ab1618](https://github.com/JenSusann/ClubMatiq/commit/5ab1618a523ebb17740851f077e7db91f93311ac). Ergebnis gemäss schriftlicher Sammelbestätigung: alle fünf Fälle bestanden.
 
 | ID | Aufgabe | Erwartung | Ergebnis |
 |---|---|---|---|
@@ -336,17 +338,17 @@ Implementierung: Commit [5ab1618](https://github.com/JenSusann/ClubMatiq/commit/
 
 | ID | Aufgabe | Erwartung | Ergebnis |
 |---|---|---|---|
-| ST-35-20 | Netlify-Funktion manuell auslösen und Bewertungsübersicht kontrollieren | Neue Aufnahme sichtbar | Bestanden gemäss Bestätigung der Entwicklerin |
+| ST-35-20 | Netlify-Funktion manuell auslösen und Bewertungsübersicht kontrollieren | Neue Aufnahme sichtbar | Bestanden gemäss dokumentierter Ergebnisbestätigung |
 
-Netlify erkannte den Zeitplan `55 21,22 * * *`; Screenshot zeigt einen Funktionsaufruf ohne sichtbaren Fehler. Die Entwicklerin bestätigt eine neue Aufnahme. Die Zuordnung zum konkreten Aufruf ist nicht unabhängig verifiziert; der Aufruf ausserhalb des vorgesehenen Schweizer Zeitfensters steht im Widerspruch zur Zeitprüfung im Code. Reguläre zeitgesteuerte Ausführung um 23:55 Uhr bleibt separat zu bestätigen.
+Netlify erkannte den Zeitplan `55 21,22 * * *`; Screenshot zeigt einen Funktionsaufruf ohne sichtbaren Fehler. Eine neue Aufnahme ist schriftlich bestätigt. Die Zuordnung zum konkreten Aufruf ist nicht unabhängig verifiziert; der Aufruf ausserhalb des vorgesehenen Schweizer Zeitfensters steht im Widerspruch zur Zeitprüfung im Code. Reguläre zeitgesteuerte Ausführung um 23:55 Uhr bleibt separat zu bestätigen.
 
-Automatisierte Nachweise: lokaler TypeScript-Check und erweiterte Integrationstests erfolgreich gemäss Entwicklerin; [CI-Lauf 45736896601](https://github.com/JenSusann/ClubMatiq/actions/runs/45736896601) erfolgreich inklusive kombiniertem Quality Gate. Netlify-Deployment erfolgreich gemäss Entwicklerin.
+Automatisierte Nachweise: lokaler TypeScript-Check und erweiterte Integrationstests erfolgreich gemäss dokumentierter Ergebnisbestätigung; [CI-Lauf 45736896601](https://github.com/JenSusann/ClubMatiq/actions/runs/45736896601) erfolgreich inklusive kombiniertem Quality Gate. Netlify-Deployment erfolgreich gemäss dokumentierter Ergebnisbestätigung.
 
 **Gesamtergebnis #35:** 27/27 dokumentierte manuelle Testfälle gemäss Bestätigungen bestanden. Historische Auswertung nur für tatsächlich gespeicherte Aufnahmen; keine rückwirkende Rekonstruktion. Jahresendaufnahme geplant um 23:55 Uhr, nicht exakt Mitternacht. Regulärer Zeitlauf noch nicht nachgewiesen.
 
 ### Issue #36 – Schadensmeldungen und Materialbedarf
 
-Testdatum: 26.11.2026. Manuelle Abnahme gemäss Sammelbestätigung der Entwicklerin. Implementierungscommits: 0d1447c, 59b5f58, aa12e58.
+Testdatum: 26.11.2026. Manuelle Abnahme gemäss schriftlicher Sammelbestätigung. Implementierungscommits: 0d1447c, 59b5f58, aa12e58.
 
 | ID | Testfall | Erwartung | Ergebnis |
 |---|---|---|---|
@@ -359,11 +361,11 @@ Testdatum: 26.11.2026. Manuelle Abnahme gemäss Sammelbestätigung der Entwickle
 | ST-36-07 | Als Mitglied eigene Meldung öffnen | Historie sichtbar, Bearbeitung nicht möglich | Bestanden |
 | ST-36-08 | Ältere Meldung ohne Historie bearbeiten | Neuer Historieneintrag wird korrekt angelegt | Bestanden |
 
-**Manuelle Abnahme:** 8/8 bestanden. Unit- und Integrationstests für Schadensmeldungen gemäss Bestätigung der Entwicklerin am 26.11.2026 ohne Fehler. TypeScript-Check und alle 13 Integrationstests der erweiterten Testdatei mit echter MongoDB gemäss Bestätigung der Entwicklerin erfolgreich (Commit 1fad565). Die zwei zusätzlichen Tests prüfen Historienpersistenz, Vereinsisolation, Berechtigungen und parallele Änderungen ohne verlorene Einträge. Funktionale Abnahme abgeschlossen. Bereits überschriebene historische Schritte können nicht rekonstruiert werden.
+**Manuelle Abnahme:** 8/8 bestanden. Unit- und Integrationstests für Schadensmeldungen gemäss dokumentierter Ergebnisbestätigung am 26.11.2026 ohne Fehler. TypeScript-Check und alle 13 Integrationstests der erweiterten Testdatei mit echter MongoDB gemäss dokumentierter Ergebnisbestätigung erfolgreich (Commit 1fad565). Die zwei zusätzlichen Tests prüfen Historienpersistenz, Vereinsisolation, Berechtigungen und parallele Änderungen ohne verlorene Einträge. Funktionale Abnahme abgeschlossen. Bereits überschriebene historische Schritte können nicht rekonstruiert werden.
 
 ### Issue #37 – Materialsuche mit Filtern und Lagerorten
 
-Testdatum: 26.11.2026. Manuelle Sammelbestätigung der Entwicklerin. Implementierungscommits: e72bc6f, 9f78592.
+Testdatum: 26.11.2026. Manuelle schriftliche Sammelbestätigung. Implementierungscommits: e72bc6f, 9f78592.
 
 | ID | Testfall | Erwartung | Ergebnis |
 |---|---|---|---|
@@ -379,11 +381,11 @@ Testdatum: 26.11.2026. Manuelle Sammelbestätigung der Entwicklerin. Implementie
 | ST-37-10 | Berechtigungen | Mitglied kann suchen, nicht unberechtigt bearbeiten | Bestanden |
 | ST-37-11 | Mobile Ansicht | Filter bleiben bedienbar | Bestanden |
 
-**Manuelle Abnahme:** 11/11 bestanden. TypeScript-Check und Unit-Tests einschliesslich der fünf zusätzlichen Tests zur Weiterleitung und Authentifizierung gemäss Bestätigung der Entwicklerin am 26.11.2026 ohne Fehler. Funktionale Abnahme abgeschlossen.
+**Manuelle Abnahme:** 11/11 bestanden. TypeScript-Check und Unit-Tests einschliesslich der fünf zusätzlichen Tests zur Weiterleitung und Authentifizierung gemäss dokumentierter Ergebnisbestätigung am 26.11.2026 ohne Fehler. Funktionale Abnahme abgeschlossen.
 
 ### Issue #44 – Materialausleihe und Rückgabe
 
-Testdatum: 26.11.2026. Manuelle Sammelbestätigung der Entwicklerin.
+Testdatum: 26.11.2026. Manuelle schriftliche Sammelbestätigung.
 
 | ID | Testfall | Ergebnis |
 |---|---|---|
@@ -411,11 +413,11 @@ Erstprüfung: 13/14 bestanden. ST-44-07: Validierung wirksam, Fehlermeldung jedo
 | ST-44-07c | Gültige Rückgabe weiterhin möglich | Bestanden |
 | ST-44-07d | Dialog erneut öffnen ohne alte Meldung | Bestanden |
 
-**Manuelle Abnahme:** 18/18 nach Korrektur bestanden. Unit- und Integrationstests nach der UI-Korrektur gemäss Bestätigung der Entwicklerin ohne Fehler. TypeScript-Check nicht separat bestätigt. Übergreifende UX-Beobachtungen werden in Issue #39 weiterverfolgt.
+**Manuelle Abnahme:** 18/18 nach Korrektur bestanden. Unit- und Integrationstests nach der UI-Korrektur gemäss dokumentierter Ergebnisbestätigung ohne Fehler. TypeScript-Check nicht separat bestätigt. Übergreifende UX-Beobachtungen werden in Issue #39 weiterverfolgt.
 
 ### Issue #39 – Fehlerbehandlung und Benutzerfeedback
 
-Testdatum: 26.11.2026. Manuelle Sammelbestätigung der Entwicklerin nach Korrektur: alle OK. Ursprüngliche Löschtests wurden durch Archivierung und Reaktivierung ersetzt, da Löschen im getesteten Ablauf nicht möglich ist. Screenshot zeigte doppelte Erfolgsmeldung; redundante Seitenmeldungen wurden in zehn Dateien entfernt (u.a. ed41620). Die übrigen Seiten wurden nicht vollständig auf doppelte Meldungen geprüft; die Sammelbestätigung ist kein unabhängiger Nachweis für jede Seite. Automatisierte Prüfungen vor der letzten Korrektur gemäss Rückmeldung ohne Fehler; erneuter Check nach Korrektur nicht separat belegt.
+Testdatum: 26.11.2026. Manuelle schriftliche Sammelbestätigung nach Korrektur: alle OK. Ursprüngliche Löschtests wurden durch Archivierung und Reaktivierung ersetzt, da Löschen im getesteten Ablauf nicht möglich ist. Screenshot zeigte doppelte Erfolgsmeldung; redundante Seitenmeldungen wurden in zehn Dateien entfernt (u.a. ed41620). Die übrigen Seiten wurden nicht vollständig auf doppelte Meldungen geprüft; die Sammelbestätigung ist kein unabhängiger Nachweis für jede Seite. Automatisierte Prüfungen vor der letzten Korrektur gemäss Rückmeldung ohne Fehler; erneuter Check nach Korrektur nicht separat belegt.
 
 | ID | Testfall | Ergebnis |
 |---|---|---|
@@ -446,11 +448,11 @@ Testdatum: 26.11.2026. Manuelle Sammelbestätigung der Entwicklerin nach Korrekt
 | ST-39-25 | Erfolgsmeldung nur einmal | Bestanden gemäss Sammelbestätigung |
 | ST-39-26 | Fehlermeldung nur einmal | Bestanden gemäss Sammelbestätigung |
 
-**Abnahme:** 26/26 gemäss Sammelbestätigung; ursprüngliche Löschfälle nicht als bestanden gezählt. Nach der Abnahme wurden die restlichen identifizierten redundanten allgemeinen Meldungsboxen bereinigt (u.a. 8184e23, 837f219). Abschliessender npm run check gemäss Entwicklerin ohne Fehler. Keine erneute vollständige Browser- oder Coverage-Prüfung nach der letzten Bereinigung belegt.
+**Abnahme:** 26/26 gemäss Sammelbestätigung; ursprüngliche Löschfälle nicht als bestanden gezählt. Nach der Abnahme wurden die restlichen identifizierten redundanten allgemeinen Meldungsboxen bereinigt (u.a. 8184e23, 837f219). Abschliessender npm run check gemäss dokumentierter Ergebnisbestätigung ohne Fehler. Keine erneute vollständige Browser- oder Coverage-Prüfung nach der letzten Bereinigung belegt.
 
 ### Issue #46 – Lieferantenverwaltung und Sammelbestellungen
 
-Testdatum: 26.11.2026. Manuelle Browser-Abnahme, alle 16 Fälle einzeln durch die Entwicklerin bestätigt. Testdaten und getesteter Commit nicht separat angegeben.
+Testdatum: 26.11.2026. Manuelle Browser-Abnahme, alle 16 Fälle einzeln schriftlich bestätigt. Testdaten und getesteter Commit nicht separat angegeben.
 
 | ID | Testfall | Ergebnis |
 |---|---|---|
@@ -475,7 +477,7 @@ Testdatum: 26.11.2026. Manuelle Browser-Abnahme, alle 16 Fälle einzeln durch di
 
 ### Issue #47 – Bestell-PDF für Sammelbestellungen
 
-26.11.2026, manuelle Rückmeldung der Entwicklerin. ST-47-08 zunächst fehlerhaft (überlagernde Linien), nach Korrektur bestanden. Bugs #116 und #117 nachträglich erfasst.
+26.11.2026, manuelle Ergebnisbestätigung. ST-47-08 zunächst fehlerhaft (überlagernde Linien), nach Korrektur bestanden. Bugs #116 und #117 nachträglich erfasst.
 
 | ID | Testfall | Ergebnis |
 |---|---|---|
@@ -504,7 +506,7 @@ Testdatum: 26.11.2026. Manuelle Browser-Abnahme, alle 16 Fälle einzeln durch di
 
 ### Issue #48 – Stornierungen und Gutschriften
 
-26.11.2026: ST-48-01 zunächst fehlerhaft, Bug #118 erfasst und mit 162d361 korrigiert. Alle übrigen Fälle und fünf Nachprüfungen gemäss Entwicklerin bestanden.
+26.11.2026: ST-48-01 zunächst fehlerhaft, Bug #118 erfasst und mit 162d361 korrigiert. Alle übrigen Fälle und fünf Nachprüfungen gemäss dokumentierter Ergebnisbestätigung bestanden.
 
 | ID | Testfall | Ergebnis |
 |---|---|---|
@@ -634,11 +636,11 @@ Gezielter Integrationstest (5c7cef3) und npm run check gemäss Rückmeldung erfo
 | ST-64-14 | Nicht-Admin verweigert | Bestanden |
 | ST-64-15 | Dialoge und Meldungen | Bestanden |
 
-Technische Nachabsicherung: Benutzer- und Session-Löschung in gemeinsamer Transaktion (2aef97bf), sieben zusätzliche Unit-Tests (f6c54ac), drei MongoDB-Integrationstests (2fed46d), zwei bestehende Unit-Mocks korrigiert (305d4e8). Gezielte Tests und vollständiger Unit-Lauf gemäss Entwicklerin erfolgreich. [CI-Lauf 45824480865](https://github.com/JenSusann/ClubMatiq/actions/runs/45824480865) erfolgreich; kombinierte Coverage 98,19 % Statements, 95,04 % Branches, 96,20 % Functions, 98,90 % Lines. Quality Gate bestanden. Manuelle Abnahme vor Transaktionsänderung; parallele neu entstehende Referenzen und erzwungener Rollback nicht vollständig abgesichert.
+Technische Nachabsicherung: Benutzer- und Session-Löschung in gemeinsamer Transaktion (2aef97bf), sieben zusätzliche Unit-Tests (f6c54ac), drei MongoDB-Integrationstests (2fed46d), zwei bestehende Unit-Mocks korrigiert (305d4e8). Gezielte Tests und vollständiger Unit-Lauf gemäss dokumentierter Ergebnisbestätigung erfolgreich. [CI-Lauf 45824480865](https://github.com/JenSusann/ClubMatiq/actions/runs/45824480865) erfolgreich; kombinierte Coverage 98,19 % Statements, 95,04 % Branches, 96,20 % Functions, 98,90 % Lines. Quality Gate bestanden. Manuelle Abnahme vor Transaktionsänderung; parallele neu entstehende Referenzen und erzwungener Rollback nicht vollständig abgesichert.
 
 ### Issue #68 – Offene Preise und gemischte Teilzahlungen
 
-26.11.2026: Alle 25 Fälle gemäss Einzelbestätigung der Entwicklerin bestanden.
+26.11.2026: Alle 25 Fälle gemäss schriftlicher Einzelbestätigung bestanden.
 
 | ID | Testfall | Ergebnis |
 |---|---|---|
@@ -700,7 +702,7 @@ Alle nachstehenden Fälle sind offen, sofern kein separater Durchführungsnachwe
 |---|---|---|---|---|---|
 | ST-XX-01 | | | | | Offen |
 
-**Fehler und Korrekturen:** 
+**Fehler und Korrekturen:**
 
 **Abnahmeentscheidung:** Offen
 
@@ -713,11 +715,11 @@ Alle nachstehenden Fälle sind offen, sofern kein separater Durchführungsnachwe
 5. Dieses Protokoll beim Issue-Abschluss aktualisieren und versionieren.
 6. Vor Abgabe aus Markdown ein Word-Dokument erstellen und als PDF exportieren.
 
-Historische Ergebnisse nicht ohne Nachweis ergänzen. Bei Regressionen frühere Ergebnisse erhalten und neue Durchläufe separat erfassen. Die funktionale Abnahme durch die Entwicklerin ersetzt keine unabhängige Usability-Evaluation.
+Historische Ergebnisse nicht ohne Nachweis ergänzen. Bei Regressionen frühere Ergebnisse erhalten und neue Durchläufe separat erfassen. Die eigene funktionale Abnahme ersetzt keine unabhängige Usability-Evaluation.
 
 
 ### Technischer Abschluss #68 – 26.11.2026
-25/25 manuelle Tests bestanden. 31 bestehende mockbasierte Integrationstests geprüft; drei zusätzliche echte MongoDB-Parallelitätstests (Preisfestlegung, Restzahlung vor Verrechnung, Vollrechnung) in `preisfestlegung.integration.test.ts`, Commit 9d80fd5. Gezielter Lauf und TypeScript-Check gemäss Entwicklerin erfolgreich. [CI 45825936609](https://github.com/JenSusann/ClubMatiq/actions/runs/45825936609) erfolgreich; kombinierte Coverage 98,19 % Statements, 95,04 % Branches, 96,20 % Functions, 98,90 % Lines. Quality Gate bestanden. Nicht sämtliche möglichen parallelen Teilrechnungskombinationen mit echter MongoDB geprüft.
+25/25 manuelle Tests bestanden. 31 bestehende mockbasierte Integrationstests geprüft; drei zusätzliche echte MongoDB-Parallelitätstests (Preisfestlegung, Restzahlung vor Verrechnung, Vollrechnung) in `preisfestlegung.integration.test.ts`, Commit 9d80fd5. Gezielter Lauf und TypeScript-Check gemäss dokumentierter Ergebnisbestätigung erfolgreich. [CI 45825936609](https://github.com/JenSusann/ClubMatiq/actions/runs/45825936609) erfolgreich; kombinierte Coverage 98,19 % Statements, 95,04 % Branches, 96,20 % Functions, 98,90 % Lines. Quality Gate bestanden. Nicht sämtliche möglichen parallelen Teilrechnungskombinationen mit echter MongoDB geprüft.
 
 ### Issue #70 – Gutschriften und Rückerstattungen
 
@@ -763,7 +765,7 @@ Technische Abschlussprüfung (Export-Coverage, Vereinsisolation, Parallelität) 
 | ST-70-19d | Teilrückerstattung: korrekter Rest | Bestanden |
 | ST-70-19e | Mehrere Gutschriften: keine Doppelzählung | Bestanden |
 
-5/5 Nachprüfungen, TypeScript-Check und gezielte Integrationstests gemäss Entwicklerin erfolgreich. Korrektur e02dd3c, Tests 32f0a81. Vollständiger CI-Nachweis und echte MongoDB-Parallelitätsprüfung für #70 noch offen.
+5/5 Nachprüfungen, TypeScript-Check und gezielte Integrationstests gemäss dokumentierter Ergebnisbestätigung erfolgreich. Korrektur e02dd3c, Tests 32f0a81. Vollständiger CI-Nachweis und echte MongoDB-Parallelitätsprüfung für #70 noch offen.
 
 
 ### Technischer Abschluss #70 / #121 – 26.11.2026
@@ -793,11 +795,11 @@ CI [45829003597](https://github.com/JenSusann/ClubMatiq/actions/runs/45829003597
 | ST-50-16 | Mobile Ansicht | Bestanden |
 | ST-50-17 | Leerzustand | Bestanden |
 
-17/17 gemäss Entwicklerin bestanden. Kumuliert 399/399. Commits a4b9d81, 61159fa, c404cd0. Automatisierter Abschlussnachweis folgt.
+17/17 gemäss dokumentierter Ergebnisbestätigung bestanden. Kumuliert 399/399. Commits a4b9d81, 61159fa, c404cd0. Automatisierter Abschlussnachweis folgt.
 
 
 ## Technischer Abschluss – 26.11.2026
-17/17 manuelle Tests gemäss Entwicklerin bestanden. Neun zusätzliche Dashboard-Unit-Tests in tests/unit/artikel/inventar-export-api.test.ts (a762908, Typkorrektur 95804d5). CI [45864599244](https://github.com/JenSusann/ClubMatiq/actions/runs/45864599244) erfolgreich; Combined Coverage 98.18 / 95.00 / 96.22 / 98.88 %. Dashboard-Page-Server liegt ausserhalb des bisherigen Coverage-Include; die Tests laufen dennoch. Bestellmenge enthält bereits den Stornoabzug. Fehlerzustand automatisiert mit Mock geprüft, Aktualisierungszustand im UI vorhanden. Abschluss bereit.
+17/17 manuelle Tests gemäss dokumentierter Ergebnisbestätigung bestanden. Neun zusätzliche Dashboard-Unit-Tests in tests/unit/artikel/inventar-export-api.test.ts (a762908, Typkorrektur 95804d5). CI [45864599244](https://github.com/JenSusann/ClubMatiq/actions/runs/45864599244) erfolgreich; Combined Coverage 98.18 / 95.00 / 96.22 / 98.88 %. Dashboard-Page-Server liegt ausserhalb des bisherigen Coverage-Include; die Tests laufen dennoch. Bestellmenge enthält bereits den Stornoabzug. Fehlerzustand automatisiert mit Mock geprüft, Aktualisierungszustand im UI vorhanden. Abschluss bereit.
 
 
 ## Manuelle Abnahme #51 – 26.11.2026
@@ -822,7 +824,7 @@ CI [45829003597](https://github.com/JenSusann/ClubMatiq/actions/runs/45829003597
 | ST-51-16 | Benutzer, Datum und Grösse | Bestanden |
 | ST-51-17 | Chronologische Reihenfolge | Bestanden |
 
-17/17 gemäss Sammelbestätigung der Entwicklerin. CI [45869328662](https://github.com/JenSusann/ClubMatiq/actions/runs/45869328662) erfolgreich. Zuletzt gemeldete kombinierte Coverage: 98.48 / 95.53 / 96.39 / 99.09 %. Vollständiger Rollback- und Indexnachweis noch offen.
+17/17 gemäss schriftlicher Sammelbestätigung. CI [45869328662](https://github.com/JenSusann/ClubMatiq/actions/runs/45869328662) erfolgreich. Zuletzt gemeldete kombinierte Coverage: 98.48 / 95.53 / 96.39 / 99.09 %. Vollständiger Rollback- und Indexnachweis noch offen.
 
 ### Nachprüfung #51 – 26.11.2026
 
@@ -837,11 +839,11 @@ CI [45829003597](https://github.com/JenSusann/ClubMatiq/actions/runs/45829003597
 
 ### Ergänzender technischer Nachweis #51
 
-Historische Artikel-, Grössen- und Benutzernamen werden bei neuen Journalbewegungen gespeichert. Anzeige und Excel-Export wurden angepasst; bestehende Einträge nutzen weiterhin die bisherige Namensauflösung. MongoDB-Integrationstest für Umbenennung und Löschung ergänzt. CI nach Fixture-Korrekturen (letzter Commit b45cf75) gemäss Rückmeldung der Entwicklerin erfolgreich. Inventurkorrektur und Inventurstornierung verwenden den Journalhelper innerhalb derselben Transaktion. Die produktiven Journalindizes wurden gemäss Konsolenausgabe der Entwicklerin erfolgreich verifiziert.
+Historische Artikel-, Grössen- und Benutzernamen werden bei neuen Journalbewegungen gespeichert. Anzeige und Excel-Export wurden angepasst; bestehende Einträge nutzen weiterhin die bisherige Namensauflösung. MongoDB-Integrationstest für Umbenennung und Löschung ergänzt. CI nach Fixture-Korrekturen (letzter Commit b45cf75) gemäss dokumentierter Rückmeldung erfolgreich. Inventurkorrektur und Inventurstornierung verwenden den Journalhelper innerhalb derselben Transaktion. Die produktiven Journalindizes wurden gemäss Konsolenausgabe erfolgreich verifiziert.
 
 ### Schlussprüfung der Bestandsänderungen #51
 
-Quellcodeabgleich der regulären Bestandsänderungen inklusive Retouren und Bestellungsübergabe durchgeführt. Artikellöschung als zusätzlicher Schreibpfad transaktional angebunden (b788ea2). Vier Unit-Regressionstests (184eacb) und ein echter MongoDB-Integrationstest (2c71b44) ergänzt; CI gemäss Rückmeldung der Entwicklerin erfolgreich. Indexskript scripts/lagerjournal-indizes.mjs (21991f5) vorhanden; produktive Ausführung und Verifikation erfolgreich: journal_verein_zeit: OK (journal_verein_zeit); journal_verein_artikel_zeit: OK (journal_verein_artikel_zeit). Keine zusätzliche manuelle Browser-Abnahme behauptet.
+Quellcodeabgleich der regulären Bestandsänderungen inklusive Retouren und Bestellungsübergabe durchgeführt. Artikellöschung als zusätzlicher Schreibpfad transaktional angebunden (b788ea2). Vier Unit-Regressionstests (184eacb) und ein echter MongoDB-Integrationstest (2c71b44) ergänzt; CI gemäss dokumentierter Rückmeldung erfolgreich. Indexskript scripts/lagerjournal-indizes.mjs (21991f5) vorhanden; produktive Ausführung und Verifikation erfolgreich: journal_verein_zeit: OK (journal_verein_zeit); journal_verein_artikel_zeit: OK (journal_verein_artikel_zeit). Keine zusätzliche manuelle Browser-Abnahme behauptet.
 
 ## Manuelle Abnahme #65
 
@@ -867,7 +869,7 @@ CI [45906588822](https://github.com/JenSusann/ClubMatiq/actions/runs/45906588822
 
 ### Issue #63 – Vereinsbezogene E-Mail-Einstellungen
 
-Manuelle Abnahme am 27.11.2026 gemäss Rückmeldung der Entwicklerin.
+Manuelle Abnahme am 27.11.2026 gemäss dokumentierter Rückmeldung.
 
 | Test-ID | Testfall | Ergebnis |
 |---|---|---|
@@ -882,7 +884,7 @@ Manuelle Abnahme am 27.11.2026 gemäss Rückmeldung der Entwicklerin.
 | ST-63-09 | SMTP-Validierung | Bestanden |
 | ST-63-10 | Persistenz | Bestanden |
 
-**Ergebnis:** 10/10 bestanden. CI nach Sicherheitskorrektur und Regressionstest (14e48dd) gemäss Rückmeldung erfolgreich. Microsoft-365-Testversand, Einladung und erneuter Versand manuell bestätigt. SMTP-Validierung bestanden; realer SMTP-Versand und produktiver Testversand auf Netlify gemäss abschliessender Rückmeldung der Entwicklerin erfolgreich. Keine unabhängigen Versandlogs vorgelegt. Entra-/Exchange-Konfiguration und Postfachbeschränkung wurden bereits früher gemäss Entwicklerin erfolgreich geprüft. Keine unabhängige Wiederholung dieser externen Prüfungen.
+**Ergebnis:** 10/10 bestanden. CI nach Sicherheitskorrektur und Regressionstest (14e48dd) gemäss Rückmeldung erfolgreich. Microsoft-365-Testversand, Einladung und erneuter Versand manuell bestätigt. SMTP-Validierung bestanden; realer SMTP-Versand und produktiver Testversand auf Netlify gemäss abschliessender schriftlicher Rückmeldung erfolgreich. Keine unabhängigen Versandlogs vorgelegt. Entra-/Exchange-Konfiguration und Postfachbeschränkung wurden bereits früher gemäss dokumentierter Ergebnisbestätigung erfolgreich geprüft. Keine unabhängige Wiederholung dieser externen Prüfungen.
 
 
 ## Issue #130 – Kombinierbare Erstbezugsrabatte (27.11.2026)
@@ -910,12 +912,12 @@ Ergebnis: 13/13 bestanden. Vollständiger lokaler Svelte-Check sowie Unit- und I
 
 ## Abschlussabnahme Issue #125 – 27.11.2026
 
-ClubDesk-Gruppenimport korrigiert in PR #124, produktiv seit v0.9.1. ST-125-01 bis ST-125-08: Versionsanzeige, erneuter Import, keine Duplikate, Gruppenauswahl, Zuordnung, automatische Mitgliederzuordnung, Mehrfachmitgliedschaften und Funktionen bestanden. ST-125-09 Erstbezugsrabatt und ST-125-10 Riegenrabatte durch Anwenderin bestätigt. Gesamt: 10/10 bestanden. Hotfix in beide Entwicklungsbranches übernommen (PR #132 und #133).
+ClubDesk-Gruppenimport korrigiert in PR #124, produktiv seit v0.9.1. ST-125-01 bis ST-125-08: Versionsanzeige, erneuter Import, keine Duplikate, Gruppenauswahl, Zuordnung, automatische Mitgliederzuordnung, Mehrfachmitgliedschaften und Funktionen bestanden. ST-125-09 Erstbezugsrabatt und ST-125-10 Riegenrabatte schriftlich bestätigt. Gesamt: 10/10 bestanden. Hotfix in beide Entwicklungsbranches übernommen (PR #132 und #133).
 
 
 ## Separate Demo-Abnahme – 27.11.2026
 
-Umgebung: https://clubmatiq-demo.netlify.app, Datenbank `clubmatiq_demo`. Lokale Sichtprüfung: 10/10 laut Anwenderbestätigung. Online-Abnahme separat von Issue-Abnahmequote.
+Umgebung: https://clubmatiq-demo.netlify.app, Datenbank `clubmatiq_demo`. Lokale Sichtprüfung: 10/10 gemäss dokumentierter Ergebnisbestätigung. Online-Abnahme separat von Issue-Abnahmequote.
 
 | Test-ID | Prüfung | Ergebnis |
 |---|---|---|
@@ -935,7 +937,7 @@ Umgebung: https://clubmatiq-demo.netlify.app, Datenbank `clubmatiq_demo`. Lokale
 | DEMO-14 | Foto-Upload verweigert | Bestanden |
 | DEMO-15 | Demo-Änderungen erscheinen nicht in Production | Bestanden |
 
-15/15 gemäss Anwenderbestätigung und QR-Testauswahl; Foto-Upload zunächst offen, anschliessend Fehlermeldung bestätigt. HTTP-Status nicht separat belegt. Keine vollständige Sicherheitsprüfung; genaue Deployment-Commit-ID noch zu ergänzen. Nachträgliche UI-Anpassung des Foto-Uploads separat nachprüfen.
+15/15 gemäss dokumentierter Ergebnisbestätigung und QR-Testauswahl; Foto-Upload zunächst offen, anschliessend Fehlermeldung bestätigt. HTTP-Status nicht separat belegt. Keine vollständige Sicherheitsprüfung; genaue Deployment-Commit-ID noch zu ergänzen. Nachträgliche UI-Anpassung des Foto-Uploads separat nachprüfen.
 
 
 ### Finale Demo-Nachprüfung – 27.11.2026
@@ -952,18 +954,209 @@ Veröffentlichter Stand: d2c2d1e, Netlify, 16:45 Uhr. Automatische Builds gestop
 | DEMO-NP-06 | Keine produktiven Zugangsdaten in Demo-Umgebungsvariablen | Bestanden |
 | DEMO-NP-07 | Keine Verbindung zu produktiven externen Diensten | Bestanden |
 
-7/7 gemäss Einzelbestätigung der Anwenderin. Zusammen mit lokaler Prüfung (10/10) und Online-Abnahme (15/15): 32/32 Prüfergebnisse, teilweise überlappende Prüfgegenstände. Kein unabhängiger Penetrationstest. Finaler Reset und erwarteter Datenbestand am 27.11.2026 durch Anwenderin bestätigt; siehe [Demo-Betrieb](../betrieb/Demo-Betrieb.md).
+7/7 gemäss schriftlicher Einzelbestätigung. Zusammen mit lokaler Prüfung (10/10) und Online-Abnahme (15/15): 32/32 Prüfergebnisse, teilweise überlappende Prüfgegenstände. Kein unabhängiger Penetrationstest. Finaler Reset und erwarteter Datenbestand am 27.11.2026 schriftlich bestätigt; siehe [Demo-Betrieb](../betrieb/Demo-Betrieb.md).
 
 ## Historischer Übernahmehinweis – Coverage-Paket 7
 
 Zusätzliche Integrationstests für Sammelbestellungen, Gesamt-PDF und Excel-Export wurden auf den Quellcode vom 20.11.2026 abgestimmt. Bei Erstellung des Übernahmepakets war keine lokale Vitest-Ausführung möglich; dies ist kein aktueller Testnachweis. Der damalige Übernahmehinweis verwies auf `tests/integration/coverage-p7/` und `npm run test:integration`. Die Export-API erzeugt XLSX (ExcelJS), nicht CSV.
 
+## Issue #76 – Vereinsbezogene Einstellungen und Vereinslogo (28.11.2026)
+
+Manuelle Abnahme auf `feature/76-vereinseinstellungen`, Zielversion 2.0.0, gemäss schriftlicher Einzelbestätigung.
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-76-01 | Administration | Bestanden |
+| ST-76-02 | Navigation | Bestanden |
+| ST-76-03 | Vereinsdaten | Bestanden |
+| ST-76-04 | Validierung | Bestanden |
+| ST-76-05 | Kontaktdaten | Bestanden |
+| ST-76-06 | Logo-Upload | Bestanden |
+| ST-76-07 | Logo-Validierung | Bestanden |
+| ST-76-08 | Logo ersetzen | Bestanden |
+| ST-76-09 | Logo entfernen | Bestanden |
+| ST-76-10 | Kopfzeile | Bestanden |
+| ST-76-11 | Rechnungs-PDF | Bestanden |
+| ST-76-12 | Quittungs-PDF | Bestanden |
+| ST-76-13 | Gutschriften-PDF | Bestanden |
+| ST-76-14 | Sammelbestellungen | Bestanden |
+| ST-76-15 | Inventurbericht | Bestanden |
+| ST-76-16 | Historische Belege | Bestanden |
+| ST-76-17 | Referenzintegrität | Bestanden |
+| ST-76-18 | Abwärtskompatibilität | Bestanden |
+| ST-76-19 | E-Mail-Einstellungen | Bestanden |
+| ST-76-20 | Zugriffsschutz | Bestanden |
+| ST-76-21 | Hilfedokumentation | Bestanden |
+| ST-76-22 | Demo-Version | Bestanden |
+
+**Ergebnis:** 22/22 manuelle Tests bestanden. Zusätzlich 73 neue Unit-Tests und 6 MongoDB-Integrationstests gemäss lokaler Rückmeldung erfolgreich (101/101 neue Testnachweise insgesamt). Vollständiger lokaler Testlauf mit kombinierter Coverage:
+
+| Kennzahl | Total | Abgedeckt | Coverage |
+|---|---:|---:|---:|
+| Statements | 5952 | 5837 | 98.06 % |
+| Branches | 5893 | 5592 | 94.89 % |
+| Functions | 723 | 690 | 95.43 % |
+| Lines | 5153 | 5097 | 98.91 % |
+
+Der reale Logo-Upload scheiterte zunächst lokal mit `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`. Nach Aktivierung des Windows-Systemzertifikatsspeichers für Node.js (`NODE_USE_SYSTEM_CA=1`) war der Upload gemäss dokumentierter Ergebnisbestätigung erfolgreich. Die TLS-Prüfung blieb aktiviert; keine Codeänderung erforderlich.
+
+**Abgrenzung zum ursprünglichen Abnahmestand:** Historische Rechnungen und Gutschriften wurden manuell bestätigt. Anschliessend wurde die historische Darstellung abgeschlossener Inventuren ergänzt.
+
+### Technische Schlussprüfung und Coverage-Referenz
+
+Beim Inventurabschluss werden Ausstellerdaten in Inventur und Abschlussprotokoll gespeichert. Abgeschlossene Inventuren verwenden diese historischen Daten; offene Inventuren und Sammelbestellungen verwenden das aktuelle Profil. Bei älteren abgeschlossenen Inventuren ohne Snapshot gilt der gesicherte Stand vor der ersten Profiländerung, soweit vorhanden, sonst das aktuelle Profil. Eine exakte Rekonstruktion nicht gespeicherter historischer Daten ist nicht möglich. Automatisierte PDF-Regressionstests wurden ergänzt; eine erneute manuelle Abnahme der nachträglichen Inventuränderung ist nicht separat dokumentiert.
+
+Letzter übermittelter kombinierter Coverage-Bericht vom 28.11.2026:
+
+| Kennzahl | Total | Abgedeckt | Coverage |
+|---|---:|---:|---:|
+| Statements | 5954 | 5877 | 98.70 % |
+| Branches | 5906 | 5720 | 96.85 % |
+| Functions | 723 | 699 | 96.68 % |
+| Lines | 5155 | 5124 | 99.39 % |
+
+Alle vier Kennzahlen überschreiten das unveränderte Quality Gate von 95 %. Weitere reine Coverage-Optimierungen werden vorerst zurückgestellt. CI-Nachweis und Merge in `develop/v2.0.0` stehen noch aus. Keine produktive Freigabe behauptet.
+
 ## Issue #146 – Inventurabschluss (30.11.2026)
 
-Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss Anwenderbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. PR-, Main- und Tag-CI erfolgreich; Main-CI nach Wiederholung des fehlgeschlagenen MongoDB-Containerstarts. Produktive Abnahme am 30.11.2026: ST-146-01 Inventurabschluss mit 172 Positionen bestanden; Status abgeschlossen im Screenshot ersichtlich. Bestandskorrekturen, Lagerjournal und PDF-Export zusammenfassend durch Anwenderin bestätigt. Doppelabschluss automatisiert geprüft, produktiv nicht separat bestätigt. Backup nach Hotfix zusammenfassend bestätigt, ohne separaten Archiv- oder Integritätsnachweis. Produktive Laufzeit nicht gemessen.
+Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss dokumentierter Ergebnisbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. PR-, Main- und Tag-CI erfolgreich; Main-CI nach Wiederholung des fehlgeschlagenen MongoDB-Containerstarts. Produktive Abnahme am 30.11.2026: ST-146-01 Inventurabschluss mit 172 Positionen bestanden; Status abgeschlossen im Screenshot ersichtlich. Bestandskorrekturen, Lagerjournal und PDF-Export zusammenfassend schriftlich bestätigt. Doppelabschluss automatisiert geprüft, produktiv nicht separat bestätigt. Backup nach Hotfix zusammenfassend bestätigt, ohne separaten Archiv- oder Integritätsnachweis. Produktive Laufzeit nicht gemessen.
 
-Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf und Integritätsprüfung](Pilotbetrieb.md).
+Technischer Nachweis des PROD-Backups vor Hotfix: [Backup-Nachweis im Pilotprotokoll](Pilotbetrieb.md#backup-nachweis--inventur-hotfix-146). Der früher separat verlinkte bereinigte Konsolenverlauf ist im aktuellen Repository nicht vorhanden.
 
+## Issue #145 – Reproduzierbare DEV-Testdaten (30.11.2026)
+
+Feature-Branch `feature/145-dev-seed`. 18 automatisierte Sicherheitstestfälle nach Korrektur der Parametrisierung gemäss dokumentierter lokaler Ergebnisbestätigung erfolgreich (Commit `05e9f88`). Keine separate Konsolenausgabe übermittelt. Transaktionale Konsistenzprüfung und MongoDB-Integrationstests implementiert; tatsächliche Erstbefüllung, Idempotenz, Rollback, Reset und manuelle UI-Abnahme noch offen. Die separate authentifizierte CI-Instanz ist noch nicht eingerichtet. Keine Erhöhung der bisherigen manuellen Abnahmequote. Details und ST-145-01 bis ST-145-12: [DEV-Testdaten](DEV-Seed.md).
+
+### Lokaler Coverage- und Dry-Run-Nachweis (30.11.2026)
+
+Version 0.9.3, Feature-Branch #145. Übermittelte kombinierte Coverage:
+
+| Kennzahl | Total | Abgedeckt | Coverage |
+|---|---:|---:|---:|
+| Statements | 6003 | 5923 | 98.66 % |
+| Branches | 5941 | 5751 | 96.80 % |
+| Functions | 733 | 709 | 96.72 % |
+| Lines | 5193 | 5162 | 99.40 % |
+
+Quality Gate bestanden. Dry-Run meldet Zieldatenbank clubmatiq_dev und keine Änderungen. Vorschau: zwei Vereine, acht Benutzer, 80 Artikel, 200 Varianten, 80 Mitglieder, acht Ausleihen, 22 Verkäufe, 18 Rechnungen, acht Gutschriften, acht Sammelbestellungen, acht Inventuren und 274 Lagerbewegungen. Dies sind Sollwerte, keine gemessenen Datenbankbestände. Separater authentifizierter Integrationstestlauf und unabhängiger Nachweis unveränderter Datenbankinhalte weiterhin offen. Svelte-Check und Build-Ausgabe nicht separat übermittelt.
+
+### DEV-Reset (30.11.2026)
+
+Verschlüsseltes DEV-Backup erstellt: `clubmatiq_dev_2026-11-30T11-37-14-102Z.archive.gz.enc`. Integrität und Wiederherstellung nicht separat geprüft. Reset-Vorschau für 28 Collections erfolgreich, keine unbekannten Collections gemeldet. Erster Apply-Versuch wegen fehlender oder ungültiger individueller DEV-Passwörter vor der Löschphase abgebrochen. Nach Korrektur der lokalen Konfiguration meldet das Script erfolgreiche Konsistenzprüfungen für beide Vereine und atomaren Abschluss des DEV-Resets. Keine Zugangsdaten dokumentiert. Unabhängige Bestandszählung, Wiederholung ohne Änderungen, UI-Abnahme und automatisierter Fehlerfall-Rollback bleiben offen. Die Konsistenzprüfung meldete einen Verein zweimal; Ursache noch nicht verifiziert.
+
+### Manuelle DEV-Abnahme – Testblock 1 (30.11.2026)
+
+Idempotenz und Dokumentanzahlen gemäss schriftlicher Sammelbestätigung erfolgreich; kein unabhängiger Dokumentvergleich übermittelt.
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12a | Anmeldung Administrator Musterhausen | Bestanden |
+| ST-145-12b | Benutzerverwaltung | Bestanden |
+| ST-145-12c | Inventar | Bestanden |
+| ST-145-12d | Mitgliederverwaltung | Bestanden |
+| ST-145-12e | Stammdaten | Bestanden |
+| ST-145-12f | Vereinsprofil Musterhausen | Bestanden |
+| ST-145-12g | Anmeldung Administrator Beispieldorf | Bestanden |
+| ST-145-12h | Vereinsprofil Beispieldorf | Bestanden |
+
+8/8 Einzelbestätigungen. Weitere Geschäftsvorfälle und automatisierte Fehlerfalltests offen. UI-Prüfung ersetzt keine serverseitigen Mandantentrennungstests.
+
+### Manuelle DEV-Abnahme – Testblock 2 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12i | Ausleihen | Bestanden |
+| ST-145-12j | Teilrückgabe | Bestanden |
+| ST-145-12k | Überfällige Ausleihe | Bestanden |
+| ST-145-12l | Offene Inventur | Bestanden |
+| ST-145-12m | Abgeschlossene Inventur ohne Differenz | Bestanden |
+| ST-145-12n | Abgeschlossene Inventur mit Differenz | Bestanden |
+| ST-145-12o | Stornierte Inventur | Bestanden |
+| ST-145-12p | Inventur-PDF | Bestanden |
+| ST-145-12q | Lagerbewegungsjournal | Bestanden |
+| ST-145-12r | Inventarbewertung | Bestanden |
+| ST-145-12s | Schadensmeldungen | Bestanden |
+
+11/11 gemäss ausdrücklicher Sammelbestätigung. Zusammen mit Testblock 1: 19/19. Automatisierte Fehlerfalltests weiterhin offen.
+
+### Manuelle DEV-Abnahme – Testblock 3 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12t | Vereinskleiderübersicht | Bestanden |
+| ST-145-12u | Verkaufshistorie | Bestanden |
+| ST-145-12v | Erstbezugsrabatt | Bestanden |
+| ST-145-12w | Riegenrabatt | Bestanden |
+| ST-145-12x | Regulärer Verkauf | Bestanden |
+| ST-145-12y | TWINT-Verkauf | Bestanden |
+| ST-145-12z | Gemischter Verkauf | Bestanden |
+| ST-145-12aa | Bestellung ohne Lagerbestand | Bestanden |
+| ST-145-12ab | Offener Verkaufspreis | Bestanden |
+| ST-145-12ac | Vollständige Stornierung | Bestanden |
+| ST-145-12ad | Teilstornierung | Bestanden |
+| ST-145-12ae | Erstbezugsansprüche | Bestanden |
+
+12/12 Einzelbestätigungen. Kumuliert Testblöcke 1–3: 31/31. Finanz-, Sammelbestellungs- und Rollenabnahme sowie automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 4 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12af | Rechnungsübersicht | Bestanden |
+| ST-145-12ag | Rechnungsnummern | Bestanden |
+| ST-145-12ah | Bezahlte Rechnung | Bestanden |
+| ST-145-12ai | Teilweise bezahlte Rechnung | Bestanden |
+| ST-145-12aj | Offene Rechnung | Bestanden |
+| ST-145-12ak | Gutschriftenübersicht | Bestanden |
+| ST-145-12al | Vollständige Retoure | Bestanden |
+| ST-145-12am | Teilretoure | Bestanden |
+| ST-145-12an | Vollständige Bestellstornierung | Bestanden |
+| ST-145-12ao | Teilstornierung einer Bestellung | Bestanden |
+| ST-145-12ap | Rechnungs-PDF | Bestanden |
+| ST-145-12aq | Gutschriften-PDF | Bestanden |
+
+12/12 Einzelbestätigungen. Kumuliert Testblöcke 1–4: 43/43. Sammelbestellungs- und Rollenabnahme sowie automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 5 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12ar | Sammelbestellungsübersicht | Bestanden |
+| ST-145-12as | Entwurf für Lagerreserve | Bestanden |
+| ST-145-12at | Offene Lieferantenbestellung | Bestanden |
+| ST-145-12au | Teilweise gelieferte Bestellung | Bestanden |
+| ST-145-12av | Vollständig gelieferte Bestellung | Bestanden |
+| ST-145-12aw | Teilweise Reservierung | Bestanden |
+| ST-145-12ax | Vollständige Reservierung | Bestanden |
+| ST-145-12ay | Anprobierreserve | Bestanden |
+| ST-145-12az | Wareneingang im Lagerjournal | Bestanden |
+| ST-145-12ba | Sammelbestellungs-PDF | Bestanden |
+
+10/10 Einzelbestätigungen. Kumuliert Testblöcke 1–5: 53/53. Rollenabnahme und automatisierte Fehlerfalltests noch offen.
+
+### Manuelle DEV-Abnahme – Testblock 6 (30.11.2026)
+
+| Test-ID | Prüfung | Ergebnis |
+|---|---|---|
+| ST-145-12bb | Materialverantwortliche Musterhausen | Bestanden |
+| ST-145-12bc | Leiter/in Musterhausen | Bestanden |
+| ST-145-12bd | Mitglied Musterhausen | Bestanden |
+| ST-145-12be | Materialverantwortliche Beispieldorf | Bestanden |
+| ST-145-12bf | Leiter/in Beispieldorf | Bestanden |
+| ST-145-12bg | Mitglied Beispieldorf | Bestanden |
+| ST-145-12bh | Administration und E-Mail-Einstellungen | Bestanden |
+| ST-145-12bi | Abmeldung und Benutzerwechsel | Bestanden |
+| ST-145-12bj | ClubDesk-Integration | Bestanden |
+
+9/9 gemäss ausgewählten Testergebnissen und anschliessender Fortsetzungsbestätigung. Insgesamt 62/62 manuelle UI-Prüfungen bestanden. Automatisierte authentifizierte Fehlerfalltests und CI-Einrichtung weiterhin offen; keine vollständige technische Freigabe.
+
+### Technische Abschlussprüfung – Issue #145 (30.11.2026)
+
+- Lokale kombinierte Coverage: Statements 98,66 %, Branches 96,80 %, Functions 96,72 %, Lines 99,40 %; Netlify-Build erfolgreich.
+- PR #154, Commit `4def8005ffb4b154dc01389caf08df588fe170ba`: Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage via GitHub-Checks erfolgreich verifiziert; Release-Job erwartungsgemäss übersprungen.
+- Authentifizierter DEV-Seed-Job auf isoliertem Runner; Rollback-Test verlangt explizit `Document failed validation` und unveränderten Datenbestand. Einzelne Testlogs nicht separat eingesehen.
+- Vorherige CI-Fehler: gestoppter MongoDB-Container (Wiederholung erfolgreich) und falsche Vitest-Konfiguration (korrigiert).
+- Manuelle UI-Abnahme: 62/62. Keine produktive Freigabe; Merge erst nach erfolgreichen Checks des abschliessenden Dokumentationscommits.
 
 ## Issue #149 – Erweiterte Bestellfilter
 
@@ -1010,7 +1203,7 @@ Quality Gate bestanden (alle vier Kennzahlen mindestens 95 %). Produktionsbuild 
 
 ## Issue #159 – Rabatt bei Vereinskleiderbestellungen (01.12.2026)
 
-Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
+Manuelle Abnahme in der lokalen DEV-Umgebung, Ergebnis schriftlich bestätigt.
 
 | Test-ID | Prüffall | Ergebnis |
 |---|---|---|
@@ -1039,12 +1232,12 @@ Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
 
 **Ergebnis: 10/10 Haupttests bestanden**, einschliesslich aller sieben Nachprüfungen zu ST-159-08. ST-159-09: vier manuelle Kriterien bestätigt; Konkurrenzschutz und Transaktions-Rollback zusätzlich automatisiert geprüft. ST-159-10: acht Kriterien bestätigt, einschliesslich erneuter Nutzbarkeit des freigegebenen Erstbezugsanspruchs.
 
-CI gemäss Anwenderbestätigung nach den Regressionstests (6dbf25c) und aktualisierten Stornierungshinweisen (f584fdb) grün. Coverage-Grenzen unverändert. Exakte finale Coverage-Werte nicht übermittelt. PR #167 noch nicht gemergt; keine produktive Abnahme behauptet.
+CI gemäss dokumentierter Ergebnisbestätigung nach den Regressionstests (6dbf25c) und aktualisierten Stornierungshinweisen (f584fdb) grün. Coverage-Grenzen unverändert. Exakte finale Coverage-Werte nicht übermittelt. PR #167 noch nicht gemergt; keine produktive Abnahme behauptet.
 
 
 ## Issue #168 – Lieferantenbestellungen Excel (01.12.2026)
 
-Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
+Manuelle Abnahme in der lokalen DEV-Umgebung, Ergebnis schriftlich bestätigt.
 
 | Test-ID | Prüffall | Ergebnis |
 |---|---|---|
@@ -1060,12 +1253,12 @@ Manuelle Abnahme in der lokalen DEV-Umgebung gemäss Anwenderbestätigung.
 | ST-168-10 | Unveränderter Bestellstatus und Lagerbestand | Bestanden |
 | ST-168-11 | Berechtigungen | Bestanden |
 
-**Ergebnis: 11/11 bestanden.** Visuelle Nachprüfung nach Layout-Anpassung (cf67b97) gemäss Anwenderbestätigung bestanden. CI nach API-Korrektur gemäss Anwenderbestätigung grün; erneute CI nach Layout-Anpassung noch ausstehend. PR #171 offen. Keine produktive Abnahme.
+**Ergebnis: 11/11 bestanden.** Visuelle Nachprüfung nach Layout-Anpassung (cf67b97) gemäss dokumentierter Ergebnisbestätigung bestanden. CI nach API-Korrektur gemäss dokumentierter Ergebnisbestätigung grün; erneute CI nach Layout-Anpassung noch ausstehend. PR #171 offen. Keine produktive Abnahme.
 
 
 ## Issue #169 – Vereinskleiderbestellungen Excel (01.12.2026)
 
-Manuelle Abnahme gemäss Anwenderbestätigung.
+Manuelle Abnahme, Ergebnis schriftlich bestätigt.
 
 | Test-ID | Prüffall | Ergebnis |
 |---|---|---|
@@ -1089,7 +1282,7 @@ Manuelle Abnahme gemäss Anwenderbestätigung.
 
 ## Issue #170 – Bestellbedarfsübersicht (01.12.2026)
 
-Manuelle Abnahme gemäss zusammenfassender Anwenderbestätigung.
+Manuelle Abnahme gemäss Sammelbestätigung.
 
 | Test-ID | Prüffall | Ergebnis |
 |---|---|---|
@@ -1114,24 +1307,24 @@ Manuelle Abnahme gemäss zusammenfassender Anwenderbestätigung.
 | ST-170-19 | Berechtigungen und Vereinstrennung | Bestanden |
 | ST-170-20 | Programmhilfe | Bestanden |
 
-**Ergebnis: 20/20 gemäss Anwenderbestätigung.** Navigation und Positionsauswahl nach UI-Korrektur de548af erneut erfolgreich geprüft. CI #1187 (b186b01) erfolgreich, alle vier kombinierten Coverage-Kennzahlen mindestens 95 %. Abschliessende CI nach UI- und Dokumentationsänderungen ausstehend. Ein separater automatisierter Parallelitätstest gegen eine echte MongoDB-Instanz ist nicht nachgewiesen. Keine produktive Abnahme.
+**Ergebnis: 20/20 gemäss dokumentierter Ergebnisbestätigung.** Navigation und Positionsauswahl nach UI-Korrektur de548af erneut erfolgreich geprüft. CI #1187 (b186b01) erfolgreich, alle vier kombinierten Coverage-Kennzahlen mindestens 95 %. Abschliessende CI nach UI- und Dokumentationsänderungen ausstehend. Ein separater automatisierter Parallelitätstest gegen eine echte MongoDB-Instanz ist nicht nachgewiesen. Keine produktive Abnahme.
 
 
 ## Issues #158 und #160 – Einheitliche Darstellung und Tabellensteuerung
 
 | Test-ID | Prüffall | Ergebnis |
 |---|---|---|
-| ST-158-01 | Schriftgrössen und Lesbarkeit | Anwenderbestätigung |
+| ST-158-01 | Schriftgrössen und Lesbarkeit | Schriftliche Ergebnisbestätigung |
 | ST-158-02 | Navigation, Aktionsbuttons und Dialoge | Visuelle Rückmeldungen eingearbeitet |
-| ST-160-01 | Horizontales und vertikales Scrollen | Anwenderbestätigung |
-| ST-160-02 | Kleinere Fenster und erhöhter Browserzoom | Anwenderbestätigung |
+| ST-160-01 | Horizontales und vertikales Scrollen | Schriftliche Ergebnisbestätigung |
+| ST-160-02 | Kleinere Fenster und erhöhter Browserzoom | Schriftliche Ergebnisbestätigung |
 
-Lokaler Svelte-Check ohne Fehler gemäss Anwender; CI #1237 auf d9ef4a8 erfolgreich. Keine unabhängige vollständige Browserprüfung aller Seiten oder automatisierte visuelle Regression nachgewiesen. Finale CI nach Dokumentationscommit ausstehend.
+Lokaler Svelte-Check ohne Fehler gemäss dokumentierter Ergebnisbestätigung; CI #1237 auf d9ef4a8 erfolgreich. Keine unabhängige vollständige Browserprüfung aller Seiten oder automatisierte visuelle Regression nachgewiesen. Finale CI nach Dokumentationscommit ausstehend.
 
 
 ## Issues #161 und #162 – Formularnavigation und Lieferantenbestellungen (02.12.2026)
 
-Manuelle Abnahme gemäss expliziter Anwenderbestätigung; Nummerierung der erweiterten Abnahmecheckliste, nicht identisch mit den ursprünglichen Issue-Kriterien.
+Manuelle Abnahme gemäss expliziter schriftlicher Ergebnisbestätigung; Nummerierung der erweiterten Abnahmecheckliste, nicht identisch mit den ursprünglichen Issue-Kriterien.
 
 ### #161
 
@@ -1163,7 +1356,7 @@ Manuelle Abnahme gemäss expliziter Anwenderbestätigung; Nummerierung der erwei
 
 ## Issues #163 und #148 – Inventurvariantensperre und Löschen unbegonnener Inventuren (02.12.2026)
 
-Manuelle Abnahme gemäss expliziter Anwenderbestätigung. Nummerierung gemäss Abnahmecheckliste, nicht identisch mit allen ursprünglichen Issue-Kriterien.
+Manuelle Abnahme gemäss expliziter schriftlicher Ergebnisbestätigung. Nummerierung gemäss Abnahmecheckliste, nicht identisch mit allen ursprünglichen Issue-Kriterien.
 
 ### #163 – Artikelgrössen sperren
 
@@ -1189,14 +1382,14 @@ Manuelle Abnahme gemäss expliziter Anwenderbestätigung. Nummerierung gemäss A
 | ST-148-06 | Zurückgesetzte Zählung verhindert Löschung | Bestanden |
 | ST-148-07 | Lagerbestand und Lagerjournal bleiben unverändert | Bestanden |
 
-**Ergebnis: 14/14 bestätigt.** Lokaler Svelte-Check ohne Fehler und Warnungen sowie 2’812/2’812 Unit-Tests gemäss Anwenderbestätigung; darunter neun neue Tests zu #148 und vier zu #163. CI [#1263](https://github.com/JenSusann/ClubMatiq/actions/runs/46869432225) auf 6c13f4c erfolgreich. Separater Nachweis tatsächlicher konkurrierender MongoDB-Operationen und transaktionaler Rollbacks gegen eine echte Datenbank sowie vollständiger Abdeckung aller Mutationspfade steht noch aus. Keine produktive Abnahme. PR #187 offen.
+**Ergebnis: 14/14 bestätigt.** Lokaler Svelte-Check ohne Fehler und Warnungen sowie 2’812/2’812 Unit-Tests gemäss dokumentierter Ergebnisbestätigung; darunter neun neue Tests zu #148 und vier zu #163. CI [#1263](https://github.com/JenSusann/ClubMatiq/actions/runs/46869432225) auf 6c13f4c erfolgreich. Separater Nachweis tatsächlicher konkurrierender MongoDB-Operationen und transaktionaler Rollbacks gegen eine echte Datenbank sowie vollständiger Abdeckung aller Mutationspfade steht noch aus. Keine produktive Abnahme. PR #187 offen.
 
 **Automatisierter Datenbanknachweis (02.12.2026):** CI [#1265](https://github.com/JenSusann/ClubMatiq/actions/runs/46871283594), Commit 4192de9: 3/3 neue Tests in `inventur-parallelitaet.integration.test.ts` gegen das echte MongoDB Replica Set bestanden; 105/105 Integrationstestdateien erfolgreich. Gleichzeitiges Zählen/Löschen (fünf Durchläufe), Rollback der Kopflöschung bei gezählter Altposition und parallele Inventurerstellung/Variantenentfernung geprüft. Damit ist der zuvor offene gezielte Parallelitäts- und Rollback-Nachweis für diese Szenarien erbracht. Keine exhaustive Prüfung sämtlicher möglicher Ablaufreihenfolgen oder Mutationspfade; keine produktive Abnahme.
 
 
 ## Manuelle Abnahme #165 und #166 – 02.12.2026
 
-Nachweis: neun einzeln bestätigte Prüfungen gemäss Anwender-Rückmeldung zu PR #191. Separater Nachweis, nicht in der historischen Summe 463/463 enthalten.
+Nachweis: neun einzeln bestätigte Prüfungen gemäss dokumentierter Rückmeldung zu PR #191. Separater Nachweis, nicht in der historischen Summe 463/463 enthalten.
 
 | Test-ID | Prüfung | Ergebnis |
 |---|---|---|
@@ -1215,7 +1408,7 @@ Referenz: [PR #191](https://github.com/JenSusann/ClubMatiq/pull/191), [CI #1292]
 
 ## Release-Abnahme v1.0.0 – 02.12.2026
 
-Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und alle folgenden Prüfungen durch Anwender bestätigt. Main- und Tag-CI, Backups, Schemaprüfungen und finale Audits ebenfalls gemäss Anwenderbestätigung erfolgreich. [Security-PR #197](https://github.com/JenSusann/ClubMatiq/pull/197), [PR-CI #1301](https://github.com/JenSusann/ClubMatiq/actions/runs/46918338426) unabhängig bestätigt. Zum Zeitpunkt der manuellen Abnahme waren Release-Artefakte und finale Coverage-Zahlen noch nicht unabhängig verifiziert. Nachträglicher Log-Abgleich: [Qualitätsnachweise V1.0.0](Qualitaetsnachweise-V1.md), CI 46919394202 mit 6'071 bestandenen Tests. Produktivprüfungen primär lesend; keine destruktiven Tests dokumentiert.
+Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und alle folgenden Prüfungen schriftlich bestätigt. Main- und Tag-CI, Backups, Schemaprüfungen und finale Audits ebenfalls gemäss dokumentierter Ergebnisbestätigung erfolgreich. [Security-PR #197](https://github.com/JenSusann/ClubMatiq/pull/197), [PR-CI #1301](https://github.com/JenSusann/ClubMatiq/actions/runs/46918338426) unabhängig bestätigt. Zum Zeitpunkt der manuellen Abnahme waren Release-Artefakte und finale Coverage-Zahlen noch nicht unabhängig verifiziert. Nachträglicher Log-Abgleich: [Qualitätsnachweise V1.0.0](Qualitaetsnachweise.md), CI 46919394202 mit 6'071 bestandenen Tests. Produktivprüfungen primär lesend; keine destruktiven Tests dokumentiert.
 
 | Test-ID | Prüfung | Ergebnis |
 |---|---|---|
@@ -1249,3 +1442,442 @@ Release-Commit `0250cc6`, Tag `v1.0.0`. Manuelle Netlify-Veröffentlichungen und
 | REL-PROD-15 | Keine erkennbaren Anwendungsfehler | Bestanden |
 
 Ergebnis: Demo 13/13, Produktion 15/15. Separate Release-Prüfungen, nicht zur historischen Issue-Abnahmequote addiert.
+
+
+## V2 – Issue #79 Kassier/in
+
+06.12.2026: ST-79-01 bis ST-79-10 vollständig als bestanden bestätigt (10/10). Einzelprüfungen siehe [DEV-Seed und Kassier-Abnahme](DEV-Seed.md). CI #1338 erfolgreich. DEMO-Abnahme und Veröffentlichung nicht bestätigt.
+
+
+## V2 – Issue #208 Kleiderbestellformulare
+
+09.12.2026: Automatisierte Prüfungen und Quality Gate erfolgreich ([CI 48413683216](https://github.com/JenSusann/ClubMatiq/actions/runs/48413683216)). Technische Umsetzung und 13 manuelle Prüfungen siehe [ST-208 – Kleiderbestellformulare](#st-208--kleiderbestellformulare). DEV 13/13 gemäss späterer schriftlicher Ergebnisbestätigung; DEMO-Abnahme noch offen; keine Aufnahme in die historische Abnahmequote. PR #214 noch offen.
+
+## V2 – Issue #99 Benutzerdefinierte Rollen
+
+Status: DEV-Abnahme bestanden (15.12.2026, schriftliche Ergebnisbestätigung). Keine produktive Freigabe. DEV/DEMO enthalten unzugewiesene Beispielprofile; bestehende Standardkonten bleiben unverändert.
+
+| ID | Prüfung | Erwartung | Ergebnis |
+|---|---|---|---|
+| ST-99-01 | Neuer Verein | Eigene Rollen standardmässig deaktiviert | DEV bestanden |
+| ST-99-02 | Standardadmin aktiviert Rollenverwaltung | Profile verwaltbar, technische Session-Freigabe separat | DEV bestanden |
+| ST-99-03 | Profil erstellen, bearbeiten, duplizieren | Name eindeutig, Revision und Rechte korrekt | DEV bestanden |
+| ST-99-04 | Reservierte Namen und Adminrechte | Server verweigert | DEV bestanden |
+| ST-99-05 | Profilkonto manuell erstellen | Nur zugewiesene Rechte nach technischer Freigabe | DEV bestanden |
+| ST-99-06 | Profil per Einladung zuweisen | Annahme prüft Referenz und Freigabe erneut | DEV bestanden |
+| ST-99-07 | Bestehendes Konto umstellen | Alte Sessions ungültig | DEV bestanden |
+| ST-99-08 | Inventar Leseteam | Nur erlaubte Ansichten, keine Schreibaktionen oder Preise | DEV bestanden |
+| ST-99-09 | Ausleih Leseteam | Übersicht ohne Erfassung und Rückgabe | DEV bestanden |
+| ST-99-10 | Ohne Fachrechte | Keine fachlichen Daten oder Aktionen | DEV bestanden |
+| ST-99-11 | Rechte während Session entziehen | Nächster Request verweigert | DEV bestanden |
+| ST-99-12 | Fremde Rollen-ID und direkte API-Aufrufe | Kein mandantenfremder Zugriff | DEV bestanden |
+| ST-99-13 | Zugewiesenes Profil löschen oder Funktion deaktivieren | Konflikt, keine verwaiste Referenz | DEV bestanden |
+| ST-99-14 | Rückwechsel Standardrolle | Profilreferenz entfernt, Sessions widerrufen | DEV bestanden |
+| ST-99-15 | Selbstzuweisung und letzter Admin | Geschützt | DEV bestanden |
+| ST-99-16 | Zwei parallele Änderungen | Veraltete Revision abgewiesen | DEV bestanden |
+| ST-99-17 | Alle fünf Standardrollen | Funktionen gemäss aktuellem Berechtigungskonzept; beabsichtigte Einschränkungen berücksichtigen | DEV bestanden |
+| ST-99-18 | Audit-Historie | Akteur, Verein, Zeitpunkt, vorher/nachher korrekt | DEV bestanden |
+| ST-99-19 | Standardrolle Materialverantwortlich: Navigation, direkte URL und API der Inventarbewertung prüfen | Kein Zugriff auf Inventarbewertung; Admin und Kassier behalten Zugriff | DEV bestanden |
+| ST-99-20 | Profil mit ausschliesslich Leserechten für Vereinskleiderbestand bzw. Inventar; Bestands- und Preis-API direkt abrufen; danach mit Kostenlese- bzw. Preisbearbeitungsrecht vergleichen | Einkaufspreise und Druckkosten fehlen ohne entsprechendes Recht in den jeweiligen API-Antworten; Preisbearbeitung behält Druckkosten; Verkaufspreise bleiben bei zulässigem Preiszugriff verfügbar | DEV bestanden |
+| ST-99-21 | Verkauf erfassen ohne Zahlungsrecht; sofortige Zahlung versuchen | Zahlung verweigert, keine unberechtigte Zahlungsbuchung | DEV bestanden |
+| ST-99-22 | Mail-Leserecht, Testrecht und Verwaltungsrecht getrennt prüfen | Nur freigegebene Aktionen; keine Geheimnisse in Antworten | DEV bestanden |
+| ST-99-23 | Mailtest mehrfach auslösen, zweiten Testverein verwenden | HTTP 429 innerhalb einer Minute; zweiter Verein unabhängig | DEV bestanden |
+| ST-99-24 | Offene Einladung mit Profilreferenz; Profil löschen | Löschung blockiert, nach Entfernung der Referenz möglich | DEV bestanden |
+| ST-99-25 | Unbekannte Profil-ID, Mehrfachreferenz und fehlende technische Freigabe | Keine Profil-Session und kein Rückfall auf Standardrechte | DEV bestanden |
+| ST-99-26 | Neue Rolle aus Standardvorlage erstellen; gesperrte Altberechtigung neu hinzufügen | Explizite Einzelrechte; neue gesperrte Altberechtigung abgewiesen | DEV bestanden |
+| ST-99-27 | Lieferantenbestellungsentwurf mit getrennten Lese-, Bearbeitungs- und Löschrechten prüfen; direkte PUT-/DELETE-Aufrufe ohne Recht versuchen | Nur erlaubte Aktionen; HTTP 403 ohne Recht; bestellte und gelieferte Vorgänge nicht änderbar | DEV bestanden |
+| ST-99-28 | Zwei Profile mit Inventurlesen und jeweils ausschliesslich Erstellungs- bzw. Löschrecht prüfen; offene ungezählte Inventur anzeigen und DELETE ohne Löschrecht versuchen | Löschaktion nur mit Löschrecht verfügbar; DELETE ohne Löschrecht HTTP 403; begonnene Inventuren bleiben geschützt | DEV bestanden |
+
+### Automatisierte Nachweise (12.12.2026)
+
+| CI | Commit | Nachweis |
+|---|---|---|
+| [#1907](https://github.com/JenSusann/ClubMatiq/actions/runs/48984316312) | 06122873 | Mailtest-Limit und blockierte Versuche |
+| [#1908](https://github.com/JenSusann/ClubMatiq/actions/runs/49000177905) | 78fed275 | MongoDB: parallele Mailtests, Vereinsisolation und Ablauf |
+| [#1909](https://github.com/JenSusann/ClubMatiq/actions/runs/49000479366) | 44255502 | MongoDB: parallele Rollenrevisionen und offene Einladungen |
+| [#1910](https://github.com/JenSusann/ClubMatiq/actions/runs/49000837168) | 3af36469 | Transaktionsrollback, Adminschutz und ungültige Profil-Sessions |
+| [#1911](https://github.com/JenSusann/ClubMatiq/actions/runs/49001485494) | 383a6082 | Aktualisiertes Berechtigungskonzept |
+
+| [#1914](https://github.com/JenSusann/ClubMatiq/actions/runs/49003240157) | aa80e871 | Cache-Schutz Rollen-API |
+| [#1915](https://github.com/JenSusann/ClubMatiq/actions/runs/49003764934) | f0978b99 | Cache-Schutz Zuweisungen |
+| [#1916](https://github.com/JenSusann/ClubMatiq/actions/runs/49004288729) | c59adb26 | Aktivierungs-API und Schutz der technischen Freigabe |
+| [#1918](https://github.com/JenSusann/ClubMatiq/actions/runs/49005245909) | 74bd61aa | 14 negative Freigabeskript-Tests |
+| [#1919](https://github.com/JenSusann/ClubMatiq/actions/runs/49005773760) | a787410c | Authentifizierte DEV-Freigabe, Isolation und Historie |
+
+Alle aufgeführten Workflows melden Erfolg. Einzelne Job- und Coverage-Werte wurden hier nicht separat ausgewertet. Die automatisierten Nachweise ersetzen weder die manuelle DEV-Abnahme noch den vollständigen Sicherheits-Audit vor V2.0.0.
+
+**Abnahmestand:** DEV 28/28 bestanden gemäss dokumentierter Ergebnisbestätigung vom 15.12.2026; DEMO 0/28 bestätigt. Rücknahme der technischen DEV-Freigabe gemäss dokumentierter Ergebnisbestätigung vom 15.12.2026 erfolgt. Keine produktive Freigabe. Die 28 Prüfungen sind getrennt von historischen Abnahmequoten zu führen.
+
+Vor ST-99-05 bis ST-99-12 technische Freigabe ausschliesslich in isolierter Testumgebung nach Sicherheitsprüfung. Keine echten Mitgliederdaten verwenden. Ergebnisse und Abweichungen dokumentieren.
+
+### Reihenfolge der manuellen Abnahme
+
+1. ST-99-01 bis 04: Standardadmin und Profilverwaltung, vor technischer Freigabe.
+2. Technische DEV-Freigabe gemäss DEV-Seed; kein Reset erforderlich.
+3. ST-99-05 bis 18: Zuweisung, Einladungen, Rechte, Isolation und Lebenszyklus.
+4. ST-99-19 bis 28: Fachrechte, Datenschutz, Altberechtigungen und Negativfälle.
+5. Testkonten auf Standardrollen zurückstellen, offene Profileinladungen bereinigen, technische Freigabe widerrufen.
+
+DEV-Vorbereitung und Rücknahme: siehe [DEV-Seed – Eigene Rollen](DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung).
+
+
+
+## V2 – Konsolidierte Issue-Abnahmen (11.12.2026)
+
+Aus den bisherigen Einzelprotokollen übernommen. Historische Gesamtquoten bleiben unverändert; offene DEMO-Prüfungen und Einschränkungen der Nachweise bleiben bestehen.
+
+### Abnahmetestprotokoll – Issue #72
+
+Version: V2.0.0 · Umgebung: DEV, später DEMO · Status: DEV-Abnahme bestanden
+
+Voraussetzungen: Indexmigration erfolgreich, Seed ausgeführt, Administrator angemeldet. Ausschliesslich Testdaten verwenden.
+
+| ID | Durchführung | Erwartetes Ergebnis | Ergebnis |
+|---|---|---|---|
+| ST-72-01 | Mitglied mit Vor- und Nachnamen ohne ClubDesk-ID erstellen | Mitglied erscheint als Manuell mit stabiler ID | Bestanden |
+| ST-72-02 | Pflichtfelder leer lassen | Keine Speicherung | Bestanden |
+| ST-72-03 | Identischen Namen erneut erfassen, Warnung abbrechen | Keine Dublette gespeichert | Bestanden |
+| ST-72-04 | Identischen Namen erneut erfassen und bestätigen | Separates Mitglied mit eigener ID | Bestanden |
+| ST-72-05 | Adresse und aktive Riege ändern | Änderungen bleiben nach Neuladen erhalten | Bestanden |
+| ST-72-06 | Mitglied deaktivieren und reaktivieren | Aktivfilter und Verkaufsauswahl berücksichtigen Status | Bestanden |
+| ST-72-07 | ClubDesk-CSV erneut importieren | Manuelle Mitglieder und Erstbezugsdaten bleiben erhalten | Bestanden |
+| ST-72-08 | Seed-Mitglieder nach Erstbezugsstatus filtern | Verfügbare, beanspruchte und nicht berechtigte Ansprüche korrekt angezeigt | Bestanden |
+| ST-72-09 | Verfügbaren Erstbezug manuell beanspruchen | Status und Datum aktualisiert; kein Verkauf oder Lagerabgang | Bestanden |
+| ST-72-10 | Manuell beanspruchten Erstbezug freigeben | Anspruch erneut verfügbar | Bestanden |
+| ST-72-11 | Beanspruchten Erstbezug im Verkauf erneut anwenden | Server verweigert doppelten Erstbezug; keine Bestandsänderung | Bestanden |
+| ST-72-12 | Freigegebenen Erstbezug im Verkauf anwenden | Berechtigter Erstbezug erfolgreich; Status und Verkaufsreferenz sichtbar | Bestanden |
+| ST-72-13 | Erstbezug mit aktivem Verkauf freigeben | Freigabe blockiert; Verkaufsdaten unverändert | Bestanden |
+| ST-72-14 | Erstbezugsstatus eines ClubDesk-Mitglieds ohne Verkauf ändern | Änderung und Rücknahme möglich | Bestanden |
+| ST-72-15 | Nicht berechtigtes oder inaktives Mitglied prüfen | Kein neuer Erstbezug möglich | Bestanden |
+| ST-72-16 | Als Benutzer ohne Mitgliederverwaltungsrecht zugreifen | Zugriff und Mutation verweigert | Bestanden |
+| ST-72-17 | Fremde Mitglieder-ID über API ändern | Zugriff verweigert; fremder Datensatz unverändert | Bestanden |
+| ST-72-18 | Zwei parallele Beanspruchungen desselben Anspruchs auslösen | Höchstens eine erfolgreich; keine doppelte Beanspruchung | Bestanden |
+| ST-72-19 | Änderungshistorie in DEV-Datenbank kontrollieren | Anspruch, Aktion, Datum und Benutzer nachvollziehbar | Bestanden |
+| ST-72-20 | Zwei manuelle Mitglieder ohne ClubDesk-ID speichern | Beide erfolgreich; ClubDesk-ID bleibt pro Verein eindeutig | Bestanden |
+
+DEV-Abnahme: 06.12.2026, ST-72-01 bis ST-72-20 bestanden (schriftlich bestätigt). UI-Nachprüfung: programminterne Dialoge, Pflichtfelder und automatisches Scrollen bestanden.
+
+Zusätzliche Nachprüfung ST-72-21: Herkunftsfilter Alle / Manuell / ClubDesk, kombinierbar mit bestehenden Filtern; bestanden (schriftlich bestätigt am 06.12.2026).  DEMO-Abnahme: ausstehend, vor Release V2.0.0.
+
+Bei Fehlern: Test-ID, tatsächliches Ergebnis und Nachprüfung dokumentieren. Keine Freigabe vor bestandener CI und DEV-Abnahme.
+
+
+### ST-126 – ClubDesk-Gruppenzuordnung
+
+DEV-Abnahme: 06.12.2026, 9/9 bestanden gemäss dokumentierter Ergebnisbestätigung. Keine Bemerkungen. DEMO-Abnahme vor Release V2.0.0.
+
+| Test | Erwartung | Status |
+| --- | --- | --- |
+| ST-126-01 | Riege wählen; bestehende Zuordnung derselben Gruppe und Funktion zu dieser Riege fehlt in der Auswahl. | Bestanden |
+| ST-126-02 | Andere Funktion derselben Gruppe bleibt separat auswählbar. | Bestanden |
+| ST-126-03 | Dieselbe Gruppe und Funktion einer anderen aktiven Riege zuordnen. | Bestanden |
+| ST-126-04 | Nach Speichern verschwindet die Kombination ohne Neuladen der Seite. | Bestanden |
+| ST-126-05 | Nach Entfernen erscheint die Kombination wieder. | Bestanden |
+| ST-126-06 | Suche nach Gruppe und Funktion, Gross-/Kleinschreibung und leere Trefferliste prüfen. | Bestanden |
+| ST-126-07 | Riegenwechsel und Suchänderung setzen alte Gruppenauswahl zurück. | Bestanden |
+| ST-126-08 | Hinweis zur automatischen Mitgliederzuordnung stimmt mit Mitgliederübersicht überein. | Bestanden |
+| ST-126-09 | Bestehende Zuordnungen und Riegenverwaltung bleiben unverändert funktionsfähig. | Bestanden |
+
+Keine Datenbankmigration erforderlich. Bestehende API und Eindeutigkeitsregel (Verein, Gruppe, Funktion, Riege) bleiben unverändert.
+
+
+### ST-206 – Artikelbezogene Massenpreiskorrektur
+
+Version V2.0.0. DEV-Abnahme gemäss manueller Rückmeldung abgeschlossen; DEMO-Abnahme ausstehend. Ausschliesslich Testvereine verwenden. Vor Buchung Rechnungs-PDF, Zahlungsstände und Lagerbestand dokumentieren.
+
+#### Testaufbau
+
+DEV-/DEMO-Seed enthält Hoodie, Grösse M, CHF 55, vier Verkäufe ST-206 Test 1–4 mit sieben Stück (2, 1, 3, 1). Die ersten zwei sind verrechnet, der erste bezahlt. Zielpreis CHF 45. Erwartet: CHF 30 Gutschriften (CHF 20 bezahlt, CHF 10 offen), CHF 40 offene Preiskorrekturen, total CHF 70. Separate Verkäufe für Rabatt, Retoure und Teilrechnung vorbereiten. Seed nur in der jeweiligen Testumgebung anwenden; bestehende Buchungen nicht ohne ausdrückliche Reset-Freigabe löschen.
+
+| Test | Erwartung | Status |
+| --- | --- | --- |
+| ST-206-01 | Artikel, Grösse, Zeitraum und Preis filtern; sieben Stück ergeben CHF 70 Nettodifferenz ohne Rabatt. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-02 | Vorschau verändert keine Daten; offene und verrechnete Beträge getrennt sichtbar. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-03 | Verkauf ausschliessen; alle zugehörigen Positionen und Summen werden ausgeschlossen. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-04 | Ohne Bestätigung keine Buchung; ungültige Preise und fehlender Grund werden abgelehnt. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-05 | Offene Verkäufe werden preislich angepasst, ohne Gutschrift. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-06 | Verrechnete Verkäufe erhalten Gutschriften mit Originalrechnungsreferenz und eigenem PDF; Originalrechnung unverändert. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-07 | Bezahlte Rechnung zeigt Rückerstattungsanspruch; keine automatische Auszahlung. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-08 | Historischer Prozentrabatt, Fixbetrag und Erstbezug werden berücksichtigt; unklare Fälle bleiben gesperrt. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-09 | Retouren und Stornos werden nicht doppelt gutgeschrieben. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-10 | Teilrechnung: offene und verrechnete Mengen korrekt aufteilen; nächste Tranche übernimmt offene Korrektur. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-11 | Folgekorrektur CHF 45 auf CHF 40 berücksichtigt bereits gebuchte Gutschriften; bei unveränderten Originalrechnungen nach historischem Preis CHF 55 suchen. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-12 | Änderung eines Verkaufs nach Vorschau verhindert veraltete Buchung. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-13 | Wiederaufnahme mit Auftrags-ID und erneuter Ausführungsversuch erzeugen keine doppelten Gutschriften. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-14 | Zukünftige Preise bleiben ohne separate Bestätigung unverändert; bestätigte Auswahl wird angepasst. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-15 | Kassier darf historische Korrektur buchen, aber keine zukünftigen Preise ändern; Mitglied und Leiter erhalten keinen Zugriff. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-16 | Fremder Verein kann weder Auftrag noch Gutschrift lesen oder buchen. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-17 | Lagerbestand und Lagerjournal vor/nach Korrektur identisch. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-18 | Gutschriftenabgleich CSV enthält Preiskorrektur, Betrag und Auftragsreferenz. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-19 | Preiserhöhung wird nicht automatisch gebucht. | DEV bestanden (09.12.2026); DEMO offen |
+| ST-206-20 | Mehrere Grössen und mobile Darstellung prüfen; PDF-Links und Rechnungsnummern stimmen. | DEV bestanden (09.12.2026); DEMO offen |
+
+#### DEV-Zwischenstand 09.12.2026
+
+Manuelle Rückmeldung: CHF 70 Erstkorrektur (CHF 40 offen, CHF 30 Gutschriften), CHF 15 Folgekorrektur, zukünftiger Preis CHF 45 gespeichert. Vorschau, Ausschluss und Bestätigung bestätigt. Einzelne Negativvarianten (ungültige Preise/fehlender Grund) und explizite Zeitraumgrenzen nicht separat protokolliert.
+
+Zusätzliche manuelle Abnahme: separate Historienseite, Systembuttons, Wiederaufnahme, Löschen vorbereiteter Aufträge, Sicherheitsabfrage und Erfolgsmeldung bestätigt. CSV und Sperre für Preiserhöhungen bestätigt. Direkter erneuter API-Ausführungsversuch und automatisierte Historien-/Löschtests nicht separat geprüft.
+
+Abschliessende Rückmeldung der Testerin: sämtliche verbleibenden manuellen DEV-Tests bestanden (ST-206-08/09/10/17/20). Einzelne Testdaten und Beträge dieser Szenarien wurden nicht separat übermittelt.
+
+#### Abnahme
+
+DEV: 20/20 gemäss manueller Rückmeldung bestanden. DEMO: offen. Automatisierte CI ersetzt keine manuelle Abnahme. Abweichungen mit Auftrags-ID, erwarteten und tatsächlichen Beträgen dokumentieren.
+
+
+### ST-208 – Kleiderbestellformulare
+
+Zielrelease V2.0.0, PR #214. DEV und DEMO getrennt abnehmen; ausschliesslich Testdaten verwenden.
+
+#### Vorbereitung
+
+Feature-Branch lokal aktualisieren, npm ci und npm run dev ausführen. Mit Admin oder Materialverantwortlichen anmelden. Vorhandene Beispielvorlage verwenden, sofern der Seed bereits eingespielt wurde; sonst eine Testvorlage anlegen. Kein Datenbankreset erforderlich. Für TWINT nur einen ausdrücklich freigegebenen Test-QR verwenden; keine Zahlung auslösen.
+
+#### Abnahme
+
+| Test | Handlung und erwartetes Ergebnis | DEV | DEMO |
+| --- | --- | --- | --- |
+| ST-208-01 | Vorlage erstellen, speichern, erneut öffnen, bearbeiten, duplizieren, archivieren und reaktivieren. Löschen ohne gespeicherte Formularstände möglich; Original und Kopie unabhängig; archivierte Vorlage nicht neu ausgeben. | Bestanden | Offen |
+| ST-208-02 | Abschnitte und Artikel umsortieren, Varianten auswählen, leere Variantenauswahl und grössenlosen Artikel prüfen. PDF übernimmt Reihenfolge und Grössen-Checkboxen. | Bestanden | Offen |
+| ST-208-03 | Kinder/Damen/Herren/Unisex und keine Angabe auswählen; PDF zeigt gewählte Kennzeichnung. | Bestanden | Offen |
+| ST-208-04 | Allgemeines Formular und riegenbezogenes Formular ausgeben. Allgemeine und passende Riegenabschnitte sowie handschriftliches Namensfeld prüfen. | Bestanden | Offen |
+| ST-208-05 | Allgemeine Erstbezugshinweise und frei konfigurierbare Auswahloptionen prüfen; kein individueller Anspruch im Riegenformular. | Bestanden | Offen |
+| ST-208-06 | Aktuellen Preis, Fixpreis, Richtpreis, offenen Preis und Druckkosten prüfen. Druckkosten nicht separat im PDF anzeigen, keine automatische Addition. | Bestanden | Offen |
+| ST-208-07 | Pflichtartikel, Sonderaktion, Hinweise, Frist, Datum, Unterschrift, Bemerkungen und Gesamtbetrag konfigurieren; optionale Felder ein-/ausblenden. | Bestanden | Offen |
+| ST-208-08 | Empfänger, IBAN, Zweck, Frist und Test-PNG hinterlegen; Vorschau, Download, QR-Lesbarkeit und Entfernen prüfen. Ungültige Datei ablehnen. | Bestanden | Offen |
+| ST-208-09 | Umfangreiches Sortiment mit Logo und langen Hinweisen als A4-PDF ausgeben. Seitenumbrüche, Überschriften, Lesbarkeit und abgeschnittene Inhalte visuell prüfen. | Bestanden | Offen |
+| ST-208-10 | Formularstand speichern, Stammdatenpreis ändern, neue Vorschau öffnen und alten Stand herunterladen. Alter Stand bleibt unverändert, auch nach Archivierung. | Bestanden | Offen |
+| ST-208-11 | Vor und nach PDF-Ausgabe und Stand-Speicherung Lager, Bestellungen, Rechnungen, Zahlungen und Erstbezugsstatus vergleichen. Keine fachlichen Buchungen. | Bestanden | Offen |
+| ST-208-12 | Mit Mitglied, Leiter und Kassier direkte URL/API prüfen; mit zweitem DEV-Verein fremde Vorlagen und Stände abrufen. Zugriff verweigert. | Bestanden | Offen |
+| ST-208-13 | Hilfe-Center, Beispielvorlage, mobile Bedienung, Fehleranzeige bei veralteten Referenzen und paralleler Vorlagenänderung prüfen. | Bestanden | Offen |
+
+#### Technische Umsetzung
+
+- Vorlagenmodell und Validierung: src/lib/server/kleiderbestellformular.ts; Referenzprüfung: kleiderbestellformular-referenzen.ts.
+- Druckdaten: kleiderbestellformular-druckdaten.ts; PDF mit pdf-lib: kleiderbestellformular-pdf.ts.
+- UI: src/routes/vereinskleider/bestellformulare; API: src/routes/api/vereinskleider/bestellformulare.
+- MongoDB: vereinskleider_bestellformulare (Revision und Archivstatus), vereinskleider_bestellformular_staende (unveränderliche PDF-Bytes, Revision und Metadaten). Historienliste auf 100 neueste Stände begrenzt.
+- Autorisierung verkauf:verwalten, Mandantenfilter vereinId, optimistische Revision bei Änderungen. Keine neue Rolle oder Migration erforderlich.
+- Grössenkategorie optional pro Formularposition, keine automatische Grössenfilterung. Druckkosten werden im PDF nicht separat ausgewiesen. QR-PNG wird auf Format und Abmessungen geprüft; keine Prüfung des Zahlungsempfängers oder der tatsächlichen QR-Funktion.
+- DEV-/DEMO-Seeds und Hilfeartikel ergänzt. Bestehende Seed-Vereine erhalten die Vorlage nicht zwingend durch erneuten Seed ohne Reset.
+
+#### Automatisierte Nachweise
+
+CI [48413090750](https://github.com/JenSusann/ClubMatiq/actions/runs/48413090750), Commit b9082be: erfolgreich, einschliesslich Quality Gate. Unit-Tests, MongoDB-Integration, PDF-Erzeugung, Mandantentrennung, Revision, Preisarten, Grössenkategorien, Druckkosten, Erstbezugsansprüche und unveränderliche Stände. Keine visuelle oder manuelle Abnahme daraus ableiten. Exakte Coverage-Werte dieses Laufs hier nicht ausgewertet.
+
+DEV: 13/13 am 09.12.2026 schriftlich bestätigt (Sammelbestätigung; keine einzelnen Testprotokolle übermittelt). DEMO: 0/13 bestätigt. Keine produktive Abnahme.
+
+
+### ST-212 – Rollenbasiertes Dashboard
+
+Zielrelease V2.0.0. DEV und DEMO getrennt abnehmen. Keine produktiven Daten verändern.
+
+#### Abnahme
+
+| Test | Erwartung | DEV | DEMO |
+| --- | --- | --- | --- |
+| ST-212-01 | Mitglied: nur eigene aktive Meldungen, Materialsuche und Meldungen; keine QR-Code-Erstellung; keine Bestandszahlen. | Bestanden | Offen |
+| ST-212-02 | Leiter: Bestand, offene Ausleihen, eigene Meldungen; keine Mindestbestands- oder Finanzzahlen. | Bestanden | Offen |
+| ST-212-03 | Materialverantwortlich: Artikel, Bestand, Ausleihen, Meldungen, Mindestbestand, Bestellungen und Inventuren. | Bestanden | Offen |
+| ST-212-04 | Kassier: offene und bezahlte Rechnungen, Gutschriften, direkter Verrechnungslink; keine operativen Kennzahlen. | Bestanden | Offen |
+| ST-212-05 | Admin: kombinierte Übersicht; alle fünf Vorschaurollen wechseln; eigene Meldungen entsprechen dem Admin-Konto. | Bestanden | Offen |
+| ST-212-06 | Echte Konten beider DEV-Vereine: keine fremden Daten; direkte geschützte API-Aufrufe bleiben gesperrt. | Bestanden | Offen |
+| ST-212-07 | Aktualisieren, Nullwerte, Fehlerzustand, mobile Ansicht und Links prüfen. | Bestanden | Offen |
+
+#### Technik
+
+- src/routes/dashboard/+page.server.ts: Abfragen nach tatsächlicher Sitzungsrolle oder validierter Admin-Vorschau, alle Filter mit vereinId, eigene Meldungen mit gemeldetVonId.
+- src/routes/dashboard/+page.svelte: Darstellung nach tatsächlicher Rolle bzw. Admin-Vorschau. Vorschau ist keine Autorisierungsquelle. Nur Administratoren dürfen den Parameter rolle für die Kennzahlenabfrage verwenden; während des Wechsels werden alte Kennzahlen ausgeblendet.
+- Finanzkennzahlen zählen Belege, keine CHF-Summen. Bestehende Rechte bleiben unverändert.
+- tests/unit/dashboard-rollen.test.ts: 16 Fälle mit simulierten Datenbankzugriffen.
+- Separate echte MongoDB-Integration der Dashboard-Abfragen ausstehend; manuelle DEV-Abnahme bestätigt.
+- CI nach QR-Korrektur gemäss dokumentierter Ergebnisbestätigung grün. DEMO-Abnahme ausstehend.
+
+DEV: Alle sieben Tests schriftlich bestätigt. QR-Code-Erstellung anschliessend auf Admin und Materialverantwortliche eingeschränkt; gezielte Nachprüfung schriftlich als bestanden bestätigt.
+
+Nachprüfung ST-212-05 nach serverseitiger Vorschaukorrektur: offen. CI der Korrektur gemäss dokumentierter Ergebnisbestätigung grün; neue Vorschautests noch nicht ausgewertet.
+
+
+### ST-215 – Bestellbemerkungen
+
+Issue #215 | V2.0.0 | DEV / DEMO
+
+Voraussetzung: Admin, mindestens eine Vereinskleiderbestellung mit mehrzeiliger Bemerkung und eine ältere Bestellung ohne Bemerkung.
+
+| ID | Durchführung | Erwartung | DEV | DEMO |
+|---|---|---|---|---|
+| ST-215-01 | Bestellung mit Bemerkung erfassen, Übersicht neu laden | Originaltext sichtbar | Bestanden | Offen |
+| ST-215-02 | Nach einem Wort der Bemerkung suchen | Passende Bestellung erscheint | Bestanden | Offen |
+| ST-215-03 | Teilmenge und Rest übergeben | Bemerkung in Übersicht und Übergabehistorie erhalten | Bestanden | Offen |
+| ST-215-04 | Andere Bestellung mit Grund stornieren | Ursprüngliche Bemerkung und Stornierungsgrund getrennt sichtbar | Bestanden | Offen |
+| ST-215-05 | Alte Bestellung ohne Bemerkung öffnen | Keine leere Bemerkungsanzeige, kein Fehler | Bestanden | Offen |
+| ST-215-06 | Gefilterte Bestellungen als Excel exportieren | Bemerkung in Bestellpositionen und Verkaufsvorgängen, bisherige Beträge unverändert | Bestanden | Offen |
+| ST-215-07 | Lange und mehrzeilige Bemerkung prüfen | Lesbarer Umbruch ohne Überlagerung | Bestanden | Offen |
+| ST-215-08 | Mit zweitem Verein und Mitglied prüfen | Keine fremden Bemerkungen, bestehende Rechte unverändert | Bestanden | Offen |
+| ST-215-09 | Lieferantenbestellung mit Bemerkung öffnen und Einzel-PDF erzeugen | Bestehende Bemerkungsanzeige bleibt erhalten | Bestanden | Offen |
+
+Keine Änderung an Lager-, Zahlungs- oder Buchungslogik. Gesamt-PDF für Lieferanten fasst Artikel zusammen; individuelle Verkaufsbemerkungen werden nicht automatisch an Lieferanten weitergegeben.
+
+DEV: 9/9 am 10.12.2026 schriftlich bestätigt (Sammelbestätigung). DEMO beim Release ausstehend.
+
+
+## V2 – Passwort-Reset ST-88
+
+### Manuelle Abnahme (07.12.2026)
+| ID | Prüfung | Erwartung |
+|---|---|---|
+| ST-88-01 | Anmeldung und Reset-Link | Formular erreichbar |
+| ST-88-02 | Aktives Konto mit Mailprovider | Reset-Mail erhalten |
+| ST-88-03 | Unbekanntes/deaktiviertes Konto | Gleiche neutrale Rückmeldung, keine Mail |
+| ST-88-04 | Neuer Link angefordert | Alter Link ungültig |
+| ST-88-05 | Link nach 30 Minuten | Abgelehnt |
+| ST-88-06 | Ungültiges oder bisheriges Passwort | Keine Änderung |
+| ST-88-07 | Gültiges neues Passwort | Anmeldung nur mit neuem Passwort möglich |
+| ST-88-08 | Zweite Nutzung desselben Links | Abgelehnt |
+| ST-88-09 | Zweiter Browser mit bestehender Sitzung | Sitzung invalidiert |
+| ST-88-10 | Vereins-Mailprovider nicht verfügbar | Neutrale Rückmeldung |
+| ST-88-11 | Demo | Kein Reset-Versand |
+| ST-88-12 | Rate-Limits | Weitere Anfragen begrenzt |
+| ST-88-13 | Browser-Netzwerk und URL | Token nicht in Query, keine Weitergabe per Referrer |
+| ST-88-14 | Erfolgreicher Reset | Sicherheitsbenachrichtigung erhalten |
+| ST-88-15 | Vergleich Antwortzeiten | Keine belastbare Kontounterscheidung; separat messen |
+| ST-88-16 | Vereins-ID passend oder unpassend; Mehrdeutigkeit nur im isolierten Test | Nur eindeutig zugeordnetes Konto erhält einen Reset-Link |
+| ST-88-17 | Explizit ausgewähltes Resend und fehlende Mailkonfiguration | Versand nur bei expliziter Auswahl und gültigen Zugangsdaten |
+| ST-88-18 | Geplanter Worker im Zieldeployment | Anfrage wird ohne manuellen Eingriff verarbeitet |
+| ST-88-19 | Abgelaufene Warteschlangen-Anfrage | Kein Versand; TTL bereinigt Dokument |
+| ST-88-20 | Langsamer Mailprovider | HTTP-Antwort wartet nicht auf Versand |
+
+Automatisierte Prüfung: npm run check, npm test, npm run test:integration. Integration ausschliesslich gegen clubmatiq_test. CI #1364 (Commit ff18db2): Code Quality & Tests, Integration Tests & Coverage, DEV Seed Security Tests und Combined Coverage bestanden. https://github.com/JenSusann/ClubMatiq/actions/runs/47656861672. CI #1376 (Commit d4be675): alle vier Prüfjobs bestanden, inklusive MongoDB-Warteschlangentests. https://github.com/JenSusann/ClubMatiq/actions/runs/47791534379. Manuelle Abnahme: 19 von 20 Prüfungen gemäss dokumentierter Ergebnisbestätigung bestanden. ST-88-18 bleibt bis zum produktiven V2.0.0-Deployment offen.
+
+### Abnahmeergebnis 07.12.2026
+
+Manuelle Abnahme: ST-88-01 bis ST-88-17 sowie ST-88-19 und ST-88-20 bestanden (19/20). ST-88-18 ist nicht fehlgeschlagen, sondern bis zur produktiven Veröffentlichung V2.0.0 zurückgestellt. Nach Veröffentlichung im Netlify-Dashboard die geplante Ausführung und einen vollständigen Reset mit einem autorisierten Testkonto prüfen und Ergebnis dokumentieren. Keine produktive Änderung im Rahmen dieser Abnahme.
+
+
+## V2.0.0 – Konsolidierter Abnahmeindex (15.12.2026)
+
+Alle elf Issues im GitHub-Meilenstein geschlossen. Historische Einzelprotokolle bleiben führend; keine Addition unterschiedlicher Testumgebungen oder Nachprüfungen. Finale DEMO-/Release-Regression offen.
+
+| Issue | Funktion | Bestehende Testfälle | Nachweisstand |
+|---|---|---|---|
+| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Vereinseinstellungen | ST-76-01–22 | 22/22 historische Feature-Abnahme |
+| [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | DEV-Seed | ST-145-01–12 inkl. Unterfälle | Teilnachweise im DEV-Seed und Protokoll; keine neue Gesamtquote |
+| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Kassierrolle | ST-79-01–10 | 10/10 DEV |
+| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung | ST-72-01–21 | 21/21 DEV inkl. Nachprüfung |
+| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | Gruppenzuordnung | ST-126-01–09 | 9/9 DEV |
+| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Passwort-Reset | ST-88-01–20 | 19/20 DEV; ST-88-18 PROD offen |
+| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Eigene Rollen | ST-99-01–28 | 28/28 DEV |
+| [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Massenpreiskorrektur | ST-206-01–20 | 20/20 DEV; Einzelvarianten nicht separat belegt |
+| [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Bestellformulare | ST-208-01–13 | 13/13 DEV |
+| [#212](https://github.com/JenSusann/ClubMatiq/issues/212) | Dashboard | ST-212-01–07 | 7/7 DEV; Nachprüfung ST-212-05 offen |
+| [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Bestellbemerkungen | ST-215-01–09 | 9/9 DEV |
+
+Details stehen in den bestehenden Issue-Abschnitten und im [DEV-Seed](DEV-Seed.md). Keine neue Testausführung. Die Nachprüfung ST-212-05 und ST-88-18 bleiben explizit offen.
+
+## V2.0.0 – Hilfe-Center: Bilddarstellung und Bereichsnavigation (15.12.2026)
+
+PR [#279](https://github.com/JenSusann/ClubMatiq/pull/279), Branch `feature/v2-hilfe-center`. Manuelle DEV-Abnahme der Bild- und Hilfeartikel-Erweiterung auf dem Stand `20787f5`; alle acht zuvor vereinbarten Fälle wurden als bestanden bestätigt. Automatischer [CI-Lauf 49657951235](https://github.com/JenSusann/ClubMatiq/actions/runs/49657951235) erfolgreich. Bildnachweise: [Screenshot-Katalog](Hilfe-Screenshot-Katalog.md).
+
+| Testfall | Prüfschritt | Ergebnis |
+|---|---|---|
+| HC-01 | Hilfe über die Navigation öffnen | Bestanden |
+| HC-02 | Eingebettete Bilder in Artikeln prüfen | Bestanden |
+| HC-03 | Bilder in Originalgrösse öffnen | Bestanden |
+| HC-04 | Rollenspezifische Dashboard-Abbildungen prüfen | Bestanden |
+| HC-05 | Bestellbedarf, Lieferantenbestellungen und Verkaufshistorie prüfen | Bestanden |
+| HC-06 | Bestellformulare, Preiskorrekturen und Verrechnung prüfen | Bestanden |
+| HC-07 | Darstellung bei schmalem Viewport prüfen | Bestanden |
+| HC-08 | Textbasierte Artikel ohne Abbildungen prüfen | Bestanden |
+| HC-09 | Unter der Suche alle fünf Bereiche aufrufen; Administration direkt erreichen, ohne manuell bis zum Seitenende zu scrollen | Bestanden |
+| HC-10 | Suchbegriff eingeben: nur Bereiche mit Treffern anzeigen; Suche ohne Treffer und anschliessendes Leeren prüfen | Bestanden |
+| HC-11 | Beim Scrollen sichtbare Bereichsnavigation, unverdeckte Zielüberschriften, Tastaturbedienung und schmale Ansicht prüfen; bei sehr geringer Fensterhöhe bleibt die Navigation statisch | Bestanden |
+
+Ergebnis: 11/11 manuelle Abnahmetests bestanden. Die Navigationstests HC-09–11 wurden am 15.12.2026 zusätzlich auf Stand `8d0a6d5` als bestanden bestätigt. Der [CI-Lauf 49660261438](https://github.com/JenSusann/ClubMatiq/actions/runs/49660261438) für diesen Stand wurde am 15.12.2026 als erfolgreich verifiziert. Damit ist die DEV-Funktionsabnahme des Hilfe-Centers abgeschlossen. Keine produktive Veröffentlichung.
+
+Arbeitsnachweis: projektinterne Anleitung `docs/agent-skills/dokumentation-pflegen/SKILL.md` angewendet (bestehende Quellen geprüft, bestätigte Nachweise und CI-Referenzen übernommen, DEV-Abnahme von der Release-Freigabe abgegrenzt).
+
+## V2.0.0 – Abschliessende Sicherheitsabnahme Issue #41 (20.12.2026)
+
+**Lokale DEV-Abnahme bestätigt (21.12.2026).** Nach erfolgreichem CI erfolgt die Abnahme des tatsächlich abzunehmenden Audit-Stands in DEV/DEMO. Keine Produktivdaten oder produktive Zugangsdaten verwenden. Der automatisierte Nachweis #2132 und die Abschlussmatrix im [Sicherheitsaudit](../entwicklung/Sicherheitsaudit.md) sind nicht Teil der manuellen Abnahmequote. Zu erfassen: Datum, Umgebung, Commit/Version und prüfende Person; nur Status/erwartetes Ergebnis, niemals Tokens, Fotos oder Zugangsdaten in das Protokoll übernehmen.
+
+| Test-ID | Prüfschritt im DEV/DEMO | Erwartetes Ergebnis | Status |
+|---|---|---|---|
+| ST-41-01 | `npm run audit:http -- --environment=demo --url=https://clubmatiq-demo.netlify.app` bzw. mit DEV-URL; veröffentlichten Commit abgleichen, HSTS-/CSP-Hinweise kontrollieren. | 7/7 anonyme HTTP-Prüfungen OK; Hosting-Hinweise gemäss tatsächlicher Konfiguration bewertet. | Bestanden (DEV- und DEMO-HTTP, je 7/7); separate Hosting-Härtung offen |
+| ST-41-02 | Standardmitglied, Kassier und benutzerdefiniertes Profil mit bewusst eingeschränkten Rechten anmelden; passende Inventar-, Rollen-, Finanz- und Exportansichten sowie direkte API-Zugriffe prüfen. | Nur erlaubte Aktionen; direkte unzulässige Lese-/Schreib-/Exportversuche 403; keine Mutation. | Bestanden (DEV; Sammelbestätigung) |
+| ST-41-03 | Zwei synthetische DEV-Vereine: mit Konto A bekannte Testartikel-, Mitglieder-, Rechnungs- und Schadensfoto-ID aus Verein B über entsprechende API abrufen; in DEV nur gezielte harmlose Teständerung versuchen. | 403/404, kein Dateninhalt oder Binärbild und keine Änderung im fremden Verein. Erlaubte eigene Zugriffe funktionieren weiterhin. | Bestanden (DEV; Sammelbestätigung) |
+| ST-41-04 | Anmeldung/Abmeldung, Cookie-Attribute (Secure, HttpOnly, SameSite=Lax, Path=/), privater Cache; abgelaufene Sitzung, andere Browser-Sitzung und Passwortänderung bzw. Widerruf prüfen. | Unerlaubte/abgelaufene/entzogene Sitzung erhält 401 bzw. erforderlichenfalls 403; gültige andere Sitzung verhält sich gemäss dokumentierter Regel; kein Cookie-Wert protokolliert. | Bestanden (DEV; Sammelbestätigung) |
+| ST-41-05 | DEV: Passwort-Reset und Einladung an synthetisches Testpostfach, kontrollierte ungültige/abgelaufene Links; Herkunftsschutz für fremden Origin und Rate-Limit/vertrauenswürdige Proxy-IP in bereitgestellter Konfiguration kontrollieren. Keine Lasttests in PROD. | Keine Konto-Offenlegung; ungültige Links abgewiesen; fremde Schreib-Origin 403 vor Mutation; Limits greifen; keine fremde Header-Manipulation des Client-IP-Vertrauens. | Bestanden (DEV; Sammelbestätigung) |
+| ST-41-06 | DEV: synthetisches Schadensfoto hochladen, in eigenem Verein abrufen; nicht angemeldet und als fremdes Konto abrufen; direkte unsignierte Cloudinary-Referenz ohne Authentifizierung kontrollieren. | Erlaubter eigener Zugriff; keine fremde Auslieferung; geschütztes CDN-Asset ohne Signatur nicht abrufbar. Keine signierten URLs protokollieren. | Bestanden (DEV; Sammelbestätigung) |
+| ST-41-07 | Kontrollierten Fehlerfall im DEV erzeugen; App-Antwort und Hosting-Logs überprüfen. Git-Historien-Scan sowie Secret Scanning/Provider-Konfiguration prüfen, nur Aktivität/Status von Kandidaten dokumentieren. | Kein vertraulicher Inhalt oder Stacktrace in Antwort/Logs; sämtliche bestätigten Geheimnisfunde rotiert/widerrufen oder nachvollziehbar als synthetisch klassifiziert. | Bestanden (DEV; Sammelbestätigung) |
+
+**Ergebnis:** 7/7 lokale DEV-Testfälle bestätigt (ST-41-01 einzeln mit Konsolenausgabe, ST-41-02–07 durch Sammelbestätigung). Kein vollständiger Nachweis der erweiterten Teilprüfungen in der veröffentlichten HTTPS-/Provider-Umgebung. DEV-Codeintegration vorgesehen; Hosting- und Release-Freigabe weiterhin offen. Issue #41 bleibt bis zur Bewertung der tatsächlichen Hosting-Konfiguration offen.
+
+### Nachweis ST-41-01 – 21.12.2026
+
+- Umgebung: lokale DEV-Instanz, `http://localhost:5173`, Paketversion 1.0.0 gemäss Konsolenausgabe. Der vorbereitete Audit-Befehl wurde lokal ausgeführt und die vollständige Ergebnisliste dokumentiert; exakter lokaler Git-SHA wurde nicht übermittelt. Letzter verifizierter Remote-Code-Stand vor der Dokumentation: `6bcaa3a`, [CI #2133](https://github.com/JenSusann/ClubMatiq/actions/runs/50648019449) vollständig grün.
+- Sieben OK: Anmeldung, Session, Artikel, Verein, Lagerbewegungsexport, Schadensfoto mit synthetischer ID, Session mit fremder Origin. Kein Fehler gemeldet.
+- Hinweis des Skripts: CSP-Header auf der Anmeldeseite nicht beobachtet (Meta-/Hostingprüfung separat). Lokal HTTP: HTTPS-HSTS und die HTTPS-Cookie-Attribute sind durch diesen Lauf nicht nachgewiesen. Kein Live-DEMO-/PROD-Test, keine vollständige Browser-CSP- oder Hosting-Freigabe.
+- Zum Zeitpunkt dieses Einzeltests waren ST-41-02–07 noch offen; nachfolgende Sammelbestätigung siehe unten.
+
+### Sammelbestätigung ST-41-02–07 – 21.12.2026
+
+- Die manuelle Sammelbestätigung nach dem gebündelten DEV-Testplan lautet „passt alles“; auf Rückfrage konkretisiert: „auf die ST s“. Die sechs lokalen Testfälle zu Rollenrechten, Mandantentrennung, Session/Abmeldung, Passwort-Reset/Einladung, Schadensbildern und Fehlerausgaben gelten damit im DEV als bestanden. Keine Einzelmesswerte oder detaillierten Unterprüfschritte separat übermittelt; keine Bestätigung der Live-HTTPS-/Provider-Konfiguration.
+- [CI #2134](https://github.com/JenSusann/ClubMatiq/actions/runs/50772034288) auf `ae65b5f` vollständig grün. Seit dem bereits vollständig geprüften Code-Stand `6bcaa3a` wurden nur die beiden bestehenden Audit-/Abnahmedokumente aktualisiert. Der exakte lokale Git-SHA bleibt nicht übermittelt.
+- **Separater Release-Freigabepunkt:** Nach Bereitstellung des integrierten Builds in DEMO/DEV-HTTPS die beobachteten CSP-/HSTS-Header, HTTPS-Cookie-Attribute, Netlify-Proxy-IP/Rate-Limit-Konfiguration sowie Cloudinary- und externe Secret-Konfiguration gezielt bestätigen. Kein automatischer PROD-Deploy, keine pauschale Sicherheitsgarantie.
+
+### DEMO-HTTPS-Nachweis ST-41-01 – 21.12.2026
+
+- Netlify-DEMO `clubmatiq-demo` wurde aus `develop/v2.0.0 @098d5ee` um 10:49 Uhr veröffentlicht. Screenshot zeigt `Published` und danach gestoppte Builds. [Post-Merge-CI #2136](https://github.com/JenSusann/ClubMatiq/actions/runs/50773006958) auf `098d5ee` vollständig erfolgreich.
+- `npm run audit:http -- --environment=demo --url=https://clubmatiq-demo.netlify.app`: **7/7 HTTP-Prüfungen OK**, durch übermittelte Konsolenausgabe nachgewiesen (Anmeldung, Session, Artikel, Verein, Lagerbewegungsexport, Schadensfoto mit synthetischer ID, Session mit fremder Origin). Kein Fehler. Kein HSTS-Hinweis im HTTPS-Lauf, d. h. Header vom Skript beobachtet; vollständige HSTS-Konfiguration nicht geprüft.
+- CSP-Hinweis auf Anmeldeseite: kein CSP-HTTP-Header beobachtet. Zusätzlich lesende Browser-DOM-Prüfung der öffentlichen DEMO-Anmeldeseite: kein CSP-Meta-Tag beobachtet. CSP ist zusätzliche XSS-Abwehr; der fehlende Header beweist allein keine XSS-Schwachstelle. Die Sicherheitsentscheidung dazu bleibt separat nachzuweisen.
+- Der anonyme HTTP-Test prüft keine angemeldeten HTTPS-Cookie-Attribute, tatsächliche Proxy-IP/Rate-Limit-Konfiguration und externe Cloudinary-/Secret-Einstellungen. DEMO-Banner bestätigt deaktivierte externe Integrationen. Diese Prüfungen sind ausdrücklich nicht durch 7/7 DEV-ST oder 7/7 DEMO-HTTP bestätigt.
+- Keine Produktivveröffentlichung und keine PROD-Datenänderung.
+
+### Ergänzende Abnahme 21.12.2026 – CSP (#41) und Rollenverwaltung (#295)
+
+| ID | Test | Erwartetes Ergebnis | Status |
+|---|---|---|---|
+| ST-41-08 | DEV und nach Veröffentlichung DEMO: `npm run audit:http -- --environment=dev --url=http://localhost:5173 --require-csp` bzw. mit `--environment=demo --url=https://clubmatiq-demo.netlify.app --require-csp`. Jeweils in Browser anmelden, Navigation, QR-Code, Export und Formulare prüfen. | 7/7 HTTP-Prüfungen inkl. erwarteter CSP; keine CSP-bedingten Funktionsfehler. | Bestanden (HTTP 14/14; Browserfunktionen Sammelbestätigung) |
+| ST-295-01 | Geschützter Admin öffnet Administration → Rollenverwaltung und erstellt Profil mit Rollen-Leserecht. | Vier Einzelrechte sichtbar; Lesen allein speicherbar; kein Schreibrecht ohne Lesen speicherbar. | Bestanden (schriftliche Sammelbestätigung; Einzelprotokolle nicht übermittelt) |
+| ST-295-02 | Testkonto mit ausschliesslichem Rollen-Leserecht anmelden (echte DEV-Profil-Session). | Administration/Rollenliste sichtbar; keine Anlege-, Bearbeitungs-, Duplizier-, Lösch- oder Migrationsaktion; Benutzerverwaltung nicht verfügbar. | Bestanden (schriftliche Sammelbestätigung; Einzelprotokolle nicht übermittelt) |
+| ST-295-03 | Testkonto mit Lesen + Erstellen und Inventar-Lesen. | Kann leeres/untergeordnetes Fachprofil erstellen; andere Schreibaktionen nicht vorhanden. Nicht eigene Fachrechte und Rollenrechte nicht vergebbar. | Bestanden (schriftliche Sammelbestätigung; Einzelprotokolle nicht übermittelt) |
+| ST-295-04 | Testkonto mit Lesen + Bearbeiten und Inventar-Lesen. | Kann niedriger berechtigtes Profil bearbeiten; eigene Rolle, höher berechtigte Profile und Rollen mit Rollenverwaltungsrechten nicht änderbar. | Bestanden (schriftliche Sammelbestätigung; Einzelprotokolle nicht übermittelt) |
+| ST-295-05 | Testkonto mit Lesen + Löschen und Inventar-Lesen. | Kann nicht referenziertes, untergeordnetes Profil löschen; referenzierte und geschützte Profile nicht löschbar. | Bestanden (schriftliche Sammelbestätigung; Einzelprotokolle nicht übermittelt) |
+| ST-295-06 | Kein Rollenrecht bzw. nur Benutzer-Leserecht, Administrator-Regressionskontrolle. | Rollenverwaltung nicht erreichbar; Admin kann weiterhin verwalten, aktivieren und zuweisen. Vereinsgrenzen bleiben erhalten. | Bestanden (schriftliche Sammelbestätigung; Einzelprotokolle nicht übermittelt) |
+
+Automatisierte lokale Teilprüfung: 27 Tests erfolgreich. Vollständige [CI #2141](https://github.com/JenSusann/ClubMatiq/actions/runs/50777597124) für PR #296 erfolgreich, Merge `7005398` nach `develop/v2.0.0`. Am 21.12.2026 wurden zwei erfolgreiche strikte HTTP-Audits dokumentiert mit `--require-csp`: DEV (`http://localhost:5173`) und DEMO (`https://clubmatiq-demo.netlify.app`) je 7/7 OK ohne CSP-Hinweis. Die neuen Rollenverwaltungsrechte und normale Browserfunktionen wurden danach gebündelt bestätigt („yees“); keine individuellen Teilschritte, Umgebungszuordnungen oder exakten lokalen bzw. veröffentlichten Commit-SHAs übermittelt. Damit ST-41-08 sowie ST-295-01–06 als Sammelbestätigung dokumentiert; kein Nachweis einer vollständigen produktiven Sicherheitsfreigabe. Die zuvor separat offenen Punkte (angemeldete HTTPS-Cookie-Attribute, HSTS, Proxy-IP/Rate-Limits und Cloudinary-/externe Secrets) wurden danach auf ausdrückliche Rückfrage separat manuell kontrolliert und als bestanden bestätigt. Keine individuellen Messwerte, Provider-Details oder exakten Umgebungszuordnungen übermittelt. Kein PROD-Deployment.
+
+
+### Hilfe-Center-Nachprüfung V2 – 21.12.2026
+
+| ID | Test | Erwartetes Ergebnis | Status |
+|---|---|---|---|
+| HC-12 | In DEV oder DEMO die aktualisierten Artikel Rollen und Berechtigungen, Benutzerverwaltung, Passwort vergessen, Kleiderbestellformulare, Preiskorrekturen, Lieferantenbestellungen und Artikelarchiv öffnen; neue Bilder in Originalgrösse ansehen. | Bilder sichtbar und zutreffend zugeordnet, keine personenbezogenen Produktivdaten oder Geheimnisse; Schritte und aktuelle Oberfläche stimmen überein. | Offen |
+
+Der Bildumfang (95 Aufnahmen) wurde am 21.12.2026 abschliessend festgelegt; die beiden zusätzlichen Detailaufnahmen sind optional. HC-12 bleibt bis zur visuellen Release-Regression offen. Vorhandene HC-01–11-Abnahme vom 15.12.2026 bleibt erhalten. Die neuen DEV-/DEMO-Screenshots dienen als Hilfeabbildungen, nicht als zusätzliche Berechtigungs- oder Sicherheitsabnahme.
+
+### Abschluss M4 – ergänzende Freigabeprüfung (21.12.2026)
+
+| ID | Test | Erwartetes Ergebnis | Status |
+|---|---|---|---|
+| ST-41-09 | Tatsächliche HTTPS-/Provider-Konfiguration separat kontrollieren: angemeldete Cookies (Secure, HttpOnly, SameSite), HSTS, vertrauenswürdige Proxy-IP/Rate-Limits, Cloudinary und externe Secrets. | Sichere, erwartete Konfiguration; keine Geheimniswerte protokollieren. | Bestanden (ausdrückliche schriftliche Sammelbestätigung, 21.12.2026) |
+| ST-40-01 | In DEV/DEMO auf Smartphone (ca. 390 px Breite) und Tablet (ca. 768 px) Dashboard, Navigation, Materialsuche, Artikelerfassung und Inventur öffnen. | Bedienbare Ansichten, keine unbeabsichtigten horizontalen Seitenüberläufe; notwendige Tabellen dürfen gezielt scrollen. | Offen |
+| ST-40-02 | Auf beiden Bildschirmgrössen zentrale Formulare und Aktionen bedienen (Testdaten, keine PROD-Änderungen). | Eingaben, Aktionen und Dialoge per Touch erreichbar, keine abgeschnittenen Inhalte. | Offen |
+| ST-54-01 | Ohne Maus Anmeldung, Inventarsuche, Ausleihe und Verkauf mit Tab, Shift+Tab, Enter, Leertaste sowie Escape durchlaufen. | Logische Fokusreihenfolge, sichtbarer Fokus, erreichbare Aktionen und steuerbare Dialoge. | Offen |
+| ST-54-02 | Formularfehler, dynamische Dialoge, Überschriften und Bedienelemente mit Screenreader sowie Kontraste prüfen. | Verständliche Beschriftungen, zugängliche Meldungen, korrektes Fokusmanagement; keine WCAG-Konformität aus Teilprüfung ableiten. | Offen |
+
+ST-41-09 bezieht sich auf die separate ausdrückliche manuelle Ergebnisbestätigung; keine einzelnen Headerwerte, Secrets oder exakte Umgebung/Commit übermittelt. ST-40 und ST-54 sind neue geplante manuelle Nachprüfungen, nicht durch Screenshots oder CI ersetzt.
+
+### Sichtprüfung DEV-/DEMO-Umgebungskennzeichnung (22.12.2026)
+
+Die neue DEV-Kennzeichnung soll Verwechslungen mit der Produktivumgebung vermeiden. Die bestehenden Zugriffskontrollen und die DEMO-Integrationssperren ändern sich dadurch nicht. Automatisierte Unit-Prüfungen: [umgebungsbanner.test.ts](../../tests/unit/infrastruktur/umgebungsbanner.test.ts). Die folgenden manuellen Prüfungen sind geplant; die bereitgestellte öffentliche Startseitenaufnahme belegt einen Teil der DEV-Sichtprüfung, nicht die vollständige Abnahme.
+
+| ID | Umgebung und Handlung | Erwartetes Ergebnis | Status |
+| --- | --- | --- | --- |
+| ST-ENV-01 | DEV mit `clubmatiq_dev`: Anmeldung und Dashboard öffnen | Roter DEV-Hinweis oberhalb des Headers auf beiden Seiten; Inhalte unverändert | Teilnachweis: öffentlicher DEV-Startseiten-Screenshot; Anmeldung und Dashboard weiter offen |
+| ST-ENV-02 | DEMO öffnen (nach regulärer Veröffentlichung des V2-Stands) | Gelber DEMO-Hinweis mit bestehendem Text; kein DEV-Banner | Offen |
+| ST-ENV-03 | PROD nach ausdrücklich freigegebenem V2-Publish lesend prüfen | Weder DEV- noch DEMO-Hinweis; normale Navigation | Offen |
+
+TEST und nicht passende Namen werden automatisiert auf fehlenden Banner geprüft. Keine Produktionskonfiguration für die Prüfung lokal nachstellen oder PROD-Daten verändern.
+
+Am 22.12.2026 wurde ein [Screenshot der öffentlichen DEV-Startseite](../images/dev_banner.webp) mit sichtbarem rotem DEV-Banner bereitgestellt. [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) nach Merge #302 erfolgreich. Die Aufnahme bestätigt weder die vollständige ST-ENV-01-Abnahme noch ST-ENV-02/03.

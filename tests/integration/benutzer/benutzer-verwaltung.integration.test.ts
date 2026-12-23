@@ -68,7 +68,7 @@ import { PATCH } from '../../../src/routes/api/benutzer/[id]/+server';
 
 describe('verwaltung-mongodb', () => {
 const prefix = `issue15-${new ObjectId().toString()}`;
-const vereinId = `${prefix}-verein`;
+const vereinId = new ObjectId().toString();
 const fremdvereinId = `${prefix}-fremdverein`;
 const adminId = new ObjectId();
 const mitgliedId = new ObjectId();
@@ -92,6 +92,7 @@ function patchEvent(id: string, body: unknown, localsBenutzer: unknown = admin) 
 beforeAll(async () => {
   if (db.databaseName !== 'clubmatiq_test') throw new Error('Sicherheitsabbruch: falsche Datenbank');
   await client.connect();
+  await db.collection('vereine').insertOne({_id:new ObjectId(vereinId),name:prefix});
   await db.collection('benutzer').createIndex({ email: 1 }, { unique: true });
   await db.collection('benutzer').insertMany([
     { _id: adminId, vereinId, vorname: 'Admin', nachname: 'Test', email: email('admin'), rolle: 'admin', aktiv: true, passwortHash: 'test-hash' },
@@ -109,6 +110,7 @@ afterAll(async () => {
     await db.collection('sessions').deleteMany({ tokenHash: `${prefix}-session` });
     await db.collection('sessions').deleteMany({ vereinId, benutzerId: { $in: [adminId.toString(), mitgliedId.toString()] } });
     await db.collection('benutzer').deleteMany({ _id: { $in: [adminId, mitgliedId, fremdId] } });
+    await db.collection('vereine').deleteOne({_id:new ObjectId(vereinId)});
   }
   
 });
@@ -156,9 +158,21 @@ describe('Issue #15 – Benutzerverwaltung mit echter MongoDB', () => {
     expect((await db.collection('benutzer').findOne({ _id: adminId }))?.rolle).toBe('admin');
   });
 
+  it('schützt das eigene Adminkonto bei grossgeschriebener ID auch mit einem zweiten Admin', async () => {
+    const zweiterAdmin = new ObjectId();
+    await db.collection('benutzer').insertOne({ _id: zweiterAdmin, vereinId, email: email('zweiter-admin'), rolle: 'admin', aktiv: true });
+    try {
+      expect((await PATCH(patchEvent(adminId.toString().toUpperCase(), { aktiv: false }))).status).toBe(409);
+      expect((await PATCH(patchEvent(adminId.toString().toUpperCase(), { rolle: 'mitglied' }))).status).toBe(409);
+      expect(await db.collection('benutzer').findOne({ _id: adminId })).toMatchObject({ rolle: 'admin', aktiv: true });
+    } finally {
+      await db.collection('benutzer').deleteOne({ _id: zweiterAdmin, vereinId });
+    }
+  });
+
   it('invalidiert vorhandene Sessions bei Rollenänderung', async () => {
     expect(await db.collection('sessions').countDocuments({ tokenHash: `${prefix}-session` })).toBe(1);
-    const response = await PATCH(patchEvent(mitgliedId.toString(), { rolle: 'leiter' }));
+    const response = await PATCH(patchEvent(mitgliedId.toString().toUpperCase(), { rolle: 'leiter' }));
     expect(response.status).toBe(200);
     expect((await db.collection('benutzer').findOne({ _id: mitgliedId }))?.rolle).toBe('leiter');
     expect(await db.collection('sessions').countDocuments({ tokenHash: `${prefix}-session` })).toBe(0);
@@ -175,8 +189,9 @@ const email = (suffix: string) => `${prefix}-${suffix}@example.invalid`;
 const vereinsname = (suffix: string) => `${prefix}-${suffix}`;
 const cookieEvents: string[] = [];
 
-function event(suffix: string, mail = email(suffix)) {
+function event(suffix: string, mail = email(suffix), vorherigerToken?: string, tokenGesetzt?: (token: string) => void) {
   return {
+    getClientAddress: () => '192.0.2.32',
     request: new Request('http://localhost/api/registrieren', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
@@ -190,8 +205,8 @@ function event(suffix: string, mail = email(suffix)) {
       })
     }),
     cookies: {
-      set: (name: string, _token: string) => cookieEvents.push(name),
-      get: () => undefined,
+      set: (name: string, token: string) => { cookieEvents.push(name); tokenGesetzt?.(token); },
+      get: () => vorherigerToken,
       delete: () => undefined
     }
   } as never;
@@ -236,6 +251,27 @@ describe('Issue #13 – Registrierung mit echter MongoDB', () => {
     expect(cookieEvents).toContain('clubmatiq_session');
   });
 
+  it('widerruft bei einem Vereinswechsel nur die vorherige Browser-Sitzung', async () => {
+    let alt = '';
+    const erste = await POST(event('rotation-alt', email('rotation-alt'), undefined, t => { alt = t; }));
+    expect(erste.status).toBe(201);
+    const bisher = await erste.json();
+    expect(alt).toMatch(/^[a-f0-9]{64}$/);
+    const altHash = createHash('sha256').update(alt).digest('hex');
+    const weiteresTokenHash = createHash('sha256').update(randomBytes(32)).digest('hex');
+    await db.collection('sessions').insertOne({ tokenHash: weiteresTokenHash, benutzerId: bisher.benutzerId, vereinId: bisher.vereinId, erstelltAm: new Date(), letzteAktivitaet: new Date(), ablaufdatum: new Date(Date.now() + 60000) });
+    expect((await POST(event('rotation-konflikt', email('rotation-alt'), alt))).status).toBe(409);
+    expect(await db.collection('sessions').countDocuments({ tokenHash: altHash })).toBe(1);
+    let neu = '';
+    const zweite = await POST(event('rotation-neu', email('rotation-neu'), alt, t => { neu = t; }));
+    expect(zweite.status).toBe(201);
+    const result = await zweite.json();
+    expect(neu).toMatch(/^[a-f0-9]{64}$/);
+    expect(neu).not.toBe(alt);
+    expect(await db.collection('sessions').countDocuments({ tokenHash: altHash })).toBe(0);
+    expect(await db.collection('sessions').countDocuments({ tokenHash: weiteresTokenHash, vereinId: bisher.vereinId })).toBe(1);
+    expect(await db.collection('sessions').countDocuments({ tokenHash: createHash('sha256').update(neu).digest('hex'), vereinId: result.vereinId })).toBe(1);
+  });
   it('verhindert eine zweite Registrierung mit gleicher E-Mail', async () => {
     const mail = email('doppelt');
     expect((await POST(event('doppelt-1', mail))).status).toBe(201);
@@ -303,10 +339,11 @@ const fremdId = new ObjectId().toString();
 const admin = { id: new ObjectId().toString(), vereinId, rolle: 'admin', vorname: 'Test', nachname: 'Admin' };
 const mitglied = { ...admin, rolle: 'mitglied' };
 function ev(user: any = admin, body: any = {}, url = 'http://localhost/api/test', method = 'POST') {
-  return { locals: { benutzer: user }, request: new Request(url, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body) }), url: new URL(url), params: { id: new ObjectId().toString() } } as any;
+  return { getClientAddress: () => '192.0.2.33', locals: { benutzer: user }, request: new Request(url, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body) }), url: new URL(url), params: { id: new ObjectId().toString() } } as any;
 }
-beforeAll(async () => { await client.connect(); });
+beforeAll(async () => { await client.connect(); await db.collection('vereine').insertOne({ _id: new ObjectId(vereinId), name: vereinId }); });
 afterAll(async () => {
+  await db.collection('vereine').deleteOne({ _id: new ObjectId(vereinId) });
   for (const name of ['einladungen','benutzer','vereine','inventuren','inventurpositionen','inventurprotokoll','vereinskleider_verkaeufe','vereinskleider_gutschriften','vereinskleider_rechnungen','sessions']) {
     await db.collection(name).deleteMany({ vereinId: { $in: [vereinId, fremdId] } });
   }
@@ -325,12 +362,40 @@ describe('Einladungen und Annahme', () => {
     await db.collection('einladungen').insertMany([{vereinId,email:'own@test.ch',vorname:'A',nachname:'B',rolle:'mitglied',status:'offen',ablaufdatum:new Date(Date.now()+86400000),erstelltAm:new Date(),tokenHash:randomBytes(32).toString('hex')},{vereinId:fremdId,email:'other@test.ch',vorname:'X',nachname:'Y',rolle:'mitglied',status:'offen',ablaufdatum:new Date(Date.now()+86400000),erstelltAm:new Date(),tokenHash:randomBytes(32).toString('hex')}]);
     const res=await liste(ev()); expect(res.status).toBe(200); const data=await res.json(); expect(data.some((x:any)=>x.email==='own@test.ch')).toBe(true); expect(data.some((x:any)=>x.email==='other@test.ch')).toBe(false);
   });
-  it('weist ungültigen Token zurück', async () => { expect((await pruefen({url:new URL('http://localhost/api/einladung?token=abc')} as any)).status).toBe(400); });
-  it('weist unbekannten Token zurück', async () => { expect((await pruefen({url:new URL('http://localhost/api/einladung?token='+randomBytes(32).toString('hex'))} as any)).status).toBe(404); });
+  it('weist ungültigen Token zurück', async () => { expect((await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token=abc')} as any)).status).toBe(400); });
+  it('weist unbekannten Token zurück', async () => { expect((await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token='+randomBytes(32).toString('hex'))} as any)).status).toBe(404); });
   it('prüft die Mindestlänge des Passworts', async () => { expect((await annehmen(ev(null,{token:randomBytes(32).toString('hex'),passwort:'kurz'}))).status).toBe(400); });
+  it('verweigert verwaiste Einladung und erneute Annahme nach Vereinsentfernung', async () => {
+    const v = new ObjectId();
+    const verein = v.toHexString();
+    const token = randomBytes(32).toString('hex');
+    const email = v + '@example.invalid';
+    const { insertedId } = await db.collection('einladungen').insertOne({vereinId: verein, tokenHash:createHash('sha256').update(token).digest('hex'), status:'offen', ablaufdatum:new Date(Date.now()+86400000), email, vorname:'Ada', nachname:'Test', rolle:'mitglied', erstelltAm:new Date()});
+    const lesen = () => pruefen({getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token='+token)} as never);
+    const annehmenJetzt = () => annehmen(ev(null,{token,passwort:'SicheresPasswort123!'}));
+    try {
+      expect((await lesen()).status).toBe(404);
+      expect((await annehmenJetzt()).status).toBe(410);
+      await db.collection('vereine').insertOne({_id:v,name:'Testverein Einladung'});
+      expect((await lesen()).status).toBe(200);
+      await db.collection('vereine').deleteOne({_id:v});
+      expect((await lesen()).status).toBe(404);
+      expect((await annehmenJetzt()).status).toBe(410);
+      expect(await db.collection('benutzer').countDocuments({email,vereinId:verein})).toBe(0);
+      expect((await db.collection('einladungen').findOne({_id:insertedId}))?.status).toBe('offen');
+      await db.collection('vereine').insertOne({_id:v,name:'Testverein Einladung'});
+      expect((await annehmenJetzt()).status).toBe(200);
+      expect(await db.collection('benutzer').countDocuments({email,vereinId:verein,aktiv:true})).toBe(1);
+      expect((await db.collection('einladungen').findOne({_id:insertedId}))?.status).toBe('angenommen');
+    } finally {
+      await db.collection('einladungen').deleteOne({_id:insertedId});
+      await db.collection('benutzer').deleteMany({email,vereinId:verein});
+      await db.collection('vereine').deleteOne({_id:v});
+    }
+  });
   it('liest eine gültige Einladung', async () => {
     const token=randomBytes(32).toString('hex'); await db.collection('einladungen').insertOne({vereinId,tokenHash:createHash('sha256').update(token).digest('hex'),status:'offen',ablaufdatum:new Date(Date.now()+86400000),email:'valid@test.ch',vorname:'Ada',nachname:'Test',rolle:'mitglied',erstelltAm:new Date()});
-    const res=await pruefen({url:new URL('http://localhost/api/einladung?token='+token)} as any); expect(res.status).toBe(200); expect((await res.json()).email).toBe('valid@test.ch');
+    const res=await pruefen({ getClientAddress: () => '192.0.2.34', url:new URL('http://localhost/api/einladung?token='+token)} as any); expect(res.status).toBe(200); expect((await res.json()).email).toBe('valid@test.ch');
   });
 });
 
@@ -347,8 +412,11 @@ describe('Issue #64 – Löschung und Widerruf mit MongoDB', () => {
   beforeAll(async () => {
     if (db.databaseName !== 'clubmatiq_test') throw new Error('Unsichere Testdatenbank');
     await client.connect();
+    await db.collection('vereine').insertOne({_id:new ObjectId(vereinId),name:vereinId});
+    await db.collection('benutzer').insertOne({_id:new ObjectId(admin.id),vereinId,rolle:'admin',aktiv:true,email:admin.id+'@example.invalid'});
   });
   afterAll(async () => {
+    await db.collection('vereine').deleteOne({_id:new ObjectId(vereinId)});
     for (const name of ['benutzer', 'sessions', 'einladungen', 'artikel']) {
       await db.collection(name).deleteMany({ vereinId: { $in: [vereinId, fremdVereinId] } });
     }
@@ -385,6 +453,6 @@ describe('Issue #64 – Löschung und Widerruf mit MongoDB', () => {
     const responses = await Promise.all([widerrufen(event(insertedId)), widerrufen(event(insertedId))]);
     expect(responses.map(r => r.status).sort()).toEqual([200, 409]);
     expect((await db.collection('einladungen').findOne({ _id: insertedId }))?.status).toBe('widerrufen');
-    expect((await pruefen({ url: new URL('http://localhost/api/einladung?token='+token) } as never)).status).toBe(404);
+    expect((await pruefen({ getClientAddress: () => '192.0.2.34', url: new URL('http://localhost/api/einladung?token='+token) } as never)).status).toBe(404);
   });
 });

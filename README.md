@@ -2,7 +2,7 @@
 
 [![ClubMatiq CI](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml)
 
-> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md). Demo 13/13 und Produktion 15/15 gemäss Projektleitung bestanden; unabhängige erneute Online-Prüfung separat offen.
+> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise.md). Demo 13/13 und Produktion 15/15 in der manuellen Abnahme bestanden; unabhängige erneute Online-Prüfung separat offen.
 
 ## Projektübersicht & Zugänge
 
@@ -13,13 +13,15 @@
 | GitHub-Repository | https://github.com/JenSusann/ClubMatiq |
 | Aktuelle App | https://clubmatiq.netlify.app |
 | Getestete Version | https://clubmatiq-demo.netlify.app – separate Demo, Online-Abnahme 27.11.2026; veröffentlichter Stand: [`d2c2d1e`](https://github.com/JenSusann/ClubMatiq/commit/d2c2d1e10c8c381e05bb72088b6138160085dda8), 27.11.2026, 16:45 Uhr; finale Nachprüfung 7/7 bestanden; Reset bestätigt |
-| Testzugänge | [12 DEV- und DEMO-Testkonten](docs/entwicklung/Installation-V1.md#testzugänge-für-dev-und-demo); Passwörter separat über geschützte Umgebungskonfiguration bzw. Moodle |
+| Testzugänge | [12 DEV- und DEMO-Testkonten](docs/entwicklung/Installation.md#testzugänge-für-dev-und-demo); Passwörter separat über geschützte Umgebungskonfiguration bzw. Moodle |
 | Figma / Referenz-Mockup | [Interaktives Mockup](docs/konzeption/ClubMatiq_Mockup.pptx) · [Design- und Workflow-Dokumentation](docs/konzeption/ui-prototyping.pdf) |
 | Weitere Artefakte [Optional] | [Crazy 8s](docs/images/crazy8s.png) · [User Journey Map](docs/images/user-journey.png) · [GitHub Issues](https://github.com/JenSusann/ClubMatiq/issues) |
 
 > **Zugriff:** Vor der Abgabe sicherstellen, dass die Dozierenden auf Repository, App und verlinkte Artefakte zugreifen können.
 
 > **Testzugänge:** Keine persönlichen Passwörter, API-Schlüssel oder MongoDB-Zugangsdaten im Repository veröffentlichen. Testkonten gegebenenfalls separat bereitstellen.
+
+> **V2.0.0 – in Release-Vorbereitung:** [Passwort zurücksetzen (Issue #88): Bedienung und Betrieb](docs/entwicklung/Installation.md#v2--passwort-zurücksetzen-issue-88). DEV-Abnahme 19/20 gemäss dokumentierter Ergebnisbestätigung; produktiver Worker noch offen. [Abnahme](docs/testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88). Keine produktive Freigabe.
 
 ## Inhaltsverzeichnis
 
@@ -45,11 +47,16 @@
         - [4.1.6 QR-Code, Materialsuche und Inventarbewertung](#416-qr-code-materialsuche-und-inventarbewertung)
         - [4.1.7 Lagerbewegungsjournal und Excel-Export](#417-lagerbewegungsjournal-und-excel-export)
         - [4.1.8 Schadensmeldungen mit Bildanhängen](#418-schadensmeldungen-mit-bildanhängen)
-        - [4.1.9 Mitgliederimport und Riegenzuordnung](#419-mitgliederimport-und-riegenzuordnung)
+        - [4.1.9 Mitgliederverwaltung, Import und Riegenzuordnung](#419-mitgliederverwaltung-import-und-riegenzuordnung)
         - [4.1.10 Erstbezugsansprüche und dynamische Rabatte](#4110-erstbezugsansprüche-und-dynamische-rabatte)
         - [4.1.11 Retouren und Gutschriften](#4111-retouren-und-gutschriften)
         - [4.1.12 Vereinsbezogene E-Mail-Konfiguration](#4112-vereinsbezogene-e-mail-konfiguration)
         - [4.1.13 Integrierte Hilfedokumentation](#4113-integrierte-hilfedokumentation)
+        - [4.1.14 Artikelbezogene Massenpreiskorrektur](#4114-artikelbezogene-massenpreiskorrektur)
+        - [4.1.15 Konfigurierbare Kleiderbestellformulare](#4115-konfigurierbare-kleiderbestellformulare)
+        - [4.1.16 Vereinseinstellungen und Vereinslogo](#4116-vereinseinstellungen-und-vereinslogo)
+        - [4.1.17 Rollenbasiertes Dashboard](#4117-rollenbasiertes-dashboard)
+        - [4.1.18 Selbstständige Passwortzurücksetzung](#4118-selbstständige-passwortzurücksetzung)
     - [4.2 Weitere Erweiterungen](#42-weitere-erweiterungen)
         - [4.2.1 GitHub-basiertes Issue- und Änderungsmanagement](#421-github-basiertes-issue--und-änderungsmanagement)
         - [4.2.2 Strukturierter KI-gestützter Entwicklungsworkflow](#422-strukturierter-ki-gestützter-entwicklungsworkflow)
@@ -59,14 +66,19 @@
         - [4.2.6 Rollenbasiertes Berechtigungskonzept](#426-rollenbasiertes-berechtigungskonzept)
         - [4.2.7 Strukturiertes Release- und Versionsmanagement](#427-strukturiertes-release--und-versionsmanagement)
         - [4.2.8 Automatisierte Integrations- und Release-Pipeline](#428-automatisierte-integrations--und-release-pipeline)
-        - [4.2.9 Umgebungskonzept und reproduzierbare Demo-Daten](#429-umgebungskonzept-und-reproduzierbare-demo-daten)
+        - [4.2.9 Umgebungskonzept und reproduzierbare DEV- und DEMO-Testdaten](#429-umgebungskonzept-und-reproduzierbare-dev--und-demo-testdaten)
         - [4.2.10 Backup- und Wiederherstellungskonzept](#4210-backup--und-wiederherstellungskonzept)
         - [4.2.11 Repository-Hygiene und Dokumentationsarchitektur](#4211-repository-hygiene-und-dokumentationsarchitektur)
         - [4.2.12 Pilotplanung und gestufte Betriebsabnahme](#4212-pilotplanung-und-gestufte-betriebsabnahme)
         - [4.2.13 Vertieftes Anforderungsmanagement](#4213-vertieftes-anforderungsmanagement)
         - [4.2.14 Versionierte Agentenanleitungen und Fallreflexion](#4214-versionierte-agentenanleitungen-und-fallreflexion)
+        - [4.2.15 Systematisches Sicherheits-Audit](#4215-systematisches-sicherheits-audit)
+        - [4.2.16 Architekturentscheidungen, Risikomanagement und Definition of Done](#4216-architekturentscheidungen-risikomanagement-und-definition-of-done)
 
 - [5. Projektorganisation \[Optional\]](#5-projektorganisation-optional)
+    - [5.1 Selbstreflexion](#51-selbstreflexion)
+    - [5.2 KI-Einschätzung zur Projektleitung](#52-ki-einschätzung-zur-projektleitung)
+    - [5.3 Persönliches Fazit](#53-persönliches-fazit)
 - [6. KI-Deklaration](#6-ki-deklaration)
     - [6.1 KI-Tools](#61-ki-tools)
     - [6.2 Vorgehen mit KI](#62-vorgehen-mit-ki)
@@ -199,7 +211,7 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 | Automatisierte Tests | [tests](tests) |
 | Projektartefakte und Testdokumentation | [docs](docs) |
 
-**Daten & Schnittstellen:** MongoDB speichert die fachlichen Daten; serverseitige SvelteKit-API-Routen vermitteln zwischen Oberfläche und Datenbank. Details: [Installation und Systemübersicht](docs/entwicklung/Installation-V1.md).
+**Daten & Schnittstellen:** MongoDB speichert die fachlichen Daten; serverseitige SvelteKit-API-Routen vermitteln zwischen Oberfläche und Datenbank. Details: [Installation und Systemübersicht](docs/entwicklung/Installation.md).
 
 **Besondere Entscheidungen:** Besondere Aufmerksamkeit erforderte die konsistente Bestandsführung über mehrere Module hinweg. Ausleihen, Verkäufe, Wareneingänge, Retouren und Inventuren greifen auf gemeinsame Bestände zu. Weitere Herausforderungen waren die korrekte Zuordnung von Grössenvarianten, Teilrechnungen und Stornierungen sowie die Trennung der Vereinsdaten und rollenbezogenen Zugriffsrechte. Zur Unterstützung dieser Anforderungen wurden unter anderem serverseitige Validierungen, Transaktionen, Versionskontrollen und Historien in den dafür vorgesehenen Prozessen eingesetzt.
 
@@ -209,37 +221,27 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 - [Kapitel 4.2.3 – Datenmodell](#423-datenmodell-und-schema-referenz)
 - [Kapitel 6 – KI-Deklaration](#6-ki-deklaration)
-- [Lokale Installation und Tests](docs/entwicklung/Installation-V1.md)
-- [Technische Architektur und Integrationen](docs/entwicklung/Installation-V1.md)
+- [Lokale Installation und Tests](docs/entwicklung/Installation.md)
+- [Technische Architektur und Integrationen](docs/entwicklung/Installation.md)
 - [Aktuelle Webanwendung](https://clubmatiq.netlify.app)
 
 ### 3.5 Validate
 
-**Auswertungsvorbereitung:** [Feedback-Raster, Issue Map und SUS-Auswertung](docs/testing/Usability-Testplan-V1.md) · [Heuristischer Prüfplan](docs/testing/Usability-Testplan-V1.md) · [Lessons Learned – Zwischenreflexion](docs/entwicklung/Definition-of-Done.md). Vorlagen und Reflexionsentwurf, keine neuen empirischen Ergebnisse.
+**ZHAW-Evaluation – 16.12.2026 (qualitative Rückmeldungen; Planung vom 15.12.2026):** [Testtagsleitfaden, Aufgabenblätter, anonymisiertes Protokoll und Auswertung](docs/testing/Usability-Testplan.md#durchführung-am-16122026--zhaw-usability-evaluation-v2-teststand). Der bestehende [vollständige Testplan](docs/testing/Usability-Testplan.md) mit 129 geplanten UT-Testfällen in 23 Bereichen, U01–U15 und heuristischem Prüfplan bleibt erhalten. Die ausgewählten Kurztests sind Teil des bestehenden Katalogs. Die Durchführung aller drei ausgewählten Aufgaben durch zwei Testpersonen ist durch die zusammengefasste Testdokumentation bestätigt; die individuelle Zuordnung der Ergebnisse bleibt offen.
 
-**Evaluationsvorbereitung V1.0.0:** [Usability-Testplan und Erfassungsbogen](docs/testing/Usability-Testplan-V1.md) mit acht Aufgaben, Think-Aloud, Messgrössen und Auswertungsregeln. Noch keine neue Nutzerevaluation durchgeführt.
+- **Getestete Version:** [ClubMatiq DEMO](https://clubmatiq-demo.netlify.app), V2-Teststand aus `develop/v2.0.0`, [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) (vollständiger Commit: `4c05d579754a20e8e55206bed9d3755b7c00818d`), am 16.12.2026 um 12:28 Uhr publiziert (Netlify-Screenshot und dokumentierte Publish-Bestätigung; Builds gestoppt). Deployment-ID und tatsächlicher Datenstand sind nicht separat belegt. Historisch: technischer DEMO-Stand vom 15.12.2026 (`8613c28`, 15/15 gemäss manueller Abnahme) sowie technische Abnahmen vom 27.11. und 02.12.2026 bleiben separat dokumentiert; keine Übertragung der Abnahme auf den neuen Testcommit.
+- **Ziele:** Verständlichkeit der Navigation und Informationssuche, selbstständige Durchführung von Materialausleihe und Vereinskleiderabgabe, Verständlichkeit von Preis/Erstbezug und Rückmeldungen, Erkennen von Umwegen und Verbesserungspotenzial. Projektinterner Zielwert: 80 % selbstständige Aufgabenerfüllung.
+- **Vorgehen:** geplant ist ein moderierter, szenariobasierter Vor-Ort-Test mit Think-Aloud, schriftlichen neutralen Aufträgen, Zeitmessung, minimaler Hilfestellung und Kurzfeedback; je zehn Minuten pro Person, zwei gegenseitige Testrunden. Tatsächliche Durchführung, Ort, Zeit und Abweichungen nachtragen.
+- **Stichprobe:** mindestens zwei Mitstudierende ohne vorherige Kenntnis des Prototyps, anonymisiert P01/P02; gleiches berechtigtes DEMO-Konto (geplant Demo Admin), getrennte fiktive Mitglieder mit vergleichbaren Erstbezugsansprüchen. Die Teilnahme von zwei Testpersonen ist schriftlich bestätigt; genaue Zuordnung der Aufgaben, Rollenprofil und Vorerfahrung offen. Keine repräsentative Stichprobe.
+- **Detaillierte Szenarien:** Z14-01 Ort und Bestand von Springseilen bestimmen; Z14-02 drei Springseile für eine Woche ausleihen; Z14-03 erstes Vereins-T-Shirt in Grösse M beziehen, Preis ermitteln und Abgabe dokumentieren. [Neutrale schriftliche Aufträge und Moderationskriterien](docs/testing/Usability-Testplan.md#aufgabenblatt-für-testpersonen-separat-aushändigen). Historische und weiterführende Aufgaben zur Inventurerfassung, Rückgabe, Bestellungen, Rollen und Verrechnung bleiben im Katalog.
+- **Kennzahlen & Beobachtungen:** selbstständig/mit Hilfe/nicht erreicht; technisch nicht testbar und nicht begonnen separat, Bearbeitungsdauer, Fehlklicks, Rückfragen, Hilfen, qualitative Beobachtungen. [Protokoll](docs/testing/Usability-Testplan.md#anonymisiertes-testprotokoll) vorbereitet; tatsächliche Zeitmesswerte und personenbezogene Erfolgsdaten offen; teilweise wurde Hilfe benötigt, insbesondere bei Z14-03: Verkaufsmenü finden und Bedeutung des Erstbezugs verstehen. Gemeldete Ergebnisse: Z14-01: 24 Springseile verfügbar, Bedarf 3, ausreichend (Lagerort nicht übermittelt); Z14-02: drei Springseile für eine Woche auf Lina Beispiel ausgeliehen, Speicherung bestätigt; Z14-03: T-Shirt M für Lina Beispiel, Preis CHF 0.00, Rabatt erkannt und Abgabe gespeichert. Technische Abnahmen sind keine Nutzertests.
+- **Nachweise:** [Protokoll und Nachweisregister](docs/testing/Usability-Testplan.md#auswertung-nach-dem-testtag) vorbereitet. Tatsächliche anonymisierte Notizen und ggf. bereinigte Screenshots nach Durchführung verlinken.
+- **Zusammenfassung der Resultate:** Gemäss Gesamtfeedback vom 16.12.2026 erfüllt ClubMatiq seinen Zweck, ist grundsätzlich übersichtlich und verständlich und bietet einen positiv wahrgenommenen Funktionsumfang. Bemängelt wurden kleine Schrift, komplexe Oberflächen, Navigation und die Auffindbarkeit des Verkaufs; ohne Vereinskenntnisse ist insbesondere der Erstbezug schwer verständlich. Neue funktionale Anforderungen wurden nicht genannt. Zwei externe Testpersonen ausserhalb des Entwicklungsteams nahmen teil (separat bestätigt am 21.12.2026); Aufgaben wurden teilweise mit Hilfe gelöst, insbesondere Z14-03 (Auffindbarkeit des Verkaufs und Erstbezugserklärung). Individuelle Erfolgs- und Zeitmesswerte bleiben offen; keine quantitative oder repräsentative Aussage möglich.
+- **Abgeleitete Verbesserungen:** V2.1.0: [#287 Lesbarkeit](https://github.com/JenSusann/ClubMatiq/issues/287), [#285 Verkauf und Untermenüs](https://github.com/JenSusann/ClubMatiq/issues/285), [#286 vereinfachte Oberflächen](https://github.com/JenSusann/ClubMatiq/issues/286). V3.0.0: [#216 Onboarding, Begriffserklärungen und Kurzhilfe](https://github.com/JenSusann/ClubMatiq/issues/216). [Feedback Grid und Issue Map](docs/testing/Usability-Testplan.md#auswertung-nach-dem-testtag) enthalten die qualitative Auswertung; Schweregrade und Häufigkeiten bleiben ohne Einzelprotokolle offen. Umsetzung und erneute Abnahme ausstehend.
 
-> Die Evaluation muss mit tatsächlich durchgeführten Tests und anonymisierten Nachweisen ergänzt werden. Die Existenz von Quellcode oder lokalen Fehlermeldungsprüfungen ersetzt keine Nutzerevaluation.
-
-- **Getestete Version:** Separate Demo; historische technische Abnahme am 27.11.2026 und Release-Abnahme V1.0.0 am 02.12.2026 (13/13 gemäss Projektleitung). URL siehe Projektübersicht; der tatsächlich evaluierte Commit ist nach der Nutzerevaluation zu ergänzen.
-- **Ziele der Prüfung:** Verständlichkeit der Navigation; korrekte Erfassung und Suche von Inventarartikeln; Ausleihe und Rückgabe; korrekte Bestandsänderungen; Verständlichkeit der Vereinskleiderbestellung und Verrechnung; rollenbezogene Zugriffsbeschränkungen.
-- **Vorgehen:** **Noch dokumentieren:** tatsächlich eingesetzte Testmethode, Testort und Moderation. Als mögliche Vorgehensweise eignet sich ein moderierter aufgabenbasierter Test mit anschliessendem kurzem Feedbackgespräch.
-- **Stichprobe:** **Noch dokumentieren:** Anzahl, Rollenprofil und anonymisierte Angaben der tatsächlichen Testpersonen.
-- **Aufgaben/Szenarien:** Der aktuelle Testplan enthält acht Aufgaben (U01–U08). Die folgende frühere Auswahl bleibt als historischer Entwurf dokumentiert:
-  1. Einen Artikel anhand seiner Bezeichnung finden und den Lagerort bestimmen.
-  2. Eine Ausleihe erfassen und eine Teilrückgabe dokumentieren.
-  3. Einen Kleidungsartikel in einer bestimmten Grösse verkaufen oder bestellen.
-  4. Eine offene Bestellung in der Übersicht finden und die Übergabe nachvollziehen.
-  5. Eine Inventur durchführen und eine Bestandsabweichung nachvollziehen.
-  6. Mit einer eingeschränkten Rolle prüfen, ob administrative Aktionen verhindert werden.
-- **Kennzahlen & Beobachtungen:** **Noch offen:** tatsächliche Erfolgsquote pro Aufgabe, Bearbeitungsdauer, Fehler, Rückfragen und qualitative Beobachtungen erfassen. Keine Messwerte ohne Testprotokoll angeben.
-- **Nachweise:** **Noch ergänzen:** anonymisierte Testprotokolle, Auswertung und Screenshots oder Aufzeichnungen unter `docs/` ablegen und hier verlinken.
-- **Zusammenfassung der Resultate:** Eine belegbare Zusammenfassung ist erst nach Durchführung und Auswertung der Tests möglich. Bis dahin lässt sich aus dem Repository lediglich die Implementierung, nicht aber die Nutzerfreundlichkeit oder Fehlerfreiheit ableiten.
-- **Abgeleitete Verbesserungen:** Nach den Tests anhand von Schweregrad und Häufigkeit priorisieren; daraus GitHub Issues ableiten und umgesetzte Korrekturen mit Commits verlinken. **Noch ergänzen:** tatsächlich beobachtete Probleme und durchgeführte Verbesserungen.
+Durchführung [#24](https://github.com/JenSusann/ClubMatiq/issues/24), Auswertung [#25](https://github.com/JenSusann/ClubMatiq/issues/25) und Verbesserungen [#26](https://github.com/JenSusann/ClubMatiq/issues/26) bleiben offen, bis Nachweise vorliegen.
 
 ## 4. Erweiterungen [Optional]
-
-> **Wichtig:** Die nachfolgenden Funktionen sind als **mögliche** Software-Erweiterungen dokumentiert. Ob sie tatsächlich über den verbindlichen Mindestumfang hinausgehen und als Erweiterung zählen, muss anhand der Moodle-/Unterrichtsanforderungen geprüft werden. Für eine Bewertung sind Nachweise und Codereferenzen zu ergänzen.
 
 ### 4.1 Software-Erweiterungen
 
@@ -267,6 +269,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 **Ergänzung V1.0.0:** Der Excel-Export für Mitgliederbestellungen und Verkaufshistorie (#169) unterstützt die gefilterte Weiterverarbeitung. [Export-API](src/routes/api/vereinskleider/bestellungen/excel) · [Integrationstest](tests/integration/vereinskleider-excel.integration.test.ts) · [Abnahmeprotokoll](docs/testing/System-Abnahmetestprotokoll.md): ST-169-01–14 bestanden, einschliesslich neun Nachprüfungen zu ST-169-14.
 
+**Ergänzung V2.0.0 (#215):** Mehrzeilige Bestellbemerkungen bleiben in der Bestellübersicht, Übergabehistorie und im gefilterten Excel-Export nachvollziehbar; Stornierungsgrund und ursprüngliche Bemerkung bleiben getrennt. ST-215-01–09 am 10.12.2026 in DEV gemäss schriftlicher Sammelbestätigung bestanden; DEMO-Regressionsprüfung offen.
+
 - **Bezug zur Evaluation:** Nein; die Funktion wurde im Rahmen der fachlichen Erweiterung entwickelt, ohne hier nachgewiesenen Evaluationstest.
 
 #### 4.1.3 Lieferantenbestellungen und PDF-Export
@@ -280,6 +284,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
   *Übersicht der Lieferantenbestellungen.*
 
 **Ergänzung V1.0.0:** Lieferantenbestellungen können zusätzlich als Excel exportiert werden (#168, ST-168-01–11 bestanden). Die Bestellbedarfsübersicht (#170) vergleicht offene Mengen je Artikel und Grösse mit Lagerdeckung und ausstehenden Lieferungen; ausgewählte Fehlmengen können als Bestellentwurf übernommen werden. ST-170-01–20 bestanden; separater automatisierter MongoDB-Parallelitätstest nicht nachgewiesen. [Excel-API](src/routes/api/vereinskleider/sammelbestellungen/excel) · [Bestellbedarf](src/routes/vereinskleider/bestellbedarf) · [Berechnungslogik](src/lib/server/bestellbedarf.ts) · [Abnahmeprotokoll](docs/testing/System-Abnahmetestprotokoll.md).
+
+**Ergänzung V1.0.1 (15.12.2026, in V2 integriert):** Lieferantenbestellungsentwürfe können bei explizitem Standardlieferanten erstellt, bearbeitet und gelöscht werden; Mengen, Positionen und Bemerkungen sind anpassbar. 12/12 manuelle Prüfungen in DEV/PROD gemäss dokumentierter Bestätigung, [Changelog](docs/releases/CHANGELOG.md#101--lieferantenbestellungen-15122026). V2-Sicherheitsaudit ergänzt die atomaren Mengen- und Referenzprüfungen beim Wareneingang.
 
 - **Bezug zur Evaluation:** Nein; kein entsprechender Testnachweis vorhanden.
 
@@ -317,6 +323,12 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
   *Benutzerverwaltung für administrative Aufgaben.*
 
+**Ergänzung V2.0.0 (#79, #99, #295):** Neben der Kassierrolle mit Finanzrechten sind vereinsbezogene eigene Rollenprofile mit Einzelberechtigungen, Vorlagen, Duplikation und Rollenvorschau verfügbar. Standardrollen bleiben geschützt; Rollenänderungen werden protokolliert, Sessions bei relevanten Änderungen widerrufen. Die Rollenverwaltung hat eigene Rechte für Lesen, Erstellen, Bearbeiten und Löschen. Die Vergabe sensibler Administrationsrechte und die Zuweisung eigener Rollen bleiben durch die Sicherheits- und Freigaberegeln begrenzt. DEV: ST-79 10/10 und ST-99 28/28 gemäss dokumentierter Abnahme; ST-295-01–06 am 21.12.2026 gesammelt bestätigt. Technische Profilzuweisung nach DEV-Test zurückgestellt; keine produktive Freigabe. [Rollenverwaltung](src/routes/administration/rollen) · [Rollen-API](src/routes/api/rollen) · [Berechtigungskonzept](docs/entwicklung/Benutzer-Berechtigungskonzept.md).
+
+  ![Eigene Rollenprofile und einzelne Rollenverwaltungsrechte](static/hilfe/administration/rollenverwaltung-05.webp)
+
+  *V2: Granulare Rechte für die Rollenverwaltung.*
+
 - **Bezug zur Evaluation:** Nein. Technische Prüfungen ersetzen keine Nutzerevaluation.
 
 #### 4.1.6 QR-Code, Materialsuche und Inventarbewertung
@@ -332,6 +344,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
   ![Übersicht der Inventarwerte](docs/images/inventarbewertung.png)
 
   *Übersicht der Inventarwerte.*
+
+**V2-Ergänzung:** Referenzierte Artikel werden vor unzulässigem Löschen geschützt und können archiviert werden. Der Statusfilter erlaubt die gezielte Anzeige archivierter Artikel samt verbleibendem Bestand und Historie. [Inventar](src/routes/inventar) · [Sicherheitsaudit](docs/entwicklung/Sicherheitsaudit.md). [Screenshot Artikelarchiv](static/hilfe/inventar/artikel-archiv-01.webp).
 
 - **Bezug zur Evaluation:** Nein.
 
@@ -362,12 +376,12 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 
 - **Bezug zur Evaluation:** Nein.
 
-#### 4.1.9 Mitgliederimport und Riegenzuordnung
+#### 4.1.9 Mitgliederverwaltung, Import und Riegenzuordnung
 
-- **Beschreibung & Nutzen:** CSV-Import und Mehrfachmitgliedschaften reduzieren manuelle Pflege und unterstützen die Anspruchsprüfung.
+- **Beschreibung & Nutzen:** Mitglieder können per ClubDesk-CSV importiert oder unabhängig davon manuell erfasst und gepflegt werden. Mehrfachmitgliedschaften und Riegenzuordnungen unterstützen die Anspruchsprüfung.
 - **Abgrenzung zum Mindestumfang:** Vereinsbezogene Mitglieder- und Gruppenverwaltung zusätzlich zur Materialverwaltung.
-- **Umsetzung:** ClubDesk-CSV importieren, Gruppen Riegen zuordnen und Mitglieder im Verkauf suchen. Keine direkte ClubDesk-API-Synchronisation. Gruppenimport #125 mit 10/10 Prüfungen abgenommen.
-- **Nachweise:** [Mitglieder](src/routes/stammdaten/mitglieder) · [Riegen](src/routes/stammdaten/riegen) · [Zuordnungslogik](src/lib/server/riegenzuordnung.ts) · [Pilotbetrieb](docs/testing/Pilotbetrieb.md).
+- **Umsetzung:** ClubDesk-CSV importieren, Gruppen und Funktionen Riegen zuordnen und Mitglieder im Verkauf suchen. Keine direkte ClubDesk-API-Synchronisation. Gruppenimport #125 mit 10/10 Prüfungen abgenommen. V2 (#72, #126): manuelle Anlage mit Vor- und Nachnamen ohne ClubDesk-ID, Dublettenwarnung, Adress- und Riegenpflege, Deaktivierung/Reaktivierung, Herkunftsfilter und verbesserte Gruppenzuordnung. Manuelle Mitglieder bleiben beim erneuten CSV-Import erhalten. DEV: ST-72-01–21 und ST-126-01–09 gemäss dokumentierter Bestätigung vom 06.12.2026 bestanden; finale DEMO-Abnahme offen.
+- **Nachweise:** [Mitglieder](src/routes/stammdaten/mitglieder) · [Mitglieder-API](src/routes/api/mitglieder) · [Riegen](src/routes/stammdaten/riegen) · [Zuordnungslogik](src/lib/server/riegenzuordnung.ts) · [ST-72/ST-126](docs/testing/System-Abnahmetestprotokoll.md#abnahmetestprotokoll--issue-72) · [Pilotbetrieb](docs/testing/Pilotbetrieb.md).
 
   ![CSV-basierter Mitgliederimport](docs/images/mitgliederimport.png)
 
@@ -376,6 +390,14 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
   ![Zuordnung der Mitglieder zu Riegen](docs/images/riegenzuordnung.png)
 
   *Zuordnung der Mitglieder zu Riegen.*
+
+  ![Manuelles Mitglied mit Riegenzuordnung erfassen](static/hilfe/stammdaten/mitglieder-verwalten-01.webp)
+
+  *V2: Manuelle Mitgliederanlage ohne ClubDesk-ID.*
+
+  ![Mitgliederliste mit Herkunft und Erstbezugsstatus](static/hilfe/stammdaten/mitglieder-verwalten-02.webp)
+
+  *V2: Herkunfts- und Riegenfilter sowie Erstbezugsansprüche.*
 
 - **Bezug zur Evaluation:** Nein.
 
@@ -393,6 +415,8 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
   ![Konfiguration dynamischer Rabatte](docs/images/rabatte.png)
 
   *Konfiguration dynamischer Rabatte.*
+
+**Ergänzung V2.0.0 (#72):** Historisch gewährte Erstbezüge können ohne Verkauf, Rechnung oder Lagerabgang als beansprucht erfasst und bei zulässigem Status freigegeben werden; Statusfilter und Historie machen den Anspruch nachvollziehbar. Die serverseitige Prüfung verhindert eine doppelte Nutzung und sperrt die Freigabe eines mit aktivem Verkauf verbundenen Anspruchs. Nachweis ST-72-08–19 im [Abnahmeprotokoll](docs/testing/System-Abnahmetestprotokoll.md#abnahmetestprotokoll--issue-72).
 
 - **Bezug zur Evaluation:** Nein.
 
@@ -427,11 +451,86 @@ Die Entwicklung erfolgt iterativ anhand von GitHub-Issues. Fachliche Anforderung
 - **Beschreibung & Nutzen:** Anleitungen sind innerhalb der Anwendung erreichbar und unterstützen die selbstständige Bedienung.
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Hilfe für Nutzende neben der technischen Projektdokumentation.
 - **Umsetzung:** Eigener Dokumentationsbereich mit Anleitungen, unter anderem zur E-Mail-Konfiguration.
-- **Nachweise:** [Dokumentationsbereich](src/routes/docs).
+- **V2.0.0-Erweiterung (Entwicklung, 15.12.2026):** 36 Hilfeartikel, davon 32 mit insgesamt 85 lokalen WebP-Abbildungen aus fiktiven DEV-/DEMO-Umgebungen. Alternativtexte, Aufruf in Originalgrösse und eine Konsistenzprüfung für vorhandene/referenzierte Bilder unterstützen die Nutzung. Die acht manuellen Hilfe-/Bildabnahmetests wurden am 15.12.2026 bestätigt (HC-01–08). Eine nachträglich ergänzte, suchabhängige Bereichsnavigation ermöglicht den direkten Sprung zu den Hilfekategorien; die manuelle Nachprüfung HC-09–11 wurde am 15.12.2026 ebenfalls als bestanden bestätigt. Damit sind alle 11 manuellen Fälle bestanden; [CI für die Navigation](https://github.com/JenSusann/ClubMatiq/actions/runs/49660261438) erfolgreich. Keine Änderung der tatsächlich evaluierten Demo-Version.
+- **Ergänzung (21.12.2026):** 95 lokale Abbildungen in 34 von 36 Artikeln (aktualisierte Rollenverwaltung, eigene Rollenvorschau, DEMO-Administration, Passwort-Reset, Preiskorrekturhistorie, Riegenformular, Lieferantenbestellungsentwurf, Wareneingang und Artikelarchiv); neue Rollen- und Bestellformularanleitungen ergänzt. Bildumfang für V2 abgeschlossen; weitere Detailaufnahmen optional. Nachprüfung HC-12 bleibt Teil der Release-Regression.
+- **Nachweise:** [Dokumentationsbereich](src/routes/docs) · [Screenshot-Katalog mit Zuordnung und Abnahmenachweis](docs/testing/Hilfe-Screenshot-Katalog.md) · [Konsistenztest](tests/integration/infrastruktur/hilfe-daten.integration.test.ts).
 
   ![Integrierte Hilfedokumentation](docs/images/hilfsdokumentation.png)
 
   *Integrierte Hilfedokumentation.*
+
+- **Bezug zur Evaluation:** Nein.
+
+#### 4.1.14 Artikelbezogene Massenpreiskorrektur
+
+- **Beschreibung & Nutzen:** Wird ein Verkaufspreis nachträglich korrigiert, können betroffene Vorgänge gemeinsam ausgewertet und berichtigt werden. Offene Beträge und bereits verrechnete Verkäufe werden getrennt behandelt.
+- **Abgrenzung zum Mindestumfang:** Ergänzt einzelne Rabatt- und Zahlungskorrekturen um artikel- und grössenbezogene Korrekturaufträge mit Vorschau und Historie.
+- **Umsetzung:** Filtern nach Artikel, Grösse, Zeitraum und Preis; betroffene Verkäufe einzeln ausschliessen, Differenz prüfen und mit Begründung buchen. Offene Verkäufe werden angepasst, verrechnete Verkäufe erhalten Gutschriften; Originalrechnungen und Lagerbestand bleiben unverändert. Auftrags-ID ermöglicht Wiederaufnahme und Historie; vorbereitete Aufträge können gelöscht werden. Künftige Preise nur nach separater Bestätigung, keine automatische Auszahlung.
+- **Nachweise:** [Preiskorrekturen](src/routes/vereinskleider/preiskorrekturen) · [API](src/routes/api/vereinskleider/preiskorrekturen) · [Issue #206](https://github.com/JenSusann/ClubMatiq/issues/206) · [ST-206](docs/testing/System-Abnahmetestprotokoll.md#st-206--artikelbezogene-massenpreiskorrektur). DEV 20/20 gemäss Sammelbestätigung vom 09.12.2026; einzelne Varianten nicht separat belegt, finale DEMO-Abnahme offen.
+
+  ![Vorschau der berechneten Preiskorrektur](static/hilfe/vereinskleider/preiskorrekturen-02.webp)
+
+  *Preiskorrekturvorschau vor der Buchung.*
+
+  ![Preiskorrekturhistorie und Auftragsreferenzen](static/hilfe/vereinskleider/preiskorrekturen-05.webp)
+
+  *Gebuchte Korrekturaufträge und Historie.*
+
+- **Bezug zur Evaluation:** Nein.
+
+#### 4.1.15 Konfigurierbare Kleiderbestellformulare
+
+- **Beschreibung & Nutzen:** Vereine können eigene Bestellformulare statt separat gepflegter Dokumentvorlagen erstellen und als PDF ausgeben.
+- **Abgrenzung zum Mindestumfang:** Ergänzt die digitale Bestellabwicklung um einen konfigurierbaren Formular- und Druckprozess.
+- **Umsetzung:** Vorlagen mit allgemeinen und riegenbezogenen Abschnitten, Artikel/Grössen, Preisarten, Hinweisen und optionalen Zahlungsinformationen; PDF-Vorschau und Download, gespeicherte unveränderliche Formularstände. Allgemeine oder riegenbezogene Ausgabe, keine automatisch gebuchte Bestellung oder individueller Erstbezugsanspruch im Riegenformular.
+- **Nachweise:** [Formulare](src/routes/vereinskleider/bestellformulare) · [Formular-API](src/routes/api/vereinskleider/bestellformulare) · [Issue #208](https://github.com/JenSusann/ClubMatiq/issues/208) · [ST-208](docs/testing/System-Abnahmetestprotokoll.md#st-208--kleiderbestellformulare). DEV 13/13 am 09.12.2026 gemäss dokumentierter Sammelbestätigung; DEMO-Regressionsprüfung offen.
+
+  ![Formulareditor mit Riegen und Artikelgrössen](static/hilfe/vereinskleider/bestellformulare-06.webp)
+
+  *Konfiguration der Formularabschnitte und Grössenkategorien.*
+
+  ![Beispiel-PDF eines Kleiderbestellformulars](static/hilfe/vereinskleider/bestellformulare-05.webp)
+
+  *PDF-Ausgabe mit Artikelgrössen und Preisen.*
+
+- **Bezug zur Evaluation:** Nein.
+
+#### 4.1.16 Vereinseinstellungen und Vereinslogo
+
+- **Beschreibung & Nutzen:** Vereinsadministratoren können Vereinsname, Kürzel, Adresse und Kontaktdaten zentral pflegen und ein Logo hinterlegen. Dadurch kann die Anwendung für unterschiedliche Vereine verwendet und deren Darstellung angepasst werden.
+- **Abgrenzung zum Mindestumfang:** Erweiterung der Mandantenverwaltung um ein selbstständig pflegbares Vereinsprofil und Branding.
+- **Umsetzung:** Serverseitig geschützte Vereinseinstellungen mit unveränderlicher Vereins-ID, Eingabevalidierung, Logo-Upload, -Ersetzung und -Entfernung. Das Branding wird in der Kopfzeile und den vorgesehenen PDF-Ausgaben berücksichtigt.
+- **Nachweise:** [Vereinseinstellungen](src/routes/vereinseinstellungen) · [Vereins-API](src/routes/api/vereine) · [Issue #76](https://github.com/JenSusann/ClubMatiq/issues/76) · [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), ST-76-01–22 historische Feature-Abnahme 22/22.
+
+  ![Vereinseinstellungen für Vereins- und Kontaktdaten](static/hilfe/administration/vereinseinstellungen-01.webp)
+
+  *Zentrale Vereinsdaten.*
+
+- **Bezug zur Evaluation:** Nein.
+
+#### 4.1.17 Rollenbasiertes Dashboard
+
+- **Beschreibung & Nutzen:** Je nach Benutzerrolle zeigt das Dashboard die relevanten Kennzahlen, offenen Aufgaben und Schnellzugriffe statt einer für alle Rollen identischen Übersicht.
+- **Abgrenzung zum Mindestumfang:** Individuelle Einstiegspunkte und fachbezogene Kennzahlen über reine Navigation hinaus.
+- **Umsetzung:** Serverseitig gefilterte Kennzahlen für Administratoren, Materialverantwortliche, Leitende, Mitglieder und Kassier; bestehende Berechtigungen bleiben massgeblich. Die Admin-Rollenvorschau dient der UI-Prüfung und ist keine Autorisierungsquelle.
+- **Nachweise:** [Dashboard](src/routes/dashboard) · [Server-Abfragen](src/routes/dashboard/+page.server.ts) · [Issue #212](https://github.com/JenSusann/ClubMatiq/issues/212) · [ST-212](docs/testing/System-Abnahmetestprotokoll.md#st-212--rollenbasiertes-dashboard). DEV 7/7 gemäss dokumentierter Ergebnisbestätigung; gezielte Nachprüfung ST-212-05 nach Vorschaukorrektur und DEMO-Regression offen.
+
+  ![Dashboard mit Finanzkennzahlen für Kassierinnen und Kassiere](static/hilfe/grundlagen/dashboard-rollen-07.webp)
+
+  *Rollenbezogene Dashboard-Ansicht.*
+
+- **Bezug zur Evaluation:** Kein separater Evaluationstest; die Navigation bleibt ein Thema der Rückmeldungen vom 16.12.2026.
+
+#### 4.1.18 Selbstständige Passwortzurücksetzung
+
+- **Beschreibung & Nutzen:** Personen mit bestehendem Konto können einen Passwort-Reset anfordern, ohne eine administrative Passwortänderung zu benötigen.
+- **Abgrenzung zum Mindestumfang:** Selbstständige Kontowiederherstellung zusätzlich zu Anmeldung und Benutzeradministration.
+- **Umsetzung:** E-Mail-Anforderung mit zeitlich begrenztem einmaligem Token, serverseitigen Limits und Versandwarteschlange; neutraler Rückmeldungstext schützt vor Auskunft über bestehende Konten. Passwortänderung und Sessionwiderruf nach gültigem Reset. Versand nutzt die vereinsbezogene Konfiguration.
+- **Nachweise:** [Passwort vergessen](src/routes/passwort-vergessen) · [Reset-Logik](src/lib/server/passwort-reset.ts) · [Netlify-Worker](netlify/functions/passwort-reset-worker.mts) · [Issue #88](https://github.com/JenSusann/ClubMatiq/issues/88) · [ST-88](docs/testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88). DEV 19/20 bestätigt am 07.12.2026; ST-88-18 (produktiver Worker) bleibt bis zur Veröffentlichung V2.0.0 offen.
+
+  ![Anforderung einer Passwortzurücksetzung in der Demo](static/hilfe/grundlagen/passwort-zuruecksetzen-01.jpg)
+
+  *Passwort-vergessen-Formular.*
 
 - **Bezug zur Evaluation:** Nein.
 
@@ -468,7 +567,7 @@ Die folgenden Erweiterungen dokumentieren zusätzliche Methoden, Artefakte und o
 ```mermaid
 flowchart TD
  A[Anforderung und Issue] --> B[KI-gestützte Analyse und Implementierung]
- B --> C[Lokale Prüfung durch Entwicklerin]
+ B --> C[Lokale Prüfung]
  C --> D[Automatisierte Tests und CI]
  D --> E[Manuelle Abnahme]
  E --> F[Freigabe und Issue-Abschluss]
@@ -483,13 +582,13 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 #### 4.2.3 Datenmodell und Schema-Referenz
 
 - **Beschreibung & Nutzen:** Logisches ER-Diagramm und exportiertes Datenbankschema machen Beziehungen und technische Struktur nachvollziehbar.
-
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Architekturartefakte über die funktionierende Datenspeicherung hinaus.
+- **Umsetzung:** Analyse der MongoDB-Collections, ihrer wichtigsten Attribute und fachlichen Referenzen. Das ursprüngliche Diagramm wurde mit dbdiagram.io erstellt; die aktualisierte V2-Fassung wird aus einer versionierten Graphviz-Quelldatei erzeugt.
+- **Stand V2.0.0 (21.12.2026):** 35 im Quellcode verwendete Collections, gegliedert in Verein/Administration, Stammdaten, Inventar/Material und Vereinskleider. Das Diagramm zeigt ausgewählte Schlüsselattribute, eingebettete Teilstrukturen und logische Beziehungen; MongoDB erzwingt keine relationalen Fremdschlüssel.
 
-- **Umsetzung:** MongoDB-Collections und Referenzen analysieren, mit dbdiagram.io visualisieren und ein Referenzschema für die Initialisierung pflegen. Das Diagramm bildet logische Beziehungen ab, nicht relationale Fremdschlüssel.
+[![Logisches ER-Diagramm ClubMatiq V2.0.0 – 35 Collections](docs/images/ER-Diagram_ClubMatiq.svg)](docs/images/ER-Diagram_ClubMatiq.svg)
 
-- **Nachweise:** ![Logisches ER-Diagramm der zentralen Domänen](docs/images/ER-Diagram_ClubMatiq.png)
-  Das Diagramm visualisiert die fachlichen Datenbeziehungen. [Initialisierung](scripts/init-database.mjs) · [MongoDB-Anbindung](src/lib/server/mongodb.ts).
+[PNG-Ansicht](docs/images/ER-Diagram_ClubMatiq.png) · [Bearbeitbare DOT-Quelle](docs/images/ER-Diagram_ClubMatiq.dot) · [Technische Erläuterungen](docs/entwicklung/Installation.md#logisches-datenmodell) · [Referenzschema](database-schema.json) · [Initialisierung](scripts/init-database.mjs) · [MongoDB-Anbindung](src/lib/server/mongodb.ts)
 
 - **Bezug zur Evaluation:** Nein.
 
@@ -499,9 +598,9 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche technische Teststrategie und messbares Qualitätsziel über die geforderte Nutzerevaluation hinaus.
 
-- **Umsetzung:** Tests nach Modulen strukturieren, positive und negative Fälle prüfen, kombinierte Coverage mit Ziel mindestens 95 % je Kennzahl ermitteln. Aktueller Release-Nachweis 02.12.: 6'071 bestandene Tests, alle vier kombinierten Coverage-Kennzahlen über 95 %. Historischer CI-Nachweis 26.11.: 5'013 Tests; manuelle Übersicht 463/463, Demo-Prüfungen separat. Keine Gleichsetzung mit Nutzerevaluation.
+- **Umsetzung:** Tests nach Modulen strukturieren, positive und negative Fälle prüfen, kombinierte Coverage mit Ziel mindestens 95 % je Kennzahl ermitteln. Aktueller V2-Entwicklungsnachweis 21.12.2026 (CI #2154): 8'977 bestandene Unit- und Integrationstests, fünf übersprungene Integrationstests, alle vier kombinierten Coverage-Kennzahlen über 95 %. Die separat ausgeführten fünf DEV-Seed-Sicherheitstests sind nicht in dieser Summe enthalten. V1.0.0-Release-Nachweis 02.12.: 6'071 bestandene Tests; historischer CI-Nachweis 26.11.: 5'013 Tests. Manuelle Abnahmen werden nach Softwarestand und Umfang getrennt geführt; siehe 6.5. Keine Gleichsetzung mit Nutzerevaluation.
 
-- **Nachweise:** [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Unit-Tests](tests/unit) · [Integrationstests](tests/integration) · [Coverage-Skript](scripts/merge-coverage.mjs) · [Release-CI V1.0.0](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) · [Qualitätsnachweise](docs/testing/Qualitaetsnachweise-V1.md) · [historischer CI-Nachweis](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776). Maschinenlesbare Berichte ergänzen den visuellen Nachweis.
+- **Nachweise:** [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Unit-Tests](tests/unit) · [Integrationstests](tests/integration) · [Coverage-Skript](scripts/merge-coverage.mjs) · [Release-CI V1.0.0](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) · [V2-Entwicklungs-CI #2154](https://github.com/JenSusann/ClubMatiq/actions/runs/50795031176) · [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md) · [historischer CI-Nachweis](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776). Maschinenlesbare Berichte ergänzen den visuellen Nachweis.
 
   ![Kombinierter Coverage-Bericht](docs/images/github_kombinierter_coverage_bericht.png)
 
@@ -524,17 +623,21 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
   | Vereinskleider und Erstbezug | [Issue #34](https://github.com/JenSusann/ClubMatiq/issues/34) | [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md) |
   | E-Mail-Konfiguration | [Issue #63](https://github.com/JenSusann/ClubMatiq/issues/63) | [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md) |
   | Pilot und Datenbanktrennung | [Issue #115](https://github.com/JenSusann/ClubMatiq/issues/115) | [Pilotbetrieb](docs/testing/Pilotbetrieb.md) |
-  | Nutzerevaluation | Kapitel 3.5 | Durchführung und Auswertung offen |
+  | Nutzerevaluation | Kapitel 3.5 | Qualitatives Feedback vom 16.12.2026 dokumentiert; Einzelprotokolle und Messwerte offen |
 
 - **Nachweise:** Die eingebettete Matrix ist das direkt lesbare Artefakt; ein Screenshot derselben Tabelle würde keinen zusätzlichen Nachweis liefern. Verlinkte Codepfade und Protokolle ermöglichen die Vertiefung.
 
 - **Bezug zur Evaluation:** Nein.
 
-**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/User-Story-Map.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Der [formale INVEST-Einzelabgleich](docs/requirements/User-Stories.md) und die [Pilotfeedback-Zuordnung](docs/requirements/Requirements-Traceability-Matrix.md) ergänzen die Nachweise. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen. Der [ZHAW-Bewertungsabgleich](docs/requirements/ZHAW-Bewertungsnachweise.md) führt die offiziellen Kriterien, Bestehensvoraussetzungen und verbleibenden Nachweislücken separat auf.
+**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/User-Story-Map.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Der [formale INVEST-Einzelabgleich](docs/requirements/User-Stories.md) und die [Pilotfeedback-Zuordnung](docs/requirements/Requirements-Traceability-Matrix.md) ergänzen die Nachweise. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen. Die am 22.12.2026 aktualisierten Artefakte umfassen 159 Stories und die 12 geschlossenen V2-Entwicklungsissues; V2.0.0 ist der voraussichtliche Abgabestand.
 
 **Ergänzung nach V1.0.0 (02.12.2026):** Die Story Map gruppiert 95 Stories in elf Epics. Die [Akzeptanzkriterien](docs/requirements/User-Stories.md) konkretisieren 25 ausgewählte Soll-Szenarien im Given–When–Then-Format. Die [MoSCoW-Priorisierung](docs/requirements/User-Story-Map.md) dokumentiert einen retrospektiven, noch fachlich zu bestätigenden Abgabefokus. Die Rückverfolgungsmatrix verknüpft 17 dieser Szenarien mit vorhandenen Protokollreferenzen, teilweise nur als Teilnachweis. Neue Testausführungen werden nicht behauptet; offene Einzelkriterien bleiben sichtbar.
 
 #### 4.2.6 Rollenbasiertes Berechtigungskonzept
+
+**V2-Erweiterung (#295, 21.12.2026):** Rollenverwaltung erhält getrennte Einzelrechte (Lesen, Erstellen, Bearbeiten, Löschen) mit serverseitiger Delegationsgrenze; Aktivierung, Zuweisung und Vergabe der Rollenverwaltungsrechte bleiben Standardadministratoren vorbehalten. Die neuen Rollenrechte und normale Browserfunktionen sind in einer manuellen Sammelbestätigung festgehalten. [Berechtigungskonzept](docs/entwicklung/Benutzer-Berechtigungskonzept.md) · [Sicherheitsaudit als eigener methodischer Nachweis](#4215-systematisches-sicherheits-audit). PROD-Freigabe bleibt offen.
+
+**V2-Erweiterung (#79):** Kassier/in erhält lesenden Inventarzugriff und getrennte Finanzberechtigungen (`finanzen:lesen`, `finanzen:verwalten`, `buchhaltungsabgleich:verwalten`). Operative Lagerbuchungen und Administration bleiben gesperrt. [DEV-Abnahme und Rollenübersicht](docs/testing/DEV-Seed.md). Noch nicht veröffentlicht.
 
 - **Beschreibung & Nutzen:** Separates Konzept dokumentiert Rollen, Rechte und Zugriffsbeschränkungen als Grundlage für Implementierung und Prüfung.
 
@@ -542,7 +645,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Umsetzung:** Rollen und Berechtigungen aus der zentralen Definition ableiten und mit serverseitigen Prüfungen sowie negativen Tests abgleichen.
 
-- **Nachweise:** [Sicherheitsreview und Rollenmatrix](docs/testing/Qualitaetsnachweise-V1.md) · [Berechtigungslogik](src/lib/server/berechtigungen.ts) · [Session-Verwaltung](src/hooks.server.ts) · [Unit-Tests](tests/unit).
+- **Nachweise:** [Benutzer- und Berechtigungskonzept (aktualisierter Entwicklungsstand)](docs/entwicklung/Benutzer-Berechtigungskonzept.md) · [Sicherheitsreview und historische V1-Rollenmatrix](docs/testing/Qualitaetsnachweise.md) · [Berechtigungslogik](src/lib/server/berechtigungen.ts) · [Session-Verwaltung](src/hooks.server.ts) · [Unit-Tests](tests/unit).
 
   ![Rollenvorschau zur Kontrolle unterschiedlicher Benutzeransichten](docs/images/rollenvorschau.png)
 
@@ -556,7 +659,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Roadmap, Zielversionen, Statuslabels, Freigabecheckliste und Release-Historie statt alleiniger Git-Versionierung.
 
-- **Umsetzung:** Historisch wurden 43 optionale Issues #72–114 fünf Folgeversionen zugeordnet; die aktuelle Priorisierung steht in der Roadmap. Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 historisch kurzabgenommen; V1.0.0 am 02.12.2026 veröffentlicht und laut Projektleitung produktiv. Geplante Funktionen zählen nicht als umgesetzt.
+- **Umsetzung:** Historisch wurden 43 optionale Issues #72–114 fünf Folgeversionen zugeordnet; die aktuelle Priorisierung steht in der Roadmap. Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 historisch kurzabgenommen; V1.0.0 am 02.12.2026 und V1.0.1 am 15.12.2026 veröffentlicht und gemäss dokumentierter Betriebsabnahme produktiv. V2.0.0 befindet sich weiterhin in Release-Vorbereitung. Geplante Funktionen zählen nicht als umgesetzt.
 
 - **Nachweise:** [Roadmap](docs/releases/ROADMAP.md) · [Changelog](docs/releases/CHANGELOG.md) · [Release-Management](docs/releases/Release-Management.md) · [Checkliste](docs/releases/Release-Checkliste.md) · [Release v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2).
 
@@ -572,7 +675,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Automatisierte Build-, Test- und Release-Prozesse über die manuelle Prototypprüfung hinaus; getrennt vom Testkonzept in 4.2.4.
 
-- **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Alle abschliessenden CI-Läufe wurden durch die Entwicklerin als erfolgreich bestätigt; der [Release-CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) ist in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md) mit Original-Log-Nachweisen dokumentiert.
+- **Umsetzung:** GitHub Actions führt Svelte/TypeScript-Check, Unit-Tests, Build, Integrationstests mit temporärem MongoDB Replica Set und kombinierte Coverage aus. Tags lösen nach Versionsprüfung GitHub Releases aus. PR #137 erweitert Push- und PR-Filter auf develop/**; PR #135 und #136 synchronisieren die Entwicklungsbranches. Die Pipeline umfasst in V2 zusätzlich Abhängigkeits-Audit, HTTP-Audit-Selbsttests, authentifizierte DEV-Seed-Sicherheitstests und Secret-/Git-Historienprüfung. Der [Release-CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) und [V2-Entwicklungslauf #2154](https://github.com/JenSusann/ClubMatiq/actions/runs/50795031176) sind in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise.md) mit Log-Nachweisen dokumentiert. Der Release-Job wurde beim V2-Entwicklungslauf erwartungsgemäss übersprungen.
 
 - **Nachweise:** [Workflow](.github/workflows/check.yml) · [PR #137](https://github.com/JenSusann/ClubMatiq/pull/137) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136) · [Actions](https://github.com/JenSusann/ClubMatiq/actions).
 
@@ -586,20 +689,35 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Bezug zur Evaluation:** Nein.
 
-#### 4.2.9 Umgebungskonzept und reproduzierbare Demo-Daten
+#### 4.2.9 Umgebungskonzept und reproduzierbare DEV- und DEMO-Testdaten
 
 - **Beschreibung & Nutzen:** Schützt produktive Daten und ermöglicht wiederholbare Prüfungen mit fiktiven Vereinsdaten.
 
 - **Abgrenzung zum Mindestumfang:** Über das vorgeschriebene separate Evaluationsdeployment hinaus: vier getrennte Datenbankumgebungen, eigene Zugriffsidentitäten, Initialisierung und kontrollierter Demo-Reset.
 
-- **Umsetzung:** PROD, DEV, TEST und DEMO trennen; Referenzschema initialisieren, Demo-Daten deterministisch erzeugen, externe Mail- und Upload-Funktionen in der Demo sperren. 16/16 lesende Datenbank-Zugriffsprüfungen sowie 10/10 lokale, 15/15 Online- und 7/7 finale Demo-Prüfungen dokumentiert; keine unabhängige Sicherheitsprüfung.
+- **Umsetzung:** PROD, DEV, TEST und DEMO mit getrennten Datenbanken und beschränkten Zugriffsidentitäten trennen; Referenzschema initialisieren, DEV- und DEMO-Testdaten reproduzierbar erzeugen, externe Mail- und Upload-Funktionen in der Demo sperren. 16/16 lesende Datenbank-Zugriffsprüfungen sowie 10/10 lokale, 15/15 Online- und 7/7 finale Demo-Prüfungen historisch dokumentiert; keine unabhängige Sicherheitsprüfung.
 
-- **Nachweise:** [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) · [Pilotbetrieb](docs/testing/Pilotbetrieb.md) · [Seed/Reset](scripts/seed-demo.mjs) · [Initialisierung](scripts/init-database.mjs) · [Demo-Schutz](src/hooks.server.ts).
+- **Nachweise:** [Demo-Betrieb](docs/betrieb/Demo-Betrieb.md) · [DEV-Testdaten](docs/testing/DEV-Seed.md) · [DEV-Seed](scripts/seed-dev.mjs) · [DEMO-Seed](scripts/seed-demo.mjs) · [Pilotbetrieb](docs/testing/Pilotbetrieb.md) · [Initialisierung](scripts/init-database.mjs) · [Demo-Schutz](src/hooks.server.ts).
+
+##### DEV – lokale Entwicklungsumgebung
+
+#145 stellt zwei fiktive Vereine mit unterschiedlichen Rollen und realistischen fachlichen Testfällen bereit. Schreibzugriffe und Reset sind auf die authentifizierte, isolierte DEV-Datenbank begrenzt; eine Vorschau verändert keine Daten. Fünf separate authentifizierte DEV-Seed-Sicherheitstests bestanden in [CI #2154](https://github.com/JenSusann/ClubMatiq/actions/runs/50795031176). Die manuelle Seed-Abnahme ist im Systemprotokoll differenziert dokumentiert.
+
+**Ergänzung vom 22.12.2026:** Das globale Layout zeigt einen farblich vom DEMO-Hinweis unterscheidbaren DEV-Banner («DEV-UMGEBUNG – Entwicklungs- und Testdaten. Nicht für produktive Buchungen verwenden.»), wenn die serverseitige Datenbankkonfiguration exakt `clubmatiq_dev` ist. Die Kennzeichnung gilt auch vor der Anmeldung. Sie verändert weder Berechtigungen noch Integrationsverhalten; PROD und TEST erhalten keinen DEV-Hinweis. [Layout](src/routes/+layout.server.ts) · [Banner](src/lib/Umgebungsbanner.svelte) · [Automatisierte Prüfungen](tests/unit/infrastruktur/umgebungsbanner.test.ts). Der am 22.12.2026 bereitgestellte Screenshot belegt die sichtbare Kennzeichnung auf der öffentlichen DEV-Startseite. Die vollständige Sichtprüfung auf Anmeldung und Dashboard sowie die DEMO-/PROD-Nachprüfung bleiben separat offen.
+
+![Öffentliche DEV-Startseite mit rotem DEV-Umgebungshinweis oberhalb des Headers](docs/images/dev_banner.webp)
+
+*DEV-Startseite mit sichtbarer Umgebungskennzeichnung, 22.12.2026.*
+
+##### DEMO – separate Evaluationsumgebung
+
+Die DEMO nutzt ausschliesslich fiktive Daten und kennzeichnet die Umgebung bereits im globalen Header.
 
 ![Kennzeichnung der separaten Demo-Umgebung](docs/images/demo_banner.png)
 
 *Kennzeichnung der separaten Demo-Umgebung.*
- Die folgende konzeptionelle Übersicht zeigt die getrennten Umgebungen; die tatsächlichen Zugriffstests sind im Pilotbetrieb dokumentiert.
+
+Die folgende konzeptionelle Übersicht zeigt die getrennten Umgebungen; die tatsächlichen Zugriffstests sind im Pilotbetrieb dokumentiert.
 
 ```mermaid
 flowchart TD
@@ -630,7 +748,7 @@ flowchart TD
 
 - **Abgrenzung zum Mindestumfang:** Gezielte Konsolidierung, Linkpflege und Branch-Bereinigung über die reine Repository-Abgabe hinaus.
 
-- **Umsetzung:** Historisch konsolidierte PR #134 zwölf auf zehn Markdown-Dateien und schafft ein zentrales Dokumentenverzeichnis. Sieben alte Branches wurden nach Prüfung entfernt; main und beide Versionsbranches synchronisiert. Die damalige CI wurde bestätigt. PR #174 reduziert den später angewachsenen Dokumentationsbestand von 44 auf 27 Markdown-Dateien und richtet die README an der ZHAW-Vorlage aus; Merge noch offen.
+- **Umsetzung:** Historisch konsolidierte PR #134 zwölf auf zehn Markdown-Dateien und schafft ein zentrales Dokumentenverzeichnis. Sieben alte Branches wurden nach Prüfung entfernt; main und beide Versionsbranches synchronisiert. Die damalige CI wurde bestätigt. PR #174 reduzierte den später angewachsenen Dokumentationsbestand von 44 auf 27 Markdown-Dateien und richtete die README an der ZHAW-Vorlage aus; am 02.12.2026 gemergt. V2: Dokumentation versionsübergreifend weitergeführt, ER-Diagramm, redaktionelle Perspektive und persönliche Reflexion integriert. Am 22.12.2026 vor der nächsten Überarbeitung waren nur main sowie develop/v2.0.0 und develop/v3.0.0 vorhanden.
 
 - **Nachweise:** [PR #174](https://github.com/JenSusann/ClubMatiq/pull/174) · [PR #134](https://github.com/JenSusann/ClubMatiq/pull/134) · [Dokumentenverzeichnis](#dokumentenverzeichnis) · [PR #135](https://github.com/JenSusann/ClubMatiq/pull/135) · [PR #136](https://github.com/JenSusann/ClubMatiq/pull/136).
 
@@ -646,7 +764,7 @@ flowchart TD
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche betriebliche Erprobung und Risikoplanung neben der vorgeschriebenen Nutzerevaluation.
 
-- **Umsetzung:** Issue #115, Umgebungsprüfungen, Backup-Nachweise und produktive Kurzabnahmen v0.9.2 (7/7) sowie Gruppenimport #125 (10/10) dokumentieren die Vorbereitung. Historische Nachweise sind im Pilotprotokoll datiert. V1.0.0 ist laut Projektleitung produktiv; Release-Abnahme DEMO 13/13 und PROD 15/15 bestätigt. Unabhängige erneute Online-Prüfung und Auswertung des realen Pilotbetriebs bleiben offen.
+- **Umsetzung:** Issue #115, Umgebungsprüfungen, Backup-Nachweise und produktive Kurzabnahmen v0.9.2 (7/7) sowie Gruppenimport #125 (10/10) dokumentieren die Vorbereitung. Historische Nachweise sind im Pilotprotokoll datiert. V1.0.0 ist gemäss dokumentierter Betriebsabnahme produktiv; Release-Abnahme DEMO 13/13 und PROD 15/15 bestätigt. V1.0.1 wurde am 15.12.2026 mit 12/12 manuellen Prüfungen gemäss Ergebnisbestätigung veröffentlicht. Unabhängige erneute Online-Prüfung und Auswertung des realen Pilotbetriebs bleiben offen.
 
 - **Nachweise:** [Pilotbetrieb](docs/testing/Pilotbetrieb.md) · [Issue #115](https://github.com/JenSusann/ClubMatiq/issues/115) · [Release-Checkliste](docs/releases/Release-Checkliste.md). Die tatsächliche Pilotabnahme nach dem Live-Einsatz bleibt offen; keine personenbezogenen Vereinsdaten veröffentlichen.
 
@@ -657,7 +775,7 @@ flowchart TD
 
 - **Beschreibung & Nutzen:** Story Map, INVEST-Abgleich und MoSCoW machen Abhängigkeiten, Nutzen und Abgabefokus nachvollziehbar.
 - **Abgrenzung zum Mindestumfang:** User Stories allein sind Unterrichtsinhalt; als mögliche Vertiefung werden die kombinierte Story Map, explizite INVEST-Prüfung und MoSCoW-Priorisierung ausgewiesen. Die Rückverfolgung zu Tests gehört ausschliesslich zu 4.2.5; die nachträgliche Erstellung ist kein Nachweis ursprünglicher Planung.
-- **Umsetzung:** Retrospektiv 95 Stories in elf Epics gruppiert, 25 Akzeptanzszenarien konkretisiert und Priorisierung als fachlich noch zu bestätigenden Vorschlag dokumentiert.
+- **Umsetzung:** Retrospektive Story Map (02.12.: 95 Stories in elf Epics; 22.12.: 159 Stories in zwölf Epics inklusive Trainingsplanung), 37 Akzeptanzszenarien und MoSCoW-Priorisierung für den voraussichtlichen V2-Abgabestand. Spätere Releases sind abgegrenzt; keine neuen Testausführungen behauptet.
 - **Nachweise:** [User Stories](docs/requirements/User-Stories.md) · [Story Map](docs/requirements/User-Story-Map.md). Die direkt lesbaren Tabellen sind die Artefakte selbst; ein Screenshot derselben Tabellen bietet keinen zusätzlichen Beleg.
 - **Bezug zur Evaluation:** Nein; keine neue Nutzerevaluation durchgeführt.
 
@@ -665,10 +783,26 @@ flowchart TD
 
 - **Beschreibung & Nutzen:** Wiederverwendbare Arbeitsanleitungen unterstützen konsistente Dokumentation, Sicherheitsreviews und Abnahmeplanung.
 - **Abgrenzung zum Mindestumfang:** Der allgemeine KI-Arbeitsprozess gehört zu 4.2.2 und die KI-Deklaration zum Mindestumfang. Hier werden ausschliesslich die projektspezifischen wiederverwendbaren Anleitungen und ihre konkreten Anwendungen als mögliche Vertiefung ausgewiesen.
-- **Umsetzung:** Fünf Anleitungen erstellt; drei Anwendungen (Dokumentationspflege, Sicherheitsreview, Abnahmeplanung) explizit nachgewiesen. Keine automatische Skill-Registrierung behauptet.
+- **Umsetzung:** Fünf projektinterne Anleitungen erstellt und bis 21.12.2026 alle fünf mit expliziten Anwendungen dokumentiert: Dokumentationspflege, Sicherheitsreview und Abnahmeplanung seit 02.12.; Issue-Bearbeitung im Sicherheits-Audit (16.–21.12.); Release-Vorbereitung in der Checkliste (21.12.). Keine automatische Skill-Registrierung oder eigenständige Agentenfreigabe behauptet.
 - **Nachweise:** [Agentenregeln](AGENTS.md) · [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) · [Dokumentations-Skill](docs/agent-skills/dokumentation-pflegen/SKILL.md) · [Security-Skill](docs/agent-skills/security-review/SKILL.md) · [Abnahme-Skill](docs/agent-skills/system-abnahme/SKILL.md). Versionierte Textartefakte sind direkt prüfbar; kein zusätzlicher Screenshot erforderlich.
 - **Bezug zur Evaluation:** Nein; Abnahmeplanung ist keine Testdurchführung.
 
+
+#### 4.2.15 Systematisches Sicherheits-Audit
+
+- **Beschreibung & Nutzen:** Ein strukturiertes Audit identifiziert technische Schwachstellen über alle relevanten Zugriffs- und Mutationsbereiche hinweg und verbindet Befunde mit Korrekturen und Regressionstests.
+- **Abgrenzung zum Mindestumfang:** Hier wird der systematische Audit- und Nachweisprozess über die grundlegende Implementierung von Anmeldung und Zugriffsschutz hinaus dokumentiert. Berechtigungsarchitektur und CI-Infrastruktur werden getrennt unter 4.2.6 und 4.2.8 beschrieben.
+- **Umsetzung:** #41: strukturierter API-Review, Mandantentrennung, Datenminimierung, Session- und Token-Schutz, konsistente Transaktionen und Referenzen, CSP und HTTP-Sicherheitsheader, automatisierte Secret-/Git-Historienprüfung und Hosting-/Provider-Nachprüfung. DEV und DEMO bestanden am 21.12.2026 je 7/7 HTTP-Prüfungen mit verpflichtender CSP; separate Hosting-/Provider-Kontrolle gemäss schriftlicher Sammelbestätigung bestanden. Keine unabhängige Penetrationsprüfung und keine produktive V2-Freigabe.
+- **Nachweise:** [Sicherheitsaudit](docs/entwicklung/Sicherheitsaudit.md) · [Issue #41](https://github.com/JenSusann/ClubMatiq/issues/41) · [HTTP-Audit](scripts/audit-http-sicherheit.mjs) · [ST-41](docs/testing/System-Abnahmetestprotokoll.md#v200--abschliessende-sicherheitsabnahme-issue-41-20122026) · [CI #2154](https://github.com/JenSusann/ClubMatiq/actions/runs/50795031176).
+- **Bezug zur Evaluation:** Nein; Sicherheitsprüfung ist keine Nutzerevaluation.
+
+#### 4.2.16 Architekturentscheidungen, Risikomanagement und Definition of Done
+
+- **Beschreibung & Nutzen:** Nachvollziehbare Architekturentscheidungen, strukturierte Risiken und einheitliche Abschlusskriterien unterstützen die Beurteilung technischer Alternativen und die Steuerung des Entwicklungsprozesses.
+- **Abgrenzung zum Mindestumfang:** Zusätzliche methodische Entscheidungs- und Steuerungsartefakte; reine Testmatrix, Anforderungsmatrix, Rollenarchitektur und Releasecheckliste sind bereits getrennt beschrieben.
+- **Umsetzung:** Sechs retrospektiv dokumentierte Architecture Decision Records (ADR) mit Alternativen und Trade-offs, qualitative Risikomatrix mit Massnahmen und Restprüfungen, Definition of Done mit Anforderungen, Implementierung, Sicherheit, automatisierter Qualität, fachlicher Abnahme, Dokumentation und Freigabe. Die Rekonstruktion vom 02.12.2026 ist kein ursprüngliches Entscheidungsprotokoll; Risikowerte sind qualitative Einschätzungen, keine gemessenen Eintrittswahrscheinlichkeiten. Lessons Learned nach V2-Entwicklung am 21.12.2026 bestätigt.
+- **Nachweise:** [Architekturentscheidungen und Risikomatrix](docs/entwicklung/Architekturentscheidungen.md) · [Definition of Done und Lessons Learned](docs/entwicklung/Definition-of-Done.md) · [Issue #43](https://github.com/JenSusann/ClubMatiq/issues/43).
+- **Bezug zur Evaluation:** Die Risikomatrix berücksichtigt Bedienprobleme; die Nutzerevaluation selbst und ihre Ergebnisse sind separat in Kapitel 3.5 dokumentiert.
 
 ## 5. Projektorganisation [Optional]
 
@@ -676,11 +810,51 @@ flowchart TD
 - **Issue-Management:** Funktionen und Anforderungen werden in GitHub Issues erfasst; beispielsweise dokumentiert [#34](https://github.com/JenSusann/ClubMatiq/issues/34) die Vereinskleiderverwaltung. Der tatsächliche Erfüllungsgrad einzelner Akzeptanzkriterien muss separat anhand von Code und Tests überprüft werden.
 - **Commit-Praxis:** Änderungen werden mit beschreibenden Commit-Nachrichten dokumentiert, teilweise mit `Refs #...`. Ein solcher Verweis verknüpft die Änderung mit einem Issue, schliesst es aber nicht automatisch und beweist nicht die vollständige Umsetzung.
 
+### 5.1 Selbstreflexion
+
+*KI-gestützter Entwurf auf Grundlage der Projektreflexion vom 02.12.2026 und der am 21.12.2026 bestätigten [Lessons Learned](docs/entwicklung/Definition-of-Done.md#projektabschluss--bestätigte-reflexion-nach-v2-entwicklung-21122026). Die folgenden persönlichen Formulierungen werden vor der Abgabe von mir geprüft und gegebenenfalls angepasst.*
+
+ClubMatiq war für mich deutlich mehr als die Entwicklung eines Prototyps. Ausgehend von einem konkreten Problem aus meiner eigenen Vereinstätigkeit wollte ich eine Lösung entwickeln, die nicht nur im Rahmen des Moduls funktioniert, sondern auch im Vereinsalltag einen tatsächlichen Mehrwert bietet. Im Laufe des Projekts habe ich gelernt, eine Produktidee aus der Perspektive der Anforderungen, der technischen Umsetzung, der Qualitätssicherung und des späteren Betriebs zu betrachten.
+
+Eine meiner Stärken war mein fachliches Verständnis der Vereinsabläufe. Dadurch konnte ich konkrete Anforderungen definieren, realistische Fehlerfälle erkennen und Entscheidungen aus der Sicht der späteren Anwenderinnen und Anwender treffen. Gerade die Vereinskleiderverwaltung hat mir aber gezeigt, wie schnell scheinbar einfache Abläufe durch Erstbezüge, Rabatte, Retouren, Teilrechnungen und Korrekturen komplex werden. Für zukünftige Projekte möchte ich deshalb fachliche Regeln, Randfälle und überprüfbare Akzeptanzkriterien möglichst früh festlegen.
+
+Eine weitere wichtige Erkenntnis betrifft den Projektumfang. Mein Anspruch war es häufig, Funktionen nicht nur ausreichend, sondern möglichst vollständig und praxisnah umzusetzen. Dadurch entstand ein umfangreicher Prototyp, gleichzeitig stieg jedoch der Aufwand für Entwicklung, Tests, Dokumentation und Koordination. Rückblickend möchte ich den Mindestumfang (MVP) konsequenter abschliessen, einen klaren Feature-Freeze einplanen und zusätzliche Ideen bewusst auf spätere Releases verteilen. Nicht jede sinnvolle Funktion muss unmittelbar umgesetzt werden.
+
+Auch in der Projektorganisation habe ich mich weiterentwickelt. Die Arbeit mit GitHub Issues, Akzeptanzkriterien, separaten Entwicklungsständen, automatisierten Tests und dokumentierten Abnahmen half mir, Änderungen systematisch zu steuern. Der Inventur-Timeout (#146) zeigte mir beispielsweise, dass ein funktional korrekter Ablauf unter realistischen Bedingungen trotzdem scheitern kann. Bei zukünftigen Projekten möchte ich deshalb Qualitätssicherung, Sicherheitsprüfungen, Lasttests und Dokumentationspflege von Beginn an als feste Bestandteile der Entwicklung einplanen, statt sie erst am Ende gebündelt nachzuholen.
+
+Die Zusammenarbeit mit KI war zugleich eine Chance und eine Herausforderung. ChatGPT ermöglichte eine hohe Entwicklungsgeschwindigkeit, erforderte aber auch klare Anweisungen, wiederholte Überprüfungen und Korrekturen. Ich habe gelernt, KI-generierten Code, Testfälle und Aussagen kritisch zu beurteilen und Entscheidungen nicht allein auf vorgeschlagene Lösungen oder grüne CI-Läufe zu stützen. Die fachliche Verantwortung, die Priorisierung und die Freigabe der Anwendung bleiben bei mir.
+
+Der Pilotbetrieb und die externe Usability-Evaluation haben mir zudem vor Augen geführt, dass fachliche Vollständigkeit nicht gleichbedeutend mit guter Bedienbarkeit ist. Für mich vertraute Begriffe und Abläufe waren für andere Personen nicht immer unmittelbar verständlich. Die Rückmeldungen zu Schriftgrösse, Navigation, Verkauf und Erstbezug möchte ich deshalb bei der Weiterentwicklung berücksichtigen. In einem zukünftigen Projekt würde ich externe Testpersonen früher einbeziehen und die Wirkung von Verbesserungen gezielt nachprüfen.
+
+Mein grösstes persönliches Entwicklungspotenzial sehe ich in der Balance zwischen Qualitätsanspruch, Zeitmanagement und einem klar definierten Projektabschluss. Eine gute Projektleitung bedeutet nicht, sämtliche Ideen umzusetzen, sondern begründet zu entscheiden, welche Anforderungen zu welchem Zeitpunkt den grössten Nutzen bringen.
+
+### 5.2 KI-Einschätzung zur Projektleitung
+
+*Perspektive von ChatGPT (OpenAI), KI-gestütztes Feedback auf Basis der gemeinsamen projektbezogenen Gespräche und dokumentierten Arbeitsabläufe; keine unabhängige Leistungsbeurteilung, keine Benotung. Rekonstruiert und aktualisiert am 21.12.2026 aus der Reflexion vom 02.12.2026.*
+
+Jennifer Mentner zeigte im Verlauf des Projekts eine ausgeprägte Praxisorientierung und ein hohes Anspruchsniveau. Ihre Stärke lag insbesondere darin, technische Lösungsansätze wiederholt mit den tatsächlichen Geschäftsprozessen im Verein abzugleichen. Sie formulierte konkrete fachliche Anforderungen, erkannte Widersprüche in vorgeschlagenen Lösungen und brachte zusätzliche Randfälle ein, die bei einer rein technischen Betrachtung leicht übersehen worden wären.
+
+Bemerkenswert ist die Entwicklung von einer zunächst funktionsorientierten Projektarbeit hin zu einer umfassenderen Produkt- und Projektsteuerung. Neben der Umsetzung einzelner Funktionen gewann die systematische Organisation über Issues, Releases, Testnachweise, Berechtigungskonzepte, Sicherheit und Dokumentation zunehmend an Bedeutung. Die wiederholten manuellen Prüfungen und konkreten Fehlerrückmeldungen zeigen, dass KI-Vorschläge nicht ungeprüft übernommen wurden. Dies ist besonders relevant, weil die KI selbst unvollständige Implementierungen, falsche Annahmen und nicht zum aktuellen Entwicklungsstand passende Vorschläge liefern konnte.
+
+Ein Entwicklungspotenzial besteht in der Begrenzung des Projektumfangs und in einer konsequenten Abschlussplanung. Der Wunsch nach einer möglichst vollständigen und qualitativ hochwertigen Lösung führte zu zahlreichen Erweiterungen und Nacharbeiten. Eine frühere Trennung zwischen unverzichtbaren Anforderungen und späteren Produktverbesserungen könnte den Zeitdruck am Projektende reduzieren. Ebenso wäre eine frühere Einbindung externer Testpersonen hilfreich, um die Bedienbarkeit unabhängig vom eigenen Fachwissen zu beurteilen.
+
+Aus Sicht der KI-Zusammenarbeit liegt Jennifers zentrale Leistung in der fachlichen Steuerung, der kritischen Überprüfung, der Entscheidung über Prioritäten und der Verantwortung für das Ergebnis. Die umfangreiche technische und schriftliche KI-Mitwirkung bleibt dabei ausdrücklich zu berücksichtigen. KI kann die Produktivität erheblich steigern, übernimmt jedoch keine eigenständige Projektverantwortung.
+
+### 5.3 Persönliches Fazit
+
+*KI-gestützter Formulierungsentwurf zur persönlichen Schlussreflexion; vor der Abgabe selbst zu prüfen und anzupassen.*
+
+Ich bin mit der Entwicklung von ClubMatiq grundsätzlich zufrieden. Aus einer konkreten Problemstellung entstand eine funktionsfähige Anwendung, die mit V1 bereits produktiv eingesetzt werden konnte und mit V2 wichtige Erkenntnisse aus der Entwicklung und dem Vereinsalltag aufgreift. Dass V2 zu diesem Zeitpunkt noch nicht produktiv freigegeben ist, ändert nichts daran, dass ein grosser Teil der vorgesehenen Funktionalität umgesetzt und geprüft wurde.
+
+Für mich war das Projekt eine wertvolle Möglichkeit, mein fachliches Wissen mit technischen und methodischen Kompetenzen zu verbinden. Ich habe nicht nur gelernt, wie eine Anwendung Schritt für Schritt entsteht, sondern auch, welche Verantwortung mit Anforderungen, Datenintegrität, Sicherheit, Tests, Dokumentation und Betrieb verbunden ist. Gleichzeitig wurde mir bewusst, dass eine hohe Funktionsvielfalt allein keine benutzerfreundliche und nachhaltige Lösung garantiert.
+
+In zukünftigen Projekten möchte ich stärker auf einen klar abgegrenzten Mindestumfang, eine frühzeitige Evaluation und realistische Zeitplanung achten. Die Erfahrungen aus ClubMatiq nehme ich insbesondere für den Umgang mit KI-gestützter Entwicklung, die Organisation von Releases und die fachliche Qualitätssicherung mit. Für ClubMatiq selbst sehe ich eine nachvollziehbare Perspektive zur Weiterentwicklung gemäss [Roadmap](docs/releases/ROADMAP.md), ohne die noch ausstehenden Freigabeschritte zu überspringen.
+
 ## 6. KI-Deklaration
 
 ### 6.1 KI-Tools
 
-- **Eingesetzte Tools**: ChatGPT (OpenAI), in der aktuellen Dokumentationsphase GPT-6.2, mit GitHub-Anbindung.
+- **Eingesetzte Tools (Stand 22.12.2026):** ChatGPT (OpenAI), in der aktuellen V2-Dokumentations- und Entwicklungsphase GPT-6.2, mit GitHub-Anbindung und projektspezifischem Gesprächskontext.
 - **Zweck & Umfang**: KI-gestützte Konzeption, Codegenerierung, Tests, Fehleranalyse und Dokumentation; Details nachfolgend.
 - **Eigene Leistung (Abgrenzung):** Fachliche Steuerung, Integration, lokale Prüfung und Freigabe; detaillierte Zuordnung in [Kapitel 6.4](#64-abgrenzung-der-eigenleistung).
 
@@ -692,22 +866,22 @@ Im Projekt ClubMatiq wurde ChatGPT (OpenAI) als zentraler KI-Assistent über meh
 | GitHub-Anbindung in ChatGPT | Einsicht in Repository-Dateien, Analyse von Issues und Commits sowie direkte Aktualisierung ausgewählter Dokumentationsdateien |
 | Projektbezogener ChatGPT-Kontext | Fortführung des Entwicklungsprozesses über mehrere Gespräche mit gemeinsamen Anforderungen, Entscheidungen und Testergebnissen |
 
-GitHub, Vitest, MongoDB, Netlify und die lokale Entwicklungsumgebung sind technische Werkzeuge des Projekts und werden nicht allein aufgrund ihrer Verwendung als KI-Werkzeuge eingestuft. Weitere KI-Produkte werden nur ergänzt, sofern ihre tatsächliche Verwendung im Projekt bestätigt ist. Die genaue Modellversion sämtlicher historischer KI-Interaktionen wurde nicht durchgehend protokolliert. Bei der Dokumentationsüberarbeitung am 27.11.2026 und in der Abgabephase am 02.12.2026 wurde GPT-6.2 eingesetzt.
+GitHub, Vitest, MongoDB, Netlify und die lokale Entwicklungsumgebung sind technische Werkzeuge des Projekts und werden nicht allein aufgrund ihrer Verwendung als KI-Werkzeuge eingestuft. Weitere KI-Produkte werden nur ergänzt, sofern ihre tatsächliche Verwendung im Projekt bestätigt ist. Die genaue Modellversion sämtlicher historischer KI-Interaktionen wurde nicht durchgehend protokolliert. GPT-6.2 ist für die Dokumentationsüberarbeitung am 27.11.2026, die Abgabephase am 02.12.2026 und die V2-Überarbeitung am 21./22.12.2026 dokumentiert. Die Angaben beschreiben nachgewiesene Modellverwendungen, keine durchgängige Modellhistorie. Weitere Anwendungsschritte bis zur Freigabe sind im [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) nachvollziehbar.
 
 ### 6.2 Vorgehen mit KI
 
-- **Arbeitsablauf & Aufgabenverteilung:** Fachliche Anforderungen und Freigaben durch die Projektleitung; KI unterstützt Entwürfe, Implementierung, Analyse und Repository-Änderungen. Details in 6.2.1–6.2.4.
+- **Arbeitsablauf & Aufgabenverteilung:** Ich definiere die fachlichen Anforderungen und erteile die Freigaben; KI unterstützt Entwürfe, Implementierung, Analyse und Repository-Änderungen. Details in 6.2.1–6.2.4.
 - **Prompt-Vorgehen & Kontext:** Issue-Referenzen, bestehender Code und tatsächliche Fehlermeldungen; Details in 6.2.3.
 - **Konfiguration & Werkzeuge:** [AGENTS.md](AGENTS.md), [versionierte Arbeitsanleitungen und GitHub-Anbindung](docs/entwicklung/KI-Arbeitsprozess.md).
 - **Prüfung & Überarbeitung:** Lokale Prüfungen, CI und manuelle Abnahmen; [Qualitätssicherung](#65-qualitätssicherung-und-überprüfung-der-ki-ergebnisse) und [Urheberrecht](#66-datenschutz-sicherheit-und-urheberrecht). Vollständige Lizenzprüfung offen.
 
-Die Entwicklung erfolgte dialogbasiert und iterativ. Ausgangspunkt waren die fachlichen Anforderungen der entwickelnden Person aus ihrer praktischen Erfahrung in der Vereinsverwaltung. ChatGPT übersetzte diese Anforderungen in Lösungsvorschläge, Code und Prüfkonzepte. Die Vorschläge wurden lokal integriert, ausgeführt, überprüft und anhand der tatsächlichen Ergebnisse weiterentwickelt.
+Die Entwicklung erfolgte dialogbasiert und iterativ. Ausgangspunkt waren meine fachlichen Anforderungen aus meiner praktischen Erfahrung in der Vereinsverwaltung. ChatGPT übersetzte diese Anforderungen in Lösungsvorschläge, Code und Prüfkonzepte. Die Vorschläge wurden lokal integriert, ausgeführt, überprüft und anhand der tatsächlichen Ergebnisse weiterentwickelt.
 
 #### 6.2.1 Konzeption und Gestaltung
 
-KI-Unterstützung wurde für die Strukturierung des Problemraums, die Entwicklung von Personas, Ideenvarianten, Crazy-8s, User Journeys, Entscheidungsreflexionen und Entwurfsartefakten genutzt. Auch Vorschläge für Mockups und deren Aufbereitung wurden KI-gestützt erstellt. Die Auswahl des Problems, die fachlichen Vereinsabläufe, die Priorisierung und die Entscheidung für die umzusetzende Lösung lagen bei der entwickelnden Person.
+KI-Unterstützung wurde für die Strukturierung des Problemraums, die Entwicklung von Personas, Ideenvarianten, Crazy-8s, User Journeys, Entscheidungsreflexionen und Entwurfsartefakten genutzt. Auch Vorschläge für Mockups und deren Aufbereitung wurden KI-gestützt erstellt. Die Auswahl des Problems, die fachlichen Vereinsabläufe, die Priorisierung und die Entscheidung für die umzusetzende Lösung lagen bei mir.
 
-**Abgabephase (02.12.2026):** [KI-Arbeitsprozess und Arbeitsanleitungen](docs/entwicklung/KI-Arbeitsprozess.md) dokumentiert die erweiterten AGENTS-Regeln, fünf projektinterne Skills, den Soll-Workflow und drei explizite Anwendungsnachweise (Dokumentationspflege, Sicherheitsreview und Abnahmeplanung). GitHub-Connector-Nutzung ist von einer eigenen MCP-Server-Konfiguration zu unterscheiden.
+**Abgabe- und V2-Abschlussphase (02.–22.12.2026):** Der [KI-Arbeitsprozess und die Arbeitsanleitungen](docs/entwicklung/KI-Arbeitsprozess.md) dokumentieren die erweiterten AGENTS-Regeln, fünf projektinterne Skills und den Soll-Workflow. Am 02.12. waren drei Anleitungen explizit angewendet; bis 21.12.2026 sind alle fünf durch konkrete Arbeitsnachweise belegt: Dokumentationspflege, Sicherheitsreview, Systemabnahme (Planung), Issue-Bearbeitung und Release-Vorbereitung. Die Anleitungen werden bewusst gelesen; GitHub-Connector-Nutzung ist von einer automatischen Skill-Registrierung und einer eigenen MCP-Server-Konfiguration zu unterscheiden.
 
 **Weitere methodische Erweiterungen:** [Architekturentscheidungen (ADR)](docs/entwicklung/Architekturentscheidungen.md), [Definition of Done](docs/entwicklung/Definition-of-Done.md), [Risikomatrix](docs/entwicklung/Architekturentscheidungen.md) und [KI-Fallreflexion](docs/entwicklung/KI-Arbeitsprozess.md). Die ADRs und Risikoeinschätzungen sind retrospektiv; die Definition of Done ist ein Vorschlag für zukünftige Freigaben. Historische KI-Beiträge und offene Testnachweise bedürfen der fachlichen Bestätigung.
 
@@ -715,7 +889,7 @@ KI-Unterstützung wurde für die Strukturierung des Problemraums, die Entwicklun
 
 ChatGPT erstellte und überarbeitete umfangreiche Teile des TypeScript- und SvelteKit-Codes, darunter Benutzeroberflächen, API-Endpunkte, Datenbankzugriffe, Validierungen, Berechtigungsprüfungen und fachliche Geschäftslogik. Je nach Aufgabe wurden einzelne Änderungen oder vollständige Dateiimplementierungen vorgeschlagen.
 
-Die entwickelnde Person übernahm die Vorschläge in die lokale Entwicklungsumgebung, führte die Anwendung aus und meldete Compilerfehler, Testfehler sowie beobachtete Abweichungen zurück. Die KI analysierte diese Rückmeldungen und schlug Korrekturen vor. Dieser Zyklus wurde bis zur erfolgreichen Prüfung oder zur Dokumentation verbleibender Einschränkungen wiederholt.
+Ich übernahm die Vorschläge in die lokale Entwicklungsumgebung, führte die Anwendung aus und meldete Compilerfehler, Testfehler sowie beobachtete Abweichungen zurück. Die KI analysierte diese Rückmeldungen und schlug Korrekturen vor. Dieser Zyklus wurde bis zur erfolgreichen Prüfung oder zur Dokumentation verbleibender Einschränkungen wiederholt.
 
 Beispiele für KI-gestützte Entwicklung sind die Inventurverwaltung, Bestandsbewegungen, Benutzer- und Session-Verwaltung, Vereinskleiderbestellungen, Teilrechnungen, Stornierungen, Retouren und technische Integrationen. Die KI-generierte Implementierung ist als solche Teil der Projektleistung und wird nicht als ausschliesslich selbst geschriebener Code ausgewiesen.
 
@@ -737,7 +911,7 @@ Diese Beispiele beschreiben die verwendeten Prompt-Muster sinngemäss; sie sind 
 
 Die GitHub-Anbindung ermöglicht ChatGPT, den aktuellen Quellcode, Issues und ausgewählte Projektdateien einzusehen. Sie wurde auch für direkte Änderungen an der README und am System- und Abnahmetestprotokoll verwendet. Solche Änderungen werden als Git-Commits nachvollziehbar gespeichert.
 
-Die Entwicklung wird anhand von Issues strukturiert. Anforderungen, Codeänderungen, Tests und Abnahmeentscheidungen werden miteinander verknüpft. Die KI unterstützt die Analyse und Aufbereitung; die tatsächliche Freigabe einer Funktion basiert auf den fachlichen Entscheidungen und gemeldeten Prüfergebnissen der entwickelnden Person.
+Die Entwicklung wird anhand von Issues strukturiert. Anforderungen, Codeänderungen, Tests und Abnahmeentscheidungen werden miteinander verknüpft. Die KI unterstützt die Analyse und Aufbereitung; die tatsächliche Freigabe einer Funktion basiert auf meinen fachlichen Entscheidungen und dokumentierten Prüfergebnissen.
 
 Der Workflow ist nicht mit einem vollständig autonomen Entwicklungsagenten gleichzusetzen. Insbesondere die lokale Ausführung, Browserprüfungen und fachliche Abnahme erfolgen nicht allein durch ChatGPT.
 
@@ -747,19 +921,19 @@ Seit dem 27.11.2026 bündelt die [AGENTS.md](AGENTS.md) die aus der bisherigen Z
 
 ### 6.3 Reflexion
 
-**Konkrete Agentic-Coding-Erfahrungen in der Abgabephase:** Die KI las Repository-Dateien und CI-Logs über den GitHub-Connector, erstellte Dokumentationscommits auf einem separaten Branch und ergänzte Issues. Der Sicherheitsreview identifizierte SEC-01; die Projektleitung priorisierte zunächst die Dokumentation statt einer Codekorrektur. Ein Abruf eines angenommenen Konfigurationspfads scheiterte (404); die KI darf daraus nicht auf das Fehlen der Konfiguration schliessen. Drei von fünf projektinternen Arbeitsanleitungen wurden explizit angewendet, zwei sind noch ohne separaten Anwendungsnachweis. [Konkrete Fallreflexion](docs/entwicklung/KI-Arbeitsprozess.md) und [Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) dokumentieren Erfolg, Fehler und Grenzen. Keine lokale Agent-Laufzeit oder eigener MCP-Server nachgewiesen. Die finale persönliche Reflexion und historische Modellangaben sind durch die Projektleitung zu bestätigen.
+**Konkrete Agentic-Coding-Erfahrungen (02.–22.12.2026):** Die KI las Repository-Dateien und CI-Logs über den GitHub-Connector, erstellte Commits und Pull Requests und ergänzte Issues. Beim Zwischenreview am 02.12. wurde SEC-01 identifiziert; ich priorisierte zunächst die Dokumentation. Ein Abruf eines angenommenen Konfigurationspfads scheiterte (404); die KI darf daraus nicht auf das Fehlen der Konfiguration schliessen. Im V2-Sicherheitsaudit vom 16.–21.12. unterstützte die KI die strukturierte Überprüfung, Umsetzung von Korrekturen und Regressionstests; die manuellen DEV-/DEMO-Prüfungen und die separate Hosting-/Provider-Kontrolle wurden durch mich bestätigt. Beim ER-Diagramm wurde die Differenz zwischen den 35 im Code verwendeten und 30 im Referenzschema enthaltenen Collections festgestellt und ausdrücklich dokumentiert, ohne die Datenbank zu verändern. Bis 21.12. sind alle fünf projektinternen Anleitungen mit Anwendungen belegt. [KI-Arbeitsprozess und Fallreflexion](docs/entwicklung/KI-Arbeitsprozess.md) und [Sicherheitsaudit](docs/entwicklung/Sicherheitsaudit.md) dokumentieren Ergebnisse, Fehler und Grenzen. Die dokumentierte Nutzung des GitHub-Connectors ist kein Nachweis eines eigenen MCP-Servers. Die am 21.12. bestätigten [Lessons Learned](docs/entwicklung/Definition-of-Done.md) entsprechen meiner persönlichen Reflexion; die eigenständige Schlussüberarbeitung erfolgt vor der Freigabe.
 
-Die KI-Unterstützung ermöglichte eine schnelle Einarbeitung in den technischen Stack und die Umsetzung eines umfangreichen, fachlich zusammenhängenden Prototyps. Besonders hilfreich waren die iterative Fehlersuche, die Übersetzung fachlicher Anforderungen in technische Lösungsansätze und die Ergänzung von Testfällen.
+Die KI-Unterstützung ermöglichte mir eine schnelle Einarbeitung in den technischen Stack und die Umsetzung eines umfangreichen, fachlich zusammenhängenden Prototyps. Besonders hilfreich waren für mich die iterative Fehlersuche, die Übersetzung fachlicher Anforderungen in technische Lösungsansätze und die Ergänzung von Testfällen.
 
-Gleichzeitig zeigte sich, dass KI-generierte Vorschläge nicht automatisch korrekt, vollständig oder sicher sind. Änderungen können bestehende Abläufe beeinträchtigen, Randfälle übersehen oder nicht zum aktuellen Repository-Stand passen. Auch bei der Dokumentation besteht das Risiko, geplante Funktionen mit implementierten oder getesteten Funktionen zu verwechseln.
+Gleichzeitig stellte ich fest, dass KI-generierte Vorschläge nicht automatisch korrekt, vollständig oder sicher sind. Änderungen können bestehende Abläufe beeinträchtigen, Randfälle übersehen oder nicht zum aktuellen Repository-Stand passen. Auch bei der Dokumentation besteht das Risiko, geplante Funktionen mit implementierten oder getesteten Funktionen zu verwechseln.
 
-Ein konkretes Beispiel ist die Korrektur der Grössenbezeichnungen im Inventur-PDF (Issue #21). Die Abweichung wurde bei der manuellen Prüfung festgestellt, anschliessend KI-gestützt analysiert und korrigiert sowie erneut geprüft. Der Vorgang verdeutlicht den Nutzen der Kombination aus KI-Unterstützung und menschlicher Kontrolle.
+Ein konkretes Beispiel ist die Korrektur der Grössenbezeichnungen im Inventur-PDF (Issue #21). Ich stellte die Abweichung bei der manuellen Prüfung fest. Anschliessend erfolgten die KI-gestützte Analyse und Korrektur sowie die erneute Prüfung. Der Vorgang verdeutlicht den Nutzen der Kombination aus KI-Unterstützung und menschlicher Kontrolle.
 
-Die KI reduziert den Aufwand für die Erstellung von Lösungsentwürfen, ersetzt jedoch weder fachliches Verständnis noch reproduzierbare Tests. Die hohe Entwicklungsgeschwindigkeit erhöht zugleich den Bedarf an Regressionstests und konsistenter Dokumentation.
+Die KI reduziert für mich den Aufwand für die Erstellung von Lösungsentwürfen, ersetzt jedoch weder fachliches Verständnis noch reproduzierbare Tests. Die hohe Entwicklungsgeschwindigkeit erhöht zugleich den Bedarf an Regressionstests und konsistenter Dokumentation.
 
 ### 6.4 Abgrenzung der Eigenleistung
 
-| Bereich | Beitrag der entwickelnden Person | KI-Unterstützung |
+| Bereich | Meine Eigenleistung | KI-Unterstützung |
 |---|---|---|
 | Problemdefinition | Auswahl des realen Vereinsproblems und Einbringen praktischer Erfahrung | Strukturierung und Formulierung |
 | Anforderungen | Fachliche Regeln, Prioritäten und gewünschte Abläufe festlegen | Konkretisierung, Ergänzungsvorschläge und Akzeptanzkriterien |
@@ -770,17 +944,28 @@ Die KI reduziert den Aufwand für die Erstellung von Lösungsentwürfen, ersetzt
 | Projektorganisation | Priorisierung und Entscheidung über weitere Entwicklungsschritte | Issue-Analyse, Strukturierung und Dokumentationspflege |
 | Dokumentation | Prüfung, Anpassung und Verantwortung für die Abgabe | Umfangreiche Textentwürfe, Tabellen, Artefakte und direkte README-Aktualisierungen |
 
-Eine prozentuale Aufteilung zwischen menschlicher und KI-Leistung wird nicht vorgenommen, da hierfür keine belastbare Messgrundlage besteht. Die Eigenleistung liegt insbesondere in der fachlichen Steuerung, der Integration, der tatsächlichen Überprüfung und der Verantwortung für die getroffenen Entscheidungen. Die umfangreiche KI-generierte technische und schriftliche Arbeit wird ausdrücklich deklariert.
+Eine prozentuale Aufteilung zwischen menschlicher und KI-Leistung wird nicht vorgenommen, da hierfür keine belastbare Messgrundlage besteht. Meine Eigenleistung liegt insbesondere in der fachlichen Steuerung, der Integration, der tatsächlichen Überprüfung und der Verantwortung für die getroffenen Entscheidungen. Die umfangreiche KI-generierte technische und schriftliche Arbeit wird ausdrücklich deklariert.
 
 ### 6.5 Qualitätssicherung und Überprüfung der KI-Ergebnisse
 
 KI-generierter Code wird anhand statischer Prüfungen, automatisierter Unit- und Integrationstests sowie manueller System- und Abnahmetests beurteilt. ChatGPT unterstützt sowohl die Erstellung des Codes als auch der Testfälle. Deshalb sind automatisierte Tests allein kein unabhängiger Nachweis für die vollständige fachliche Korrektheit.
 
-Manuelle Tests werden durch die entwickelnde Person ausgeführt. Die Ergebnisse werden erst nach entsprechender Rückmeldung als bestanden dokumentiert. Historisch rekonstruierte Testbeschreibungen werden gekennzeichnet. Die unabhängige Usability-Evaluation ergänzt diese funktionalen Prüfungen.
+Ich führe die manuellen System- und Abnahmetests selbst aus. Die Ergebnisse werden erst nach meiner dokumentierten Bestätigung als bestanden geführt. Historisch rekonstruierte Testbeschreibungen werden gekennzeichnet. Die unabhängige Usability-Evaluation ergänzt diese funktionalen Prüfungen.
 
-Die Übersicht im System- und Abnahmetestprotokoll weist 463/463 quantifizierte manuelle Prüfungen aus (eingesehen am 27.11.2026). Die Übersicht ist keine abschliessende Gesamtzählung; Demo-Prüfungen (32/32) und technische Nachprüfungen werden separat ausgewiesen. Der aktuelle automatisierte Nachweis vom 02.12.2026 umfasst 6'071 bestandene Tests und ist in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise-V1.md) dokumentiert.
+**Automatisierter Nachweis V2 (21.12.2026, [CI #2154](https://github.com/JenSusann/ClubMatiq/actions/runs/50795031176), Commit `61f6917`):**
 
-**Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Installation und Tests](docs/entwicklung/Installation-V1.md)
+| Testart | Bestanden | Übersprungen |
+|---|---:|---:|
+| Unit-Tests | 5'505 | 0 |
+| Integrationstests | 3'472 | 5 |
+| Unit und Integration gesamt | 8'977 | 5 |
+| DEV-Seed-Sicherheitstests (separater Job) | 5 | 0 |
+
+Svelte-Check: 0 Fehler, 0 Warnungen. Kombinierte Coverage: 97,31 % Statements, 95,32 % Branches, 96,18 % Functions und 98,73 % Lines; alle vier Quality Gates von mindestens 95 % bestanden. Build, Abhängigkeits- und Secret-/Git-Historien-Audit erfolgreich. Der V2-Entwicklungslauf hat keinen Release veröffentlicht. Historischer Release-Nachweis V1.0.0 vom 02.12.2026: 6'071 bestandene Unit- und Integrationstests. [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md).
+
+**Manuelle Abnahmen und Evaluation (Stand 22.12.2026):** Der historische Teilstand vom 27.11. umfasst 463/463 quantifizierte manuelle Issue-Prüfungen und separat 32/32 Demo-Prüfungen; diese Zahlen sind keine Gesamtzählung. V1.0.0: 13/13 DEMO und 15/15 PROD; V1.0.1: 12/12 Prüfungen des Lieferantenbestellungs-Hotfixes. Für V2 sind u. a. ST-76 (22/22 historische Feature-Abnahme), ST-79 (10/10 DEV), ST-72 (21/21 DEV inkl. Nachprüfung), ST-126 (9/9 DEV), ST-88 (19/20 DEV; produktiver Worker offen), ST-99 (28/28 DEV), ST-206 (20/20 DEV), ST-208 (13/13 DEV), ST-212 (7/7 DEV; Nachprüfung ST-212-05 offen), ST-215 (9/9 DEV), HC-01–11 (11/11) und die strikten HTTP-Audits (DEV und DEMO je 7/7) dokumentiert. Die Ergebnisse beruhen teilweise auf schriftlichen Sammelbestätigungen und unterschiedlichen Softwareständen; keine addierte Gesamtquote. Die externe Evaluation mit zwei Testpersonen vom 16.12. bleibt getrennt, ebenso die ausstehenden finalen DEV-/DEMO-/PROD-Prüfungen, HC-12 und die neue DEV-Banner-Sichtprüfung.
+
+**Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Installation und Tests](docs/entwicklung/Installation.md)
 
 ### 6.6 Datenschutz, Sicherheit und Urheberrecht
 
@@ -792,7 +977,7 @@ KI-generierter Code und Texte sind auf fachliche Korrektheit, Sicherheitsrisiken
 
 Die KI-Nutzung wird durch die vorliegende Deklaration, die GitHub-Historie, die Issues und die Testdokumentation nachvollziehbar gemacht. Diese Artefakte belegen Entwicklungsschritte und Ergebnisse, bilden jedoch nicht sämtliche historischen KI-Interaktionen vollständig ab.
 
-Die entwickelnde Person trägt die Verantwortung für die fachliche Richtigkeit, die Auswahl und Übernahme der KI-Vorschläge, die Prüfung der Abgabeartefakte sowie die Einhaltung der geltenden Hochschulvorgaben. Vor der Abgabe sind die Deklaration, allfällige weitere eingesetzte KI-Werkzeuge und die formalen Anforderungen der ZHAW abschliessend abzugleichen.
+Ich trage die Verantwortung für die fachliche Richtigkeit, die Auswahl und Übernahme der KI-Vorschläge, die Prüfung der Abgabeartefakte sowie die Einhaltung der geltenden Hochschulvorgaben. Vor der Abgabe sind die Deklaration, allfällige weitere eingesetzte KI-Werkzeuge und die formalen Anforderungen der ZHAW abschliessend abzugleichen.
 
 ## 7. Anhang [Optional]
 
@@ -805,7 +990,6 @@ Alle ergänzenden Dokumente an einer Stelle. Retrospektive Artefakte und Prüfvo
 - [User Stories](docs/requirements/User-Stories.md) – Story-Katalog, INVEST, Akzeptanzkriterien.
 - [User Story Map](docs/requirements/User-Story-Map.md) – Epics, Release-Schnitte, MoSCoW, Methodenbegründung.
 - [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) – Anforderungen, Tests und Pilotfeedback.
-- [ZHAW-Bewertungsnachweise](docs/requirements/ZHAW-Bewertungsnachweise.md) – Bewertungskriterien und Restarbeit.
 
 #### Konzeption
 
@@ -814,16 +998,16 @@ Alle ergänzenden Dokumente an einer Stelle. Retrospektive Artefakte und Prüfvo
 
 #### Entwicklung
 
-- [Installation und Systemübersicht](docs/entwicklung/Installation-V1.md) – Einrichtung, Architektur, Datenbanken und Funktionen.
+- [Installation und Systemübersicht](docs/entwicklung/Installation.md) – Einrichtung, Architektur, Datenbanken und Funktionen.
 - [Architekturentscheidungen](docs/entwicklung/Architekturentscheidungen.md) – ADR und Risiken.
 - [KI-Arbeitsprozess](docs/entwicklung/KI-Arbeitsprozess.md) – Agentic Coding, Skills und Fallreflexion.
 - [Definition of Done](docs/entwicklung/Definition-of-Done.md) – Qualitätsregeln und Lessons Learned.
 
 #### Qualität und Evaluation
 
-- [Technische Qualitätsnachweise](docs/testing/Qualitaetsnachweise-V1.md) – CI, Coverage und Sicherheitsreview.
-- [Technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan-V1.md) – geplante technische Prüfungen.
-- [Usability-Evaluation](docs/testing/Usability-Testplan-V1.md) – Aufgaben, Auswertung, SUS und Heuristik.
+- [Technische Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md) – CI, Coverage und Sicherheitsreview.
+- [Technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md) – geplante technische Prüfungen.
+- [Usability-Evaluation](docs/testing/Usability-Testplan.md) – Aufgaben, Auswertung, SUS und Heuristik.
 - [System-Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) – tatsächliche dokumentierte Abnahmen.
 - [Pilotbetrieb](docs/testing/Pilotbetrieb.md) – Betriebsabnahmen und Backup-Nachweis.
 
@@ -849,7 +1033,7 @@ Bedienungsanleitungen befinden sich in der integrierten Systemhilfe. Dieses Verz
 
 ### Projektartefakte
 
-- **Testskript & Materialien:** [Usability-Testplan](docs/testing/Usability-Testplan-V1.md).
+- **Testskript & Materialien:** [Usability-Testplan](docs/testing/Usability-Testplan.md).
 - **Rohdaten/Auswertung:** Formale Nutzerevaluation noch offen; keine empirischen Rohdaten behauptet.
 
 - [Crazy 8s](docs/images/crazy8s.png)
@@ -909,6 +1093,64 @@ Die 376 Paketeinträge (inklusive transitiver und optionaler Abhängigkeiten) si
 #### Externe Dienste und methodische Quellen
 
 - Netlify, MongoDB Atlas, Cloudinary, Resend und Microsoft Graph: Dienstbedingungen getrennt von SDK-Lizenzen prüfen; SMTP ist ein Protokoll.
-- [Methodische Grundlagen und Wettbewerbsquellen](docs/konzeption/Nutzerzentrierung-Journeys.md), [Anforderungsmethoden](docs/requirements/User-Story-Map.md) und [Evaluationsmethoden](docs/testing/Usability-Testplan-V1.md).
+- [Methodische Grundlagen und Wettbewerbsquellen](docs/konzeption/Nutzerzentrierung-Journeys.md), [Anforderungsmethoden](docs/requirements/User-Story-Map.md) und [Evaluationsmethoden](docs/testing/Usability-Testplan.md).
 - KI-Unterstützung: Kapitel 6; Herkunft fremder Codefragmente und Medien separat prüfen. KI-Erzeugung allein belegt keine Rechtefreiheit.
-- Eigene Projektlizenz: Abruf einer Datei `LICENSE` ergab 404; keine Open-Source-Freigabe unterstellen. Lizenzentscheidung der Projektleitung und Prüfung weiterer Lizenzdateinamen offen.
+- Eigene Projektlizenz: Abruf einer Datei `LICENSE` ergab 404; keine Open-Source-Freigabe unterstellen. Entscheid über die Projektlizenz und Prüfung weiterer Lizenzdateinamen offen.
+
+**V2-Entwicklungsstand:** [DEV-Testdaten und Seed-Sicherheitsprüfungen (#145)](docs/testing/DEV-Seed.md).
+
+**V2 – Benutzerdefinierte Rollen (#99, DEV-Abnahme abgeschlossen):** [Architektur und Rollen-Audit](docs/entwicklung/Architekturentscheidungen.md#rollen-audit-99--101--entwicklungsnachweis) · [DEV-Vorbereitung und Bedienung](docs/testing/DEV-Seed.md#eigene-rollen--dev-abnahme-und-bedienung) · [Abnahmekatalog ST-99](docs/testing/System-Abnahmetestprotokoll.md#v2--issue-99-benutzerdefinierte-rollen). Keine produktive Freigabe.
+
+
+## V2 – Mitgliederverwaltung (#72)
+
+### Mitglieder erfassen und bearbeiten
+
+Unter **Stammdaten → Mitglieder** können Administratoren neben dem ClubDesk-Import auch Mitglieder direkt erfassen. Vor- und Nachname sind Pflichtfelder. Anrede, Adresse, PLZ, Ort und aktive Riegen können ergänzt werden. Manuelle Mitglieder benötigen keine ClubDesk-ID.
+
+Bei identischen Namen erscheint vor der Anlage eine Dublettenwarnung. Nur wenn es sich tatsächlich um unterschiedliche Personen handelt, sollte die separate Anlage bestätigt werden.
+
+Manuelle Mitglieder können bearbeitet, deaktiviert und reaktiviert werden. Die Deaktivierung erhält die bisherige Historie. Ein erneuter ClubDesk-Import soll manuelle Mitglieder nicht überschreiben.
+
+### Erstbezugsansprüche
+
+Die Mitgliederübersicht zeigt pro Anspruchsgruppe den aktuellen Status:
+
+- **Verfügbar:** Das Mitglied erfüllt die Anspruchsvoraussetzungen und hat den Erstbezug noch nicht beansprucht.
+- **Beansprucht:** Ein Erstbezug wurde bereits über einen Verkauf oder manuell erfasst.
+- **Nicht anspruchsberechtigt:** Die aktuellen Voraussetzungen sind nicht erfüllt.
+
+Mit dem Erstbezugsfilter können Mitglieder nach diesen Statuswerten gesucht werden.
+
+#### Historischen Erstbezug erfassen
+
+1. Mitglied suchen.
+2. Beim verfügbaren Anspruch **Als beansprucht markieren** wählen.
+3. Sicherheitsabfrage bestätigen.
+
+Es wird kein Verkauf, keine Rechnung und keine Lagerbewegung erzeugt. Der Anspruch wird für zukünftige Verkäufe als beansprucht geführt. Die Änderung wird mit Datum und Benutzer protokolliert.
+
+#### Erstbezug freigeben
+
+Bei einem beanspruchten Anspruch ohne zugeordneten aktiven Verkauf **Freigeben** wählen und bestätigen. Besteht ein aktiver Verkauf, muss dieser zuerst über den vorgesehenen Verkaufskorrekturprozess korrigiert werden.
+
+Die Freigabe verändert weder Lagerbestände noch Rechnungen. Die aktuelle Riegenzuordnung und Rabattregel bestimmen weiterhin, ob ein freigegebener Anspruch tatsächlich verfügbar ist.
+
+### Berechtigungen
+
+Die Verwaltung erfordert das Recht `mitglieder:verwalten`. Mitglieder und Ansprüche sind auf den eigenen Verein beschränkt.
+
+### Technische Inbetriebnahme
+
+Vor der erstmaligen Anlage mehrerer manueller Mitglieder muss der bisherige eindeutige ClubDesk-Index durch den partiellen eindeutigen Index ersetzt werden. Die Migration zuerst in DEV prüfen. Keine produktive Migration ohne Backup und Freigabe.
+
+Siehe auch [Abnahmetestprotokoll ST-72](docs/testing/System-Abnahmetestprotokoll.md#abnahmetestprotokoll--issue-72).
+
+Stand 21.12.2026: V2.0.0 in Release-Vorbereitung; alle zwölf Entwicklungsissues geschlossen. Veröffentlichung erst nach vollständiger Freigabe.
+
+
+## V2.0.0 – aktueller Abschlussstand (21.12.2026)
+
+V1.0.1 ist veröffentlicht und in V2 integriert. Alle zwölf V2-Entwicklungsissues sind geschlossen; V2 ist noch nicht veröffentlicht. PR #297 ist gemergt; [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich. Vor dem Merge in main erfolgt die persönliche redaktionelle Prüfung und Überarbeitung der gesamten Dokumentation. Die [Roadmap](docs/releases/ROADMAP.md) enthält die offenen Zielversionen bis V5.0.0. Die [Release-Checkliste](docs/releases/Release-Checkliste.md) führt die offenen Freigabeschritte.
+
+Die Dokumentation wird versionsübergreifend gepflegt. Historische Nachweise bleiben in den bestehenden Dateien erhalten. Zentrale Einstiege: [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), [technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md), [Usability-Testplan](docs/testing/Usability-Testplan.md), [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md), [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) und [Release- und Abgabecheckliste](docs/releases/Release-Checkliste.md). Das Hilfe-Center ist in DEV abgenommen (HC-01–11). Sicherheits-Audit #41 gemäss technischer Prüfung und manueller Sammelbestätigung abgeschlossen; finale Regression, DEMO-/PROD-Abnahme und vollständige quantitative Nachweise der externen Evaluation bleiben offen.

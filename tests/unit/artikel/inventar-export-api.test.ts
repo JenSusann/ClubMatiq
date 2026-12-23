@@ -38,7 +38,7 @@ describe('Inventar CSV-Export',()=>{
  it.each(['admin','materialverantwortlich'])('exportiert CSV für %s',async rolle=>{
   const cols=setup(data);const r=await get('',rolle);expect(r.status).toBe(200);expect(r.headers.get('content-type')).toContain('text/csv');
   const csv=await r.text();expect(csv).toContain('"Ball"');expect(csv).toContain('"25,00"');expect(csv).toContain('"Lieferant"');
-  for(const col of Object.values(cols))expect(col.find).toHaveBeenCalledWith({vereinId:'v1'});
+  for(const col of Object.values(cols))expect(col.find).toHaveBeenCalledWith({vereinId:'v1'}, { projection: expect.any(Object) });
  });
  it('filtert Kategorie und Lagerort',async()=>{setup(data);expect(await (await get('kategorie=Andere')).text()).not.toContain('"Ball"');expect(await (await get('lagerort=Andere')).text()).not.toContain('"Ball"')});
  it('sucht im Inventarmodus auch Lieferanten',async()=>{setup(data);expect(await (await get('suche=lieferant')).text()).toContain('"Ball"')});
@@ -219,7 +219,7 @@ const get=()=>overviewGET({locals:{benutzer:user()}} as any);
 describe('Inventarübersicht',()=>{
  it('verlangt Anmeldung',async()=>{setup();expect((await overviewGET({locals:{}} as any)).status).toBe(401)});
  it('liefert leere Übersicht',async()=>{setup();expect(await read(await get())).toEqual([])});
- it('filtert alle Collections nach Verein',async()=>{const cols=setup();await get();for(const col of Object.values(cols))expect(col.find).toHaveBeenCalledWith({vereinId:'v1'})});
+ it('filtert alle Collections nach Verein',async()=>{const cols=setup();await get();for(const col of Object.values(cols))expect(col.find).toHaveBeenCalledWith({vereinId:'v1'}, { projection: expect.any(Object) })});
  it('berechnet einfache Artikel und Mindestbestand',async()=>{
   setup({artikel:[{_id:'a',name:'Ball',kategorieId:'k',lagerortId:'l',menge:2,einzelwert:12,mindestbestand:3,hatGroessen:false}],kategorien:[{_id:'k',name:'Sport'}],lagerorte:[{_id:'l',name:'Halle'}]});
   const [a]=await read(await get());expect(a).toMatchObject({name:'Ball',kategorie:'Sport',lagerort:'Halle',gesamtmenge:2,inventarwert:24,preisFehlt:false,unterMindestbestand:true});
@@ -249,7 +249,7 @@ import { load as dashboardLoad } from '../../../src/routes/dashboard/+page.serve
 describe('Issue #50 – Dashboard-Kennzahlen', () => {
   function dashboardSetup(daten: Record<string, unknown[]> = {}) {
     const cols: Record<string, any> = {};
-    for (const name of ['artikel','artikelvarianten','ausleihen','schadensmeldungen','vereinskleider_verkaeufe']) {
+    for (const name of ['artikel','artikelvarianten','ausleihen','schadensmeldungen','vereinskleider_verkaeufe','vereinskleider_rechnungen','vereinskleider_gutschriften','inventuren']) {
       cols[name] = {
         find: vi.fn().mockReturnValue({ toArray: vi.fn().mockResolvedValue(daten[name] ?? []) }),
         countDocuments: vi.fn().mockResolvedValue((daten[name] ?? []).length)
@@ -303,7 +303,7 @@ describe('Issue #50 – Dashboard-Kennzahlen', () => {
   });
   it('liefert Nullwerte für leeren Verein', async () => {
     dashboardSetup();
-    expect((await laden()).kennzahlen).toEqual({ artikel:0,bestand:0,ausleihen:0,meldungen:0,unterMindestbestand:0,bestellungen:0 });
+    expect((await laden()).kennzahlen).toEqual({ artikel:0,bestand:0,ausleihen:0,meldungen:0,unterMindestbestand:0,bestellungen:0,offeneRechnungen:0,bezahlteRechnungen:0,gutschriften:0,eigeneMeldungen:0,inventuren:0 });
   });
   it('meldet Datenbankfehler ohne erfundene Nullwerte', async () => {
     const cols = dashboardSetup();

@@ -7,10 +7,32 @@ import type { RequestHandler } from './$types';
 
 const idGueltig = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{24}$/i.test(v);
 const betragGueltig = (v: unknown): v is number => typeof v === 'number' &&
-  Number.isFinite(v) && v >= 0 && Math.abs(v * 100 - Math.round(v * 100)) < 0.000001;
+  Number.isFinite(v) && v >= 0 && Number.isSafeInteger(Math.round(v * 100)) && Math.abs(v * 100 - Math.round(v * 100)) < 0.000001;
 
 class Preisfehler extends Error {
   constructor(message: string, readonly status = 400) { super(message); }
+}
+
+// Nur bekannte Fachfehler der Zahlungsberechnung sind für die API bestimmt.
+function pruefeZahlungsstand(...args: Parameters<typeof berechneZahlungsstand>) {
+  try {
+    return berechneZahlungsstand(...args);
+  } catch (error) {
+    if (error instanceof Error && [
+      'Ungültiger Geldbetrag.',
+      'Ungültige Menge.',
+      'Ungültiger Geldbetrag für Rabatt.',
+      'Offene Preise dürfen keinen Rabatt enthalten.',
+      'Offene Preise dürfen keinen Betrag enthalten.',
+      'Ein fälliger Preis fehlt.',
+      'Betrag ausserhalb des zulässigen Bereichs.',
+      'Ungültiger Geldbetrag für Rabatt oder Preis.',
+      'Zahlungen übersteigen fällige Beträge.'
+    ].includes(error.message)) {
+      throw new Preisfehler(error.message);
+    }
+    throw error;
+  }
 }
 
 type Position = {
@@ -27,7 +49,7 @@ type Position = {
 type Zahlung = { betrag: number; datum: Date; zahlungsart: string };
 
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'kleiderbestellungen:preisfestlegung');
   if (zugriff) return zugriff;
   const eingabe = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!eingabe || Array.isArray(eingabe) || !idGueltig(eingabe.verkaufId) ||
@@ -41,11 +63,15 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       ))) {
     return json({ fehler: 'Ungültige Preisfestlegung oder Zahlung.' }, { status: 400 });
   }
+  if (eingabe.zahlung !== undefined) {
+    const zahlungszugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:zahlung_erfassen');
+    if (zahlungszugriff) return zahlungszugriff;
+  }
   const verkaufId = eingabe.verkaufId as string;
   const index = eingabe.positionsIndex as number;
   const einzelpreis = eingabe.einzelpreis as number;
   const neueZahlung = eingabe.zahlung as { betrag: number; zahlungsart: 'twint' | 'bar' } | undefined;
-  if (neueZahlung && neueZahlung.betrag <= 0) {
+  if (neueZahlung && Math.round(neueZahlung.betrag * 100) <= 0) {
     return json({ fehler: 'Die Zahlung muss grösser als CHF 0 sein.' }, { status: 400 });
   }
 
@@ -88,9 +114,13 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       if ((ziel.storniertMenge && !teilStornoErlaubt) || ziel.uebergebenMenge) {
         throw new Preisfehler('Bereits stornierte oder übergebene Positionen können nicht nachträglich bepreist werden.', 409);
       }
+      const positionsbetragRappen = Math.round(einzelpreis * 100) * ziel.menge;
+      if (!Number.isSafeInteger(positionsbetragRappen)) {
+        throw new Preisfehler('Betrag ausserhalb des zulässigen Bereichs.', 409);
+      }
       ziel.einzelpreis = einzelpreis;
       ziel.preisOffen = false;
-      ziel.positionsbetrag = Math.round(einzelpreis * 100) * ziel.menge / 100;
+      ziel.positionsbetrag = positionsbetragRappen / 100;
 
       const bisherigeZahlungen = (verkauf.zahlungen ?? []) as Zahlung[];
       if (!Array.isArray(bisherigeZahlungen) || !bisherigeZahlungen.every((z) =>
@@ -139,10 +169,14 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           }
         }
       }
-      const stand = berechneZahlungsstand(Array.isArray(basis)
+      const stand = pruefeZahlungsstand(Array.isArray(basis)
         ? zahlungsPositionen.filter(p => p.menge !== 0)
         : zahlungsPositionen, zahlungen);
 
+      const zwischentotalRappen = Math.round(stand.faellig * 100) + Math.round(rabattTotal * 100);
+      if (!Number.isSafeInteger(zwischentotalRappen)) {
+        throw new Preisfehler('Betrag ausserhalb des zulässigen Bereichs.', 409);
+      }
       const offen = stand.offenePreispositionen > 0;
       const zahlungsstatus = offen
         ? stand.bezahlt > 0 ? 'teilweise_bezahlt' : 'preis_offen'
@@ -153,7 +187,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
           [`positionen.${index}.einzelpreis`]: null,
           aktualisiertAm: verkauf.aktualisiertAm },
         { $set: {
-          positionen, zwischentotal: (Math.round(stand.faellig * 100) + Math.round(rabattTotal * 100)) / 100, endbetrag: stand.faellig,
+          positionen, zwischentotal: zwischentotalRappen / 100, endbetrag: stand.faellig,
           bezahltBetrag: stand.bezahlt, zahlungen, zahlungsstatus,
           preisOffen: offen, offenePreispositionen: stand.offenePreispositionen,
           restbetragBekannt: stand.restbetrag, aktualisiertAm: jetzt
@@ -167,10 +201,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
     return json({ erfolg: true, ergebnis });
   } catch (error) {
     if (error instanceof Preisfehler) return json({ fehler: error.message }, { status: error.status });
-    if (error instanceof Error && /Geldbetrag|Zahlungen|Menge|Preis/.test(error.message)) {
-      return json({ fehler: error.message }, { status: 400 });
-    }
-    console.error('Preisfestlegung:', error);
+    console.error('Preisfestlegung fehlgeschlagen.');
     return json({ fehler: 'Preisfestlegung konnte nicht gespeichert werden.' }, { status: 500 });
   } finally {
     await session.endSession();

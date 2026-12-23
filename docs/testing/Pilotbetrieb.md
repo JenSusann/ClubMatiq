@@ -1,6 +1,6 @@
 # Pilotbetrieb – Issue #115
 
-Historischer Pilottermin: 28.11.2026. Die nachfolgenden Einträge dokumentieren den jeweiligen damaligen Stand. V1.0.0 ist gemäss Projektleitung seit 02.12.2026 produktiv; eine erneute Online-Abnahme und die vollständige Auswertung des Pilotverkaufs bleiben offen.
+Historischer Pilottermin: 28.11.2026. Die nachfolgenden Einträge dokumentieren den jeweiligen damaligen Stand. V1.0.0 ist gemäss dokumentierter Betriebsabnahme seit 02.12.2026 produktiv; eine erneute Online-Abnahme und die vollständige Auswertung des Pilotverkaufs bleiben offen.
 
 ## Inhaltsverzeichnis
 
@@ -43,7 +43,7 @@ Ergebnisse erst nach tatsächlicher Durchführung erfassen: Verkäufe, Zahlungsa
 
 ## Abnahmenachweis Datenbankumgebungen – 27.11.2026
 
-Manuell lokal ausgeführt und durch die Entwicklerin bestätigt: Referenzschema exportiert; DEV und DEMO initialisiert; PROD, DEV und DEMO jeweils 28 Collections und 35 Indizes. Erneute DEMO-Initialisierung erfolgreich. Netlify-Variablen gespeichert, produktive Laufzeit noch nicht abgenommen.
+Manuell lokal ausgeführt und schriftlich bestätigt: Referenzschema exportiert; DEV und DEMO initialisiert; PROD, DEV und DEMO jeweils 28 Collections und 35 Indizes. Erneute DEMO-Initialisierung erfolgreich. Netlify-Variablen gespeichert, produktive Laufzeit noch nicht abgenommen.
 
 | Benutzer | PROD | DEV | DEMO | TEST |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ Manuell lokal ausgeführt und durch die Entwicklerin bestätigt: Referenzschema 
 
 ## Produktive Abnahme – 27.11.2026
 
-Netlify Production: main@cce1443 veröffentlicht, Auto Publishing Locked aktiv (Screenshot). Manuelle Ergebnisse durch Entwicklerin bestätigt.
+Netlify Production: main@cce1443 veröffentlicht, Auto Publishing Locked aktiv (Screenshot). Manuelle Ergebnisse schriftlich bestätigt.
 
 | Test | Prüfung | Ergebnis |
 |---|---|---|
@@ -98,8 +98,8 @@ MongoDB Database Tools 100.20.1 installiert. DEV-Backup um 01:23:33 MEZ und PROD
 
 - Lokale Unit-Tests zur Backup-Kryptografie laut Rückmeldung erfolgreich: Roundtrip, falscher Schlüssel, manipulierte Daten und Authentifizierungstag, abgeschnittenes Archiv, unterschiedliche Nonces. CI und produktive verschlüsselte Sicherung noch ausstehend.
 
-- Verschlüsseltes PROD-Backup am 27.11.2026 laut Anwenderbestätigung erstellt.
-- JSDoc-Typisierung korrigiert; lokale Prüfung und CI laut Anwenderbestätigung erfolgreich (Commit a148e20).
+- Verschlüsseltes PROD-Backup am 27.11.2026 gemäss dokumentierter Ergebnisbestätigung erstellt.
+- JSDoc-Typisierung korrigiert; lokale Prüfung und CI gemäss dokumentierter Ergebnisbestätigung erfolgreich (Commit a148e20).
 - Offline-Archivprüfung PROD und sichere Schlüsselablage noch nicht bestätigt. Kein vollständiger PROD-Restore durchgeführt.
 
 - PROD-Offline-Archivprüfung bestanden: `clubmatiq_2026-11-27T10-46-12-010Z.archive.gz.enc` (27.11.2026, 11:46:12 MEZ). AES-GCM-Authentifizierung und GZIP-Integrität erfolgreich. Kein produktiver Restore durchgeführt. Sichere Schlüsselablage weiterhin separat zu bestätigen.
@@ -109,7 +109,7 @@ MongoDB Database Tools 100.20.1 installiert. DEV-Backup um 01:23:33 MEZ und PROD
 ### Ergänzende Pilotabnahme – 27.11.2026
 
 - ST-115-09 – Microsoft-365-Testversand: Bestanden. Screenshot bestätigt Eingang der Test-E-Mail «ClubMatiq – Microsoft-365-Testversand» beim Empfänger Kasse TVW.
-- Separate sichere Aufbewahrung der DEV- und PROD-Backup-Schlüssel inklusive geschützter PROD-Ersatzkopie durch Anwenderin bestätigt.
+- Separate sichere Aufbewahrung der DEV- und PROD-Backup-Schlüssel inklusive geschützter PROD-Ersatzkopie schriftlich bestätigt.
 - PR #123 erfolgreich in main gemergt (d09a234); finale PR-CI: 5 erfolgreich, 3 übersprungen, 0 fehlgeschlagen.
 
 
@@ -137,11 +137,11 @@ Einzelbestätigung: 7/7 bestanden. Manuelle DEV-Abnahme #130: 13/13 bestanden. P
 
 ## Abschlussabnahme Issue #125 – 27.11.2026
 
-ClubDesk-Gruppenimport korrigiert in PR #124, produktiv seit v0.9.1. ST-125-01 bis ST-125-08: Versionsanzeige, erneuter Import, keine Duplikate, Gruppenauswahl, Zuordnung, automatische Mitgliederzuordnung, Mehrfachmitgliedschaften und Funktionen bestanden. ST-125-09 Erstbezugsrabatt und ST-125-10 Riegenrabatte durch Anwenderin bestätigt. Gesamt: 10/10 bestanden. Hotfix in beide Entwicklungsbranches übernommen (PR #132 und #133).
+ClubDesk-Gruppenimport korrigiert in PR #124, produktiv seit v0.9.1. ST-125-01 bis ST-125-08: Versionsanzeige, erneuter Import, keine Duplikate, Gruppenauswahl, Zuordnung, automatische Mitgliederzuordnung, Mehrfachmitgliedschaften und Funktionen bestanden. ST-125-09 Erstbezugsrabatt und ST-125-10 Riegenrabatte schriftlich bestätigt. Gesamt: 10/10 bestanden. Hotfix in beide Entwicklungsbranches übernommen (PR #132 und #133).
 
 ## Inventur-Hotfix #146 – 30.11.2026
 
-Produktiver Inventurabschluss meldete zunächst eine deaktivierte Grössenvariante, danach HTTP 504 nach rund 30 Sekunden. Verschlüsseltes PROD-Backup vor Hotfix: `clubmatiq_2026-11-30T08-25-07-397Z.archive.gz.enc`, 51’412 Bytes; AES-GCM-Authentifizierung und GZIP-Prüfung erfolgreich. Kein vollständiger PROD-Restore. Hotfix basiert auf dem veröffentlichten Commit `0fa4d39`. Release v0.9.3 (Commit `6b05f7f`, PR #147) erstellt; PR-, Main- und Tag-CI erfolgreich. Main-CI nach Wiederholung wegen MongoDB-Containerstart erfolgreich; Tag-CI 46390285361. Produktiver Abschluss der Inventur mit 172 Positionen und Nachprüfungen (Bestandskorrekturen, Lagerjournal, PDF) am 30.11.2026 gemäss Anwenderbestätigung erfolgreich. Backup nach Hotfix zusammenfassend bestätigt; Archivname, Prüfsumme und Integritätsprüfung nicht separat belegt. Produktive API-Laufzeit und Netlify-Commit nicht separat verifiziert.
+Produktiver Inventurabschluss meldete zunächst eine deaktivierte Grössenvariante, danach HTTP 504 nach rund 30 Sekunden. Verschlüsseltes PROD-Backup vor Hotfix: `clubmatiq_2026-11-30T08-25-07-397Z.archive.gz.enc`, 51’412 Bytes; AES-GCM-Authentifizierung und GZIP-Prüfung erfolgreich. Kein vollständiger PROD-Restore. Hotfix basiert auf dem veröffentlichten Commit `0fa4d39`. Release v0.9.3 (Commit `6b05f7f`, PR #147) erstellt; PR-, Main- und Tag-CI erfolgreich. Main-CI nach Wiederholung wegen MongoDB-Containerstart erfolgreich; Tag-CI 46390285361. Produktiver Abschluss der Inventur mit 172 Positionen und Nachprüfungen (Bestandskorrekturen, Lagerjournal, PDF) am 30.11.2026 gemäss dokumentierter Ergebnisbestätigung erfolgreich. Backup nach Hotfix zusammenfassend bestätigt; Archivname, Prüfsumme und Integritätsprüfung nicht separat belegt. Produktive API-Laufzeit und Netlify-Commit nicht separat verifiziert.
 
 Technischer Nachweis des PROD-Backups vor Hotfix: [Backup-Nachweis](#backup-nachweis--inventur-hotfix-146).
 
@@ -231,4 +231,4 @@ Erstellung, authentifizierte Entschlüsselung und GZIP-Prüfung bestanden. SHA-2
 
 ## Backup nach Hotfix
 
-Zusammenfassende Anwenderbestätigung vom 30.11.2026 liegt vor. Separater Konsolenverlauf, Archivname, Prüfsumme und Integritätsprüfung für dieses Backup liegen noch nicht vor.
+Schriftliche Sammelbestätigung vom 30.11.2026 liegt vor. Separater Konsolenverlauf, Archivname, Prüfsumme und Integritätsprüfung für dieses Backup liegen noch nicht vor.

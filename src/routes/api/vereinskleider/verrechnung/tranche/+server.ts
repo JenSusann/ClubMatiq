@@ -2,7 +2,10 @@ import { json } from '@sveltejs/kit';
 import { ObjectId, type Document } from 'mongodb';
 import { client, db } from '../../../../../lib/server/mongodb';
 import { pruefeBerechtigung } from '../../../../../lib/server/berechtigungen';
-import { berechneNaechsteRechnungstranche } from '../../../../../lib/server/vereinskleider-rechnungstranchen';
+import { berechneNaechsteRechnungstranche, korrigiereRechnungstranche, offeneTranchePreiskorrekturen } from '../../../../../lib/server/vereinskleider-rechnungstranchen';
+import { erstelleAusstellerdaten } from '../../../../../lib/server/vereinseinstellungen';
+import { ladeAktuellenTeilVerkaufsSaldo } from '../../../../../lib/server/vereinskleider-preiskorrektur-teilbuchung';
+import { zahlungsstandNachTeilPreiskorrektur } from '../../../../../lib/server/vereinskleider-teilzahlungen';
 import type { RequestHandler } from './$types';
 
 class TrancheFehler extends Error {
@@ -11,6 +14,7 @@ class TrancheFehler extends Error {
 const idGueltig = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{24}$/i.test(v);
 const rappen = (v: unknown): number => {
   if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 ||
+      !Number.isSafeInteger(Math.round(v * 100)) ||
       Math.abs(v * 100 - Math.round(v * 100)) > 0.000001) throw new TrancheFehler('Ungültiger Betrag.');
   return Math.round(v * 100);
 };
@@ -21,7 +25,7 @@ const rappen = (v: unknown): number => {
  * bleibt für Bestellungen ohne Rechnungstranchen bestehen.
  */
 export const POST: RequestHandler = async ({ locals, request }) => {
-  const zugriff = pruefeBerechtigung(locals.benutzer, 'verkauf:verwalten');
+  const zugriff = pruefeBerechtigung(locals.benutzer, 'finanzen:rechnung_erstellen');
   if (zugriff) return zugriff;
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || Array.isArray(body) || !idGueltig(body.verkaufId)) {
@@ -37,6 +41,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       const _id = new ObjectId(verkaufId);
       const verkauf = await verkaeufe.findOne({ _id, vereinId }, { session });
       if (!verkauf) throw new TrancheFehler('Bestellung nicht gefunden.', 404);
+      if (verkauf.status === 'storniert') throw new TrancheFehler('Dieser Verkauf wurde vollständig storniert.');
       if (verkauf.rechnungId) throw new TrancheFehler('Für diese Bestellung existiert bereits ein vollständiger Beleg.');
       if (!Array.isArray(verkauf.positionen) || !verkauf.positionen.length) {
         throw new TrancheFehler('Ungültige Bestellpositionen.');
@@ -110,6 +115,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         throw new TrancheFehler('Bereits erstellte Rechnungen müssen zuerst geklärt werden.');
       }
       let tranche;
+      let transfer: ReturnType<typeof offeneTranchePreiskorrekturen>;
       try {
         tranche = berechneNaechsteRechnungstranche(
           verkauf.positionen.map((p, positionsIndex) => ({
@@ -118,19 +124,21 @@ export const POST: RequestHandler = async ({ locals, request }) => {
             mengeBereitsKorrigiert: korrigierteMengen[positionsIndex]
           })), abgerechnet.filter(a => a.menge > 0)
         );
+        transfer = offeneTranchePreiskorrekturen(verkauf.preiskorrekturen ?? [], vorherige.map(r => r._id?.toString()).filter((id): id is string => typeof id === 'string'));
+        if (transfer.positionen.length) tranche = korrigiereRechnungstranche(tranche, transfer.positionen);
       } catch (e) {
         throw new TrancheFehler(e instanceof Error ? e.message : 'Ungültige Bestellpositionen.');
       }
-      if (!tranche.positionen.length || (tranche.gesamtbetrag <= 0 && !tranche.positionen.some((p) => (p.rabattRappen ?? 0) > 0))) {
+      if (!tranche.positionen.length || (tranche.gesamtbetrag <= 0 && !transfer.positionen.length && !tranche.positionen.some((p) => (p.rabattRappen ?? 0) > 0))) {
         throw new TrancheFehler('Es gibt keine weiteren verrechenbaren Positionen.');
       }
       const bisherVerrechnet = vorherige.reduce((sum, r) => sum + rappen(r.gesamtbetrag), 0);
       // Nur Zahlungen aus dem ursprünglichen Verkauf verbrauchen dessen Guthaben.
       // Spätere direkte Rechnungseingänge dürfen nicht nochmals vom Verkauf abgezogen werden.
       const bisherZugeordnet = vorherige.reduce((sum, r) => {
-        const eintraege = r.zahlungen as { betrag: number; quelle?: string }[] | undefined;
+        const eintraege = r.zahlungen as { betrag: number; quelle?: string; korrigiert?: boolean }[] | undefined;
         return sum + (Array.isArray(eintraege) && eintraege.length
-          ? eintraege.filter((z) => z.quelle === 'verkauf').reduce((teil, z) => teil + rappen(z.betrag), 0)
+          ? eintraege.filter((z) => z.quelle === 'verkauf' && z.korrigiert !== true).reduce((teil, z) => teil + rappen(z.betrag), 0)
           : rappen(r.bezahltBetrag));
       }, 0);
       const bezahltGesamt = rappen(verkauf.bezahltBetrag ?? 0);
@@ -212,7 +220,11 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         });
       const status = neuBezahlt === gesamtRappen ? 'bezahlt' :
         neuBezahlt > 0 ? 'teilweise_bezahlt' : 'offen';
+      const verein = ObjectId.isValid(vereinId)
+        ? await db.collection('vereine').findOne({ _id: new ObjectId(vereinId) }, { session })
+        : null;
       const dokument = {
+        aussteller: erstelleAusstellerdaten(verein),
         _id: rechnungId, vereinId, verkaufId, rechnungstranche: true,
         rechnungsnummer, empfaenger: verkauf.kaeufer, riegen: verkauf.riegen ?? [],
         zahlungsart: verkauf.zahlungsart, bemerkung: verkauf.bemerkung ?? '',
@@ -228,23 +240,33 @@ export const POST: RequestHandler = async ({ locals, request }) => {
         // Bereits gebuchte Verkaufseingänge als Nachweis übernehmen, ohne
         // einen neuen Zahlungseingang zu erzeugen.
         zahlungen: zugeordneteZahlungen,
+        ...(transfer.auftragIds.length ? { preiskorrekturAuftragIds: transfer.auftragIds } : {}),
         status, erstelltAm: jetzt, aktualisiertAm: jetzt,
         clubdeskExportStatus: 'nicht_exportiert' as const
       };
       const beansprucht = await verkaeufe.updateOne(
-        { _id, vereinId, rechnungId: { $exists: false }, aktualisiertAm: verkauf.aktualisiertAm },
+        { _id, vereinId, status: { $ne: 'storniert' }, rechnungId: { $exists: false }, aktualisiertAm: verkauf.aktualisiertAm },
         { $addToSet: { trancheRechnungIds: rechnungId.toString() },
-          $set: { aktualisiertAm: jetzt } }, { session }
+          $set: { aktualisiertAm: jetzt,
+            ...(transfer.auftragIds.length ? { preiskorrekturen: (verkauf.preiskorrekturen as Document[]).map(k =>
+              transfer.auftragIds.includes(k.auftragId) ? { ...k, trancheRechnungId: rechnungId.toString() } : k) } : {})
+          } }, { session }
       );
       if (beansprucht.modifiedCount !== 1) throw new TrancheFehler('Bestellung wurde zwischenzeitlich geändert.');
       await rechnungen.insertOne(dokument, { session });
+      if ((verkauf.preiskorrekturen ?? []).some((k: { offenKorrekturRappen?: number }) => k.offenKorrekturRappen !== undefined)) {
+        const saldo = await ladeAktuellenTeilVerkaufsSaldo(db, session, vereinId, verkaufId);
+        const stand = zahlungsstandNachTeilPreiskorrektur(saldo, bezahltGesamt + vorherige.reduce((s,r) => s + rappen(r.bezahltBetrag ?? 0), 0));
+        const update = await verkaeufe.updateOne({ _id, vereinId }, { $set: stand }, { session });
+        if (update.matchedCount !== 1) throw new TrancheFehler('Bestellung wurde geändert.');
+      }
       return { _id: rechnungId.toString(), rechnungsnummer, gesamtbetrag: tranche.gesamtbetrag,
         offenePreispositionen: tranche.offenePreispositionen };
     });
     return json({ erfolg: true, rechnung }, { status: 201 });
   } catch (e) {
     if (e instanceof TrancheFehler) return json({ fehler: e.message }, { status: e.status });
-    console.error('Rechnungstranche:', e);
+    console.error('Rechnungstranche:');
     return json({ fehler: 'Rechnungstranche konnte nicht erstellt werden.' }, { status: 500 });
   } finally {
     await session.endSession();

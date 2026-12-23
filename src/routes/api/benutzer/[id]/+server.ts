@@ -39,7 +39,7 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
     aenderungen.email = daten.email.trim().toLowerCase();
   }
   if ('rolle' in daten) {
-    if (typeof daten.rolle !== 'string' || !['admin', 'materialverantwortlich', 'leiter', 'mitglied'].includes(daten.rolle)) {
+    if (typeof daten.rolle !== 'string' || !['admin', 'materialverantwortlich', 'leiter', 'mitglied', 'kassier'].includes(daten.rolle)) {
       return json({ fehler: 'Ungültige Benutzerrolle.' }, { status: 400 });
     }
     aenderungen.rolle = daten.rolle as string;
@@ -53,39 +53,49 @@ export const PATCH: RequestHandler = async ({ params, request, locals }) => {
 
   const vereinId = locals.benutzer!.vereinId;
   const benutzerId = new ObjectId(params.id);
+  const kanonischeId = benutzerId.toHexString();
   try {
     const collection = db.collection('benutzer');
-    const ziel = await collection.findOne({ _id: benutzerId, vereinId });
+    return await client.withSession(session => session.withTransaction(async () => {
+    const akteur = await collection.findOne({ _id: new ObjectId(locals.benutzer!.id), vereinId, rolle: 'admin', aktiv: true }, { session });
+    if (!akteur || akteur.rollenprofilId != null || akteur.rollenprofilIds != null) return json({ fehler: 'Administrator erforderlich.' }, { status: 403 });
+    const ziel = await collection.findOne({ _id: benutzerId, vereinId }, { session });
     if (!ziel) return json({ fehler: 'Benutzer nicht gefunden.' }, { status: 404 });
 
-    if (aenderungen.aktiv === false && params.id === locals.benutzer!.id) {
+    if (aenderungen.rolle !== undefined && (ziel.rollenprofilId != null || ziel.rollenprofilIds != null)) {
+      return json({ fehler: 'Profilrollen müssen über die Rollenzuweisung geändert werden.' }, { status: 409 });
+    }
+    if (aenderungen.aktiv === false && kanonischeId === locals.benutzer!.id) {
       return json({ fehler: 'Du kannst dich nicht selbst deaktivieren.' }, { status: 409 });
     }
-    if (aenderungen.rolle && aenderungen.rolle !== 'admin' && params.id === locals.benutzer!.id && ziel.rolle === 'admin') {
+    if (aenderungen.rolle && aenderungen.rolle !== 'admin' && kanonischeId === locals.benutzer!.id && ziel.rolle === 'admin') {
       return json({ fehler: 'Du kannst deine eigene Administratorrolle nicht entfernen.' }, { status: 409 });
     }
     const adminEntzug = ziel.rolle === 'admin' && ziel.aktiv !== false &&
       (aenderungen.aktiv === false || (aenderungen.rolle !== undefined && aenderungen.rolle !== 'admin'));
     if (adminEntzug) {
       const andereAdmins = await collection.countDocuments({
-        vereinId, rolle: 'admin', aktiv: true, _id: { $ne: benutzerId }
-      });
+        vereinId, rolle: 'admin', aktiv: true, rollenprofilId: null, rollenprofilIds: null, _id: { $ne: benutzerId }
+      }, { session });
       if (andereAdmins === 0) {
         return json({ fehler: 'Der letzte aktive Administrator muss erhalten bleiben.' }, { status: 409 });
       }
     }
 
-    const ergebnis = await collection.updateOne({ _id: benutzerId, vereinId }, { $set: aenderungen });
+    const ergebnis = await collection.updateOne({ _id: benutzerId, vereinId }, { $set: aenderungen }, { session });
     if (!ergebnis.matchedCount) return json({ fehler: 'Benutzer wurde zwischenzeitlich entfernt.' }, { status: 409 });
+    const revision = await db.collection('vereine').updateOne({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session });
+    if (revision.matchedCount !== 1) throw new Error('VEREIN_KONFLIKT');
     if (aenderungen.aktiv === false || (aenderungen.rolle !== undefined && aenderungen.rolle !== ziel.rolle)) {
-      await db.collection('sessions').deleteMany({ benutzerId: params.id, vereinId });
+      await db.collection('sessions').deleteMany({ benutzerId: kanonischeId, vereinId }, { session });
     }
-    return json({ erfolg: true, ...aenderungen });
+    return json({ erfolg: true, ...aenderungen }, { headers: { 'Cache-Control': 'private, no-store' } });
+    }));
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 11000) {
       return json({ fehler: 'Diese E-Mail-Adresse ist bereits registriert.' }, { status: 409 });
     }
-    console.error('Fehler beim Ändern des Benutzers:', error);
+    console.error('Fehler beim Ändern des Benutzers.');
     return json({ fehler: 'Benutzer konnte nicht geändert werden.' }, { status: 500 });
   }
 };
@@ -100,7 +110,7 @@ async function hatFachlicheReferenzen(vereinId: string, benutzerId: string): Pro
   const id = new ObjectId(benutzerId);
   let gepruefteDokumente = 0;
   const enthaeltReferenz = (wert: unknown): boolean => {
-    if (typeof wert === 'string') return wert === benutzerId;
+    if (typeof wert === 'string') return wert.toLowerCase() === benutzerId;
     if (wert instanceof ObjectId) return wert.equals(id);
     if (Array.isArray(wert)) return wert.some(enthaeltReferenz);
     if (wert && typeof wert === 'object' && !(wert instanceof Date)) {
@@ -124,26 +134,27 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
   const fehler = pruefeBerechtigung(locals.benutzer, 'benutzer:verwalten');
   if (fehler) return fehler;
   if (!ObjectId.isValid(params.id)) return json({ fehler: 'Ungültige Benutzer-ID.' }, { status: 400 });
-  if (params.id === locals.benutzer!.id) {
+  const _id = new ObjectId(params.id);
+  const kanonischeId = _id.toHexString();
+  if (kanonischeId === locals.benutzer!.id) {
     return json({ fehler: 'Du kannst dein eigenes Benutzerkonto nicht löschen.' }, { status: 409 });
   }
 
   const vereinId = locals.benutzer!.vereinId;
-  const _id = new ObjectId(params.id);
   try {
     const collection = db.collection('benutzer');
     const ziel = await collection.findOne({ _id, vereinId });
     if (!ziel) return json({ fehler: 'Benutzer nicht gefunden.' }, { status: 404 });
     if (ziel.rolle === 'admin' && ziel.aktiv !== false) {
       const andereAdmins = await collection.countDocuments({
-        vereinId, rolle: 'admin', aktiv: true, _id: { $ne: _id }
+        vereinId, rolle: 'admin', aktiv: true, rollenprofilId: null, rollenprofilIds: null, _id: { $ne: _id }
       });
       if (andereAdmins === 0) {
         return json({ fehler: 'Der letzte aktive Administrator kann nicht gelöscht werden.' }, { status: 409 });
       }
     }
 
-    if (await hatFachlicheReferenzen(vereinId, params.id)) {
+    if (await hatFachlicheReferenzen(vereinId, kanonischeId)) {
       return json({
         fehler: 'Dieser Benutzer ist bereits in Vereinsdaten hinterlegt und kann nicht gelöscht werden. Bitte stattdessen deaktivieren.'
       }, { status: 409 });
@@ -151,9 +162,16 @@ export const DELETE: RequestHandler = async ({ params, locals }) => {
 
     await client.withSession(async (session) => {
       await session.withTransaction(async () => {
+        await db.collection('vereine').updateOne({ _id: new ObjectId(vereinId) }, { $inc: { rollenRevision: 1 } }, { session });
+        const akteur = await collection.findOne({ _id: new ObjectId(locals.benutzer!.id), vereinId, rolle: 'admin', aktiv: true }, { session });
+        if (!akteur || akteur.rollenprofilId != null || akteur.rollenprofilIds != null) throw new Error('BENUTZER_KONFLIKT');
+        if (ziel.rolle === 'admin' && ziel.aktiv !== false) {
+          const andereAdmins = await collection.countDocuments({ vereinId, rolle: 'admin', aktiv: true, rollenprofilId: null, rollenprofilIds: null, _id: { $ne: _id } }, { session });
+          if (!andereAdmins) throw new Error('BENUTZER_KONFLIKT');
+        }
         const ergebnis = await collection.deleteOne({ _id, vereinId, rolle: ziel.rolle, aktiv: ziel.aktiv }, { session });
         if (!ergebnis.deletedCount) throw new Error('BENUTZER_KONFLIKT');
-        await db.collection('sessions').deleteMany({ vereinId, benutzerId: params.id }, { session });
+        await db.collection('sessions').deleteMany({ vereinId, benutzerId: kanonischeId }, { session });
       });
     });
     return json({ erfolg: true, nachricht: 'Benutzer endgültig gelöscht.' });

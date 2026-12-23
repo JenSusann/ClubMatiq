@@ -69,9 +69,10 @@ describe('PATCH Vereinskleider-Sammelbestellung – Eingaben und Berechtigung', 
     expect((await call({ aktion: 'bestellen' })).status).toBe(403);
     expect(mocks.startSession).not.toHaveBeenCalled();
   });
-  it('prüft die Berechtigung verkauf:verwalten', async () => {
+  it('prüft die Berechtigung kleiderlieferantenbestellungen:lesen', async () => {
     await call({ aktion: 'bestellen' });
-    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'verkauf:verwalten');
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:lesen');
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:bestellen');
   });
   it.each(['abc', '', '123', 'z'.repeat(24)])('lehnt ungültige ID %s ab', async (badId) => {
     await assertError(await call({ aktion: 'bestellen' }, badId), 400, 'Sammelbestellungs-ID');
@@ -152,13 +153,32 @@ describe('PATCH Sammelbestellung – Wareneingang und Lager', () => {
     mocks.sammelFindOne.mockResolvedValue(bestellung({ status }));
     await assertError(await call(eingang()), 409, 'nur für bestellte');
   });
+  it('normalisiert Grossschreibung und lehnt kanonische Duplikate ab', async () => {
+    const otherCase = artikelId.toUpperCase();
+    const p = { artikelId, groesseId: null, menge: 1 };
+    await assertError(await call({ aktion: 'wareneingang', positionen: [p, { ...p, artikelId: otherCase }] }), 400, 'Doppelte');
+    expect(mocks.startSession).not.toHaveBeenCalled();
+    const res = await call(eingang({ ...p, artikelId: otherCase }), id.toUpperCase());
+    expect(res.status).toBe(200);
+    expect(mocks.journalInsertOne).toHaveBeenCalledWith(expect.objectContaining({ artikelId, referenzId: id }), expect.anything());
+  });
+  it.each([0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, '5'])('verweigert fehlerhafte gespeicherte Bestellmenge %s', async menge => {
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ positionen: [position({ menge })] }));
+    await assertError(await call(eingang()), 409, 'Bestellmenge');
+    expect(mocks.artikelUpdateOne).not.toHaveBeenCalled();
+  });
+  it('verweigert doppelte gespeicherte Bestellpositionen', async () => {
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ positionen: [position(), position({ artikelId: artikelId.toUpperCase() })] }));
+    await assertError(await call(eingang()), 409, 'doppelte');
+    expect(mocks.artikelUpdateOne).not.toHaveBeenCalled();
+  });
   it('bucht Teilmenge in Artikelbestand und belässt Status bestellt', async () => {
     const res = await call(eingang());
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ erfolg: true, status: 'bestellt', vollstaendig: false, zuordnungen: [] });
     expect(mocks.journalInsertOne).toHaveBeenCalledWith(expect.objectContaining({ art: 'wareneingang', mengeDelta: 2, benutzerId: benutzer.id, referenzId: id }), expect.objectContaining({ session: expect.anything() }));
     expect(mocks.artikelUpdateOne).toHaveBeenCalledWith(
-      expect.objectContaining({ vereinId, hatGroessen: false }),
+      expect.objectContaining({ vereinId, hatGroessen: false, menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - 2 }, $expr: expect.any(Object) }),
       { $inc: { menge: 2 } }, expect.objectContaining({ session: expect.anything() })
     );
     expect(mocks.sammelUpdateOne).toHaveBeenCalledWith(expect.anything(),
@@ -196,9 +216,9 @@ describe('PATCH Sammelbestellung – Wareneingang und Lager', () => {
     expect(res.status).toBe(200);
     expect(mocks.journalInsertOne).toHaveBeenCalledWith(expect.objectContaining({ artikelName: 'Vereinsshirt', groesseName: 'M' }), expect.objectContaining({ session: expect.anything() }));
     expect(mocks.variantenUpdateOne).toHaveBeenCalledWith(
-      expect.objectContaining({ vereinId, artikelId, groesseId }), { $inc: { menge: 2 } }, expect.anything());
+      expect.objectContaining({ vereinId, artikelId, groesseId, menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - 2 }, $expr: expect.any(Object) }), { $inc: { menge: 2 } }, expect.anything());
     expect(mocks.artikelUpdateOne).toHaveBeenCalledWith(
-      expect.objectContaining({ vereinId, hatGroessen: true }), { $inc: { menge: 2 } }, expect.anything());
+      expect.objectContaining({ vereinId, hatGroessen: true, menge: { $gte: 0, $lte: Number.MAX_SAFE_INTEGER - 2 }, $expr: expect.any(Object) }), { $inc: { menge: 2 } }, expect.anything());
   });
   it('erkennt fehlende oder inaktive Grössenvariante', async () => {
     mocks.sammelFindOne.mockResolvedValue(bestellung({ positionen: [position({ groesseId })] }));
@@ -226,7 +246,7 @@ describe('PATCH Sammelbestellung – Kundenreservierungen', () => {
     const body = await res.json();
     expect(body.zuordnungen).toEqual([{ vorgangId: v._id.toString(), positionsIndex: 0, artikelId, groesseId: null, menge: 3 }]);
     expect(mocks.verkaufUpdateOne).toHaveBeenCalledWith(
-      { _id: v._id, vereinId }, { $inc: { 'positionen.0.reserviertMenge': 3 } }, expect.anything());
+      { _id: v._id, vereinId }, { $set: { 'positionen.0.reserviertMenge': 3 } }, expect.anything());
     expect(mocks.sort).toHaveBeenCalledWith({ erstelltAm: 1, _id: 1 });
   });
   it('schützt Anprobierreserve und bestehende Reservierungen', async () => {
@@ -239,11 +259,34 @@ describe('PATCH Sammelbestellung – Kundenreservierungen', () => {
     mocks.toArray.mockResolvedValue([vorgang({ verkaufsart: 'direkt' })]);
     expect((await (await call(eingang)).json()).zuordnungen).toEqual([]);
   });
+  it('überspringt vollständig stornierte Bestellungen und reserviert weiter für offene Kunden', async () => {
+    const storniert = vorgang({ menge: 0, uebergebenMenge: 0, reserviertMenge: 0 });
+    const offen = vorgang({ reserviertMenge: null, artikelId: artikelId.toUpperCase() });
+    mocks.toArray.mockResolvedValue([storniert, offen]);
+    const res = await call(eingang);
+    expect(res.status).toBe(200);
+    expect((await res.json()).zuordnungen).toEqual([{ vorgangId: offen._id.toString(), positionsIndex: 0, artikelId, groesseId: null, menge: 3 }]);
+    expect(mocks.verkaufUpdateOne).toHaveBeenCalledOnce();
+  });
+  it('verweigert Überlauf bereits bestehender Reservierungen', async () => {
+    mocks.toArray.mockResolvedValue([
+      vorgang({ menge: Number.MAX_SAFE_INTEGER, reserviertMenge: Number.MAX_SAFE_INTEGER }),
+      vorgang({ menge: 1, reserviertMenge: 1 })
+    ]);
+    await assertError(await call(eingang), 409, 'Mengenbereich');
+    expect(mocks.verkaufUpdateOne).not.toHaveBeenCalled();
+  });
+  it('verarbeitet relevante Bestellungen trotz alter Fehler in anderen Artikeln', async () => {
+    mocks.toArray.mockResolvedValue([vorgang({ artikelId: new ObjectId().toHexString(), menge: -1 }), vorgang()]);
+    const res = await call(eingang);
+    expect(res.status).toBe(200);
+    expect((await res.json()).zuordnungen).toHaveLength(1);
+  });
   it('reserviert keine Ware, wenn die Bestellung bereits gedeckt ist', async () => {
     mocks.toArray.mockResolvedValue([vorgang({ reserviertMenge: 5 })]);
     expect((await (await call(eingang)).json()).zuordnungen).toEqual([]);
   });
-  it.each([{ menge: 0 }, { uebergebenMenge: 6 }, { reserviertMenge: -1 }, { reserviertMenge: 6 }])(
+  it.each([{ menge: -1 }, { menge: 0, reserviertMenge: 1 }, { uebergebenMenge: -1 }, { uebergebenMenge: 0.5 }, { uebergebenMenge: 6 }, { reserviertMenge: -1 }, { reserviertMenge: 6 }])(
     'lehnt inkonsistente Kundenbestellmengen %j ab', async (p) => {
       mocks.toArray.mockResolvedValue([vorgang(p)]);
       await assertError(await call(eingang), 409, 'inkonsistent');
@@ -344,5 +387,148 @@ describe('PUT Lieferantenbestellungsentwurf', () => {
     mocks.uebersicht.mockRejectedValue(new Error('offline'));
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try { await assertError(await edit(), 500); expect(mocks.endSession).toHaveBeenCalledOnce(); } finally { spy.mockRestore(); }
+  });
+});
+
+describe('Wareneingang – weitere Reservierungsgrenzen', () => {
+ const eingang={aktion:'wareneingang',positionen:[{artikelId,groesseId:null,menge:2}]};
+ it.each([null,{}, {menge:'6'}, {menge:1.5}])('verweigert ungültigen Lagerbestand %#',async bestand=>{
+  mocks.artikelFindOne.mockResolvedValue(bestand);
+  await assertError(await call(eingang),409,'Lagerbestand');
+  expect(mocks.sammelUpdateOne).not.toHaveBeenCalled();
+ });
+ it('überspringt historische Vorgänge ohne Positionen',async()=>{
+  mocks.toArray.mockResolvedValue([{_id:new ObjectId()}]);
+  expect((await (await call(eingang)).json()).zuordnungen).toEqual([]);
+ });
+ it('reserviert nur passende Varianten und berücksichtigt fehlende Mengenfelder',async()=>{
+  mocks.sammelFindOne.mockResolvedValue(bestellung({positionen:[position({groesseId})]}));
+  const v={_id:new ObjectId(),positionen:[{artikelId,groesseId:null,menge:5,verkaufsart:'bestellung'},{artikelId,groesseId,menge:5,verkaufsart:'bestellung'}]};
+  mocks.toArray.mockResolvedValue([v]);
+  const res=await call({aktion:'wareneingang',positionen:[{artikelId,groesseId,menge:2}]});
+  expect(res.status).toBe(200);
+  expect((await res.json()).zuordnungen).toEqual([{vorgangId:v._id.toString(),positionsIndex:1,artikelId,groesseId,menge:2}]);
+ });
+ it('belässt die letzte Lagereinheit als Anprobierreserve',async()=>{
+  mocks.artikelFindOne.mockResolvedValue({menge:1});
+  mocks.toArray.mockResolvedValue([{_id:new ObjectId(),positionen:[{artikelId,groesseId:null,menge:5,verkaufsart:'bestellung'}]}]);
+  expect((await (await call(eingang)).json()).zuordnungen).toEqual([]);
+  expect(mocks.verkaufUpdateOne).not.toHaveBeenCalled();
+ });
+ it('schliesst Bestellung erst nach Lieferung aller Positionen ab',async()=>{
+  mocks.sammelFindOne.mockResolvedValue(bestellung({positionen:[position({menge:2}),position({groesseId,menge:2})]}));
+  const res=await call(eingang);
+  expect((await res.json()).vollstaendig).toBe(false);
+ });
+ it('verbucht mehrere Positionen gemeinsam',async()=>{
+  mocks.sammelFindOne.mockResolvedValue(bestellung({positionen:[position({menge:2}),position({groesseId,menge:2})]}));
+  const res=await call({aktion:'wareneingang',positionen:[...eingang.positionen,{artikelId,groesseId,menge:2}]});
+  expect((await res.json()).vollstaendig).toBe(true);
+  expect(mocks.journalInsertOne).toHaveBeenCalledTimes(2);
+ });
+});
+
+it.each(['bestellen', 'wareneingang'])('verweigert %s trotz Leserecht vor Transaktionsbeginn', async aktion => {
+  mocks.pruefeBerechtigung.mockImplementation((_benutzer, recht) => recht === 'kleiderlieferantenbestellungen:lesen' ? null : new Response('Verboten', { status: 403 }));
+  expect((await call({ aktion })).status).toBe(403);
+  expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:' + aktion);
+  expect(mocks.startSession).not.toHaveBeenCalled();
+});
+
+describe('DELETE Lieferantenbestellungsentwurf', () => {
+  const vid = new ObjectId().toHexString();
+  const remove = (orderId = id) => DELETE({ params: { id: orderId }, locals: { benutzer: { ...benutzer, vereinId: vid } } } as any);
+  beforeEach(() => {
+    mocks.vereinUpdate.mockResolvedValue({ matchedCount: 1 });
+    mocks.sammelDelete.mockResolvedValue({ deletedCount: 1 });
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ status: 'entwurf' }));
+  });
+  it('löscht nur den Entwurf des eigenen Vereins', async () => {
+    expect((await remove()).status).toBe(200);
+    expect(mocks.sammelDelete).toHaveBeenCalledWith({ _id: new ObjectId(id), vereinId: vid, status: 'entwurf' }, expect.objectContaining({ session: expect.anything() }));
+    expect(mocks.endSession).toHaveBeenCalledOnce();
+  });
+  it('verweigert Zugriff', async () => {
+    mocks.pruefeBerechtigung.mockReturnValue(new Response('', { status: 403 }));
+    expect((await remove()).status).toBe(403);
+    expect(mocks.sammelDelete).not.toHaveBeenCalled();
+  });
+  it('verweigert ungültige ID', async () => { await assertError(await remove('bad'), 400); });
+  it('verweigert fehlenden Verein', async () => {
+    mocks.vereinUpdate.mockResolvedValue({ matchedCount: 0 });
+    await assertError(await remove(), 409);
+  });
+  it('verweigert fremde oder fehlende Bestellung', async () => {
+    mocks.sammelFindOne.mockResolvedValue(null);
+    await assertError(await remove(), 404);
+    expect(mocks.sammelDelete).not.toHaveBeenCalled();
+  });
+  it.each(['bestellt', 'geliefert'])('schützt Status %s', async status => {
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ status }));
+    await assertError(await remove(), 409);
+    expect(mocks.sammelDelete).not.toHaveBeenCalled();
+  });
+  it('erkennt konkurrierende Änderung', async () => {
+    mocks.sammelDelete.mockResolvedValue({ deletedCount: 0 });
+    await assertError(await remove(), 409);
+  });
+  it('behandelt Datenbankfehler', async () => {
+    mocks.sammelDelete.mockRejectedValue(new Error('offline'));
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try { await assertError(await remove(), 500); expect(mocks.endSession).toHaveBeenCalledOnce(); }
+    finally { spy.mockRestore(); }
+  });
+});
+
+describe('PUT Lieferantenbestellungsentwurf', () => {
+  const vid = new ObjectId().toHexString();
+  const p = { artikelId, groesseId: null, menge: 4 };
+  const body = { positionen: [p], bemerkung: ' Test ' };
+  const edit = (value: unknown = body, orderId = id) => PUT({ params: { id: orderId }, locals: { benutzer: { ...benutzer, vereinId: vid } }, request: request(value) } as any);
+  beforeEach(() => {
+    mocks.vereinUpdate.mockResolvedValue({ matchedCount: 1 });
+    mocks.sammelFindOne.mockResolvedValue(bestellung({ status: 'entwurf' }));
+    mocks.sammelUpdateOne.mockResolvedValue({ matchedCount: 1 });
+    mocks.uebersicht.mockResolvedValue({ bedarf: [{ ...p, artikelname: 'Shirt', bestand: 2, lieferantId: id, fehlmenge: 3, ausstehend: 0, entwurf: 5 }] });
+  });
+  it('speichert Mengen und berechnet Bedarf ohne eigenen Entwurf', async () => {
+    expect((await edit()).status).toBe(200);
+    expect(mocks.sammelUpdateOne).toHaveBeenCalledWith({ _id: new ObjectId(id), vereinId: vid, status: 'entwurf' }, { $set: expect.objectContaining({ bemerkung: 'Test', positionen: [expect.objectContaining({ menge: 4, kundenbedarfMenge: 3, lagerreserveMenge: 1 })] }) }, expect.anything());
+  });
+  it('verweigert Zugriff', async () => {
+    mocks.pruefeBerechtigung.mockReturnValue(new Response('', { status: 403 }));
+    expect((await edit()).status).toBe(403);
+  });
+  it('verweigert ungültige ID', async () => { await assertError(await edit(body, 'bad'), 400); });
+  it.each([null, {}, { ...body, positionen: [] }, { ...body, positionen: Array(101).fill(p) }, { ...body, bemerkung: null }, { ...body, bemerkung: 'x'.repeat(2001) }])('verweigert ungültige Daten %j', async value => { await assertError(await edit(value), 400); });
+  it.each([null, { ...p, artikelId: 'bad' }, { ...p, groesseId: 'bad' }, { ...p, menge: 0 }, { ...p, menge: 10001 }, { ...p, menge: 1.5 }])('verweigert ungültige Position %j', async value => { await assertError(await edit({ ...body, positionen: [value] }), 400); });
+  it('verweigert Duplikate', async () => { await assertError(await edit({ ...body, positionen: [p,p] }), 400); });
+  it('verweigert fehlenden Verein', async () => { mocks.vereinUpdate.mockResolvedValue({ matchedCount: 0 }); await assertError(await edit(), 409); });
+  it('verweigert fehlenden Entwurf', async () => { mocks.sammelFindOne.mockResolvedValue(null); await assertError(await edit(), 404); });
+  it.each(['bestellt','geliefert'])('schützt Status %s', async status => { mocks.sammelFindOne.mockResolvedValue(bestellung({ status })); await assertError(await edit(), 409); });
+  it('verweigert neue Position', async () => { await assertError(await edit({ ...body, positionen: [{ ...p, artikelId: id }] }), 409); });
+  it.each([{ bedarf: [] }, { bedarf: [{ ...p, bestand: null }] }, { bedarf: [{ ...p, bestand: 2, lieferantId: null }] }])('verweigert nicht bestellbare Position', async ({ bedarf }) => { mocks.uebersicht.mockResolvedValue({ bedarf }); await assertError(await edit(), 409); });
+  it('erkennt fehlgeschlagenes Update', async () => { mocks.sammelUpdateOne.mockResolvedValue({ matchedCount: 0 }); await assertError(await edit(), 409); });
+  it('behandelt Datenbankfehler', async () => {
+    mocks.uebersicht.mockRejectedValue(new Error('offline'));
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try { await assertError(await edit(), 500); expect(mocks.endSession).toHaveBeenCalledOnce(); } finally { spy.mockRestore(); }
+  });
+});
+
+
+
+describe('Granulare Entwurfsrechte', () => {
+  it('DELETE verlangt das Löschrecht vor Datenbankzugriff', async () => {
+    mocks.pruefeBerechtigung.mockReturnValue(new Response('{}', { status: 403 }));
+    expect((await DELETE({ params: { id }, locals: { benutzer } } as any)).status).toBe(403);
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:loeschen');
+    expect(mocks.startSession).not.toHaveBeenCalled();
+  });
+  it('PUT verlangt das Bearbeitungsrecht vor Datenbankzugriff', async () => {
+    mocks.pruefeBerechtigung.mockReturnValue(new Response('{}', { status: 403 }));
+    expect((await PUT({ params: { id }, request: request({}), locals: { benutzer } } as any)).status).toBe(403);
+    expect(mocks.pruefeBerechtigung).toHaveBeenCalledWith(benutzer, 'kleiderlieferantenbestellungen:bearbeiten');
+    expect(mocks.startSession).not.toHaveBeenCalled();
   });
 });

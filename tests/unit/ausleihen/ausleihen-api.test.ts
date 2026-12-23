@@ -97,10 +97,26 @@ describe('ClubMatiq Ausleihverwaltung', () => {
   it('lädt die Ausleihen des eigenen Vereins', async () => {
     const response = await GET(kontext());
     expect(response.status).toBe(200);
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store');
     expect(mocks.find).toHaveBeenCalledWith(
       'ausleihen',
-      { vereinId }
+      { vereinId }, expect.objectContaining({ projection: expect.objectContaining({ person: 1, menge: 1 }) })
     );
+  });
+
+  it('löst nur vereinseigene Ausleihreferenzen auf und entfernt interne Felder', async () => {
+    const ausleihe = { _id: new ObjectId(ausleiheId), vereinId, artikelId, groesseId, person: 'Max', menge: 1, intern: 'geheim' };
+    mocks.find.mockImplementation((name: string) => name === 'ausleihen'
+      ? { sort: () => ({ toArray: async () => [ausleihe] }) }
+      : { project: () => ({ toArray: async () => name === 'artikel' ? [{ _id: new ObjectId(artikelId), name: 'Ball', einzelwert: 99 }] : [{ _id: new ObjectId(groesseId), bezeichnung: 'M' }] }) });
+    const response = await GET(kontext());
+    expect(response.status).toBe(200);
+    const daten = await response.json();
+    expect(daten[0]).toMatchObject({ artikelName: 'Ball', groesseName: 'M' });
+    expect(daten[0]).not.toHaveProperty('intern');
+    expect(daten[0]).not.toHaveProperty('einzelwert');
+    expect(mocks.find).toHaveBeenCalledWith('artikel', { vereinId, _id: { $in: [new ObjectId(artikelId)] } });
+    expect(mocks.find).toHaveBeenCalledWith('groessen', { vereinId, _id: { $in: [new ObjectId(groesseId)] } });
   });
 
   it('verweigert GET ohne Anmeldung', async () => {
@@ -132,7 +148,8 @@ describe('ClubMatiq Ausleihverwaltung', () => {
       'artikel',
       expect.objectContaining({
         vereinId,
-        menge: { $gte: 3 }
+        menge: { $gte: 3, $lte: Number.MAX_SAFE_INTEGER },
+        $expr: expect.anything()
       }),
       { $inc: { menge: -3 } },
       expect.anything()
@@ -241,7 +258,8 @@ describe('ClubMatiq Ausleihverwaltung', () => {
       expect.objectContaining({
         artikelId,
         groesseId,
-        vereinId
+        vereinId,
+        aktiv: { $ne: false }
       }),
       { $inc: { menge: -3 } },
       expect.anything()
@@ -425,9 +443,9 @@ describe('ClubMatiq Ausleihverwaltung', () => {
     try {
       const response = await POST(kontext());
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(500);
       expect((await response.json()).fehler).toBe(
-        'Speichern fehlgeschlagen'
+        'Ausleihe konnte nicht gespeichert werden.'
       );
       expect(mocks.endSession).toHaveBeenCalledOnce();
     } finally {

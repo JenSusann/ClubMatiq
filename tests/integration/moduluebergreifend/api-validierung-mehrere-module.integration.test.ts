@@ -1,3 +1,4 @@
+vi.mock('../../../src/lib/server/auth-limit', () => ({ oeffentlicheAnfrageErlaubt: vi.fn(async () => true), einladungsVersandErlaubt: vi.fn(async () => true) }));
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../../src/lib/server/mongodb', () => ({
   db: { collection: () => { throw new Error('UNERWARTETER_DATENBANKZUGRIFF'); } },

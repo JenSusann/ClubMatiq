@@ -1,5 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { db } from '../../../../lib/server/mongodb';
+import { hatBerechtigung } from '../../../../lib/server/berechtigungen';
 import type { RequestHandler } from './$types';
 
 type ExportZeile = {
@@ -21,14 +22,14 @@ const lower = (wert: string) => wert.toLocaleLowerCase('de-CH');
 
 export const GET: RequestHandler = async ({ locals, url }) => {
   if (!locals.benutzer) return json({ fehler: 'Nicht angemeldet.' }, { status: 401 });
-  if (!['admin', 'materialverantwortlich'].includes(locals.benutzer.rolle)) {
-    return json({ fehler: 'Keine Berechtigung für den Export.' }, { status: 403 });
-  }
 
   const modus = url.searchParams.get('modus') ?? 'inventar';
   if (modus !== 'inventar' && modus !== 'bewertung') {
     return json({ fehler: 'Ungültiger Exporttyp.' }, { status: 400 });
   }
+  if (modus === 'bewertung' && !hatBerechtigung(locals.benutzer, 'inventarbewertung:exportieren')) return json({fehler:'Keine Berechtigung für den Bewertungsexport.'},{status:403});
+  if (modus === 'inventar' && !hatBerechtigung(locals.benutzer, 'inventar:exportieren')) return json({fehler:'Keine Berechtigung für den Export.'},{status:403});
+  const werteSichtbar = modus === 'bewertung' || hatBerechtigung(locals.benutzer, 'finanzen:lesen') || hatBerechtigung(locals.benutzer, 'inventar:bearbeiten');
   const suche = lower((url.searchParams.get('suche') ?? '').trim());
   const kategorie = url.searchParams.get('kategorie') ?? '';
   const lagerort = url.searchParams.get('lagerort') ?? '';
@@ -37,12 +38,17 @@ export const GET: RequestHandler = async ({ locals, url }) => {
 
   try {
     const [artikel, kategorien, lagerorte, groessen, varianten, lieferanten] = await Promise.all([
-      db.collection('artikel').find({ vereinId }).sort({ name: 1 }).toArray(),
-      db.collection('kategorien').find({ vereinId }).toArray(),
-      db.collection('lagerorte').find({ vereinId }).toArray(),
-      db.collection('groessen').find({ vereinId }).toArray(),
-      db.collection('artikelvarianten').find({ vereinId }).toArray(),
-      db.collection('lieferanten').find({ vereinId }).toArray()
+      db.collection('artikel').find({ vereinId }, { projection: {
+        _id: 1, name: 1, kategorieId: 1, lagerortId: 1, lieferantId: 1, hatGroessen: 1, menge: 1,
+        ...(werteSichtbar ? { einzelwert: 1 } : {})
+      } }).sort({ name: 1 }).toArray(),
+      db.collection('kategorien').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray(),
+      db.collection('lagerorte').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray(),
+      db.collection('groessen').find({ vereinId }, { projection: { _id: 1, bezeichnung: 1 } }).toArray(),
+      db.collection('artikelvarianten').find({ vereinId }, { projection: {
+        artikelId: 1, groesseId: 1, menge: 1, ...(werteSichtbar ? { einzelwert: 1 } : {})
+      } }).toArray(),
+      db.collection('lieferanten').find({ vereinId }, { projection: { _id: 1, name: 1 } }).toArray()
     ]);
     const kat = new Map(kategorien.map((x) => [String(x._id), String(x.name)]));
     const ort = new Map(lagerorte.map((x) => [String(x._id), String(x.name)]));
@@ -82,9 +88,9 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       for (const p of positionen) {
         if (modus === 'bewertung' && a.hatGroessen && p.menge <= 0) continue;
         if (suche && !artikelPasst && !(modus === 'bewertung' && lower(p.groesse).includes(suche))) continue;
-        const fehlt = p.menge > 0 && !gueltigerPreis(p.preis);
+        const fehlt = werteSichtbar && p.menge > 0 && !gueltigerPreis(p.preis);
         if (modus === 'bewertung' && nurFehlende && !fehlt) continue;
-        const preis = gueltigerPreis(p.preis) ? p.preis : null;
+        const preis = werteSichtbar && gueltigerPreis(p.preis) ? p.preis : null;
         zeilen.push({ artikel: artikelName, kategorie: kategorieName,
           lagerort: lagerortName, groesse: p.groesse, lieferant: lieferantenName,
           menge: p.menge, einzelwert: preis,
@@ -108,8 +114,8 @@ export const GET: RequestHandler = async ({ locals, url }) => {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     } });
-  } catch (error) {
-    console.error('CSV-Export:', error);
+  } catch {
+    console.error('Inventar-CSV-Export konnte nicht erstellt werden.');
     return json({ fehler: 'CSV-Export konnte nicht erstellt werden.' }, { status: 500 });
   }
 };
