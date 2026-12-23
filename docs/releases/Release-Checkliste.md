@@ -76,10 +76,11 @@ Release: [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases
 - [x] Tag zeigt auf den geprüften Main-Commit; GitHub Release veröffentlicht, drei Coverage-Artefakte vorhanden.
 - [x] Zwölf Issues von Ready for Release auf Released umgestellt; fachliche und Versionslabels unverändert.
 - [ ] V2-Versionsmeilenstein schliessen; Abschlussdokumentation mergen, nicht benötigte Branches nach Ancestry-Prüfung entfernen; V3 erst nach Freigabe synchronisieren.
-- [ ] Tatsächliche DEMO-Deployment-ID/Version dokumentieren und produktiven Publish separat freigeben; vor PROD Backup und Index-/Rollback-Nachweise gemäss Sammelbestätigung bei Bedarf konkret belegen.
+- [x] PROD und DEMO auf `main@01bae1d` veröffentlicht (23.12.2026, PROD 11:43 MEZ, DEMO 11:45 MEZ; Netlify-Screenshots, automatische Builds gestoppt).
+- [ ] Genaue Netlify-Deployment-IDs und Backup-/Index-/Rollback-Einzelbelege bei Bedarf ergänzen.
 - [ ] Produktive Betriebsabnahme, Smoke-Tests, ST-ENV-03 und ST-88-18; bei Fehlern Rollback gemäss geprüftem Verfahren. Keine Reset-/Seed-Operationen in PROD.
 
-Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt. Die produktive Netlify-Veröffentlichung, die PROD-Smoke-Tests (einschliesslich ST-ENV-03 und ST-88-18) und die genaue aktuelle DEMO-Deployment-ID sind separat nachzuweisen. Eine GitHub-Veröffentlichung ist kein Nachweis der produktiven Betriebsabnahme.
+Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt. Die Netlify-Veröffentlichungen auf `main@01bae1d` sind durch die am 23.12.2026 bereitgestellten Screenshots belegt: [PROD](https://clubmatiq.netlify.app) 11:43 MEZ, [DEMO](https://clubmatiq-demo.netlify.app) 11:45 MEZ; automatische Builds in beiden Projekten gestoppt. Die genaue Netlify-Deployment-ID und die produktiven Smoke-Tests einschliesslich ST-ENV-03 und ST-88-18 sind separat nachzuweisen. Die Veröffentlichung selbst belegt keine Funktionsabnahme.
 
 ## ZHAW-Abgabe – vorgesehener Release V2.0.0 (23.12.2026)
 

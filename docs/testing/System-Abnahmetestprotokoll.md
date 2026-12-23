@@ -1891,8 +1891,17 @@ Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachp
 |---|---|
 | HC-12 (visuelle Hilfe-Nachprüfung) | Sammelbestätigung im Release-PR; keine einzelnen Bildprüfprotokolle |
 | ST-212-05 (Dashboard-Vorschau) | Sammelbestätigung im Release-PR; keine neu erhobene Einzelbeobachtung |
-| ST-ENV-01/02 (DEV-/DEMO-Kennzeichnung) und Footer 2.0.0 | Sammelbestätigung; vorhandener DEV-Startseiten-Screenshot; genaue aktuelle Deployment-IDs nicht belegt |
+| ST-ENV-01/02 (DEV-/DEMO-Kennzeichnung) und Footer 2.0.0 | Sammelbestätigung; vorhandener DEV-Startseiten-Screenshot; aktueller DEMO-Commit siehe Publish-Nachweis unten; genaue Deployment-ID nicht belegt |
 | PROD-Backup, Indexmigrationen, Mail- und Rollback-Vorbereitung | Gemäss Sammelbestätigung vorbereitet; kein Backup-Archiv oder einzelne Prüflogs vorgelegt |
-| ST-ENV-03, ST-88-18 und produktive Smoke-Tests | Offen bis zur separaten Bestätigung der produktiven Veröffentlichung und Abnahme |
+| ST-ENV-03, ST-88-18 und produktive Smoke-Tests | PROD-Publish bestätigt; Funktionsabnahme separat offen |
 
-[PR #304](https://github.com/JenSusann/ClubMatiq/pull/304), [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich; [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) veröffentlicht am 23.12.2026, 11:37 MEZ auf Commit `01bae1d`. Die historischen Tabellen oben bleiben unverändert; dieses Nachtragsprotokoll dokumentiert den späteren Bestätigungsstand. Keine neue unabhängige Feldprüfung, kein neuer gemessener Testwert und kein PROD-Publish behauptet.
+[PR #304](https://github.com/JenSusann/ClubMatiq/pull/304), [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich; [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) veröffentlicht am 23.12.2026, 11:37 MEZ auf Commit `01bae1d`. Die historischen Tabellen oben bleiben unverändert; dieses Nachtragsprotokoll dokumentiert den späteren Bestätigungsstand. Keine neue unabhängige Feldprüfung und kein neuer gemessener Testwert behauptet.
+
+#### Netlify-Publish am 23.12.2026
+
+| Umgebung | URL | Publiziert (MEZ) | Commit | Nachweis |
+|---|---|---|---|---|
+| PROD | [clubmatiq.netlify.app](https://clubmatiq.netlify.app) | 11:43 | `main@01bae1d` | Netlify-Screenshot: Published; Builds gestoppt |
+| DEMO | [clubmatiq-demo.netlify.app](https://clubmatiq-demo.netlify.app) | 11:45 | `main@01bae1d` | Netlify-Screenshot: Published; Builds gestoppt |
+
+Beide Screenshots zeigen den Release-Commit, jedoch keine vollständige Deployment-ID. Keine Abnahme der Funktionen, Datenbank oder Worker-Ausführung allein aus dem Publish-Status ableiten.
