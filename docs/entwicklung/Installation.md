@@ -403,3 +403,7 @@ Die TLS-Prüfung darf nicht deaktiviert werden. Die lokale Zertifikatslösung wu
 
 
 [Abnahme ST-88](../testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88).
+
+### Produktive Inbetriebnahme am 23.12.2026
+
+`PASSWORD_RESET_BASE_URL` ist die öffentliche HTTPS-Origin der PROD-Instanz, ohne Pfad. Netlify kann die öffentliche URL bei der Secret-Prüfung beanstanden, wenn sie in Dokumentation oder Quellcode steht. Für diesen konkreten, nicht geheimen Wert kann im jeweiligen Projekt `PASSWORD_RESET_BASE_URL` gezielt zur bestehenden kommaseparierten `SECRETS_SCAN_OMIT_KEYS`-Liste hinzugefügt werden. Keine Scan-Ausnahme für Passwörter, Verschlüsselungsschlüssel, Datenbank-URIs oder API-Schlüssel; globalen Scanner nicht abschalten. Neue Umgebungswerte erfordern ein erneutes Deployment. Nach Korrektur und erfolgreichem Build wurde ST-88-18 am 23.12.2026 als bestanden bestätigt; siehe [Systemabnahme](../testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88).

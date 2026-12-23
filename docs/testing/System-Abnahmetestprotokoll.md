@@ -1893,7 +1893,7 @@ Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachp
 | ST-212-05 (Dashboard-Vorschau) | Sammelbestätigung im Release-PR; keine neu erhobene Einzelbeobachtung |
 | ST-ENV-01/02 (DEV-/DEMO-Kennzeichnung) und Footer 2.0.0 | Sammelbestätigung; vorhandener DEV-Startseiten-Screenshot; aktueller DEMO-Commit siehe Publish-Nachweis unten; genaue Deployment-ID nicht belegt |
 | PROD-Backup, Indexmigrationen, Mail- und Rollback-Vorbereitung | Gemäss Sammelbestätigung vorbereitet; kein Backup-Archiv oder einzelne Prüflogs vorgelegt |
-| ST-ENV-03, ST-88-18 und produktive Smoke-Tests | PROD-Publish bestätigt; Funktionsabnahme separat offen |
+| ST-ENV-03, ST-88-18 und produktive Smoke-Tests | Bestanden gemäss schriftlicher Bestätigung 23.12.2026; Reset-Mail/Formular zusätzlich per Screenshot |
 
 [PR #304](https://github.com/JenSusann/ClubMatiq/pull/304), [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich; [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) veröffentlicht am 23.12.2026, 11:37 MEZ auf Commit `01bae1d`. Die historischen Tabellen oben bleiben unverändert; dieses Nachtragsprotokoll dokumentiert den späteren Bestätigungsstand. Keine neue unabhängige Feldprüfung und kein neuer gemessener Testwert behauptet.
 
@@ -1905,3 +1905,15 @@ Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachp
 | DEMO | [clubmatiq-demo.netlify.app](https://clubmatiq-demo.netlify.app) | 11:45 | `main@01bae1d` | Netlify-Screenshot: Published; Builds gestoppt |
 
 Beide Screenshots zeigen den Release-Commit, jedoch keine vollständige Deployment-ID. Keine Abnahme der Funktionen, Datenbank oder Worker-Ausführung allein aus dem Publish-Status ableiten.
+
+#### Produktive Funktionsabnahme am 23.12.2026
+
+Nach dem ersten Publish wurde die produktive Variable `PASSWORD_RESET_BASE_URL` auf die öffentliche HTTPS-Origin korrigiert. Der Netlify-Scanner beanstandete deren Auftreten in Dokumentation und Quellcode; die URL ist kein Zugangsschlüssel. Nach der gezielten Ergänzung von `PASSWORD_RESET_BASE_URL` in `SECRETS_SCAN_OMIT_KEYS` meldete die Verfasserin einen erfolgreichen erneuten Build. Der globale Secrets-Scanner blieb im vorgesehenen Verfahren aktiv; keine Ausnahme für tatsächliche Zugangsdaten empfohlen. Keine Codeänderung und kein neuer Release-Tag erforderlich.
+
+| Prüfgegenstand | Ergebnis | Nachweis |
+|---|---|---|
+| ST-88-18: automatischer Passwort-Reset im PROD-Zieldeployment | Bestanden | Schriftliche Sammelbestätigung nach dem Test; Screenshot der eingegangenen Reset-Mail (12:12 MEZ) und des Formulars |
+| Passwort speichern, erneute Anmeldung mit neuem Passwort | Bestanden | Schriftliche Bestätigung |
+| Login und Footer 2.0.0, ST-ENV-03 ohne DEV-/DEMO-Banner, zentrale Funktionen | Bestanden | Schriftliche Sammelbestätigung auf konkrete Rückfrage |
+
+ST-88: 19/20 DEV am 07.12. und der zuvor zurückgestellte ST-88-18 am 23.12. in PROD bestanden; alle 20 Prüffälle sind damit über die beiden Testumgebungen abgedeckt. Dies ist keine 20/20-PROD-Neuausführung. Die Screenshots werden wegen personenbezogener Angaben und potenziell vertraulicher Reset-Links nicht öffentlich im Repository abgelegt. Keine unabhängige Online-Testausführung, genaue Deployment-ID nach dem erneuten Build oder separate Scheduled-Function-Logs vorgelegt. Die übrigen M4-/M5-Abgabepunkte bleiben getrennt.

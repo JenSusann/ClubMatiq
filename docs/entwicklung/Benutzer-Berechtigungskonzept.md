@@ -94,7 +94,7 @@ Die delegierbare Liste und Voraussetzungen stehen in [rollenprofile.ts](../../sr
 - Registrierung: Vereinsname, persönliche Angaben, E-Mail und Passwort validieren; mindestens zwölf Zeichen bei Registrierung, Argon2id-Hash, global eindeutiger E-Mail-Index. Verein, erster Admin und Session werden transaktional erstellt.
 - Benutzerübersicht: vereinsbezogene Stammdaten, Rolle und Aktivstatus; keine Passwort-Hashes ausgeben. Die geschützte Vollverwaltung bleibt Standardadmins vorbehalten. Lesen, Bearbeiten und Einladen sind separat delegierbar und unterliegen den jeweiligen serverseitigen Grenzen. Rollenprofil-Zuweisung und geschützte Administratoroperationen sind hiervon getrennt.
 - Einladungen: vereinsbezogene, zeitlich begrenzte gehashte Tokens, Status und vorgesehene Rolle. Versand über konfigurierte Vereins-Mailprovider (SMTP, Resend, Microsoft 365); Konflikte und Berechtigungen bei Anlage und Annahme prüfen.
-- Manuelle Anlage, Startpasswortwechsel, Deaktivierung, Rollenwechsel und Passwortzurücksetzung sind getrennte Lebenszyklusvorgänge. [Betrieb und Passwort-Reset](Installation.md#v2--passwort-zurücksetzen-issue-88); produktiver Worker-Test ST-88-18 bleibt offen.
+- Manuelle Anlage, Startpasswortwechsel, Deaktivierung, Rollenwechsel und Passwortzurücksetzung sind getrennte Lebenszyklusvorgänge. [Betrieb und Passwort-Reset](Installation.md#v2--passwort-zurücksetzen-issue-88); produktiver Worker-Test ST-88-18 am 23.12.2026 bestanden.
 - V3 #219 plant die Verknüpfung von Mitgliedern und Benutzerkonten, E-Mail-Pflicht und gruppenweise Einladungen. Vereinsmitgliedschaft allein soll keinen Login erteilen. Noch keine umgesetzte Anforderung.
 
 ## 5. Authentifizierung und Session-Verwaltung
@@ -186,7 +186,7 @@ Die vorstehenden Hinweise zum offenen Audit bzw. zur DEV-Testfreigabe in den Nac
 
 ### Release-Nachtrag (23.12.2026)
 
-[GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) auf Commit `01bae1d`; [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich. Nachprüfung ST-212-05, DEV-/DEMO-Regression und HC-12 sind gemäss Sammelbestätigung im [Release-PR #304](https://github.com/JenSusann/ClubMatiq/pull/304) bestätigt, ohne übermittelte Einzelfallprotokolle. Das Rollenmodell und die 120 Schlüssel bleiben unverändert. Keine produktive Profilfreigabe aus dem Release ableiten; PROD-Deployment, ST-88-18 und weitere Betriebsnachweise separat.
+[GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) auf Commit `01bae1d`; [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich. Nachprüfung ST-212-05, DEV-/DEMO-Regression und HC-12 sind gemäss Sammelbestätigung im [Release-PR #304](https://github.com/JenSusann/ClubMatiq/pull/304) bestätigt, ohne übermittelte Einzelfallprotokolle. Das Rollenmodell und die 120 Schlüssel bleiben unverändert. Keine produktive Profilfreigabe aus dem Release ableiten; PROD-Deployment und ST-88-18 am 23.12.2026 bestätigt; keine eigenständige Profil-Einzelfreigabe aus diesem Smoke-Test ableiten.
 
 ## 11. Fazit und methodische Einordnung
 
