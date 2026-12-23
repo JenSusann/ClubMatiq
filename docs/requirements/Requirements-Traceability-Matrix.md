@@ -1,6 +1,6 @@
 # Requirements Traceability Matrix – ClubMatiq
 
-Stand 22.12.2026. Ergänzung zur README 4.2.5 und Issue #55. Die Matrix verbindet alle 159 Stories mit dem zum Stichtag abgeglichenen GitHub-Status sowie vorhandenen Testreferenzen. Ein geschlossenes Issue ist kein Test- oder Release-Nachweis. Historische Abnahmen bleiben datiert und werden nicht erneut ausgeführt; fehlende direkte IDs bedeuten nicht, dass keine Tests existieren.
+Stand 23.12.2026 (GitHub Release v2.0.0). Ergänzung zur README 4.2.5 und Issue #55. Die Matrix verbindet alle 159 Stories mit dem zum Stichtag abgeglichenen GitHub-Status sowie vorhandenen Testreferenzen. Ein geschlossenes Issue ist kein Test- oder Release-Nachweis. Historische Abnahmen bleiben datiert und werden nicht erneut ausgeführt; fehlende direkte IDs bedeuten nicht, dass keine Tests existieren.
 
 ## Rückverfolgung der User Stories
 
@@ -250,3 +250,8 @@ Querschnitt: [Sicherheitsaudit #41](../entwicklung/Sicherheitsaudit.md) abgeschl
 | Fachbegriffe und Erstbezug verständlich erklären | [#216](https://github.com/JenSusann/ClubMatiq/issues/216) | Offen, V3.0.0 |
 
 Quelle: [Usability-Testplan und Auswertung](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag). #24 und #25 geschlossen; #26 (Wirksamkeitsnachprüfung), #40 (mobile Bedienung), #54 (Accessibility) sowie finaler Abgabestand (#55/#31) bleiben offen. Die folgenden Releases sind nicht Teil des geplanten V2-Abgabestands. Keine neuen Testresultate oder quantitativen Nutzerkennzahlen abgeleitet.
+
+
+## V2.0.0 – Release-Nachtrag 23.12.2026
+
+Alle zwölf V2-Entwicklungsissues sind geschlossen und tragen das Statuslabel Released. [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) auf `01bae1d`, [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich. HC-12, ST-212-05, ST-ENV-01/02 und Footer 2.0.0 sind nach dem Stand vom 22.12. gemäss Sammelbestätigung im [Release-PR #304](https://github.com/JenSusann/ClubMatiq/pull/304) bestätigt; keine separaten Messwerte oder Einzelprotokolle. Netlify-Publish für PROD (11:43 MEZ) und DEMO (11:45 MEZ) auf `main@01bae1d` am 23.12. per Screenshot bestätigt; genaue Deployment-IDs nicht belegt. Die vorherigen Tabellen bleiben als datierter Nachweisstand erhalten. ST-88-18, ST-ENV-03 und die produktiven Smoke-Tests wurden am 23.12.2026 als bestanden bestätigt; die offenen M4-/M5-Aufgaben bestehen weiter. [Systemabnahme](../testing/System-Abnahmetestprotokoll.md) und [Qualitätsnachweise](../testing/Qualitaetsnachweise.md).

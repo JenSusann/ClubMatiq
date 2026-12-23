@@ -1881,3 +1881,39 @@ Die neue DEV-Kennzeichnung soll Verwechslungen mit der Produktivumgebung vermeid
 TEST und nicht passende Namen werden automatisiert auf fehlenden Banner geprüft. Keine Produktionskonfiguration für die Prüfung lokal nachstellen oder PROD-Daten verändern.
 
 Am 22.12.2026 wurde ein [Screenshot der öffentlichen DEV-Startseite](../images/dev_banner.webp) mit sichtbarem rotem DEV-Banner bereitgestellt. [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) nach Merge #302 erfolgreich. Die Aufnahme bestätigt weder die vollständige ST-ENV-01-Abnahme noch ST-ENV-02/03.
+
+
+### V2 – Freigabe und GitHub Release (23.12.2026)
+
+Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt.
+
+| Prüfumfang | Nachweisstatus am 23.12.2026 |
+|---|---|
+| HC-12 (visuelle Hilfe-Nachprüfung) | Sammelbestätigung im Release-PR; keine einzelnen Bildprüfprotokolle |
+| ST-212-05 (Dashboard-Vorschau) | Sammelbestätigung im Release-PR; keine neu erhobene Einzelbeobachtung |
+| ST-ENV-01/02 (DEV-/DEMO-Kennzeichnung) und Footer 2.0.0 | Sammelbestätigung; vorhandener DEV-Startseiten-Screenshot; aktueller DEMO-Commit siehe Publish-Nachweis unten; genaue Deployment-ID nicht belegt |
+| PROD-Backup, Indexmigrationen, Mail- und Rollback-Vorbereitung | Gemäss Sammelbestätigung vorbereitet; kein Backup-Archiv oder einzelne Prüflogs vorgelegt |
+| ST-ENV-03, ST-88-18 und produktive Smoke-Tests | Bestanden gemäss schriftlicher Bestätigung 23.12.2026; Reset-Mail/Formular zusätzlich per Screenshot |
+
+[PR #304](https://github.com/JenSusann/ClubMatiq/pull/304), [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich; [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) veröffentlicht am 23.12.2026, 11:37 MEZ auf Commit `01bae1d`. Die historischen Tabellen oben bleiben unverändert; dieses Nachtragsprotokoll dokumentiert den späteren Bestätigungsstand. Keine neue unabhängige Feldprüfung und kein neuer gemessener Testwert behauptet.
+
+#### Netlify-Publish am 23.12.2026
+
+| Umgebung | URL | Publiziert (MEZ) | Commit | Nachweis |
+|---|---|---|---|---|
+| PROD | [clubmatiq.netlify.app](https://clubmatiq.netlify.app) | 11:43 | `main@01bae1d` | Netlify-Screenshot: Published; Builds gestoppt |
+| DEMO | [clubmatiq-demo.netlify.app](https://clubmatiq-demo.netlify.app) | 11:45 | `main@01bae1d` | Netlify-Screenshot: Published; Builds gestoppt |
+
+Beide Screenshots zeigen den Release-Commit, jedoch keine vollständige Deployment-ID. Keine Abnahme der Funktionen, Datenbank oder Worker-Ausführung allein aus dem Publish-Status ableiten.
+
+#### Produktive Funktionsabnahme am 23.12.2026
+
+Nach dem ersten Publish wurde die produktive Variable `PASSWORD_RESET_BASE_URL` auf die öffentliche HTTPS-Origin korrigiert. Der Netlify-Scanner beanstandete deren Auftreten in Dokumentation und Quellcode; die URL ist kein Zugangsschlüssel. Nach der gezielten Ergänzung von `PASSWORD_RESET_BASE_URL` in `SECRETS_SCAN_OMIT_KEYS` meldete die Verfasserin einen erfolgreichen erneuten Build. Der globale Secrets-Scanner blieb im vorgesehenen Verfahren aktiv; keine Ausnahme für tatsächliche Zugangsdaten empfohlen. Keine Codeänderung und kein neuer Release-Tag erforderlich.
+
+| Prüfgegenstand | Ergebnis | Nachweis |
+|---|---|---|
+| ST-88-18: automatischer Passwort-Reset im PROD-Zieldeployment | Bestanden | Schriftliche Sammelbestätigung nach dem Test; [Reset-Mail (12:12 MEZ)](../images/v2-passwort-reset-mail-anonymisiert.webp), [Formular](../images/v2-passwort-reset-formular.webp) und [Sicherheitsbenachrichtigung (12:13 MEZ)](../images/v2-passwort-geaendert-mail-anonymisiert.webp) |
+| Passwort speichern, erneute Anmeldung mit neuem Passwort | Bestanden | Schriftliche Bestätigung |
+| Login und Footer 2.0.0, ST-ENV-03 ohne DEV-/DEMO-Banner, zentrale Funktionen | Bestanden | Schriftliche Sammelbestätigung auf konkrete Rückfrage |
+
+ST-88: 19/20 DEV am 07.12. und der zuvor zurückgestellte ST-88-18 am 23.12. in PROD bestanden; alle 20 Prüffälle sind damit über die beiden Testumgebungen abgedeckt. Dies ist keine 20/20-PROD-Neuausführung. Die Original-Screenshots bleiben privat. Die drei öffentlichen Bildnachweise sind im [README-Kapitel 4.2.12](../../README.md#4212-pilotplanung-und-gestufte-betriebsabnahme) eingebettet. Die sichtbaren Empfänger wurden dauerhaft geschwärzt, Metadaten entfernt; kein Token, keine Ziel-URL und kein Passwort erscheinen in den Aufnahmen. Keine unabhängige Online-Testausführung, genaue Deployment-ID nach dem erneuten Build oder separate Scheduled-Function-Logs vorgelegt. Die übrigen M4-/M5-Abgabepunkte bleiben getrennt.

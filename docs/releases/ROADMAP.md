@@ -1,20 +1,20 @@
 # ClubMatiq – Produkt-Roadmap
 
-Stand: 22.12.2026 (v1.0.1 veröffentlicht; v2.0.0 in Release-Vorbereitung). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
+Stand: 23.12.2026 ([GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) veröffentlicht; produktive Smoke-Tests am 23.12.2026 bestätigt). Zielversionen sind Planungswerte, keine Lieferzusagen. GitHub-Issues sind führend für den Umsetzungsstatus. Die technische Umsetzung und Veröffentlichung richten sich nach der [Entwicklungs- und Release-Strategie](Release-Management.md).
 
 ## Evaluation und Abgabe
 
 - v0.9.x: Pilot- und Evaluationsphase. Produktive Abnahme v0.9.2 und separater Demo-Stand sind im [Pilotbetrieb](../testing/Pilotbetrieb.md) und [Demo-Betrieb](../betrieb/Demo-Betrieb.md) dokumentiert.
 - v1.0.0: erste stabile Version am 02.12.2026 veröffentlicht; DEMO 13/13 und PROD 15/15 gemäss dokumentierter Ergebnisbestätigung bestanden.
 - v1.0.1: Hotfix für Lieferantenbestellungen am 15.12.2026 veröffentlicht, 12/12 manuelle Prüfungen; in V2 integriert.
-- **v2.0.0: voraussichtlicher ZHAW-Abgabestand.** 12/12 Entwicklungsissues geschlossen, V2-Integration und Sicherheit geprüft; persönliche Dokumentationsprüfung, finale Regression, expliziter Main-Merge und Veröffentlichung noch offen. Die externe Evaluation fand am 16.12.2026 auf einem separaten V2-DEMO-Teststand statt, nicht auf dem künftigen finalen Release. [Auswertung](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag).
+- **v2.0.0: vorgesehener ZHAW-Abgabestand.** [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) am 23.12.2026, 12/12 Entwicklungsissues geschlossen und als Released gekennzeichnet. Persönliche Freigabe und Main-Merge in [PR #304](https://github.com/JenSusann/ClubMatiq/pull/304), [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich. Die Evaluation am 16.12.2026 fand auf einem separaten V2-DEMO-Teststand statt, nicht auf dem finalen Release. [Auswertung](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag). Die Netlify-Veröffentlichungen auf `main@01bae1d` sind durch die am 23.12.2026 bereitgestellten Screenshots belegt: [PROD](https://clubmatiq.netlify.app) 11:43 MEZ, [DEMO](https://clubmatiq-demo.netlify.app) 11:45 MEZ; automatische Builds in beiden Projekten gestoppt. Nach Korrektur der produktiven Reset-URL und einem erfolgreichen erneuten Build bestätigte die Verfasserin am 23.12.2026 die produktiven Smoke-Tests einschliesslich ST-ENV-03 und ST-88-18 als bestanden. Die Reset-E-Mail um 12:12 MEZ, das Reset-Formular und die Sicherheitsbenachrichtigung um 12:13 MEZ vom 23.12. wurden mit anonymisierten Bildnachweisen belegt; die weitere Funktionsprüfung wurde schriftlich bestätigt. Exakte Deployment-ID des erneuten Deployments und separate Worker-Logs wurden nicht übermittelt.
 - v2.1.0 und später: Weiterentwicklung nach der ZHAW-Abgabe. Der Release-Umfang wird vorher nicht durch neue Funktionen erweitert.
 
 ## Entwicklungsreihenfolge und Veröffentlichung
 
 Die Roadmap beschreibt den geplanten Funktionsumfang der Releases, nicht die Reihenfolge der Implementierung. Issues dürfen versionsübergreifend vorgezogen werden, sofern ihre fachlichen und technischen Abhängigkeiten erfüllt sind. Die nachfolgende priorisierte Reihenfolge ist der vereinbarte Entwicklungsplan; Abhängigkeiten können eine begründete Anpassung erfordern.
 
-- `main` bleibt bis zur ausdrücklichen Freigabe der stabile V1.0.1-Stand. Die ZHAW-Abgabe ist mit V2 vorgesehen; der historische Evaluationsstand bleibt separat nachvollziehbar.
+- `main` enthält seit 23.12.2026 den freigegebenen V2.0.0-Code; produktiver Publish und Abnahme am 23.12.2026 bestätigt. Die ZHAW-Abgabe ist mit V2 vorgesehen; der historische Evaluationsstand bleibt separat nachvollziehbar.
 - Versionsbranches folgen dem Muster `develop/vX.Y.Z` und werden bei Bedarf erstellt. `develop/v2.0.0` und `develop/v3.0.0` sind bereits eingerichtet.
 - Einzelne Issues werden in Feature Branches umgesetzt, getestet und nach manueller Abnahme in den vorgesehenen Versionsbranch integriert.
 - Die Statuslabels `In Development`, `Ready for Testing`, `Ready for Release` und `Released` bilden den Fortschritt ab. Ein implementiertes, abgenommenes, dokumentiertes und in den Zielbranch gemergtes Issue wird geschlossen und erhält `Ready for Release`. Nach Veröffentlichung wird dieses Label durch `Released` ersetzt. Der Zielmeilenstein bleibt erhalten.
@@ -42,26 +42,28 @@ Stand 22.12.2026: V2.0.0 mit 12/12 geschlossenen Entwicklungsissues; die offenen
 
 ## v2.0.0 – Vereins- und Benutzerverwaltung
 
-| Issue | Funktion | GitHub-Status 22.12.2026 |
+| Issue | Funktion | GitHub-Status 23.12.2026 |
 | --- | --- | --- |
-| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Geschlossen; Ready for Release |
-| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Optionale Funktionserweiterung: Vereinsbezogene Einstellungen und Vereinslogo verwalten | Geschlossen; Ready for Release |
-| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Funktionserweiterung: Benutzerrolle Kassier/in und finanzbezogene Berechtigungen | Geschlossen; Ready for Release |
-| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Optionale Funktionserweiterung: Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | Geschlossen; Ready for Release |
-| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Optionale Funktionserweiterung: Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | Geschlossen; Ready for Release |
-| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | Usability: Bereits zugeordnete ClubDesk-Gruppen aus Auswahl ausblenden | Geschlossen; Ready for Release |
-| [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | Technische Erweiterung: Reproduzierbare DEV-Testdaten und sicheres Seed-Script | Geschlossen; Ready for Release |
-| [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Vereinskleider: Nachträgliche artikelbezogene Massenpreiskorrektur mit Gutschriften | Geschlossen; Ready for Release |
-| [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Vereinskleider: Konfigurierbare Kleiderbestellformulare erstellen und als PDF exportieren | Geschlossen; Ready for Release |
-| [#212](https://github.com/JenSusann/ClubMatiq/issues/212) | Dashboard: Rollenbasierte Kennzahlen, Aufgaben und Schnellzugriffe | Geschlossen; Ready for Release |
-| [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Vereinskleider: Erfasste Bestellbeschreibungen und Bemerkungen in Übersicht und Historie anzeigen | Geschlossen; Ready for Release |
-| [#295](https://github.com/JenSusann/ClubMatiq/issues/295) | Granulare Rollenverwaltungsrechte: Lesen, Erstellen, Bearbeiten und Löschen | Geschlossen; Ready for Release |
+| [#72](https://github.com/JenSusann/ClubMatiq/issues/72) | Mitgliederverwaltung: Manuelle Mitgliederanlage und Bearbeitung ohne ClubDesk | Geschlossen; Released |
+| [#76](https://github.com/JenSusann/ClubMatiq/issues/76) | Optionale Funktionserweiterung: Vereinsbezogene Einstellungen und Vereinslogo verwalten | Geschlossen; Released |
+| [#79](https://github.com/JenSusann/ClubMatiq/issues/79) | Funktionserweiterung: Benutzerrolle Kassier/in und finanzbezogene Berechtigungen | Geschlossen; Released |
+| [#88](https://github.com/JenSusann/ClubMatiq/issues/88) | Optionale Funktionserweiterung: Passwort vergessen und selbstständige Passwortzurücksetzung per E-Mail | Geschlossen; Released |
+| [#99](https://github.com/JenSusann/ClubMatiq/issues/99) | Optionale Funktionserweiterung: Benutzerdefinierte Rollen und vereinsbezogene Berechtigungsprofile | Geschlossen; Released |
+| [#126](https://github.com/JenSusann/ClubMatiq/issues/126) | Usability: Bereits zugeordnete ClubDesk-Gruppen aus Auswahl ausblenden | Geschlossen; Released |
+| [#145](https://github.com/JenSusann/ClubMatiq/issues/145) | Technische Erweiterung: Reproduzierbare DEV-Testdaten und sicheres Seed-Script | Geschlossen; Released |
+| [#206](https://github.com/JenSusann/ClubMatiq/issues/206) | Vereinskleider: Nachträgliche artikelbezogene Massenpreiskorrektur mit Gutschriften | Geschlossen; Released |
+| [#208](https://github.com/JenSusann/ClubMatiq/issues/208) | Vereinskleider: Konfigurierbare Kleiderbestellformulare erstellen und als PDF exportieren | Geschlossen; Released |
+| [#212](https://github.com/JenSusann/ClubMatiq/issues/212) | Dashboard: Rollenbasierte Kennzahlen, Aufgaben und Schnellzugriffe | Geschlossen; Released |
+| [#215](https://github.com/JenSusann/ClubMatiq/issues/215) | Vereinskleider: Erfasste Bestellbeschreibungen und Bemerkungen in Übersicht und Historie anzeigen | Geschlossen; Released |
+| [#295](https://github.com/JenSusann/ClubMatiq/issues/295) | Granulare Rollenverwaltungsrechte: Lesen, Erstellen, Bearbeiten und Löschen | Geschlossen; Released |
 
 Alle 11 ursprünglichen Issues geschlossen (historischer Stand 15.12.2026), keine offenen Entwicklungsissues im Meilenstein. #99: DEV-Abnahme 28/28 bestätigt, PR #218 gemergt, [Merge-CI #1956](https://github.com/JenSusann/ClubMatiq/actions/runs/49566655435) erfolgreich. Hilfe-Center, Dokumentation, vollständiger Sicherheits-Audit, Release-Regression sowie DEMO- und Produktivabnahme waren zu diesem Stand vor Veröffentlichung offen. #101 ist V3.0.0 zugeordnet.
 
 **Aktualisierung 21.12.2026:** GitHub-Meilenstein v2.0.0: 12/12 Entwicklungsissues geschlossen, einschliesslich [#295](https://github.com/JenSusann/ClubMatiq/issues/295) (granulare Rollenverwaltung). #41 fachlich abgeschlossen gemäss dokumentierten CI-/ST-Nachweisen und separater Hosting-/Provider-Sammelbestätigung. Das Hilfe-Center enthält 95 Abbildungen in 34 von 36 Artikeln; Bildumfang für V2 abgeschlossen. Persönliche Dokumentationsprüfung, HC-12 und finale Release-Regression sowie Freigabe/Veröffentlichung bleiben eigene Aufgaben. Keine PROD-Veröffentlichung.
 
-**Aktualisierung 22.12.2026:** [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) nach Integration der README-Erweiterung und DEV-Kennzeichnung erfolgreich. Der endgültige Release-Commit und die Freigabe stehen aus. M4 #26/#40/#54 sowie M5 #55/#31 sind separate Abschlussaufgaben. [Release-Checkliste](Release-Checkliste.md).
+**Aktualisierung 22.12.2026:** [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) nach Integration der README-Erweiterung und DEV-Kennzeichnung erfolgreich. Am 23.12.2026 folgt die Freigabe und GitHub-Veröffentlichung (siehe nächster Nachtrag). M4 #26/#40/#54 sowie M5 #55/#31 sind separate Abschlussaufgaben. [Release-Checkliste](Release-Checkliste.md).
+
+**Aktualisierung 23.12.2026:** [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0), [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) und Tag-Commit `01bae1d` verifiziert; alle zwölf zugehörigen Statuslabels auf Released geändert. Die Netlify-Veröffentlichungen auf `main@01bae1d` sind durch die am 23.12.2026 bereitgestellten Screenshots belegt: [PROD](https://clubmatiq.netlify.app) 11:43 MEZ, [DEMO](https://clubmatiq-demo.netlify.app) 11:45 MEZ; automatische Builds in beiden Projekten gestoppt. Nach Korrektur der produktiven Reset-URL und einem erfolgreichen erneuten Build bestätigte die Verfasserin am 23.12.2026 die produktiven Smoke-Tests einschliesslich ST-ENV-03 und ST-88-18 als bestanden. Die Reset-E-Mail um 12:12 MEZ, das Reset-Formular und die Sicherheitsbenachrichtigung um 12:13 MEZ vom 23.12. wurden mit anonymisierten Bildnachweisen belegt; die weitere Funktionsprüfung wurde schriftlich bestätigt. Exakte Deployment-ID des erneuten Deployments und separate Worker-Logs wurden nicht übermittelt.
 
 ## v2.1.0 – Inventarverwaltung, UI-Optimierungen und Trainingsplanung
 

@@ -72,3 +72,7 @@ Manuelle Nachprüfung nach einem freigegebenen Demo-Publish: Als Demo-Admin unte
 ### Bestätigter Evaluationsstand – 16.12.2026
 
 Die Usability-Evaluation wurde gemäss Testdokumentation auf `clubmatiq-demo.netlify.app` mit dem V2-Teststand [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d) (`4c05d579754a20e8e55206bed9d3755b7c00818d`, Branch `develop/v2.0.0`) durchgeführt. Netlify zeigt die Veröffentlichung um **12:28 Uhr** am 16.12.2026 und gestoppte Builds; Grundlage ist der bereitgestellte Screenshot. Keine erneute technische Abnahme, Deployment-ID oder Datenbankprüfung nachgewiesen. Die 15/15 technischen Prüfungen des 15.12. bleiben historisch separat. Qualitatives Feedback und offene Einzelmesswerte: [Usability-Testplan](../testing/Usability-Testplan.md#auswertung-nach-dem-testtag).
+
+### V2.0.0 – veröffentlicht am 23.12.2026
+
+[ClubMatiq DEMO](https://clubmatiq-demo.netlify.app) wurde um 11:45 MEZ auf `main@01bae1d` veröffentlicht, gemäss bereitgestelltem Netlify-Screenshot (Published; Builds gestoppt). Der Commit entspricht [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0). Dieser Publish ist vom Evaluationsstand am 16.12. zu unterscheiden. Genaue Deployment-ID und Datenstand sind nicht separat belegt; kein neuer Reset oder technischer Test aus dem Publish abgeleitet. [Systemabnahme](../testing/System-Abnahmetestprotokoll.md).

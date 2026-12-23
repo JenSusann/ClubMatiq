@@ -2,7 +2,9 @@
 
 [![ClubMatiq CI](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/JenSusann/ClubMatiq/actions/workflows/check.yml)
 
-> **Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise.md). Demo 13/13 und Produktion 15/15 in der manuellen Abnahme bestanden; unabhängige erneute Online-Prüfung separat offen.
+> **Release V2.0.0 (23.12.2026, 11:37 MEZ):** [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) auf Commit `01bae1d`; [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich: 8'984 bestandene Unit- und Integrationstests (5'512 Unit, 3'472 Integration; fünf Integrationstests übersprungen), separat fünf DEV-Seed-Sicherheitstests. Svelte-Check 0 Fehler und 0 Warnungen; kombinierte Coverage 97,31 % Statements, 95,32 % Branches, 96,18 % Functions und 98,73 % Lines. Details und historische Vergleichswerte in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise.md). GitHub Release veröffentlicht, PROD und DEMO auf demselben Commit live (11:43 bzw. 11:45 MEZ); produktive Betriebsabnahme am 23.12.2026 bestätigt.
+
+> **Historischer Release V1.0.0 (02.12.2026):** [CI-Lauf 46919394202](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) erfolgreich: 6'071 Tests, 0 Fehler und Warnungen im Svelte-Check; kombinierte Coverage 97,80 % Statements, 95,09 % Branches, 95,22 % Functions, 98,78 % Lines. Details und historische Vergleichswerte in den [Qualitätsnachweisen](docs/testing/Qualitaetsnachweise.md). Demo 13/13 und Produktion 15/15 in der manuellen Abnahme bestanden; unabhängige erneute Online-Prüfung separat offen.
 
 ## Projektübersicht & Zugänge
 
@@ -12,7 +14,7 @@
 | Verfasser/in | Jennifer Mentner, WIN-03-23HS-TZDSRH *(Angabe aus bisheriger README; vor Abgabe prüfen)* |
 | GitHub-Repository | https://github.com/JenSusann/ClubMatiq |
 | Aktuelle App | https://clubmatiq.netlify.app |
-| Getestete Version | https://clubmatiq-demo.netlify.app – separate Demo, Online-Abnahme 27.11.2026; veröffentlichter Stand: [`d2c2d1e`](https://github.com/JenSusann/ClubMatiq/commit/d2c2d1e10c8c381e05bb72088b6138160085dda8), 27.11.2026, 16:45 Uhr; finale Nachprüfung 7/7 bestanden; Reset bestätigt |
+| Getestete Version | [DEMO](https://clubmatiq-demo.netlify.app) – Usability-Evaluation 16.12.2026 auf [`4c05d57`](https://github.com/JenSusann/ClubMatiq/commit/4c05d579754a20e8e55206bed9d3755b7c00818d), publiziert 12:28 MEZ, zwei externe Testpersonen; technische Abnahme 15/15 am 15.12. separat. Aktueller GitHub-Abgabekandidat: [v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0); DEMO am 23.12. um 11:45 MEZ auf `main@01bae1d` veröffentlicht; PROD-Smoke-Tests am 23.12. bestanden |
 | Testzugänge | [12 DEV- und DEMO-Testkonten](docs/entwicklung/Installation.md#testzugänge-für-dev-und-demo); Passwörter separat über geschützte Umgebungskonfiguration bzw. Moodle |
 | Figma / Referenz-Mockup | [Interaktives Mockup](docs/konzeption/ClubMatiq_Mockup.pptx) · [Design- und Workflow-Dokumentation](docs/konzeption/ui-prototyping.pdf) |
 | Weitere Artefakte [Optional] | [Crazy 8s](docs/images/crazy8s.png) · [User Journey Map](docs/images/user-journey.png) · [GitHub Issues](https://github.com/JenSusann/ClubMatiq/issues) |
@@ -21,7 +23,7 @@
 
 > **Testzugänge:** Keine persönlichen Passwörter, API-Schlüssel oder MongoDB-Zugangsdaten im Repository veröffentlichen. Testkonten gegebenenfalls separat bereitstellen.
 
-> **V2.0.0 – in Release-Vorbereitung:** [Passwort zurücksetzen (Issue #88): Bedienung und Betrieb](docs/entwicklung/Installation.md#v2--passwort-zurücksetzen-issue-88). DEV-Abnahme 19/20 gemäss dokumentierter Ergebnisbestätigung; produktiver Worker noch offen. [Abnahme](docs/testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88). Keine produktive Freigabe.
+> **V2.0.0 – GitHub Release veröffentlicht:** [Passwort zurücksetzen (Issue #88): Bedienung und Betrieb](docs/entwicklung/Installation.md#v2--passwort-zurücksetzen-issue-88). DEV-Abnahme 19/20 am 07.12.2026; ST-88-18 am 23.12.2026 in PROD bestanden. Damit alle 20 Testfälle über beide Umgebungen abgedeckt. [Abnahme](docs/testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88). Produktiver Publish und Funktionsabnahme bestätigt.
 
 ## Inhaltsverzeichnis
 
@@ -526,11 +528,13 @@ Durchführung [#24](https://github.com/JenSusann/ClubMatiq/issues/24), Auswertun
 - **Beschreibung & Nutzen:** Personen mit bestehendem Konto können einen Passwort-Reset anfordern, ohne eine administrative Passwortänderung zu benötigen.
 - **Abgrenzung zum Mindestumfang:** Selbstständige Kontowiederherstellung zusätzlich zu Anmeldung und Benutzeradministration.
 - **Umsetzung:** E-Mail-Anforderung mit zeitlich begrenztem einmaligem Token, serverseitigen Limits und Versandwarteschlange; neutraler Rückmeldungstext schützt vor Auskunft über bestehende Konten. Passwortänderung und Sessionwiderruf nach gültigem Reset. Versand nutzt die vereinsbezogene Konfiguration.
-- **Nachweise:** [Passwort vergessen](src/routes/passwort-vergessen) · [Reset-Logik](src/lib/server/passwort-reset.ts) · [Netlify-Worker](netlify/functions/passwort-reset-worker.mts) · [Issue #88](https://github.com/JenSusann/ClubMatiq/issues/88) · [ST-88](docs/testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88). DEV 19/20 bestätigt am 07.12.2026; ST-88-18 (produktiver Worker) bleibt bis zur Veröffentlichung V2.0.0 offen.
+- **Nachweise:** [Passwort vergessen](src/routes/passwort-vergessen) · [Reset-Logik](src/lib/server/passwort-reset.ts) · [Netlify-Worker](netlify/functions/passwort-reset-worker.mts) · [Issue #88](https://github.com/JenSusann/ClubMatiq/issues/88) · [ST-88](docs/testing/System-Abnahmetestprotokoll.md#v2--passwort-reset-st-88). DEV 19/20 bestätigt am 07.12.2026; ST-88-18 (produktiver Worker) am 23.12.2026 in PROD bestanden.
 
   ![Anforderung einer Passwortzurücksetzung in der Demo](static/hilfe/grundlagen/passwort-zuruecksetzen-01.jpg)
 
   *Passwort-vergessen-Formular.*
+
+  Der produktive Ablauf inklusive Reset-Mail, Formular und Sicherheitsbenachrichtigung ist in [Kapitel 4.2.12](#4212-pilotplanung-und-gestufte-betriebsabnahme) mit anonymisierten Aufnahmen nachgewiesen.
 
 - **Bezug zur Evaluation:** Nein.
 
@@ -598,7 +602,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche technische Teststrategie und messbares Qualitätsziel über die geforderte Nutzerevaluation hinaus.
 
-- **Umsetzung:** Tests nach Modulen strukturieren, positive und negative Fälle prüfen, kombinierte Coverage mit Ziel mindestens 95 % je Kennzahl ermitteln. Aktueller V2-Entwicklungsnachweis 21.12.2026 (CI #2154): 8'977 bestandene Unit- und Integrationstests, fünf übersprungene Integrationstests, alle vier kombinierten Coverage-Kennzahlen über 95 %. Die separat ausgeführten fünf DEV-Seed-Sicherheitstests sind nicht in dieser Summe enthalten. V1.0.0-Release-Nachweis 02.12.: 6'071 bestandene Tests; historischer CI-Nachweis 26.11.: 5'013 Tests. Manuelle Abnahmen werden nach Softwarestand und Umfang getrennt geführt; siehe 6.5. Keine Gleichsetzung mit Nutzerevaluation.
+- **Umsetzung:** Tests nach Modulen strukturieren, positive und negative Fälle prüfen, kombinierte Coverage mit Ziel mindestens 95 % je Kennzahl ermitteln. V2-Release-Nachweis 23.12.2026 (CI #2161): 8'984 bestandene Unit- und Integrationstests, fünf übersprungene Integrationstests, alle vier kombinierten Coverage-Kennzahlen über 95 %. Die separat ausgeführten fünf DEV-Seed-Sicherheitstests sind nicht in dieser Summe enthalten. V1.0.0-Release-Nachweis 02.12.: 6'071 bestandene Tests; historischer CI-Nachweis 26.11.: 5'013 Tests. Manuelle Abnahmen werden nach Softwarestand und Umfang getrennt geführt; siehe 6.5. Keine Gleichsetzung mit Nutzerevaluation.
 
 - **Nachweise:** [Systemabnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Unit-Tests](tests/unit) · [Integrationstests](tests/integration) · [Coverage-Skript](scripts/merge-coverage.mjs) · [Release-CI V1.0.0](https://github.com/JenSusann/ClubMatiq/actions/runs/46919394202) · [V2-Entwicklungs-CI #2154](https://github.com/JenSusann/ClubMatiq/actions/runs/50795031176) · [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md) · [historischer CI-Nachweis](https://github.com/JenSusann/ClubMatiq/actions/runs/45735645776). Maschinenlesbare Berichte ergänzen den visuellen Nachweis.
 
@@ -629,7 +633,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Bezug zur Evaluation:** Nein.
 
-**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/User-Story-Map.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Der [formale INVEST-Einzelabgleich](docs/requirements/User-Stories.md) und die [Pilotfeedback-Zuordnung](docs/requirements/Requirements-Traceability-Matrix.md) ergänzen die Nachweise. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen. Die am 22.12.2026 aktualisierten Artefakte umfassen 159 Stories und die 12 geschlossenen V2-Entwicklungsissues; V2.0.0 ist der voraussichtliche Abgabestand.
+**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/User-Story-Map.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Der [formale INVEST-Einzelabgleich](docs/requirements/User-Stories.md) und die [Pilotfeedback-Zuordnung](docs/requirements/Requirements-Traceability-Matrix.md) ergänzen die Nachweise. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen. Die am 22.12.2026 aktualisierten Artefakte umfassen 159 Stories und die 12 geschlossenen V2-Entwicklungsissues; V2.0.0 ist der am 23.12.2026 veröffentlichte GitHub Release und vorgesehene Abgabestand.
 
 **Ergänzung nach V1.0.0 (02.12.2026):** Die Story Map gruppiert 95 Stories in elf Epics. Die [Akzeptanzkriterien](docs/requirements/User-Stories.md) konkretisieren 25 ausgewählte Soll-Szenarien im Given–When–Then-Format. Die [MoSCoW-Priorisierung](docs/requirements/User-Story-Map.md) dokumentiert einen retrospektiven, noch fachlich zu bestätigenden Abgabefokus. Die Rückverfolgungsmatrix verknüpft 17 dieser Szenarien mit vorhandenen Protokollreferenzen, teilweise nur als Teilnachweis. Neue Testausführungen werden nicht behauptet; offene Einzelkriterien bleiben sichtbar.
 
@@ -659,7 +663,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Abgrenzung zum Mindestumfang:** Zusätzliche Roadmap, Zielversionen, Statuslabels, Freigabecheckliste und Release-Historie statt alleiniger Git-Versionierung.
 
-- **Umsetzung:** Historisch wurden 43 optionale Issues #72–114 fünf Folgeversionen zugeordnet; die aktuelle Priorisierung steht in der Roadmap. Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 historisch kurzabgenommen; V1.0.0 am 02.12.2026 und V1.0.1 am 15.12.2026 veröffentlicht und gemäss dokumentierter Betriebsabnahme produktiv. V2.0.0 befindet sich weiterhin in Release-Vorbereitung. Geplante Funktionen zählen nicht als umgesetzt.
+- **Umsetzung:** Historisch wurden 43 optionale Issues #72–114 fünf Folgeversionen zugeordnet; die aktuelle Priorisierung steht in der Roadmap. Projektmeilensteine bleiben getrennt. Semantic Versioning, zentrale Paketversion, Footer-Anzeige, Changelog und Release-Tags. Pilotversion v0.9.2 historisch kurzabgenommen; V1.0.0 am 02.12.2026 und V1.0.1 am 15.12.2026 veröffentlicht und gemäss dokumentierter Betriebsabnahme produktiv. V2.0.0 am 23.12.2026 auf GitHub sowie PROD und DEMO veröffentlicht; produktive Smoke-Tests am 23.12.2026 bestätigt. Geplante Funktionen zählen nicht als umgesetzt.
 
 - **Nachweise:** [Roadmap](docs/releases/ROADMAP.md) · [Changelog](docs/releases/CHANGELOG.md) · [Release-Management](docs/releases/Release-Management.md) · [Checkliste](docs/releases/Release-Checkliste.md) · [Release v0.9.2](https://github.com/JenSusann/ClubMatiq/releases/tag/v0.9.2).
 
@@ -770,6 +774,24 @@ flowchart TD
 
 - **Bezug zur Evaluation:** Nein; Pilotvorbereitung ist keine abgeschlossene Nutzerevaluation.
 
+
+**Produktiver V2-Abnahmenachweis – Passwort-Reset (23.12.2026)**
+
+Nach der Veröffentlichung von V2.0.0 wurde die automatische Verarbeitung der Passwort-Reset-Anfrage im produktiven Netlify-Deployment geprüft (ST-88-18). Der Test belegt exemplarisch die gestufte Abnahme vom Entwicklungsstand bis zum realen Betrieb. Die Funktion selbst ist in [4.1.18](#4118-selbstständige-passwortzurücksetzung) beschrieben und wird hier nicht als weitere Funktion gezählt.
+
+1. **Reset-Mail erhalten (12:12 Uhr):** Der automatisch versandte Link ist 30 Minuten gültig.
+
+   ![Produktive ClubMatiq-Reset-Mail mit geschwärztem Empfänger](docs/images/v2-passwort-reset-mail-anonymisiert.webp)
+
+2. **Neues Passwort festlegen:** Das Formular verlangt das neue Passwort und dessen Wiederholung; die Felder sind in der Aufnahme leer.
+
+   ![Formular zum Festlegen eines neuen Passworts](docs/images/v2-passwort-reset-formular.webp)
+
+3. **Sicherheitsbenachrichtigung erhalten (12:13 Uhr):** Die zweite E-Mail bestätigt die erfolgreiche Passwortänderung.
+
+   ![Produktive Sicherheitsbenachrichtigung über die Passwortänderung mit geschwärztem Empfänger](docs/images/v2-passwort-geaendert-mail-anonymisiert.webp)
+
+Der vollständige Reset und die anschliessende Anmeldung wurden schriftlich als bestanden bestätigt. Die Originale bleiben privat; in beiden E-Mail-Aufnahmen ist der Empfänger dauerhaft geschwärzt. Es werden weder tatsächliche Passwörter noch Reset-Tokens oder die Ziel-URL des Links gezeigt. Die Bilder belegen den sichtbaren Ablauf, nicht die interne Worker-Ausführung oder eine unabhängige erneute Testausführung. [Abnahmeprotokoll ST-88-18](docs/testing/System-Abnahmetestprotokoll.md#produktive-funktionsabnahme-am-23122026).
 
 #### 4.2.13 Vertieftes Anforderungsmanagement
 
@@ -963,7 +985,20 @@ Ich führe die manuellen System- und Abnahmetests selbst aus. Die Ergebnisse wer
 
 Svelte-Check: 0 Fehler, 0 Warnungen. Kombinierte Coverage: 97,31 % Statements, 95,32 % Branches, 96,18 % Functions und 98,73 % Lines; alle vier Quality Gates von mindestens 95 % bestanden. Build, Abhängigkeits- und Secret-/Git-Historien-Audit erfolgreich. Der V2-Entwicklungslauf hat keinen Release veröffentlicht. Historischer Release-Nachweis V1.0.0 vom 02.12.2026: 6'071 bestandene Unit- und Integrationstests. [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md).
 
-**Manuelle Abnahmen und Evaluation (Stand 22.12.2026):** Der historische Teilstand vom 27.11. umfasst 463/463 quantifizierte manuelle Issue-Prüfungen und separat 32/32 Demo-Prüfungen; diese Zahlen sind keine Gesamtzählung. V1.0.0: 13/13 DEMO und 15/15 PROD; V1.0.1: 12/12 Prüfungen des Lieferantenbestellungs-Hotfixes. Für V2 sind u. a. ST-76 (22/22 historische Feature-Abnahme), ST-79 (10/10 DEV), ST-72 (21/21 DEV inkl. Nachprüfung), ST-126 (9/9 DEV), ST-88 (19/20 DEV; produktiver Worker offen), ST-99 (28/28 DEV), ST-206 (20/20 DEV), ST-208 (13/13 DEV), ST-212 (7/7 DEV; Nachprüfung ST-212-05 offen), ST-215 (9/9 DEV), HC-01–11 (11/11) und die strikten HTTP-Audits (DEV und DEMO je 7/7) dokumentiert. Die Ergebnisse beruhen teilweise auf schriftlichen Sammelbestätigungen und unterschiedlichen Softwareständen; keine addierte Gesamtquote. Die externe Evaluation mit zwei Testpersonen vom 16.12. bleibt getrennt, ebenso die ausstehenden finalen DEV-/DEMO-/PROD-Prüfungen, HC-12 und die neue DEV-Banner-Sichtprüfung.
+**Automatisierter Release-Nachweis V2 (23.12.2026, [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635), Tag `v2.0.0`, Commit `01bae1d`):**
+
+| Testart | Bestanden | Übersprungen |
+|---|---:|---:|
+| Unit-Tests | 5'512 | 0 |
+| Integrationstests | 3'472 | 5 |
+| Unit und Integration gesamt | 8'984 | 5 |
+| DEV-Seed-Sicherheitstests (separater Job) | 5 | 0 |
+
+Svelte-Check 0 Fehler/0 Warnungen; kombinierte Coverage 97,31 % Statements, 95,32 % Branches, 96,18 % Functions, 98,73 % Lines. [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) bestanden; der Release enthält alle drei Coverage-Archive. Keine neue manuelle Testausführung abgeleitet.
+
+**Manuelle Abnahmen und Evaluation (historischer Stand 22.12.2026):** Der historische Teilstand vom 27.11. umfasst 463/463 quantifizierte manuelle Issue-Prüfungen und separat 32/32 Demo-Prüfungen; diese Zahlen sind keine Gesamtzählung. V1.0.0: 13/13 DEMO und 15/15 PROD; V1.0.1: 12/12 Prüfungen des Lieferantenbestellungs-Hotfixes. Für V2 sind u. a. ST-76 (22/22 historische Feature-Abnahme), ST-79 (10/10 DEV), ST-72 (21/21 DEV inkl. Nachprüfung), ST-126 (9/9 DEV), ST-88 (19/20 DEV; produktiver Worker offen), ST-99 (28/28 DEV), ST-206 (20/20 DEV), ST-208 (13/13 DEV), ST-212 (7/7 DEV; Nachprüfung ST-212-05 offen), ST-215 (9/9 DEV), HC-01–11 (11/11) und die strikten HTTP-Audits (DEV und DEMO je 7/7) dokumentiert. Die Ergebnisse beruhen teilweise auf schriftlichen Sammelbestätigungen und unterschiedlichen Softwareständen; keine addierte Gesamtquote. Die externe Evaluation mit zwei Testpersonen vom 16.12. bleibt getrennt, ebenso die am 22.12. noch ausstehenden finalen DEV-/DEMO-/PROD-Prüfungen, HC-12 und die neue DEV-Banner-Sichtprüfung.
+
+**Freigabebestätigung 23.12.2026:** Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt. Die Netlify-Veröffentlichungen auf `main@01bae1d` sind durch die am 23.12.2026 bereitgestellten Screenshots belegt: [PROD](https://clubmatiq.netlify.app) 11:43 MEZ, [DEMO](https://clubmatiq-demo.netlify.app) 11:45 MEZ; automatische Builds in beiden Projekten gestoppt. Nach Korrektur der produktiven Reset-URL und einem erfolgreichen erneuten Build bestätigte die Verfasserin am 23.12.2026 die produktiven Smoke-Tests einschliesslich ST-ENV-03 und ST-88-18 als bestanden. Die Reset-E-Mail um 12:12 MEZ, das Reset-Formular und die Sicherheitsbenachrichtigung um 12:13 MEZ vom 23.12. wurden mit anonymisierten Bildnachweisen belegt; die weitere Funktionsprüfung wurde schriftlich bestätigt. Exakte Deployment-ID des erneuten Deployments und separate Worker-Logs wurden nicht übermittelt.
 
 **Nachweise:** [System- und Abnahmetestprotokoll](docs/testing/System-Abnahmetestprotokoll.md) · [Testdateien](tests) · [Installation und Tests](docs/entwicklung/Installation.md)
 
@@ -1146,11 +1181,11 @@ Vor der erstmaligen Anlage mehrerer manueller Mitglieder muss der bisherige eind
 
 Siehe auch [Abnahmetestprotokoll ST-72](docs/testing/System-Abnahmetestprotokoll.md#abnahmetestprotokoll--issue-72).
 
-Stand 21.12.2026: V2.0.0 in Release-Vorbereitung; alle zwölf Entwicklungsissues geschlossen. Veröffentlichung erst nach vollständiger Freigabe.
+Stand 23.12.2026: V2.0.0 auf GitHub veröffentlicht; alle zwölf Entwicklungsissues geschlossen und als Released gekennzeichnet. Produktive Betriebsabnahme am 23.12.2026 bestätigt.
 
 
-## V2.0.0 – aktueller Abschlussstand (21.12.2026)
+## V2.0.0 – aktueller Abschlussstand (23.12.2026)
 
-V1.0.1 ist veröffentlicht und in V2 integriert. Alle zwölf V2-Entwicklungsissues sind geschlossen; V2 ist noch nicht veröffentlicht. PR #297 ist gemergt; [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich. Vor dem Merge in main erfolgt die persönliche redaktionelle Prüfung und Überarbeitung der gesamten Dokumentation. Die [Roadmap](docs/releases/ROADMAP.md) enthält die offenen Zielversionen bis V5.0.0. Die [Release-Checkliste](docs/releases/Release-Checkliste.md) führt die offenen Freigabeschritte.
+V1.0.1 ist in V2 integriert. Alle zwölf V2-Entwicklungsissues sind geschlossen und tragen das Label Released. Persönliche Freigabe im [PR #304](https://github.com/JenSusann/ClubMatiq/pull/304) dokumentiert; Merge nach main am 23.12.2026 in `01bae1d`, [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich; [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) um 11:37 MEZ veröffentlicht. PROD und DEMO auf `main@01bae1d` um 11:43 bzw. 11:45 MEZ publiziert (Netlify-Screenshots, Builds gestoppt). Die [Roadmap](docs/releases/ROADMAP.md) enthält die offenen Zielversionen bis V5.0.0; [Release-Checkliste](docs/releases/Release-Checkliste.md) und Systemabnahme unterscheiden Veröffentlichung, Betrieb und ZHAW-Abgabe.
 
-Die Dokumentation wird versionsübergreifend gepflegt. Historische Nachweise bleiben in den bestehenden Dateien erhalten. Zentrale Einstiege: [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), [technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md), [Usability-Testplan](docs/testing/Usability-Testplan.md), [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md), [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) und [Release- und Abgabecheckliste](docs/releases/Release-Checkliste.md). Das Hilfe-Center ist in DEV abgenommen (HC-01–11). Sicherheits-Audit #41 gemäss technischer Prüfung und manueller Sammelbestätigung abgeschlossen; finale Regression, DEMO-/PROD-Abnahme und vollständige quantitative Nachweise der externen Evaluation bleiben offen.
+Die Dokumentation wird versionsübergreifend gepflegt. Historische Nachweise bleiben in den bestehenden Dateien erhalten. Zentrale Einstiege: [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), [technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md), [Usability-Testplan](docs/testing/Usability-Testplan.md), [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md), [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) und [Release- und Abgabecheckliste](docs/releases/Release-Checkliste.md). Das Hilfe-Center ist in DEV abgenommen (HC-01–11). Sicherheits-Audit #41 gemäss technischer Prüfung und manueller Sammelbestätigung abgeschlossen; finale DEV-/DEMO-Nachprüfungen sind am 23.12. gesammelt bestätigt; die produktiven Smoke-Tests einschliesslich ST-ENV-03 und ST-88-18 sind am 23.12. bestätigt. Genaue Netlify-Deployment-IDs, separate Worker-Logs und vollständige quantitative Nachweise der externen Evaluation bleiben separat.
