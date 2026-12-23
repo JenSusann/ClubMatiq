@@ -1881,3 +1881,18 @@ Die neue DEV-Kennzeichnung soll Verwechslungen mit der Produktivumgebung vermeid
 TEST und nicht passende Namen werden automatisiert auf fehlenden Banner geprüft. Keine Produktionskonfiguration für die Prüfung lokal nachstellen oder PROD-Daten verändern.
 
 Am 22.12.2026 wurde ein [Screenshot der öffentlichen DEV-Startseite](../images/dev_banner.webp) mit sichtbarem rotem DEV-Banner bereitgestellt. [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) nach Merge #302 erfolgreich. Die Aufnahme bestätigt weder die vollständige ST-ENV-01-Abnahme noch ST-ENV-02/03.
+
+
+### V2 – Freigabe und GitHub Release (23.12.2026)
+
+Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt.
+
+| Prüfumfang | Nachweisstatus am 23.12.2026 |
+|---|---|
+| HC-12 (visuelle Hilfe-Nachprüfung) | Sammelbestätigung im Release-PR; keine einzelnen Bildprüfprotokolle |
+| ST-212-05 (Dashboard-Vorschau) | Sammelbestätigung im Release-PR; keine neu erhobene Einzelbeobachtung |
+| ST-ENV-01/02 (DEV-/DEMO-Kennzeichnung) und Footer 2.0.0 | Sammelbestätigung; vorhandener DEV-Startseiten-Screenshot; genaue aktuelle Deployment-IDs nicht belegt |
+| PROD-Backup, Indexmigrationen, Mail- und Rollback-Vorbereitung | Gemäss Sammelbestätigung vorbereitet; kein Backup-Archiv oder einzelne Prüflogs vorgelegt |
+| ST-ENV-03, ST-88-18 und produktive Smoke-Tests | Offen bis zur separaten Bestätigung der produktiven Veröffentlichung und Abnahme |
+
+[PR #304](https://github.com/JenSusann/ClubMatiq/pull/304), [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich; [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) veröffentlicht am 23.12.2026, 11:37 MEZ auf Commit `01bae1d`. Die historischen Tabellen oben bleiben unverändert; dieses Nachtragsprotokoll dokumentiert den späteren Bestätigungsstand. Keine neue unabhängige Feldprüfung, kein neuer gemessener Testwert und kein PROD-Publish behauptet.

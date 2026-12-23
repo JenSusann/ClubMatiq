@@ -115,3 +115,8 @@ Dokumentationsarbeiten dürfen bei fehlenden Screenshots vorgezogen werden; offe
 ### Stand 22.12.2026 – voraussichtlicher Abgabestand
 
 V2.0.0 ist der voraussichtliche ZHAW-Abgabestand. Die persönliche Dokumentationsprüfung und ausdrückliche Freigabe vor dem Merge nach main bleiben verbindlich. CI #2156 am Entwicklungs-Integrationscommit `70efb0f` ist erfolgreich; die endgültige Release-Regression, Veröffentlichung und Nachweise bleiben gemäss [Release-Checkliste](Release-Checkliste.md) offen. V2.1.0 und spätere Produktversionen folgen erst nach der Abgabe.
+
+
+### Stand 23.12.2026 – GitHub Release V2.0.0
+
+[PR #304](https://github.com/JenSusann/ClubMatiq/pull/304) freigegeben und gemergt. Main und Release-Tag zeigen auf Commit `01bae1dddc5d6e43f1f268a156df6e45d33c2486`; [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich. [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) veröffentlicht, alle drei Coverage-Berichte verfügbar. Zwölf V2-Issues sind Released. Die produktive Netlify-Veröffentlichung, die PROD-Smoke-Tests (einschliesslich ST-ENV-03 und ST-88-18) und die genaue aktuelle DEMO-Deployment-ID sind separat nachzuweisen. Eine GitHub-Veröffentlichung ist kein Nachweis der produktiven Betriebsabnahme. Nicht benötigte Branches erst nach nachgewiesener Integration bereinigen; V3 bleibt separat.

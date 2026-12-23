@@ -49,7 +49,7 @@ DEV-Abnahme vom 07.12.2026: 19/20 bestanden; ST-88-18 bis PROD-Release zurückge
 
 Die drei bestätigten Punkte ersetzen keine finale Release-Abnahme. ZHAW-Evaluation und Abgabe folgen separat.
 
-## V2.0.0 – aktuelle Freigabecheckliste (22.12.2026)
+## V2.0.0 – historischer Vorbereitungsstand (22.12.2026)
 
 - [x] 12/12 Entwicklungsissues geschlossen; #295 ergänzt.
 - [x] Sicherheits-Audit #41 abgeschlossen: DEV/DEMO HTTP je 7/7 inklusive CSP; separate HTTPS-/Proxy-/Provider-Prüfung manuell als bestanden bestätigt.
@@ -66,7 +66,22 @@ Die drei bestätigten Punkte ersetzen keine finale Release-Abnahme. ZHAW-Evaluat
 
 M4-Tests #40/#54 und die priorisierte Usability-Nachprüfung #26 bleiben separat nachzuweisen. Der Merge bzw. Versionswechsel allein ist keine Produktionsfreigabe. Arbeitsanleitung `docs/agent-skills/release-vorbereiten/SKILL.md` angewendet. Keine neuen Abnahmen behauptet.
 
-## ZHAW-Abgabe – voraussichtlich V2.0.0 (22.12.2026)
+## V2.0.0 – Release-Freigabe und Veröffentlichung (23.12.2026)
+
+Release: [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) · Commit `01bae1dddc5d6e43f1f268a156df6e45d33c2486` · Tag `v2.0.0` · 23.12.2026, 11:37 MEZ.
+
+- [x] 12/12 Entwicklungsissues geschlossen; Sicherheits-Audit #41 und Hilfe-Bildumfang dokumentiert.
+- [x] Persönliche Dokumentationsfreigabe, DEV-/DEMO-Nachprüfungen und Backup-/Index-/Rollback-Vorbereitung gemäss Sammelbestätigung im [PR #304](https://github.com/JenSusann/ClubMatiq/pull/304) (keine einzelnen Protokolle oder exakte Live-Deployment-ID übermittelt).
+- [x] Version 2.0.0 in package.json und Lockfile; Merge nach main, [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich.
+- [x] Tag zeigt auf den geprüften Main-Commit; GitHub Release veröffentlicht, drei Coverage-Artefakte vorhanden.
+- [x] Zwölf Issues von Ready for Release auf Released umgestellt; fachliche und Versionslabels unverändert.
+- [ ] V2-Versionsmeilenstein schliessen; Abschlussdokumentation mergen, nicht benötigte Branches nach Ancestry-Prüfung entfernen; V3 erst nach Freigabe synchronisieren.
+- [ ] Tatsächliche DEMO-Deployment-ID/Version dokumentieren und produktiven Publish separat freigeben; vor PROD Backup und Index-/Rollback-Nachweise gemäss Sammelbestätigung bei Bedarf konkret belegen.
+- [ ] Produktive Betriebsabnahme, Smoke-Tests, ST-ENV-03 und ST-88-18; bei Fehlern Rollback gemäss geprüftem Verfahren. Keine Reset-/Seed-Operationen in PROD.
+
+Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt. Die produktive Netlify-Veröffentlichung, die PROD-Smoke-Tests (einschliesslich ST-ENV-03 und ST-88-18) und die genaue aktuelle DEMO-Deployment-ID sind separat nachzuweisen. Eine GitHub-Veröffentlichung ist kein Nachweis der produktiven Betriebsabnahme.
+
+## ZHAW-Abgabe – vorgesehener Release V2.0.0 (23.12.2026)
 
 - [x] Evaluation am 16.12. mit zwei externen Testpersonen und qualitative Auswertung (#24/#25) dokumentiert; [Usability-Testplan](../testing/Usability-Testplan.md). Der Evaluations-Commit bleibt vom finalen Abgabestand unterschieden.
 - [x] Sicherheitsprüfung #41 und bestätigte Lessons Learned #43 dokumentiert.

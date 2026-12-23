@@ -4,9 +4,11 @@ Diese Datei dokumentiert Änderungen an ClubMatiq. Geplante Funktionen stehen in
 
 ## [Unreleased]
 
-### V2.0.0 – Release-Vorbereitung (21.12.2026)
+Noch keine Änderungen nach V2.0.0.
 
-Noch nicht veröffentlicht. Alle 12 Entwicklungsissues des V2-Meilensteins sind geschlossen.
+## [2.0.0] – Vereins- und Benutzerverwaltung (23.12.2026)
+
+[GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) veröffentlicht um 11:37 MEZ auf `01bae1d`. Alle 12 Entwicklungsissues geschlossen und als Released gekennzeichnet.
 
 - #76: Vereinseinstellungen und Vereinslogo.
 - #145: Reproduzierbare DEV-Testdaten und sicheres Seed-Script.
@@ -22,10 +24,10 @@ Noch nicht veröffentlicht. Alle 12 Entwicklungsissues des V2-Meilensteins sind 
 
 - #295: Getrennte Rechte für Lesen, Erstellen, Bearbeiten und Löschen von Rollenprofilen mit serverseitiger Delegationsgrenze.
 - #41: Sicherheits-Audit und CSP-Härtung; HTTP-Prüfung in DEV und DEMO je 7/7 mit verpflichtender CSP, separate Hosting-/Provider-Prüfung gemäss manueller Sammelbestätigung bestanden.
-- DEV-Umgebungskennzeichnung: sichtbarer Banner auf allen Seiten bei exakt `clubmatiq_dev`; DEMO und PROD unverändert. Automatisierte Prüfungen ergänzt; visuelle Abnahme separat vor Release.
+- DEV-Umgebungskennzeichnung: sichtbarer Banner auf allen Seiten bei exakt `clubmatiq_dev`; DEMO und PROD unverändert. Automatisierte Prüfungen ergänzt; DEV-/DEMO-Sichtprüfung am 23.12. gesammelt bestätigt, PROD separat.
 - Hilfe-Center: 95 Abbildungen in 34 von 36 Artikeln; Bildumfang bestätigt. PR #297 gemergt, [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich.
 
-V1.0.1 ist integriert. Versionsdateien auf 2.0.0 vorbereitet. Persönliche redaktionelle Dokumentationsprüfung, finale Regression einschliesslich HC-12, DEMO-Abnahme und produktive Abnahme einschliesslich Passwort-Reset-Worker bleiben Release-Voraussetzungen. Siehe [Systemabnahme](../testing/System-Abnahmetestprotokoll.md) und [Release-Checkliste](Release-Checkliste.md).
+V1.0.1 integriert, Paketversion und Lockfile 2.0.0. [PR #304](https://github.com/JenSusann/ClubMatiq/pull/304) gemergt; [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich. 8'984 bestandene Unit- und Integrationstests (5'512 Unit, 3'472 Integration; fünf Integrationstests übersprungen), separat fünf DEV-Seed-Sicherheitstests. Svelte-Check 0 Fehler und 0 Warnungen; kombinierte Coverage 97,31 % Statements, 95,32 % Branches, 96,18 % Functions und 98,73 % Lines. Release-Artefakte vorhanden. Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt. Die produktive Netlify-Veröffentlichung, die PROD-Smoke-Tests (einschliesslich ST-ENV-03 und ST-88-18) und die genaue aktuelle DEMO-Deployment-ID sind separat nachzuweisen. Eine GitHub-Veröffentlichung ist kein Nachweis der produktiven Betriebsabnahme. Siehe [Systemabnahme](../testing/System-Abnahmetestprotokoll.md) und [Release-Checkliste](Release-Checkliste.md).
 
 ## [1.0.1] – Lieferantenbestellungen (15.12.2026)
 

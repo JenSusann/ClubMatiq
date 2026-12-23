@@ -259,3 +259,26 @@ Vor Release offen: vollständiges API-Inventar und Sicherheits-Audit, Authentifi
 | Lines | 9'238 / 9'356 | 98,73 % |
 
 Quality Gate (mindestens 95 % je Kennzahl) bestanden. Svelte-Check 0 Fehler / 0 Warnungen, Produktions-Build, Abhängigkeitssicherheitsprüfung, HTTP-Audit-Selbsttests, Secret-/Git-Historien-Audit und separate DEV-Seed-Sicherheitsprüfung bestanden. Job «Publish GitHub Release» erwartungsgemäss übersprungen. Keine erneute manuelle Abnahme oder Aussage über den Live-Stand. Vor Freigabe werden die Kennzahlen am tatsächlich freizugebenden Commit erneut erhoben.
+
+
+## V2.0.0 – Release-Qualitätsnachweis 23.12.2026
+
+Geprüfter Main-/Tag-Commit: [`01bae1dddc5d6e43f1f268a156df6e45d33c2486`](https://github.com/JenSusann/ClubMatiq/commit/01bae1dddc5d6e43f1f268a156df6e45d33c2486); [Main-CI #2160](https://github.com/JenSusann/ClubMatiq/actions/runs/51309792049) und [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) vollständig erfolgreich. [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0), veröffentlicht am 23.12.2026 um 11:37 MEZ. Die folgenden Werte stammen aus den Original-Joblogs des **Tag-Laufs**, nicht aus einer neuen lokalen Testausführung.
+
+| Testart | Bestanden | Übersprungen | Fehlgeschlagen |
+|---|---:|---:|---:|
+| Unit (177 Dateien) | 5'512 | 0 | 0 |
+| Integration (125 Dateien bestanden, 1 übersprungen) | 3'472 | 5 | 0 |
+| Unit und Integration gesamt | 8'984 | 5 | 0 |
+| DEV-Seed-Sicherheit (separater Job) | 5 | 0 | 0 |
+
+| Kombinierte Coverage | Ergebnis | Ziel |
+|---|---:|---:|
+| Statements | 97,31 % | ≥ 95 % |
+| Branches | 95,32 % | ≥ 95 % |
+| Functions | 96,18 % | ≥ 95 % |
+| Lines | 98,73 % | ≥ 95 % |
+
+Svelte-Check 0 Fehler/0 Warnungen, Produktions-Build, Abhängigkeitsprüfung, HTTP-Audit-Selbsttests, Secret-/Git-Historien-Audit und DEV-Seed-Sicherheitsprüfung erfolgreich. Quality Gate bestanden. Job «Publish GitHub Release» erfolgreich; Release enthält `unit-test-coverage.zip`, `integration-test-coverage.zip` und `combined-test-coverage.zip`. Keine Addition separater DEV-Seed-Tests zur Unit-/Integrationssumme. Die produktive Netlify-Veröffentlichung, die PROD-Smoke-Tests (einschliesslich ST-ENV-03 und ST-88-18) und die genaue aktuelle DEMO-Deployment-ID sind separat nachzuweisen. Eine GitHub-Veröffentlichung ist kein Nachweis der produktiven Betriebsabnahme.
+
+Am 23.12.2026 wurden persönliche Dokumentationsfreigabe, finale DEV-/DEMO-Nachprüfungen (HC-12, ST-212-05, ST-ENV-01/02, Footer 2.0.0) sowie Backup-/Rollback-, Index- und Mail-/Reset-Vorbereitung auf die gebündelte Rückfrage mit «ja» bestätigt. Die Bestätigung ist im Release-PR als Sammelnachweis dokumentiert; keine einzelnen Messwerte, Backup-Artefakte oder Deployment-IDs wurden vorgelegt. [System-Abnahme](System-Abnahmetestprotokoll.md).

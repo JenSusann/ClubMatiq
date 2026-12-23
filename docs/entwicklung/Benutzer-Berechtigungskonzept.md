@@ -1,8 +1,8 @@
 # ClubMatiq – Benutzer- und Berechtigungskonzept
 
-ZHAW · Prototyping HS2026 · Stand 22.12.2026
+ZHAW · Prototyping HS2026 · Stand 23.12.2026
 
-Fortschreibung des ursprünglichen Word-Konzepts (Version 1.1, 18.11.2026). Technische Grundlage: [V2-Integrationscommit 70efb0f](https://github.com/JenSusann/ClubMatiq/commit/70efb0f640f82d3a5635c54e8fa2b2c286a6b357); [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) erfolgreich. V1.0.1 ist veröffentlicht; V2.0.0 einschliesslich #99 und #295 ist in Release-Vorbereitung, keine produktive Sicherheitsfreigabe. Die V1-Nachweise bleiben separat erhalten.
+Fortschreibung des ursprünglichen Word-Konzepts (Version 1.1, 18.11.2026). Technische Grundlage: [V2-Integrationscommit 70efb0f](https://github.com/JenSusann/ClubMatiq/commit/70efb0f640f82d3a5635c54e8fa2b2c286a6b357); [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) erfolgreich. [GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) einschliesslich #99 und #295 ist seit 23.12.2026 veröffentlicht; produktive Sicherheits- und Profilfreigabe bleiben ausdrücklich separat. Die V1-Nachweise bleiben separat erhalten.
 
 ## 1. Ziel und Ausgangslage
 
@@ -175,7 +175,7 @@ Die Dokumentation ist eine Quellcode-basierte Fortschreibung, keine neue Testaus
 
 [CI #1949](https://github.com/JenSusann/ClubMatiq/actions/runs/49560463918) war für Commit `ed3f98b` erfolgreich. DEV 28/28 bestanden gemäss dokumentierter Ergebnisbestätigung vom 15.12.2026; DEMO 0/28. Rücknahme der technischen DEV-Freigabe noch nicht separat bestätigt. CI [#1953](https://github.com/JenSusann/ClubMatiq/actions/runs) bestätigt den erweiterten Abnahmekatalog. Technische Freigabe ausschliesslich für isolierte DEV-Seed-Konten nach Prüfung der Umgebung; keine produktive Freigabe. Das vollständige V2-Sicherheitsaudit bleibt ein eigener Release-Schritt.
 
-### Aktueller Freigabe- und Sicherheitsstand (22.12.2026)
+### Freigabe- und Sicherheitsstand (historisch 22.12.2026)
 
 - Rollenrechte: #99 28/28 DEV gemäss dokumentierter Abnahme; technische DEV-Testfreigabe wurde zurückgenommen. #295: ST-295-01–06 gemäss schriftlicher Sammelbestätigung vom 21.12. bestanden; keine Einzelprotokolle oder exakte Umgebungszuordnung. [Systemabnahme](../testing/System-Abnahmetestprotokoll.md).
 - #41: HTTP-Audit DEV und DEMO jeweils 7/7 mit verpflichtender CSP; HTTPS-Cookies, HSTS, vertrauenswürdige Proxy-IP/Rate-Limits, Cloudinary und externe Secrets separat manuell kontrolliert und als bestanden bestätigt. [Sicherheitsaudit](Sicherheitsaudit.md) bleibt die führende Quelle; keine allgemeine Sicherheitsgarantie.
@@ -183,6 +183,10 @@ Die Dokumentation ist eine Quellcode-basierte Fortschreibung, keine neue Testaus
 - [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) am V2-Integrationscommit erfolgreich; finale DEV-/DEMO-Regression, HC-12, PROD-Abnahme inkl. ST-88-18 und die ausdrückliche Freigabe des Produktivstands bleiben offen. Keine produktive Profilfreigabe aus dem Audit ableiten.
 
 Die vorstehenden Hinweise zum offenen Audit bzw. zur DEV-Testfreigabe in den Nachweisen vom 15.12.2026 sind historische Zwischenstände.
+
+### Release-Nachtrag (23.12.2026)
+
+[GitHub Release v2.0.0](https://github.com/JenSusann/ClubMatiq/releases/tag/v2.0.0) auf Commit `01bae1d`; [Release-CI #2161](https://github.com/JenSusann/ClubMatiq/actions/runs/51310904635) erfolgreich. Nachprüfung ST-212-05, DEV-/DEMO-Regression und HC-12 sind gemäss Sammelbestätigung im [Release-PR #304](https://github.com/JenSusann/ClubMatiq/pull/304) bestätigt, ohne übermittelte Einzelfallprotokolle. Das Rollenmodell und die 120 Schlüssel bleiben unverändert. Keine produktive Profilfreigabe aus dem Release ableiten; PROD-Deployment, ST-88-18 und weitere Betriebsnachweise separat.
 
 ## 11. Fazit und methodische Einordnung
 
