@@ -1021,7 +1021,7 @@ Alle vier Kennzahlen überschreiten das unveränderte Quality Gate von 95 %. Wei
 
 Automatisierte Abnahme auf dem Hotfix-Branch: 30 gezielte Unit-Tests, 49 unterschiedliche gezielte Integrationstests bestanden. Lasttests mit 100, 500 und 1000 Positionen sowie 1000 Grössenpositionen inklusive reaktivierter Nullbestände bestanden. Doppelabschluss und Rollback bei Protokollfehler geprüft. API-Laufzeit bei 1000 normalen Positionen 10,416 s (Ziel unter 10 s knapp verfehlt). Nach Korrektur älterer Test-Mocks und TypeScript-Fehler vollständiger lokaler Svelte-Check, Unit-/Integrationstests und Build gemäss dokumentierter Ergebnisbestätigung erfolgreich; finale Gesamtzahlen nicht übermittelt. PR-, Main- und Tag-CI erfolgreich; Main-CI nach Wiederholung des fehlgeschlagenen MongoDB-Containerstarts. Produktive Abnahme am 30.11.2026: ST-146-01 Inventurabschluss mit 172 Positionen bestanden; Status abgeschlossen im Screenshot ersichtlich. Bestandskorrekturen, Lagerjournal und PDF-Export zusammenfassend schriftlich bestätigt. Doppelabschluss automatisiert geprüft, produktiv nicht separat bestätigt. Backup nach Hotfix zusammenfassend bestätigt, ohne separaten Archiv- oder Integritätsnachweis. Produktive Laufzeit nicht gemessen.
 
-Technischer Nachweis des PROD-Backups vor Hotfix: [Bereinigter Konsolenverlauf und Integritätsprüfung](nachweise/Backup-Hotfix-146.md).
+Technischer Nachweis des PROD-Backups vor Hotfix: [Backup-Nachweis im Pilotprotokoll](Pilotbetrieb.md#backup-nachweis--inventur-hotfix-146). Der früher separat verlinkte bereinigte Konsolenverlauf ist im aktuellen Repository nicht vorhanden.
 
 ## Issue #145 – Reproduzierbare DEV-Testdaten (30.11.2026)
 
@@ -1870,12 +1870,14 @@ ST-41-09 bezieht sich auf die separate ausdrückliche manuelle Ergebnisbestätig
 
 ### Sichtprüfung DEV-/DEMO-Umgebungskennzeichnung (22.12.2026)
 
-Die neue DEV-Kennzeichnung soll Verwechslungen mit der Produktivumgebung vermeiden. Die bestehenden Zugriffskontrollen und die DEMO-Integrationssperren ändern sich dadurch nicht. Automatisierte Unit-Prüfungen: [umgebungsbanner.test.ts](../../tests/unit/infrastruktur/umgebungsbanner.test.ts). Die folgenden manuellen Prüfungen sind geplant, nicht bestanden gemeldet.
+Die neue DEV-Kennzeichnung soll Verwechslungen mit der Produktivumgebung vermeiden. Die bestehenden Zugriffskontrollen und die DEMO-Integrationssperren ändern sich dadurch nicht. Automatisierte Unit-Prüfungen: [umgebungsbanner.test.ts](../../tests/unit/infrastruktur/umgebungsbanner.test.ts). Die folgenden manuellen Prüfungen sind geplant; die bereitgestellte öffentliche Startseitenaufnahme belegt einen Teil der DEV-Sichtprüfung, nicht die vollständige Abnahme.
 
 | ID | Umgebung und Handlung | Erwartetes Ergebnis | Status |
 | --- | --- | --- | --- |
-| ST-ENV-01 | DEV mit `clubmatiq_dev`: Anmeldung und Dashboard öffnen | Roter DEV-Hinweis oberhalb des Headers auf beiden Seiten; Inhalte unverändert | Offen |
+| ST-ENV-01 | DEV mit `clubmatiq_dev`: Anmeldung und Dashboard öffnen | Roter DEV-Hinweis oberhalb des Headers auf beiden Seiten; Inhalte unverändert | Teilnachweis: öffentlicher DEV-Startseiten-Screenshot; Anmeldung und Dashboard weiter offen |
 | ST-ENV-02 | DEMO öffnen (nach regulärer Veröffentlichung des V2-Stands) | Gelber DEMO-Hinweis mit bestehendem Text; kein DEV-Banner | Offen |
 | ST-ENV-03 | PROD nach ausdrücklich freigegebenem V2-Publish lesend prüfen | Weder DEV- noch DEMO-Hinweis; normale Navigation | Offen |
 
 TEST und nicht passende Namen werden automatisiert auf fehlenden Banner geprüft. Keine Produktionskonfiguration für die Prüfung lokal nachstellen oder PROD-Daten verändern.
+
+Am 22.12.2026 wurde ein [Screenshot der öffentlichen DEV-Startseite](../images/dev_banner.webp) mit sichtbarem rotem DEV-Banner bereitgestellt. [CI #2156](https://github.com/JenSusann/ClubMatiq/actions/runs/51039714847) nach Merge #302 erfolgreich. Die Aufnahme bestätigt weder die vollständige ST-ENV-01-Abnahme noch ST-ENV-02/03.

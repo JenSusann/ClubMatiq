@@ -629,7 +629,7 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 - **Bezug zur Evaluation:** Nein.
 
-**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/User-Story-Map.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Der [formale INVEST-Einzelabgleich](docs/requirements/User-Stories.md) und die [Pilotfeedback-Zuordnung](docs/requirements/Requirements-Traceability-Matrix.md) ergänzen die Nachweise. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen. Der [ZHAW-Bewertungsabgleich](docs/requirements/ZHAW-Bewertungsnachweise.md) führt die offiziellen Kriterien, Bestehensvoraussetzungen und verbleibenden Nachweislücken separat auf.
+**Vertiefung vom 01.12.2026:** Die nachträglich erstellte [User-Story-Liste](docs/requirements/User-Stories.md), [User Story Map](docs/requirements/User-Story-Map.md) und [erweiterte Rückverfolgungsmatrix](docs/requirements/Requirements-Traceability-Matrix.md) verknüpfen Nutzerperspektiven, Issues, Release-Planung und vorhandene Testfallreferenzen. Die [Methodenbegründung](docs/requirements/User-Story-Map.md) erläutert INVEST, Abgrenzung und KI-Unterstützung. Der [formale INVEST-Einzelabgleich](docs/requirements/User-Stories.md) und die [Pilotfeedback-Zuordnung](docs/requirements/Requirements-Traceability-Matrix.md) ergänzen die Nachweise. Die Artefakte sind keine ursprünglichen Planungsnachweise; offene Einzelzuordnungen und Release-Abweichungen bleiben sichtbar. Pilotfeedback ist nicht mit der formalen Nutzerevaluation gleichzusetzen. Die am 22.12.2026 aktualisierten Artefakte umfassen 159 Stories und die 12 geschlossenen V2-Entwicklungsissues; V2.0.0 ist der voraussichtliche Abgabestand.
 
 **Ergänzung nach V1.0.0 (02.12.2026):** Die Story Map gruppiert 95 Stories in elf Epics. Die [Akzeptanzkriterien](docs/requirements/User-Stories.md) konkretisieren 25 ausgewählte Soll-Szenarien im Given–When–Then-Format. Die [MoSCoW-Priorisierung](docs/requirements/User-Story-Map.md) dokumentiert einen retrospektiven, noch fachlich zu bestätigenden Abgabefokus. Die Rückverfolgungsmatrix verknüpft 17 dieser Szenarien mit vorhandenen Protokollreferenzen, teilweise nur als Teilnachweis. Neue Testausführungen werden nicht behauptet; offene Einzelkriterien bleiben sichtbar.
 
@@ -703,11 +703,11 @@ Die Regeln in AGENTS.md wurden nachträglich aus der bisherigen Praxis abgeleite
 
 #145 stellt zwei fiktive Vereine mit unterschiedlichen Rollen und realistischen fachlichen Testfällen bereit. Schreibzugriffe und Reset sind auf die authentifizierte, isolierte DEV-Datenbank begrenzt; eine Vorschau verändert keine Daten. Fünf separate authentifizierte DEV-Seed-Sicherheitstests bestanden in [CI #2154](https://github.com/JenSusann/ClubMatiq/actions/runs/50795031176). Die manuelle Seed-Abnahme ist im Systemprotokoll differenziert dokumentiert.
 
-**Ergänzung vom 22.12.2026:** Das globale Layout zeigt einen farblich vom DEMO-Hinweis unterscheidbaren DEV-Banner («DEV-UMGEBUNG – Entwicklungs- und Testdaten. Nicht für produktive Buchungen verwenden.»), wenn die serverseitige Datenbankkonfiguration exakt `clubmatiq_dev` ist. Die Kennzeichnung gilt auch vor der Anmeldung. Sie verändert weder Berechtigungen noch Integrationsverhalten; PROD und TEST erhalten keinen DEV-Hinweis. [Layout](src/routes/+layout.server.ts) · [Banner](src/lib/Umgebungsbanner.svelte) · [Automatisierte Prüfungen](tests/unit/infrastruktur/umgebungsbanner.test.ts). Die visuelle DEV-Abnahme und ein aktueller Screenshot mit dem neuen Banner folgen separat.
+**Ergänzung vom 22.12.2026:** Das globale Layout zeigt einen farblich vom DEMO-Hinweis unterscheidbaren DEV-Banner («DEV-UMGEBUNG – Entwicklungs- und Testdaten. Nicht für produktive Buchungen verwenden.»), wenn die serverseitige Datenbankkonfiguration exakt `clubmatiq_dev` ist. Die Kennzeichnung gilt auch vor der Anmeldung. Sie verändert weder Berechtigungen noch Integrationsverhalten; PROD und TEST erhalten keinen DEV-Hinweis. [Layout](src/routes/+layout.server.ts) · [Banner](src/lib/Umgebungsbanner.svelte) · [Automatisierte Prüfungen](tests/unit/infrastruktur/umgebungsbanner.test.ts). Der am 22.12.2026 bereitgestellte Screenshot belegt die sichtbare Kennzeichnung auf der öffentlichen DEV-Startseite. Die vollständige Sichtprüfung auf Anmeldung und Dashboard sowie die DEMO-/PROD-Nachprüfung bleiben separat offen.
 
-![Lokale DEV-Ansicht mit fiktivem Administrator und Vereinsübersicht](static/hilfe/grundlagen/dashboard-rollen-01.webp)
+![Öffentliche DEV-Startseite mit rotem DEV-Umgebungshinweis oberhalb des Headers](docs/images/dev_banner.webp)
 
-*DEV-Beispielansicht vor Einführung des neuen Banners.*
+*DEV-Startseite mit sichtbarer Umgebungskennzeichnung, 22.12.2026.*
 
 ##### DEMO – separate Evaluationsumgebung
 
@@ -775,7 +775,7 @@ flowchart TD
 
 - **Beschreibung & Nutzen:** Story Map, INVEST-Abgleich und MoSCoW machen Abhängigkeiten, Nutzen und Abgabefokus nachvollziehbar.
 - **Abgrenzung zum Mindestumfang:** User Stories allein sind Unterrichtsinhalt; als mögliche Vertiefung werden die kombinierte Story Map, explizite INVEST-Prüfung und MoSCoW-Priorisierung ausgewiesen. Die Rückverfolgung zu Tests gehört ausschliesslich zu 4.2.5; die nachträgliche Erstellung ist kein Nachweis ursprünglicher Planung.
-- **Umsetzung:** Retrospektiv 95 Stories in elf Epics gruppiert, 25 Akzeptanzszenarien konkretisiert und Priorisierung als fachlich noch zu bestätigenden Vorschlag dokumentiert.
+- **Umsetzung:** Retrospektive Story Map (02.12.: 95 Stories in elf Epics; 22.12.: 159 Stories in zwölf Epics inklusive Trainingsplanung), 37 Akzeptanzszenarien und MoSCoW-Priorisierung für den voraussichtlichen V2-Abgabestand. Spätere Releases sind abgegrenzt; keine neuen Testausführungen behauptet.
 - **Nachweise:** [User Stories](docs/requirements/User-Stories.md) · [Story Map](docs/requirements/User-Story-Map.md). Die direkt lesbaren Tabellen sind die Artefakte selbst; ein Screenshot derselben Tabellen bietet keinen zusätzlichen Beleg.
 - **Bezug zur Evaluation:** Nein; keine neue Nutzerevaluation durchgeführt.
 
@@ -990,7 +990,6 @@ Alle ergänzenden Dokumente an einer Stelle. Retrospektive Artefakte und Prüfvo
 - [User Stories](docs/requirements/User-Stories.md) – Story-Katalog, INVEST, Akzeptanzkriterien.
 - [User Story Map](docs/requirements/User-Story-Map.md) – Epics, Release-Schnitte, MoSCoW, Methodenbegründung.
 - [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) – Anforderungen, Tests und Pilotfeedback.
-- [ZHAW-Bewertungsnachweise](docs/requirements/ZHAW-Bewertungsnachweise.md) – Bewertungskriterien und Restarbeit.
 
 #### Konzeption
 
@@ -1154,4 +1153,4 @@ Stand 21.12.2026: V2.0.0 in Release-Vorbereitung; alle zwölf Entwicklungsissues
 
 V1.0.1 ist veröffentlicht und in V2 integriert. Alle zwölf V2-Entwicklungsissues sind geschlossen; V2 ist noch nicht veröffentlicht. PR #297 ist gemergt; [Merge-CI #2145](https://github.com/JenSusann/ClubMatiq/actions/runs/50787619505) erfolgreich. Vor dem Merge in main erfolgt die persönliche redaktionelle Prüfung und Überarbeitung der gesamten Dokumentation. Die [Roadmap](docs/releases/ROADMAP.md) enthält die offenen Zielversionen bis V5.0.0. Die [Release-Checkliste](docs/releases/Release-Checkliste.md) führt die offenen Freigabeschritte.
 
-Die Dokumentation wird versionsübergreifend gepflegt. Historische Nachweise bleiben in den bestehenden Dateien erhalten. Zentrale Einstiege: [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), [technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md), [Usability-Testplan](docs/testing/Usability-Testplan.md), [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md), [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) und [ZHAW-Nachweise](docs/requirements/ZHAW-Bewertungsnachweise.md). Das Hilfe-Center ist in DEV abgenommen (HC-01–11). Sicherheits-Audit #41 gemäss technischer Prüfung und manueller Sammelbestätigung abgeschlossen; finale Regression, DEMO-/PROD-Abnahme und vollständige quantitative Nachweise der externen Evaluation bleiben offen.
+Die Dokumentation wird versionsübergreifend gepflegt. Historische Nachweise bleiben in den bestehenden Dateien erhalten. Zentrale Einstiege: [Systemabnahme](docs/testing/System-Abnahmetestprotokoll.md), [technischer Abnahmeplan](docs/testing/Technischer-Abnahmeplan.md), [Usability-Testplan](docs/testing/Usability-Testplan.md), [Qualitätsnachweise](docs/testing/Qualitaetsnachweise.md), [Traceability](docs/requirements/Requirements-Traceability-Matrix.md) und [Release- und Abgabecheckliste](docs/releases/Release-Checkliste.md). Das Hilfe-Center ist in DEV abgenommen (HC-01–11). Sicherheits-Audit #41 gemäss technischer Prüfung und manueller Sammelbestätigung abgeschlossen; finale Regression, DEMO-/PROD-Abnahme und vollständige quantitative Nachweise der externen Evaluation bleiben offen.
